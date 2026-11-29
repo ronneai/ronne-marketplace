@@ -15,13 +15,14 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     it.
   - *Done when:* both say what this spec says, and `pnpm witness:check` passes.
 
-- [ ] **2. The password fingerprint and the forced race.** [risky]
+- [x] **2. The password fingerprint and the forced race.** [risky]
   - `models/password-fingerprint.ts`: HMAC-SHA256 of a stored hash under a key derived from
     `AUTH_SECRET` (the same derivation 194's flow token uses, its own label), compared in constant
     time.
   - A request-scoped store (AsyncLocalStorage) of the fingerprint the request's password check
-    matched, keyed by user ID, set in `emailAndPassword.password.verify` (`better-auth.ts`) only on
-    success, and by Ronne's own check in the token exchange.
+    matched, set in `emailAndPassword.password.verify` (`better-auth.ts`) only on success, with
+    every `auth.api` call run in a store of its own. `rmk`'s exchange checks the password itself,
+    so task 5 compares the hash it read directly.
   - A test hasher whose `verify` can be paused, so tests run a password change between the check and
     the session's insert, and between the insert and the after check.
   - *Done when:* unit tests cover the fingerprint (same hash same value, any other hash or secret a
@@ -72,3 +73,13 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 Things learned while building that the next person should know. Anything that changes behaviour
 goes into `SPEC.md` instead.
+
+- Task 2: the store is opened by a Proxy around `auth.api` (`withPasswordChecks` in
+  `better-auth.ts`), not Better Auth's own request state, which it doesn't export (it would need
+  `@better-auth/core` as a direct dependency). The HTTP handler isn't wrapped: it serves no endpoint
+  that checks a password.
+- For task 3: `better-auth-two-factor-store.ts` `checkPassword` verifies through `$context` outside
+  any store and records nothing. Its callers then call `auth.api.enableTwoFactor`,
+  `disableTwoFactor` or `regenerateBackupCodes`, which check again inside their store; never count
+  on `checkPassword` as the check that binds a session.
+- `pausableHasher`'s pauses queue in order; a broken queue fails its test only by Vitest's timeout.

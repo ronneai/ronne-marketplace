@@ -9,6 +9,7 @@ import {
   type RateLimitStore,
 } from "../../../rate-limit/rate-limiter";
 import { BACKUP_CODES_LIMIT, LOGIN_LIMIT } from "../models/login-rate-limiter";
+import type { PasswordHasher } from "../models/password-hasher";
 import type { AppAuth } from "../repositories/auth-instance";
 import { createAuth } from "../repositories/better-auth";
 
@@ -53,6 +54,8 @@ export const testAppAuth = (
     baseURL?: string;
     /** Another AUTH_SECRET, as after `rotate-secret` and a restart (098). */
     secret?: string;
+    /** Another hasher, such as `pausableHasher` to stop a sign-in mid-check (200). */
+    hasher?: PasswordHasher;
   } = {},
 ): AppAuth => {
   const trustProxy = options.trustProxy ?? false;
@@ -63,6 +66,7 @@ export const testAppAuth = (
       secret: options.secret ?? TEST_SECRET,
       baseURL: options.baseURL ?? TEST_BASE_URL,
       trustProxy,
+      ...(options.hasher ? { hasher: options.hasher } : {}),
       // A query Better Auth starts and nobody waits for: it could still hold a connection when the
       // test's pool closes, and the cleanup then waits for ever (a PostgreSQL CI flake).
       validateSchema: false,
