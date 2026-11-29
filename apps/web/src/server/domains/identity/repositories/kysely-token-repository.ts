@@ -1,6 +1,8 @@
 import type { Kysely } from "kysely";
 import { fromDbDate, toDbDate } from "../../../db/dates";
+import { exactEquals } from "../../../db/exact";
 import { newId } from "../../../db/ids";
+import { forUpdate } from "../../../db/locks";
 import type { Database } from "../../../db/schema";
 import type { DatabaseDialect } from "../../../db/url";
 import { recordAudit } from "../../audit/actions/audit";
@@ -127,6 +129,30 @@ export const kyselyTokenRepository = (
 
     activeNameTaken: async (userId, name, now) =>
       Boolean(await active(userId, now).select("id").where("name", "=", name).executeTakeFirst()),
+
+    lockPasswordStill: async (userId, passwordHash) => {
+      // Locking reads, so MySQL's REPEATABLE READ sees what a reset committed before the lock.
+      const holder = await forUpdate(
+        db
+          .selectFrom("user")
+          .select("id")
+          .where("id", "=", userId)
+          .where("disabled_at", "is", null)
+          .where("erased_at", "is", null),
+        dialect,
+      ).executeTakeFirst();
+      if (!holder) return false;
+      const account = await forUpdate(
+        db
+          .selectFrom("account")
+          .select("id")
+          .where("user_id", "=", userId)
+          .where("provider_id", "=", "credential")
+          .where(exactEquals(dialect, "password", passwordHash)),
+        dialect,
+      ).executeTakeFirst();
+      return account !== undefined;
+    },
 
     insert: async (row) => {
       const id = newId();

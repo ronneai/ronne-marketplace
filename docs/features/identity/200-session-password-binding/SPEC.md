@@ -75,9 +75,11 @@ race deletes what it made and fails like a wrong password.
 - **Sessions that replace the request's own** (Change password, turning two-factor on or off): they
   are kept only if the session the request was signed in with still exists once the new one is
   written. A reset that ended it ends the replacement too.
-- **`rmk`'s password exchange** (`POST /api/v1/auth/token`, `exchangePasswordForToken`): the token is
-  created in a transaction that holds the account's row and finds the password unchanged; else no
-  token, and the answer is `invalid`, as for a wrong password.
+- **`rmk`'s password exchange** (`POST /api/v1/auth/token`, `exchangePasswordForToken`): the token
+  is made in its own transaction (`createToken`), which first holds the account's row and finds it
+  not disabled or erased and its password still the hash the exchange checked (locking reads, so
+  MySQL's REPEATABLE READ sees what committed before); else no token and no `access_token.created`
+  row, and the answer is `invalid`, as for a wrong password.
 - **Every password write holds the account's row.** `setPassword` already does (root's reset, 194's
   reset, `reset-root-password`); Better Auth's Change password gains it above. A test lists every
   place the `account.password` column is written and fails on a new one that doesn't.

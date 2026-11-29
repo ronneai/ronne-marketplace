@@ -387,3 +387,11 @@ export class BlockedDomainNotConfirmedError extends IdentityError {
     super(`${domain} is on the block list. Tick Create anyway to create the account.`);
   }
 }
+
+/** The password a token was asked for with changed before the token was made (200). */
+export class PasswordChangedError extends IdentityError {
+  override readonly name: string = "PasswordChangedError";
+  constructor() {
+    super("The password changed before the token was made.");
+  }
+}

@@ -6,6 +6,7 @@ import {
   type TokenPolicy,
 } from "../../settings/models/token-policy";
 import {
+  PasswordChangedError,
   TokenLifetimeTooLongError,
   TokenLimitError,
   TokenNameTakenError,
@@ -71,7 +72,13 @@ const lifetimeWithin = (asked: TokenLifetime | undefined, cap: TokenCap): TokenL
 export const createToken = async (
   deps: TokenDeps,
   actor: TokenActor,
-  input: { name: string; lifetime?: string | number | null; via: TokenVia },
+  input: {
+    name: string;
+    lifetime?: string | number | null;
+    via: TokenVia;
+    /** The stored hash a password check matched (`rmk login`, 200): made only while it's current. */
+    passwordHash?: string;
+  },
 ): Promise<NewToken> => {
   requirePermission(actor.user, "account.manage_own");
   const user = actor.user as CurrentUser;
@@ -86,6 +93,11 @@ export const createToken = async (
   const token = generateToken();
 
   const id = await deps.repo.transaction(async (repo) => {
+    if (
+      input.passwordHash !== undefined &&
+      !(await repo.lockPasswordStill(user.id, input.passwordHash))
+    )
+      throw new PasswordChangedError();
     if ((await repo.countActive(user.id, at)) >= MAX_ACTIVE_TOKENS)
       throw new TokenLimitError(MAX_ACTIVE_TOKENS);
     if (await repo.activeNameTaken(user.id, name, at)) throw new TokenNameTakenError(name);

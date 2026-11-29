@@ -60,7 +60,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     (audit row, tokens revoked), with the person sent to sign in (owner, 2026-11-29); disabled
     before the write, nothing is written; erased after it, nothing is recorded.
 
-- [ ] **5. `rmk`'s password exchange.** [risky]
+- [x] **5. `rmk`'s password exchange.** [risky]
   - `exchangePasswordForToken` creates the token in a transaction that holds the account's row and
     finds the password unchanged; else `invalid`, no token.
   - *Done when:* a db test races a reset against the exchange and finds `invalid` and no token, and
@@ -110,3 +110,10 @@ goes into `SPEC.md` instead.
   password's write, before its session); a writer run from either goes through `outside`.
 - The witnesses took five rounds on task 4, each finding a narrower case in the window between the
   write and the new session (owner chose to continue after round two, 2026-11-29).
+- Task 5: `createToken` takes the checked hash (`passwordHash`) and, first in its transaction,
+  `lockPasswordStill` holds the `user` row and finds the account usable and its password that hash,
+  both with locking reads (MySQL's REPEATABLE READ) and `exactEquals` (MySQL's case-insensitive
+  compare). The lock's test runs on the servers only; its 500 ms wait must stay longer than the
+  exchange's argon2 check, or it stops catching a lost lock.
+- Seen by task 5's adversarial witness, outside 200: root's `resetPassword` doesn't call
+  `denyApprovedDeviceGrants`, as the reset by email does (read, not run).

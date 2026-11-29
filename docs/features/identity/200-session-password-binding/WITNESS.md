@@ -322,3 +322,53 @@ Witnessed: 2026-11-29 12:51 EST, by a fresh agent (adversarial). Commit: 2c67eb2
 | 9 | The diff touches nothing else | no | confirmed | 36 on SQLite; race file 16 on PG, MySQL, MariaDB. P15 (`erased_at` flag alone, a state erasure never leaves) → nothing recorded; noted only |
 
 **Overall:** met.
+
+## Task 5 — `rmk`'s password exchange
+
+Witnessed: 2026-11-29 13:04 EST, by a fresh agent (blind). Commit: 9b6da313 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | A db test races a reset against the exchange and finds `invalid`, no token and no `access_token.created` row | no | confirmed | `token-exchange-race.db.test.ts`; whole web suite on SQLite 581 files, 7203 passed; 16 exchange files 175 passed on PG, MySQL, MariaDB; `lockPasswordStill` always true → the 3 reset cases fail |
+| 2 | The exchange's existing tests pass | no | confirmed | the 16 files calling `exchangePasswordForToken`/`exchangePassword(` pass on four databases |
+| 3 | The token is made in `createToken`'s transaction only while the account isn't disabled or erased and its password is the hash checked | no | confirmed | `access-tokens.ts:96-100`, `token-exchange.ts:169-184`, `kysely-token-repository.ts:133-155`; dropping the `disabled_at` filter → "disabling" fails |
+| 4 | That transaction holds the account's row (locking reads) | no | partly | probe (uncommitted password update held while the exchange runs) → `invalid`, 0 tokens on PG, MySQL, MariaDB; without `forUpdate` the probe fails on PG and MySQL, but the task's test still passes 5/5 |
+
+**Overall:** not met: no test fails without the lock (row 4).
+
+Witnessed: 2026-11-29 12:58 EST, by a fresh agent (adversarial). Commit: 9b6da313 + working-tree diff (uncommitted). Machine: macOS (Darwin 27.2), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | A db test races a reset against the exchange: `invalid`, no token | no | confirmed | 5/5 on four databases; not passing `found.passwordHash` → 4 fail |
+| 2 | The exchange's existing tests pass | no | confirmed | `api-v1`, `device-grants` + race 42/42 on four; `access-tokens`, `token-policy`, `device-api` 35/35 on SQLite; `tsc` clean |
+| 3 | The token's transaction holds the account's row and checks disabled, erased and the hash | no | confirmed | probe A (reset holding the row, uncommitted) → waits, `invalid`, 0 tokens on PG, MySQL, MariaDB; probe C (erase during the check) → invalid on four |
+| 4 | Locking reads, for MySQL's REPEATABLE READ | no | confirmed | both `forUpdate` dropped → probe A gets a token on MySQL and PG; probe B leaves it live |
+| 5 | The hash compare is exact | no | confirmed | probe D (one letter's case flipped) → invalid on four; plain `=` → MySQL and MariaDB hand out a token |
+| 6 | The committed tests cover rows 3-5 | no | not met | with either mutation, the race test still passes 5/5 on MySQL and PG |
+| 7 | A refusal answers like a wrong password, audit row included | no | confirmed | probe F: identical `auth.sign_in_failed` rows and answers |
+| 8 | A reset just after the token's transaction commits still revokes the token | no | confirmed | probe B: token revoked on four; a reset by email with "keep my tokens" keeps it, by design |
+| 9 | Normal exchanges still work | no | confirmed | probe E (Unicode/CRLF password, upper-case email, name collisions), probe G (5 at once) on four |
+| 10 | No other path checks a password and then makes a token without this check | no | confirmed | only the web form (session), the device grant (no password) and this exchange call `createToken`/`createWithFreeName` |
+
+**Overall:** not met: row 6. Also noted, outside task 5: root's `resetPassword` doesn't call `denyApprovedDeviceGrants`, which the reset by email does (read, not run).
+
+### Re-check 1 (blind): row 4
+
+Witnessed: 2026-11-29 13:07 EST, by a fresh agent (blind). Commit: 9b6da313 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 4 | The token's transaction holds the account's row, and a test fails without the lock | no | confirmed | unmutated: SQLite 6 passed, 1 skipped (servers only); PG, MySQL, MariaDB 7/7. Both `forUpdate` removed → "waits for a reset holding the account's row" fails on PG, MySQL, MariaDB. Plain `=` → the letter-case test fails on MySQL and MariaDB |
+
+**Overall:** met.
+
+### Re-check 1 (adversarial): row 6
+
+Witnessed: 2026-11-29 13:06 EST, by a fresh agent (adversarial). Commit: 9b6da313 + working-tree diff (uncommitted). Machine: macOS (Darwin 27.2), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 6 | The committed tests cover the locking reads and the exact compare | no | confirmed | SQLite 6 + 1 skipped, servers 7/7; without `forUpdate` the lock test fails on PG, MySQL, MariaDB; plain `=` → the letter-case test fails on MySQL and MariaDB |
+
+**Overall:** met. Remark: if the password check ever took longer than the lock test's 500 ms wait, the test would pass without catching a lost lock (not a flake).

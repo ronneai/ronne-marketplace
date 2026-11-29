@@ -40,6 +40,11 @@ export interface TokenRepository {
   /** Tokens that are neither revoked nor expired at `now`. */
   countActive(userId: string, now: Date): Promise<number>;
   activeNameTaken(userId: string, name: string, now: Date): Promise<boolean>;
+  /**
+   * Holds the account's row until the transaction ends, and says whether it may still have a token
+   * from this password (200): not disabled or erased, its password still the hash that was checked.
+   */
+  lockPasswordStill(userId: string, passwordHash: string): Promise<boolean>;
   insert(row: NewTokenRow): Promise<string>;
   /** The user's tokens, newest first. */
   listForUser(userId: string): Promise<AccessTokenSummary[]>;
