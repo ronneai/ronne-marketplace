@@ -179,8 +179,9 @@ email, only from the Account page.
 
 ## Documentation
 
-- **Authentication** (`authentication#google`, `authentication#linkedin`): setting up each, the
-  consent screen and the verification Google asks for, LinkedIn's limits, and how linking works.
+- **Provider guides** (`provider-guides#google-account`, `provider-guides#linkedin`): setting up
+  each, the consent screen and the verification Google asks for, LinkedIn's limits, and how
+  linking works (each preset links to its own section from the provider form, as 106's do).
 - **Signing in** (`account#signing-in`): the social buttons, two-factor after them, and why an
   existing account must be linked first.
 - **Your account** (`account#sign-in-methods`, new): the list, Link, Unlink and the emails.

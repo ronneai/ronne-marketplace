@@ -24,6 +24,28 @@ export type OidcPreset = {
   verifiedClaim?: string;
   /** The steps after "copy the redirect URI": what to create, what to bring back, which claims. */
   steps: { title: string; body: string }[];
+  /**
+   * `company`: a company's own provider (106), which links by email within its listed domains.
+   * `social`: a public one (192), a way in of its own for 191, linking by email only where it is
+   * the address's authority.
+   */
+  kind: "company" | "social";
+  /**
+   * The email domains whose addresses this provider owns (192), so it may link an existing account
+   * by email; null for a company provider, whose listed domains decide instead. `hostedDomain`: also
+   * a domain the ID token's `hd` claim names, when it equals the address's domain (Google).
+   */
+  authority: { domains: string[]; hostedDomain: boolean } | null;
+  /**
+   * Where the discovery document is when it isn't under the issuer (192); only a preset sets it, never
+   * root. The document's issuer, and the ID token's `iss`, are still checked exactly against the
+   * provider's issuer.
+   */
+  discoveryUrl?: string;
+  /** How the client authenticates at the token endpoint; `client_secret_basic` when not set. */
+  tokenAuth?: "client_secret_basic" | "client_secret_post";
+  /** False only for a provider that refuses PKCE (192): then the secret, `state` and `nonce` remain. */
+  pkce?: boolean;
 };
 
 const CLAIMS_STEP = {
@@ -34,6 +56,8 @@ const CLAIMS_STEP = {
 export const OIDC_PRESETS: readonly OidcPreset[] = [
   {
     id: "google",
+    kind: "company",
+    authority: null,
     label: "Google Workspace",
     issuer: "https://accounts.google.com",
     pieces: {},
@@ -58,6 +82,8 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
   },
   {
     id: "entra",
+    kind: "company",
+    authority: null,
     label: "Microsoft Entra ID",
     issuer: "https://login.microsoftonline.com/{tenant}/v2.0",
     pieces: { tenant: { label: "Directory (tenant) ID", example: "8a3f…-…" } },
@@ -87,6 +113,8 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
   },
   {
     id: "okta",
+    kind: "company",
+    authority: null,
     label: "Okta",
     issuer: "https://{domain}",
     pieces: { domain: { label: "Okta domain", example: "acme.okta.com" } },
@@ -111,6 +139,8 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
   },
   {
     id: "keycloak",
+    kind: "company",
+    authority: null,
     label: "Keycloak",
     issuer: "https://{host}/realms/{realm}",
     pieces: {
@@ -138,6 +168,8 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
   },
   {
     id: "authentik",
+    kind: "company",
+    authority: null,
     label: "authentik",
     issuer: "https://{host}/application/o/{slug}/",
     pieces: {
@@ -165,6 +197,8 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
   },
   {
     id: "auth0",
+    kind: "company",
+    authority: null,
     label: "Auth0",
     issuer: "https://{domain}/",
     pieces: { domain: { label: "Auth0 domain", example: "acme.eu.auth0.com" } },
@@ -188,7 +222,66 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
     ],
   },
   {
+    id: "google-account",
+    label: "Google",
+    kind: "social",
+    authority: { domains: ["gmail.com", "googlemail.com"], hostedDomain: true },
+    issuer: "https://accounts.google.com",
+    pieces: {},
+    scopes: ["openid", "email", "profile"],
+    groupsScope: null,
+    groupsClaim: null,
+    steps: [
+      {
+        title: "Create an OAuth client",
+        body: "In the Google Cloud console, APIs & Services › Credentials, create an OAuth client ID of type Web application, and add the redirect URI under Authorized redirect URIs.",
+      },
+      {
+        title: "Publish the consent screen",
+        body: "Set the consent screen's audience to External and publish it to In production: while it's in Testing, only the test users you list can sign in. openid, email and profile are non-sensitive scopes, so Google's app verification isn't needed; brand verification is needed only to show your logo and name on the consent screen.",
+      },
+      {
+        title: "Bring back the client ID and secret",
+        body: "Copy the client ID and the client secret into this form.",
+      },
+      {
+        title: "Who may sign in",
+        body: "Any Google account can use this provider. It links an existing account by email only for gmail.com and googlemail.com addresses, and a Workspace address when Google says the account belongs to that domain; anyone else links Google on their own Account page, under Sign-in methods. Choose under Account creation whether it may create accounts.",
+      },
+      CLAIMS_STEP,
+    ],
+  },
+  {
+    id: "linkedin",
+    label: "LinkedIn",
+    kind: "social",
+    authority: null,
+    issuer: "https://www.linkedin.com/oauth",
+    pieces: {},
+    scopes: ["openid", "profile", "email"],
+    groupsScope: null,
+    groupsClaim: null,
+    tokenAuth: "client_secret_post",
+    steps: [
+      {
+        title: "Create an app",
+        body: "In the LinkedIn Developer Portal, create an app, then on its Products tab add Sign In with LinkedIn using OpenID Connect. On the Auth tab, add the redirect URI under Authorized redirect URLs for your app.",
+      },
+      {
+        title: "Bring back the client ID and secret",
+        body: "From the app's Auth tab: the Client ID and the Primary Client Secret.",
+      },
+      {
+        title: "What LinkedIn proves",
+        body: "LinkedIn confirms the person's email address, not who they are. It is the authority for no email domain, so it never links an existing account by email: people link LinkedIn on their own Account page, under Sign-in methods. A sign-in whose email LinkedIn doesn't mark as verified is refused.",
+      },
+      CLAIMS_STEP,
+    ],
+  },
+  {
     id: "other",
+    kind: "company",
+    authority: null,
     label: "Other OpenID Connect",
     issuer: "",
     pieces: {},

@@ -66,6 +66,8 @@ const PRESET_GUIDES: Record<string, SectionOf<"provider-guides">> = {
   keycloak: "keycloak",
   authentik: "authentik",
   auth0: "auth0",
+  "google-account": "google-account",
+  linkedin: "linkedin",
   other: "other-oidc",
 };
 

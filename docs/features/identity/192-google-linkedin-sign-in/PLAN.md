@@ -94,3 +94,16 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 Things learned while building that the next person should know. Anything that changes behaviour
 goes into `SPEC.md` instead.
+
+- **LinkedIn's discovery, fetched 2026-11-29** (task 2): `https://www.linkedin.com/oauth/.well-known/openid-configuration`
+  names the issuer `https://www.linkedin.com/oauth`, so it sits under its own issuer (the spec's
+  2026-11-20 reading had `https://www.linkedin.com`), and `https://www.linkedin.com/.well-known/openid-configuration`
+  is a 404. It lists no `token_endpoint_auth_methods_supported` and no `code_challenge_methods_supported`;
+  `claims_supported` has `email_verified`. The preset uses that issuer, no `discoveryUrl`, and
+  `client_secret_post` for now. The ID token's `iss`, the authentication method LinkedIn accepts and
+  whether it takes PKCE wait for a sign-in through a real LinkedIn app (the owner's); task 2 is
+  ticked only once they're recorded here.
+- **Provider guides** (task 2): every preset links to its own section of `provider-guides` (106's
+  test), so `google-account` and `linkedin` are sections there, in `topics.ts` here and in the
+  ronne-web worktree `../ronne-web-192` (`docs/marketplace-192-social-sign-in`). Run the checks with
+  `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 8's.

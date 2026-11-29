@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { InvalidProviderConfigError, ProviderFlowError } from "../exceptions/errors";
 import type { ProviderWithSecret } from "../models/auth-provider-type";
-import { issuerFromPreset, OIDC_PRESETS, oidcPreset } from "../models/oidc-presets";
+import {
+  issuerFromPreset,
+  OIDC_PRESETS,
+  type OidcPreset,
+  oidcPreset,
+} from "../models/oidc-presets";
 import { type FakeOidc, followAuthorize, startFakeOidc } from "../testing/fake-oidc-server";
 import { checkIssuer, createOidcProviderType, oidcProviderType } from "./oidc-provider-type";
 
@@ -437,7 +442,7 @@ describe("presets", () => {
     expect(issuerFromPreset(oidcPreset("other"), {})).toBeNull();
   });
 
-  it("has the seven presets, each with steps; an unknown preset is Other", () => {
+  it("has the nine presets, each with steps; an unknown preset is Other", () => {
     expect(OIDC_PRESETS.map((p) => p.id)).toEqual([
       "google",
       "entra",
@@ -445,6 +450,8 @@ describe("presets", () => {
       "keycloak",
       "authentik",
       "auth0",
+      "google-account",
+      "linkedin",
       "other",
     ]);
     for (const p of OIDC_PRESETS) {
@@ -458,5 +465,128 @@ describe("presets", () => {
     const steps = oidcProviderType.instructions(null, { redirectUri: REDIRECT, preset: "entra" });
     expect(steps[0]).toMatchObject({ copy: REDIRECT });
     expect(steps.map((s) => s.body).join(" ")).toContain("xms_edov");
+  });
+});
+
+describe("what a preset changes (192)", () => {
+  const ALT = "/oauth/.well-known/openid-configuration";
+  /** A type whose `social` preset is the given changes over Other, pointed at the fake. */
+  const typeWith = (changes: Partial<OidcPreset>) =>
+    createOidcProviderType({
+      presetOf: (id) =>
+        id === "social"
+          ? { ...oidcPreset("other"), id: "social", kind: "social", ...changes }
+          : oidcPreset(id),
+    });
+  const social = () => provider({ preset: "social" });
+
+  it("gives the social presets their kind and authority, and the company ones none", () => {
+    for (const p of OIDC_PRESETS.filter((p) => !["google-account", "linkedin"].includes(p.id))) {
+      expect(p.kind).toBe("company");
+      expect(p.authority).toBeNull();
+      expect(p.discoveryUrl).toBeUndefined();
+      expect(p.tokenAuth).toBeUndefined();
+      expect(p.pkce).toBeUndefined();
+    }
+    expect(oidcPreset("google-account")).toMatchObject({
+      kind: "social",
+      issuer: "https://accounts.google.com",
+      authority: { domains: ["gmail.com", "googlemail.com"], hostedDomain: true },
+    });
+    expect(oidcPreset("linkedin")).toMatchObject({ kind: "social", authority: null });
+    // Google Workspace stays a company provider with an Internal consent screen.
+    expect(oidcPreset("google").label).toBe("Google Workspace");
+    expect(
+      oidcPreset("google")
+        .steps.map((s) => s.body)
+        .join(" "),
+    ).toContain("Internal");
+  });
+
+  it("fetches discovery at the preset's address, not under the issuer", async () => {
+    fake.switches.discoveryPath = ALT;
+    const type = typeWith({ discoveryUrl: `${fake.issuer}${ALT}` });
+    await expect(signIn(social(), type)).resolves.toMatchObject({ subject: "sub-ana" });
+    expect(fake.requests).toContain(ALT);
+    expect(fake.requests).not.toContain("/.well-known/openid-configuration");
+    // Without the preset's address, the same provider has no document under its issuer.
+    await refusedWith("invalid_response", signIn(social(), typeWith({})));
+  });
+
+  it("still refuses a document there that names another issuer", async () => {
+    fake.switches = { discoveryPath: ALT, wrongIssuer: true };
+    const type = typeWith({ discoveryUrl: `${fake.issuer}${ALT}` });
+    await refusedWith("invalid_response", signIn(social(), type));
+  });
+
+  it("still refuses an ID token whose iss isn't the issuer", async () => {
+    fake.switches = { discoveryPath: ALT, wrongTokenIssuer: true };
+    const type = typeWith({ discoveryUrl: `${fake.issuer}${ALT}` });
+    await refusedWith("invalid_response", signIn(social(), type));
+  });
+
+  it("refuses a discovery address that isn't https, without asking it", async () => {
+    const type = typeWith({ discoveryUrl: "http://example.com/.well-known/openid-configuration" });
+    await refusedWith("invalid_response", type.start(social(), { redirectUri: REDIRECT }));
+    expect(fake.requests).toEqual([]);
+  });
+
+  it("sends the secret in the form when the preset says client_secret_post, else in Basic", async () => {
+    fake.switches.secretPost = true;
+    await expect(
+      signIn(social(), typeWith({ tokenAuth: "client_secret_post" })),
+    ).resolves.toMatchObject({ subject: "sub-ana" });
+    // The provider's invalid_grant: its answer, so a provider error (106).
+    await refusedWith("provider_error", signIn(social(), typeWith({})));
+    fake.switches.secretPost = false;
+    await refusedWith(
+      "provider_error",
+      signIn(social(), typeWith({ tokenAuth: "client_secret_post" })),
+    );
+    await expect(
+      signIn(social(), typeWith({ tokenAuth: "client_secret_basic" })),
+    ).resolves.toMatchObject({ subject: "sub-ana" });
+  });
+
+  it("uses PKCE with S256 unless the preset turns it off", async () => {
+    const on = await typeWith({}).start(social(), { redirectUri: REDIRECT });
+    expect(new URL(on.url).searchParams.get("code_challenge_method")).toBe("S256");
+    expect(new URL(on.url).searchParams.get("code_challenge")).toBeTruthy();
+    const off = await typeWith({ pkce: false }).start(social(), { redirectUri: REDIRECT });
+    expect(new URL(off.url).searchParams.has("code_challenge")).toBe(false);
+    expect(new URL(off.url).searchParams.has("code_challenge_method")).toBe(false);
+    expect(new URL(off.url).searchParams.get("state")).toBeTruthy();
+    expect(new URL(off.url).searchParams.get("nonce")).toBeTruthy();
+  });
+
+  it("signs in without PKCE only with a preset that turns it off", async () => {
+    fake.switches.noPkce = true;
+    await expect(signIn(social(), typeWith({ pkce: false }))).resolves.toMatchObject({
+      subject: "sub-ana",
+    });
+    await refusedWith("provider_error", signIn(social(), typeWith({})));
+  });
+
+  it("still checks the nonce and the state without PKCE", async () => {
+    fake.switches = { noPkce: true, wrongNonce: true };
+    await refusedWith("invalid_response", signIn(social(), typeWith({ pkce: false })));
+    fake.switches = { noPkce: true };
+    const type = typeWith({ pkce: false });
+    const started = await type.start(social(), { redirectUri: REDIRECT });
+    const back = await followAuthorize(started.url);
+    await refusedWith(
+      "invalid_response",
+      type.complete(social(), {
+        url: back,
+        redirectUri: REDIRECT,
+        keep: { ...started.keep, state: "another-state" },
+      }),
+    );
+  });
+
+  it("tests a provider without S256 only when its preset turns PKCE off", async () => {
+    fake.switches.noS256 = true;
+    expect((await typeWith({ pkce: false }).test(social())).ok).toBe(true);
+    expect((await typeWith({}).test(social())).ok).toBe(false);
   });
 });

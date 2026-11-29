@@ -6,7 +6,7 @@ import type {
   ProviderWithSecret,
   VerifiedIdentity,
 } from "../models/auth-provider-type";
-import { oidcPreset } from "../models/oidc-presets";
+import { type OidcPreset, oidcPreset } from "../models/oidc-presets";
 
 /**
  * The OpenID Connect provider type (feature 106): the authorization-code flow with PKCE (S256),
@@ -18,6 +18,11 @@ import { oidcPreset } from "../models/oidc-presets";
  * for a token straight from the token endpoint (OIDC Core 3.1.3.7), so `complete` always calls
  * `validateApplicationLevelSignature`, and it only checks that `iat` is a number, so `complete`
  * checks it against when the sign-in started (PLAN.md's task 1 Notes).
+ *
+ * A preset may change three things for a provider that needs it (192), never the checks: where the
+ * discovery document is (`discoveryUrl`; its issuer and the ID token's `iss` are still compared
+ * exactly with the provider's issuer), how the client authenticates at the token endpoint
+ * (`tokenAuth`), and PKCE turned off (`pkce: false`) for a provider that refuses it.
  */
 
 /** Leeway for clocks that disagree: on `exp`/`nbf` (the library) and `iat` (here). */
@@ -91,10 +96,13 @@ export const createOidcProviderType = ({
   timeoutMs = 10_000,
   discoveryTtlMs = 600_000,
   now = Date.now,
+  presetOf = oidcPreset,
 }: {
   timeoutMs?: number;
   discoveryTtlMs?: number;
   now?: () => number;
+  /** The preset for a provider's preset id; tests point a preset at the fake provider. */
+  presetOf?: (id: string) => OidcPreset;
 } = {}): AuthProviderType => {
   /** Options for every request: a timeout, and plain http only for a loopback issuer. */
   const requestOptions = (issuer: URL) => ({
@@ -115,18 +123,30 @@ export const createOidcProviderType = ({
     const url = checkIssuer(issuer);
     if (!url)
       throw new ProviderFlowError("invalid_response", "discovery: the issuer isn't allowed");
-    const cached = fresh ? undefined : discovered.get(url.href);
+    // A preset's own discovery address, held to the issuer's rule (https, or http on loopback).
+    const fixed = presetOf(provider.preset).discoveryUrl;
+    const at = fixed === undefined ? null : checkIssuer(fixed);
+    if (fixed !== undefined && !at)
+      throw new ProviderFlowError("invalid_response", "discovery: the address isn't allowed");
+    const key = at ? `${url.href} ${at.href}` : url.href;
+    const cached = fresh ? undefined : discovered.get(key);
     if (cached && cached.until > now()) return { as: cached.as, url };
     try {
-      const response = await oauth.discoveryRequest(url, requestOptions(url));
-      // Checks that the document's issuer is exactly what root typed.
+      const response = at
+        ? await fetch(at, {
+            redirect: "manual",
+            signal: AbortSignal.timeout(timeoutMs),
+            headers: { accept: "application/json" },
+          })
+        : await oauth.discoveryRequest(url, requestOptions(url));
+      // Checks that the document's issuer is exactly what root typed, wherever it was fetched.
       const as = await oauth.processDiscoveryResponse(url, response);
       // Issuers are root's few providers; expired entries go as new ones arrive.
-      for (const [key, entry] of discovered) if (entry.until <= now()) discovered.delete(key);
-      discovered.set(url.href, { as, until: now() + discoveryTtlMs });
+      for (const [k, entry] of discovered) if (entry.until <= now()) discovered.delete(k);
+      discovered.set(key, { as, until: now() + discoveryTtlMs });
       return { as, url };
     } catch (error) {
-      discovered.delete(url.href);
+      discovered.delete(key);
       throw flowError(error, "discovery");
     }
   };
@@ -203,6 +223,7 @@ export const createOidcProviderType = ({
       const { as } = await discover(provider);
       if (!as.authorization_endpoint)
         throw new ProviderFlowError("invalid_response", "discovery: no authorization_endpoint");
+      const pkce = presetOf(provider.preset).pkce !== false;
       const verifier = oauth.generateRandomCodeVerifier();
       const state = oauth.generateRandomState();
       const nonce = oauth.generateRandomNonce();
@@ -214,25 +235,34 @@ export const createOidcProviderType = ({
         scope: configOf(provider).scopes.join(" "),
         state,
         nonce,
-        code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
-        code_challenge_method: "S256",
+        ...(pkce
+          ? {
+              code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
+              code_challenge_method: "S256",
+            }
+          : {}),
       }).toString();
-      return { url: url.href, state, keep: { verifier, nonce, state } };
+      return { url: url.href, state, keep: { ...(pkce ? { verifier } : {}), nonce, state } };
     },
 
     async complete(provider, { url, redirectUri, keep }): Promise<VerifiedIdentity> {
       const { as, url: issuer } = await discover(provider, { fresh: true });
       const client = clientOf(provider);
+      const preset = presetOf(provider.preset);
+      const secret = provider.secret ?? "";
       let claims: oauth.IDToken;
       try {
         const params = oauth.validateAuthResponse(as, client, url, keep.state ?? "");
         const response = await oauth.authorizationCodeGrantRequest(
           as,
           client,
-          oauth.ClientSecretBasic(provider.secret ?? ""),
+          preset.tokenAuth === "client_secret_post"
+            ? oauth.ClientSecretPost(secret)
+            : oauth.ClientSecretBasic(secret),
           params,
           redirectUri,
-          keep.verifier ?? "",
+          // Without PKCE only for a preset that turns it off; never because a verifier is missing.
+          preset.pkce === false ? oauth.nopkce : (keep.verifier ?? ""),
           requestOptions(issuer),
         );
         const result = await oauth.processAuthorizationCodeResponse(as, client, response, {
@@ -254,7 +284,6 @@ export const createOidcProviderType = ({
         throw new ProviderFlowError("invalid_response", "callback: no sub");
       const email = typeof claims.email === "string" ? claims.email.trim() : "";
       if (!email) throw new ProviderFlowError("invalid_response", "callback: no email");
-      const preset = oidcPreset(provider.preset);
       const verified =
         claims.email_verified === true ||
         claims.email_verified === "true" ||
@@ -282,7 +311,8 @@ export const createOidcProviderType = ({
           return { ok: false, lines };
         }
         const methods = as.code_challenge_methods_supported;
-        if (Array.isArray(methods) && !methods.includes("S256")) {
+        const pkce = presetOf(provider.preset).pkce !== false;
+        if (pkce && Array.isArray(methods) && !methods.includes("S256")) {
           lines.push("The provider doesn't list PKCE with S256, which Ronne uses.");
           return { ok: false, lines };
         }
@@ -322,7 +352,7 @@ export const createOidcProviderType = ({
           body: "Register this exact address at the provider. It contains the provider's id, which can't change.",
           copy: redirectUri,
         },
-        ...oidcPreset(preset).steps,
+        ...presetOf(preset).steps,
       ];
     },
   };

@@ -54,6 +54,15 @@ export type FakeOidcSwitches = {
   insecureJwks?: boolean;
   /** The provider rotated its key and kept the key id: publishes and signs with the other one. */
   rotatedKey?: boolean;
+  /**
+   * The discovery document is served only at this path, not under the issuer (192, LinkedIn's
+   * shape); the document still names `issuer`.
+   */
+  discoveryPath?: string;
+  /** The token endpoint takes the client's id and secret in the form, never in Basic (192). */
+  secretPost?: boolean;
+  /** PKCE refused: an authorize with a `code_challenge` fails, and no verifier is expected (192). */
+  noPkce?: boolean;
 };
 
 export type FakeOidc = {
@@ -121,7 +130,8 @@ export const startFakeOidc = async (
       res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify(body));
     };
-    if (url.pathname === "/.well-known/openid-configuration") {
+    const discoveryAt = s.discoveryPath ?? "/.well-known/openid-configuration";
+    if (url.pathname === discoveryAt) {
       if (s.redirectDiscovery) {
         res.writeHead(302, { location: "https://evil.example/.well-known/openid-configuration" });
         return res.end();
@@ -135,7 +145,9 @@ export const startFakeOidc = async (
         subject_types_supported: ["public"],
         id_token_signing_alg_values_supported: ["RS256"],
         code_challenge_methods_supported: s.noS256 ? ["plain"] : ["S256"],
-        token_endpoint_auth_methods_supported: ["client_secret_basic"],
+        token_endpoint_auth_methods_supported: [
+          s.secretPost ? "client_secret_post" : "client_secret_basic",
+        ],
       });
     }
     if (url.pathname === "/jwks") {
@@ -155,6 +167,8 @@ export const startFakeOidc = async (
       const back = new URL(url.searchParams.get("redirect_uri") ?? "");
       back.searchParams.set("state", url.searchParams.get("state") ?? "");
       if (s.deny) back.searchParams.set("error", "access_denied");
+      else if (s.noPkce && url.searchParams.has("code_challenge"))
+        back.searchParams.set("error", "invalid_request");
       else {
         const code = randomUUID();
         codes.set(code, {
@@ -175,16 +189,25 @@ export const startFakeOidc = async (
       const grant = codes.get(code);
       codes.delete(code);
       // RFC 6749 §2.3.1: the id and secret are form-encoded before Base64.
-      const basic = Buffer.from((req.headers.authorization ?? "").replace(/^Basic /, ""), "base64")
-        .toString()
-        .split(":")
-        .map(decodeURIComponent);
-      const challenge = createHash("sha256")
-        .update(form.get("code_verifier") ?? "")
-        .digest("base64url");
+      const basic = s.secretPost
+        ? req.headers.authorization
+          ? []
+          : [form.get("client_id"), form.get("client_secret")]
+        : Buffer.from((req.headers.authorization ?? "").replace(/^Basic /, ""), "base64")
+            .toString()
+            .split(":")
+            .map(decodeURIComponent);
+      const verifier = form.get("code_verifier");
+      const pkceHolds =
+        grant?.challenge === null
+          ? verifier === null
+          : grant?.challenge ===
+            createHash("sha256")
+              .update(verifier ?? "")
+              .digest("base64url");
       if (
         !grant ||
-        grant.challenge !== challenge ||
+        !pkceHolds ||
         grant.redirectUri !== form.get("redirect_uri") ||
         basic[0] !== fake.clientId ||
         basic[1] !== fake.clientSecret ||
