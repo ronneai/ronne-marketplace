@@ -291,6 +291,14 @@ export const kyselyIdentityRepository = (
       ).execute();
     },
 
+    async lockUnerased(userId) {
+      const row = await forUpdate(
+        db.selectFrom("user").select("id").where("id", "=", userId).where("erased_at", "is", null),
+        dialect,
+      ).executeTakeFirst();
+      return row !== undefined;
+    },
+
     async mayHaveSession(userId) {
       const row = await db
         .selectFrom("user")

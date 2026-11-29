@@ -59,8 +59,6 @@ export interface PasswordResetRepository {
   clearPasswordChange(userId: string, now: Date): Promise<void>;
   /** Ends every session of the account; how many. */
   deleteSessions(userId: string): Promise<number>;
-  /** Ends the account's sessions created up to `at` (the reset's late cleanup). */
-  deleteSessionsUpTo(userId: string, at: Date): Promise<number>;
   /** Revokes the account's active access tokens (162); how many. */
   revokeAccessTokens(userId: string, now: Date): Promise<number>;
   /** Withdraws `rmk login --web` sign-ins approved and not picked up yet (107), as denied. */

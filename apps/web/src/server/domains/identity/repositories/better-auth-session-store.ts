@@ -1,5 +1,6 @@
 import { isAPIError } from "better-auth/api";
 import type { Auth } from "./better-auth";
+import { CHANGED_SIGNED_OUT, SESSION_ENDED } from "./better-auth-change-password";
 import type { SessionStore } from "./session-store";
 
 /**
@@ -32,7 +33,9 @@ export const betterAuthSessionStore = (auth: Auth): SessionStore => {
         // The response carries the session token; only its id leaves this module.
         const ctx = await auth.$context;
         const found = await ctx.internalAdapter.findSession(response.token);
-        if (!found) throw new Error("Better Auth signed in but its session can't be found.");
+        // Kept by the session check, then ended before this read (a reset landing now, 200): a
+        // refused sign-in, like every other session the check or a reset ends.
+        if (!found) return null;
         return {
           headers: responseHeaders,
           session: { userId: found.user.id, sessionId: found.session.id },
@@ -69,13 +72,17 @@ export const betterAuthSessionStore = (auth: Auth): SessionStore => {
 
     async changePassword(headers, current, next) {
       try {
-        await auth.api.changePassword({
-          body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
+        // Ronne's route (200): it writes only over the password it checked, and ends every session.
+        await auth.api.ronneChangePassword({
+          body: { currentPassword: current, newPassword: next },
           headers,
         });
         return true;
       } catch (error) {
         if (isAPIError(error) && error.body?.code === "INVALID_PASSWORD") return false;
+        if (isAPIError(error) && error.body?.code === SESSION_ENDED) return "signed_out";
+        if (isAPIError(error) && error.body?.code === CHANGED_SIGNED_OUT)
+          return "changed_signed_out";
         throw error;
       }
     },

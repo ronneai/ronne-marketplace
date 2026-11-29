@@ -1,6 +1,6 @@
 import { logger } from "../../../log";
 import type { RateLimiter } from "../../../rate-limit/rate-limiter";
-import { TokenNameTakenError } from "../exceptions/errors";
+import { PasswordChangedError, TokenNameTakenError } from "../exceptions/errors";
 import { MAX_ACTIVE_TOKENS, TOKEN_NAME_MAX_LENGTH } from "../models/access-token";
 import { loginRateLimitKeys } from "../models/login-rate-limiter";
 import { PASSWORD_MAX_LENGTH } from "../models/password";
@@ -62,13 +62,23 @@ export const createWithFreeName = async (
   ip: string | null,
   base: string,
   via: TokenVia = "cli",
+  /** The stored hash the exchange's password check matched (200). */
+  passwordHash?: string,
 ): Promise<NewToken> => {
   for (let n = 1; n <= MAX_ACTIVE_TOKENS + 1; n++) {
     const suffix = n === 1 ? "" : ` (${n})`;
     // Cut by code points, so a suffix never splits an emoji's surrogate pair.
     const name = `${[...base].slice(0, TOKEN_NAME_MAX_LENGTH - suffix.length).join("")}${suffix}`;
     try {
-      return await createToken(deps, { user, ip }, { name, via });
+      return await createToken(
+        deps,
+        { user, ip },
+        {
+          name,
+          via,
+          ...(passwordHash === undefined ? {} : { passwordHash }),
+        },
+      );
     } catch (error) {
       if (!(error instanceof TokenNameTakenError)) throw error;
     }
@@ -156,7 +166,22 @@ export const exchangePasswordForToken = async (
 
   const requested = typeof input.name === "string" ? input.name.trim() : "";
   const base = requested || tokenNameFromUserAgent(context.userAgent);
-  const token = await createWithFreeName(deps.tokens, found.user, context.ip, base);
+  // Made only while the password just checked is still the account's (200): a reset or a change
+  // landing since is a wrong password.
+  let token: NewToken;
+  try {
+    token = await createWithFreeName(
+      deps.tokens,
+      found.user,
+      context.ip,
+      base,
+      "cli",
+      found.passwordHash,
+    );
+  } catch (error) {
+    if (error instanceof PasswordChangedError) return invalid("invalid");
+    throw error;
+  }
   log.event("token.exchanged", { userId: found.user.id });
   return { ok: true, token };
 };

@@ -172,14 +172,6 @@ export const kyselyPasswordResetRepository = (
     clearPasswordChange: (userId, now) => identity.setPasswordChangeRequired(userId, false, now),
     deleteSessions: (userId) => identity.deleteSessions(userId),
 
-    async deleteSessionsUpTo(userId: string, upTo: Date): Promise<number> {
-      const deleted = await db
-        .deleteFrom("session")
-        .where("user_id", "=", userId)
-        .where("created_at", "<=", at(upTo))
-        .executeTakeFirst();
-      return Number(deleted.numDeletedRows);
-    },
     revokeAccessTokens: (userId, now) => identity.revokeAccessTokens(userId, now),
 
     async denyApprovedDeviceGrants(userId: string, now: Date): Promise<void> {

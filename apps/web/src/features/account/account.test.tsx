@@ -77,6 +77,13 @@ describe("changePasswordFromForm", () => {
     });
   });
 
+  it("sends someone whose password changed as their session ended to sign in with it (200)", async () => {
+    session.changePassword.mockResolvedValueOnce({ ok: true, required: true, signedOut: true });
+    await expect(changePasswordFromForm({}, form("x", "a new passphrase"))).rejects.toThrow(
+      "redirect:/sign-in?reset=done",
+    );
+  });
+
   it("sends someone whose session ended to sign-in", async () => {
     session.changePassword.mockResolvedValueOnce({ ok: false, error: "not_signed_in" });
     await expect(changePasswordFromForm({}, form("x", "a new passphrase"))).rejects.toThrow(
@@ -215,6 +222,13 @@ describe("setLanguageFromForm (129)", () => {
     expect(jar.set).not.toHaveBeenCalled();
     expect(jar.delete).not.toHaveBeenCalled();
     expect(cache.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("sends someone whose password changed as their session ended to sign in with it (200)", async () => {
+    session.changePassword.mockResolvedValueOnce({ ok: true, required: true, signedOut: true });
+    await expect(changePasswordFromForm({}, form("x", "a new passphrase"))).rejects.toThrow(
+      "redirect:/sign-in?reset=done",
+    );
   });
 
   it("sends someone whose session ended to sign-in", async () => {

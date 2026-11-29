@@ -180,8 +180,11 @@ export const signIn = async (
 };
 
 export type ChangePasswordResult =
-  /** `required`: root had asked for this change (128), so the person is no longer held. */
-  | { ok: true; required: boolean }
+  /**
+   * `required`: root had asked for this change (128), so the person is no longer held. `signedOut`:
+   * changed, but the session ended right after (200), so the person signs in again with it.
+   */
+  | { ok: true; required: boolean; signedOut?: true }
   | {
       ok: false;
       error: "not_signed_in" | "wrong_password" | "too_short" | "too_long" | "same_password";
@@ -222,18 +225,30 @@ export const changePassword = async (
 
   const before = await deps.repo.countSessions(user.id);
   const changed = await deps.sessions.changePassword(context.headers, input.current, input.next);
+  if (changed === "signed_out") return { ok: false, error: "not_signed_in" };
   if (!changed) return { ok: false, error: "wrong_password" };
   const at = now(deps);
   const revoke = input.revokeTokens !== false;
+  let recorded: boolean;
   try {
-    await record(deps, context, user.id, { at, required, revoke, otherSessions: before - 1 });
+    recorded = await record(deps, context, user.id, {
+      at,
+      required,
+      revoke,
+      otherSessions: before - 1,
+    });
   } catch (error) {
     // The password has changed already (Better Auth, above): its tokens must not outlive it, even
     // when the audit row couldn't be written. A second try on its own; the error still goes up.
     if (revoke) await deps.repo.revokeAccessTokens(user.id, at).catch(() => undefined);
     throw error;
   }
-  return { ok: true, required };
+  // Erased while it ran (200): nothing recorded, and no account left to sign in to.
+  if (!recorded) return { ok: false, error: "not_signed_in" };
+  // Changed, but its session ended right after (200): recorded all the same, and signed out.
+  return changed === "changed_signed_out"
+    ? { ok: true, required, signedOut: true }
+    : { ok: true, required };
 };
 
 /** The password change's own writes, in one transaction: the hold, the tokens, the audit row. */
@@ -245,6 +260,9 @@ const record = (
 ) => {
   const { at, required } = change;
   return deps.repo.transaction(async (repo) => {
+    // Erased while the change ran (200): its password row is gone with it, and nothing more is
+    // recorded for the account.
+    if (!(await repo.lockUnerased(userId))) return false;
     if (required) await repo.setPasswordChangeRequired(userId, false, at);
     const tokensRevoked = change.revoke ? await repo.revokeAccessTokens(userId, at) : 0;
     // The account's own address hears of it (189), so someone who didn't change it can act.
@@ -265,6 +283,7 @@ const record = (
       },
       at,
     );
+    return true;
   });
 };
 
