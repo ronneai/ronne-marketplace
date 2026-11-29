@@ -90,13 +90,14 @@ sessions and other codes ended, and a notice sent afterwards.
   account's sessions created up to the commit (100 ms later), which catches a sign-in with the old
   password whose session write waited for the reset.
 
-  **A known limit, shared with Change password and root's Reset password** (owner, 2026-11-23): a
-  sign-in, or another session's Change password, that is already checking the old password at
-  the instant of the reset can still end with a session. Better Auth checks the password and then
-  creates the session, so a check that spans the commit gets a session stamped after it, and its
-  Change password gives the changer a new session after writing its own password. The person is
-  emailed of each change. Closing it needs a check when every session is created, against the
-  moment the account's password last changed: feature 200, for the whole app.
+  **A known limit, shared with Change password and root's Reset password** (owner, 2026-11-23),
+  **closed by [200](../200-session-password-binding/SPEC.md)** (being built): a sign-in, or another
+  session's Change password, that is already checking the old password at the instant of the reset
+  could still end with a session, since Better Auth checks the password and then creates the
+  session. 200 keeps a session or access token only while the password its request checked is
+  still the account's, checked once it's written while holding the account's row, and makes Change
+  password write only over the password it checked; it then removes the sweep 100 ms after the
+  commit.
 
   After the transaction, 189's "password changed or reset" security notice is emailed
   (`queueSecurityNotice`), saying the reset was by email. Then the person

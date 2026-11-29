@@ -9,7 +9,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 ## Tasks
 
-- [ ] **1. Decision.**
+- [x] **1. Decision.**
   - MVP.md §15's "Web sign-in" row says a session or access token a password check opens is kept
     only while that password is still the account's (200). 194's SPEC "known limit" says 200 closes
     it.
