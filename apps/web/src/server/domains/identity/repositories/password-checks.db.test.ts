@@ -22,11 +22,12 @@ const password = "correct horse battery";
 const storedHash = async () => {
   const row = await t.db
     .selectFrom("account")
-    .select("password")
+    // Read as `stored`: argon2 output, never a password (docs/knowledge/codeql-password-hash.md).
+    .select("password as stored")
     .where("user_id", "=", userId)
     .where("provider_id", "=", "credential")
     .executeTakeFirstOrThrow();
-  return row.password as string;
+  return row.stored as string;
 };
 
 beforeEach(async () => {

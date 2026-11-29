@@ -13,6 +13,9 @@ It has fired twice on the identity domain:
 - **#336 (200):** the fingerprint of a stored hash (an HMAC that tells two stored passwords apart)
   was named `passwordFingerprint` and fed `account.password`. It's now `hashFingerprint`
   (`identity/models/hash-fingerprint.ts`), and the stored hash is read as `password as stored`.
+  The rename alone didn't clear it: the flow CodeQL reported started in a **test**
+  (`password-checks.db.test.ts` returned `row.password` into the fingerprint). Tests are
+  scanned like everything else.
 
 **How to apply:**
 
@@ -24,4 +27,7 @@ It has fired twice on the identity domain:
 - A real password is hashed with argon2id only (`argon2-password-hasher.ts`); a fast hash or HMAC
   is for tokens, codes and fingerprints, never for a password.
 - To find the alert: `gh api "repos/<owner>/<repo>/code-scanning/alerts?ref=refs/pull/<n>/merge&state=open"`
-  names the sink's file and line; the source is whatever value named for a password reaches it.
+  names the sink's file and line. The source can be anywhere, tests included: read the flow
+  from the analysis rather than guessing. `gh api ".../code-scanning/analyses?ref=refs/pull/<n>/merge"`
+  gives the analysis id; `gh api -H "Accept: application/sarif+json" ".../code-scanning/analyses/<id>"`
+  returns SARIF, whose result for the rule has `codeFlows` listing each step, source first.

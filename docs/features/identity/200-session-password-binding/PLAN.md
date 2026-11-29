@@ -127,3 +127,6 @@ goes into `SPEC.md` instead.
   was read as `account.password` and the function was named for a password. It's now
   `hashFingerprint` (`models/hash-fingerprint.ts`), fed `password as stored`
   ([codeql-password-hash.md](../../../knowledge/codeql-password-hash.md)).
+- The rename didn't clear it on its own: the flow began in `password-checks.db.test.ts`
+  (`row.password` into the fingerprint), read from the analysis's SARIF; the test reads
+  `password as stored` too.
