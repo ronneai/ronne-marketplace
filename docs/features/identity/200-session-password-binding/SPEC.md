@@ -31,16 +31,18 @@ race deletes what it made and fails like a wrong password.
   HMAC-SHA256 of the stored hash under a key derived from `AUTH_SECRET` (the *password
   fingerprint*). It lives in the request's memory (AsyncLocalStorage), is never logged, and is
   never sent anywhere.
-- **The check where sessions are made.** In Better Auth's `session.create` hooks (`better-auth.ts`),
-  for a session made by a request that checked a password:
-  - *before* the insert, a quick check, so the common case leaves no row behind;
-  - *after* the insert, the real check: the account's row is held (`SELECT … FOR UPDATE`, as
-    `setPassword` does), its current password fingerprinted and compared with the one the request
-    checked. On a mismatch, the session row is deleted, no cookie is set, and the sign-in fails
-    with the same `INVALID_EMAIL_OR_PASSWORD` 401 as a wrong password.
-  Holding the row makes the check wait for a reset that is running, and then see its new password;
-  a reset that starts after the check deletes the session, which is already written. Either way no
-  session survives.
+- **The check where sessions are made.** In Better Auth's `session.create.after` hook
+  (`better-auth.ts`), once the session is written, for a session made by a request that checked a
+  password: the account's row is held (`SELECT … FOR UPDATE` in a READ COMMITTED transaction, as
+  `setPassword` holds it), its current password fingerprinted and compared with the ones the request
+  knows. On a mismatch, the session row is deleted in that transaction, no cookie is set, and the
+  request fails (Behaviour). Holding the row makes the check wait for a reset that is running, and
+  then see its new password; a reset that starts after the check deletes the session, which is
+  already written. Either way no session survives. Better Auth runs the hook after its own
+  transaction commits, so the check never waits on it. There's no check before the insert: for
+  Change password it would read inside Better Auth's transaction (on SQLite's one connection, a
+  wait for ever; [reads-inside-transactions.md](../../../knowledge/reads-inside-transactions.md)),
+  and it would only spare a row deleted at once.
 - **Two-factor's second step.** The fingerprint from the first step is kept with the pending sign-in:
   a `verification` row `2fa-password-<identifier>` beside Better Auth's own `2fa-<identifier>` and
   `2fa-attempts-<identifier>`, holding only the fingerprint, expiring with them. The second step's
@@ -81,8 +83,18 @@ race deletes what it made and fails like a wrong password.
 | `rmk` password exchange | the stored hash it matched | the same, checked in the token's transaction |
 | Provider sign-in, SSO session | none | not checked by 200 |
 
-A refused request looks exactly like a wrong password: the same error, the same status, the same
-rate limit counted, and no audit row of its own (the password change that won has one).
+A refused request fails as what it lost to would make it fail, and has no audit row of its own
+beyond what that failure writes (the password change that won has one):
+
+- a sign-in exactly like a wrong password: the same error, the same status, the same rate limit
+  counted;
+- two-factor's second step as the second step refuses an account it can't sign in (`refused`,
+  105): the screen says what a wrong password says, and it's audited as `auth.two_factor_failed`
+  with that reason. The first step already counted against the sign-in limit; the second counts
+  nothing more;
+- Change password like a wrong current password;
+- anything else made while signed in (turning two-factor on or off) like a session that has ended:
+  the person is signed out, as the reset that won already made them.
 
 ## Edge cases
 
@@ -93,9 +105,17 @@ rate limit counted, and no audit row of its own (the password change that won ha
   the password changed and fails as a wrong current password, writing nothing.
 - **A reset during two-factor's second step**, after it read the pending row: the check after the
   insert catches it, as for a sign-in without two-factor.
-- **SQLite** has one connection: every check runs through the transaction or the adapter Better Auth
-  hands the hook, never the outer `db`
+- **SQLite** has one connection: the check opens its own transaction on the app's database, which
+  is safe only because Better Auth runs the hook after its own transaction commits (Scope). Nothing
+  in the check reads inside Better Auth's transaction
   ([reads-inside-transactions.md](../../../knowledge/reads-inside-transactions.md)).
+- **A second step the check refuses has spent its code**: Better Auth uses up a backup code (or
+  records a TOTP code as used) before it creates the session. The person lost to a password change
+  they may not have made; the notice of that change tells them, and they sign in again.
+- **Turning two-factor off when the session ended mid-way** (a reset between Ronne's own password
+  check and the code's check): Better Auth, finding no session, looks for a sign-in's pending second
+  step and answers `INVALID_TWO_FACTOR_COOKIE`; the two-factor store reads that as signed out, as
+  for every other signed-in call.
 - **`AUTH_SECRET` rotated**: fingerprints from before differ; a sign-in in flight at that instant
   fails once. Pending two-factor rows from before fail, and the person signs in again.
 
@@ -115,8 +135,8 @@ fails as a wrong password, and the person signs in with the new one. No helper c
 ## Acceptance criteria
 
 - A db test for each row of the table: a password change committed between the password check and
-  the session's insert leaves no session (the before check), a change committed between the insert
-  and the after check leaves no session (the after check), and with no change the session is kept.
+  the session's insert leaves no session, a change committed between the insert and the check
+  leaves no session, and with no change the session is kept.
 - The race is forced in tests, not timed: a test hasher pauses `verify` while a reset, a root reset
   and a Change password run, on SQLite, PostgreSQL and MySQL.
 - Two-factor: a reset between the first and second steps makes the second step fail; with no reset
@@ -125,7 +145,8 @@ fails as a wrong password, and the person signs in with the new one. No helper c
   Change passwords at once leave exactly one written.
 - `rmk`'s exchange racing a reset returns `invalid` and leaves no token.
 - A refused sign-in returns the same error and status as a wrong password and counts against the
-  same limit.
+  same limit; a refused second step answers `refused`; turning two-factor on or off that loses the
+  race answers as signed out.
 - The test listing every writer of `account.password` passes, and fails on an unlisted one.
 - `RESET_SETTLE_MS` and the "can't be found" throw are gone, and 194's tests still pass.
 - MVP §15's "Web sign-in" row and 194's known limit say the race is closed.
@@ -138,9 +159,9 @@ fails as a wrong password, and the person signs in with the new one. No helper c
   hash, and Better Auth doesn't expose that. Every write makes a new hash, so the hash it matched is
   exact. A fingerprint of it, not the hash, is what's kept and compared, so the extra two-factor row
   holds nothing that could be cracked.
-- **Checked after the insert, holding the account's row**, and before it only to spare a row. A
-  check before the insert alone leaves a gap between the check and the insert; holding the row
-  after closes it against every write that holds the same row.
+- **Checked after the insert, holding the account's row**, and only then. A check before the
+  insert leaves a gap between the check and the insert; holding the row after closes it against
+  every write that holds the same row.
 - **Better Auth's hooks and transaction, not a fork of its routes.** Its `session.create` and
   `account.update` hooks get the request's context and run in its transaction. If the conditional
   write in Change password can't be done there (task 4 checks it against 1.7.27's source), Change

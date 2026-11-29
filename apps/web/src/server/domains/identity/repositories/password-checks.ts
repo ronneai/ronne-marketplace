@@ -20,10 +20,19 @@ export const recordPasswordCheck = (fingerprint: string): void => {
   storage.getStore()?.add(fingerprint);
 };
 
+/**
+ * Records a password the request wrote (Change password's new one, 200): its session is kept while
+ * the account's password is the one it wrote.
+ */
+export const recordPasswordWrite = (fingerprint: string): void => recordPasswordCheck(fingerprint);
+
+/** The fingerprints the request knows, checked or written: what two-factor's first step keeps. */
+export const knownPasswords = (): string[] => [...(storage.getStore() ?? [])];
+
 /** Whether the request checked any password. */
 export const checkedAPassword = (): boolean => (storage.getStore()?.size ?? 0) > 0;
 
-/** Whether the request checked the password whose fingerprint this is. */
+/** Whether the request checked (or wrote) the password whose fingerprint this is. */
 export const checkedPassword = (fingerprint: string): boolean => {
   for (const checked of storage.getStore() ?? [])
     if (sameFingerprint(checked, fingerprint)) return true;

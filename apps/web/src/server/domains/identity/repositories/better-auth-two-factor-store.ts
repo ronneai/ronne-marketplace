@@ -17,13 +17,16 @@ const refusal = (error: unknown): string | undefined =>
 
 /**
  * Better Auth's 401 without a refusal of its own: the request's session is gone (replaced by
- * another tab's confirm or turn-off). A wrong code is a 401 too, but carries `INVALID_CODE` or
- * `INVALID_BACKUP_CODE`; every caller checks those first.
+ * another tab's confirm or turn-off, or ended by a password change, 200). A wrong code is a 401
+ * too, but carries `INVALID_CODE` or `INVALID_BACKUP_CODE`; every caller checks those first. Every
+ * caller is signed in, so `INVALID_TWO_FACTOR_COOKIE` means the same: with no session, Better Auth
+ * looks for a sign-in's pending second step instead, and finds none.
  */
 const signedOut = (error: unknown) =>
   isAPIError(error) &&
   error.statusCode === 401 &&
-  !String(refusal(error) ?? "").startsWith("INVALID");
+  (refusal(error) === "INVALID_TWO_FACTOR_COOKIE" ||
+    !String(refusal(error) ?? "").startsWith("INVALID"));
 
 /** RFC 4648 base32 without padding: how an `otpauth://` URI spells the secret. */
 const base32 = (text: string): string => {

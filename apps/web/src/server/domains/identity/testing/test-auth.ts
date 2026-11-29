@@ -56,6 +56,8 @@ export const testAppAuth = (
     secret?: string;
     /** Another hasher, such as `pausableHasher` to stop a sign-in mid-check (200). */
     hasher?: PasswordHasher;
+    /** Runs once a session is written and before it's checked (200). */
+    onSessionWritten?: (sessionId: string) => Promise<void>;
   } = {},
 ): AppAuth => {
   const trustProxy = options.trustProxy ?? false;
@@ -67,6 +69,7 @@ export const testAppAuth = (
       baseURL: options.baseURL ?? TEST_BASE_URL,
       trustProxy,
       ...(options.hasher ? { hasher: options.hasher } : {}),
+      ...(options.onSessionWritten ? { onSessionWritten: options.onSessionWritten } : {}),
       // A query Better Auth starts and nobody waits for: it could still hold a connection when the
       // test's pool closes, and the cleanup then waits for ever (a PostgreSQL CI flake).
       validateSchema: false,

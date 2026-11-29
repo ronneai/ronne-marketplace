@@ -7,14 +7,22 @@ import { newId } from "../../../db/ids";
 import type { DatabaseDialect } from "../../../db/url";
 import { authSchema, twoFactorSchema } from "../models/auth-schema";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../models/password";
-import { passwordFingerprint } from "../models/password-fingerprint";
+import { passwordFingerprint, sameFingerprint } from "../models/password-fingerprint";
 import type { PasswordHasher } from "../models/password-hasher";
 import { COOKIE_PREFIX } from "../models/session-cookie";
 import { argon2PasswordHasher } from "./argon2-password-hasher";
 import { betterAuthLogger } from "./better-auth-logger";
 import { ssoSessionPlugin } from "./better-auth-sso-session";
 import { kyselyIdentityRepository } from "./kysely-identity-repository";
-import { recordPasswordCheck, runWithPasswordChecks } from "./password-checks";
+import {
+  checkedAPassword,
+  checkedPassword,
+  knownPasswords,
+  recordPasswordCheck,
+  recordPasswordWrite,
+  runWithPasswordChecks,
+} from "./password-checks";
+import { keepSession } from "./session-password-guard";
 
 const DAY = 60 * 60 * 24;
 
@@ -22,6 +30,44 @@ const DAY = 60 * 60 * 24;
 export const SESSION_EXPIRES_IN = 30 * DAY;
 /** A session in use is extended at most once a day. */
 export const SESSION_UPDATE_AGE = DAY;
+
+/** Requests that always check a password before they create a session (200). */
+const PASSWORD_PATHS: ReadonlySet<string> = new Set([
+  "/sign-in/email",
+  "/change-password",
+  "/two-factor/enable",
+  "/two-factor/disable",
+]);
+
+/** Two-factor's cookie, holding its pending sign-in's identifier (Better Auth's name). */
+const TWO_FACTOR_COOKIE = "two_factor";
+/** The row beside a pending two-factor sign-in that keeps its first step's password (200). */
+const PENDING_PASSWORD_PREFIX = "2fa-password-";
+/** Better Auth's pending two-factor sign-in, not its attempts counter or Ronne's row. */
+const isTwoFactorChallenge = (identifier: string) =>
+  identifier.startsWith("2fa-") &&
+  !identifier.startsWith("2fa-attempts-") &&
+  !identifier.startsWith(PENDING_PASSWORD_PREFIX);
+
+/** A refusal that looks exactly like a wrong password: the same 401 and code. */
+const invalidCredentials = () =>
+  new APIError("UNAUTHORIZED", {
+    message: "Invalid email or password",
+    code: "INVALID_EMAIL_OR_PASSWORD",
+  });
+
+/**
+ * How a session the check refused fails (200), as what it lost to would make it fail: a sign-in
+ * as a wrong password; Change password as a wrong current password; anything else made while
+ * signed in (turning two-factor on or off) as a session that has ended, a 401 with no code of
+ * Better Auth's `INVALID_*` refusals, which the two-factor store reads as signed out.
+ */
+const refusedSession = (path: string | null, signedIn: boolean) => {
+  if (!signedIn) return invalidCredentials();
+  if (path === "/change-password")
+    return new APIError("BAD_REQUEST", { message: "Invalid password", code: "INVALID_PASSWORD" });
+  return new APIError("UNAUTHORIZED", { message: "Session ended", code: "SESSION_ENDED" });
+};
 
 /** The name authenticator apps show beside a Ronne code (feature 105). */
 export const TWO_FACTOR_ISSUER = "Ronne AI Marketplace";
@@ -49,6 +95,11 @@ export type AuthConfig = {
    * test makes instances whose check could still hold a connection when its pool closes.
    */
   validateSchema?: boolean;
+  /**
+   * Tests only (200): runs once a session is written and before it's checked, so a test can change
+   * the password in between.
+   */
+  onSessionWritten?: (sessionId: string) => Promise<void>;
 };
 
 /**
@@ -63,6 +114,7 @@ export const createAuth = ({
   trustProxy = false,
   hasher = argon2PasswordHasher,
   validateSchema = true,
+  onSessionWritten,
 }: AuthConfig) =>
   withPasswordChecks(
     betterAuth({
@@ -96,7 +148,12 @@ export const createAuth = ({
         minPasswordLength: PASSWORD_MIN_LENGTH,
         maxPasswordLength: PASSWORD_MAX_LENGTH,
         password: {
-          hash: (password) => hasher.hash(password),
+          // A hash written in this request (Change password's new one) is one the request knows.
+          hash: async (password) => {
+            const hash = await hasher.hash(password);
+            recordPasswordWrite(passwordFingerprint(secret, hash));
+            return hash;
+          },
           // A match is remembered for the request (200): the session it opens is kept only while
           // this stored password is still the account's.
           verify: async ({ hash, password }) => {
@@ -113,17 +170,63 @@ export const createAuth = ({
             // (returning false would make it a 500).
             before: async (session, context) => {
               const repo = kyselyIdentityRepository(db, dialect);
-              if (!(await repo.mayHaveSession(session.userId)))
-                throw new APIError("UNAUTHORIZED", {
-                  message: "Invalid email or password",
-                  code: "INVALID_EMAIL_OR_PASSWORD",
-                });
+              if (!(await repo.mayHaveSession(session.userId))) throw invalidCredentials();
               // A session made to replace the one the request is signed in with (changing the
               // password, turning two-factor on or off) never outlives it: a provider's 24 hours
               // (106) or a session without "Remember me" stay what they were.
               const current = context?.context.session?.session;
               if (current && session.expiresAt > current.expiresAt)
                 return { data: { ...session, expiresAt: current.expiresAt } };
+            },
+            // Kept only while what opened it still holds (200), checked once it's written, holding
+            // the account's row: the password the request checked (or two-factor's first step did,
+            // or Change password wrote) is still the account's, and the session it replaces still
+            // exists. Otherwise it's deleted and the request fails like a wrong password. Better Auth
+            // runs this after its transaction commits, so it never waits on that transaction.
+            after: async (session, context) => {
+              await onSessionWritten?.(session.id);
+              const path = context?.path ?? null;
+              const current = context?.context.session?.session ?? null;
+              let knows: ((fingerprint: string) => boolean) | null = null;
+              if (!current && context && path?.startsWith("/two-factor/verify-")) {
+                // The second step: the first step's password, kept beside the pending sign-in.
+                const cookie = context.context.createAuthCookie(TWO_FACTOR_COOKIE);
+                const identifier = await context.getSignedCookie(
+                  cookie.name,
+                  context.context.secret,
+                );
+                const pending = identifier
+                  ? await context.context.internalAdapter.consumeVerificationValue(
+                      `${PENDING_PASSWORD_PREFIX}${identifier}`,
+                    )
+                  : null;
+                const kept = pending?.value.split(",") ?? [];
+                knows = (fingerprint) => kept.some((known) => sameFingerprint(known, fingerprint));
+              } else if ((path && PASSWORD_PATHS.has(path)) || checkedAPassword()) {
+                knows = checkedPassword;
+              }
+              // Change password ends every session, its own included, before it makes the new one.
+              const replaces = current && path !== "/change-password" ? current.id : null;
+              if (!knows && !replaces) return;
+              const binding = { userId: session.userId, sessionId: session.id, knows, replaces };
+              if (!(await keepSession(db, dialect, secret, binding)))
+                throw refusedSession(path, current !== null);
+            },
+          },
+        },
+        verification: {
+          create: {
+            // Two-factor's first step keeps the password it checked beside the pending sign-in
+            // (200), with the same lifetime, so the second step's session is bound to it.
+            after: async (verification, context) => {
+              if (!context || !isTwoFactorChallenge(verification.identifier)) return;
+              const known = knownPasswords();
+              if (known.length === 0) return;
+              await context.context.internalAdapter.createVerificationValue({
+                identifier: `${PENDING_PASSWORD_PREFIX}${verification.identifier}`,
+                value: known.join(","),
+                expiresAt: verification.expiresAt,
+              });
             },
           },
         },

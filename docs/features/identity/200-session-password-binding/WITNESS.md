@@ -82,3 +82,73 @@ Witnessed: 2026-11-29 11:41 EST, by a fresh agent (adversarial). Commit: e6be18f
 | 12 | (diff) `passwordChecksForTests()` gives a copy of the store, or null outside one, and only tests use it | no | confirmed | `password-checks.ts:34-37`; no caller outside tests; `biome check` clean |
 
 **Overall:** met.
+
+## Task 3 — The check where sessions are made
+
+Witnessed: 2026-11-29 12:15 EST, by a fresh agent (blind). Commit: eb47000d + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's db test passes on SQLite, PostgreSQL, MySQL (and MariaDB) | no | confirmed | `vitest run …/session-password-binding.db.test.ts`, `pnpm test:db:postgres` / `:mysql` / `:mariadb` → 18 passed on each |
+| 2 | Sign-in: a reset by email, a root reset and another session's Change password forced before the insert leave no session | no | confirmed | `pausableHasher` pauses `verify`, the writer runs, no new session ids; mutation `holds()` always true → all 4 "between the check and the insert" fail; refusing without deleting → the same 4 fail |
+| 3 | Sign-in: the same writers forced after the insert, before the check, leave no session | no | confirmed | `onSessionWritten` runs the writer outside the request's store; mutation `holds()` true → all 4 "between the insert and the check" fail; `raced` row gone |
+| 4 | Sign-in with no change keeps its session | no | confirmed | "keeps the session when nothing changed" → ok, 1 session, under every mutation |
+| 5 | A refused sign-in has the wrong password's error, status and limit | no | confirmed | `invalidCredentials()` 401 `INVALID_EMAIL_OR_PASSWORD`; test compares with a wrong password (`toEqual`) and the next attempt is `rate_limited` at `max: 1` |
+| 6 | Two-factor second step: the first step's fingerprint is kept in `2fa-password-<id>`, spent on use, and a missing row fails | no | confirmed | one row `^[0-9a-f]{64}$`, 0 after success, missing row → not ok; mutation `knows = () => true` in the verify branch → 4 tests fail; `expiresAt: verification.expiresAt` |
+| 7 | Two-factor second step: tests cover a reset, a root reset and a Change password before and after the insert, and no change | no | partly | Code holds (probe P1, P2: refused, no session, 12/12 on three databases), but the tests have no Change password case and no after-the-insert case; the step answers `refused`, not a wrong password's answer |
+| 8 | Two-factor on or off: the same writers before and after the insert leave no session, no change keeps one, losing answers signed out | no | partly | Only two cases tested. Probes P4, P3 `SECOND=1`, P5 hold; **P3 without `SECOND`** (writer during Ronne's `checkPassword`) throws `APIError: Invalid two factor cookie` instead of `not_signed_in` |
+| 9 | The check holds the same row every password write holds, at READ COMMITTED, after Better Auth's transaction commits | no | confirmed | `readCommittedTransaction` + `forUpdate` on `user`; `setPassword` locks the same row; `with-hooks.mjs:33-34` queues `create.after` with `queueAfterTransactionHook`. Lock not shown by a mutation |
+| 10 | A replacing session is kept only if the one it replaces still exists (Change password excepted) | no | confirmed | `replaces = current && path !== "/change-password"`; mutation `replaces = null` → "the session it replaces ended meanwhile" fails |
+| 11 | SQLite edge case: never the outer `db` | no | partly | `keepSession(db, …)` opens its own transaction on the outer `db`; safe after the commit, but contradicts the Edge cases line |
+| 12 | Other edge cases (same-password reset, two sign-ins at once, `AUTH_SECRET` rotated) | no | can't check here | out of budget |
+| 13 | Data: no new table or migration; the extra row holds only the fingerprint and expires with the challenge | no | confirmed | no migration; `value: known.join(",")`; the challenge's `expiresAt` |
+
+**Overall:** not met: tests miss cases the *Done when* lists (rows 7, 8), turning two-factor off throws when the reset lands during its first password check (row 8), and the SQLite edge case contradicts the code (row 11).
+
+Witnessed: 2026-11-29 11:52 EST, by a fresh agent (adversarial). Commit: eb47000d + working-tree diff (uncommitted). Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Sign-in: four writers between the check and the insert leave no new session, `invalid_credentials` | no | confirmed | 18/18 on SQLite, PG, MySQL, MariaDB; mutation skipping the comparison → 14 of 18 fail |
+| 2 | Sign-in: the four writers between the insert and the check leave the raced session deleted | no | confirmed | same runs; the same mutation fails them |
+| 3 | No change keeps the session; a sign-in sent with a session cookie is still refused as a sign-in | no | confirmed | probe P1 → `invalid_credentials` on three databases |
+| 4 | A refused sign-in has a wrong password's error, status and limit | no | confirmed | `toEqual` a wrong password, then `rate_limited`; same `auth.sign_in_failed` row |
+| 5 | Second step: reset, root reset and Change password, before and after the insert | no | partly | Not tested: Change password between the steps, anything after the insert. Probes P3, P4 hold on three databases; mutation `knows = () => true` → 4 of 18 fail |
+| 6 | Pending row: fingerprint only, expires with `2fa-<id>`, spent on use, not made for `2fa-attempts-`, `trust-device-` or its own rows | no | confirmed | P7: identical `expires_at` on three databases; `isTwoFactorChallenge` excludes both prefixes |
+| 7 | Second step refused like a wrong password | no | partly | P8, P9 → `refused`, shown with a wrong password's words, audited `auth.two_factor_failed` `reason:"refused"`, counts nothing on the login limit; no test |
+| 8 | On or off losing answers as signed out; tests cover the writers before and after | no | partly | Only two cases tested; P6 holds; **P6a** (root reset after `checkPassword`, before `checkCode`) throws `Invalid two factor cookie` on three databases |
+| 9 | The after hook can't be skipped or its error swallowed | no | confirmed | `queueAfterTransactionHook` runs at once outside a transaction; only Change password wraps in `runWithTransaction`, whose pending hooks rethrow after commit; no `cookieCache` |
+| 10 | Legitimate flows still work | no | confirmed | P2 Change password ok, 1 session; two-factor and SSO tests 133/133 |
+| 11 | `recordPasswordWrite` doesn't let a request know a password it didn't check or write | no | confirmed | only hashes the request produced can match; Change password over a reset is task 4 |
+| 12 | SQLite: never the outer `db` | no | partly | the code uses the outer `db` after the commit; the Edge cases line says the opposite |
+
+**Overall:** not met: coverage incomplete for the second step and for turning two-factor on or off, and turning it off throws during a reset instead of answering as signed out.
+
+### Re-check 1 (blind): rows 7, 8, 11, 12 and the diff
+
+Witnessed: 2026-11-29 12:05 EST, by a fresh agent (blind). Commit: eb47000d + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's db test passes on SQLite, PostgreSQL, MySQL and MariaDB | no | confirmed | 42 passed on each |
+| 7 | Second step: the four writers between the steps or between the insert and the check are refused with `refused` and leave no session; no change signs in; a missing pending row is refused | no | confirmed | 8 writer cases plus the two others; mutation `knows = () => true` → 9 failed / 33 passed; probe R4 → one `auth.two_factor_failed` row `{"method":"backup_code","reason":"refused"}` |
+| 8 | On and off: the session-ending writers before and after the insert answer `not_signed_in` and leave no session; no change works | no | confirmed | Off: 4 writers × 3 moments + no change; on: 3 writers × 2 moments + replaced session ended + no change. P3 without `SECOND` → `not_signed_in` on SQLite, PG, MySQL (threw before). Reverting the `signedOut` fix → the 3 "during its first password check" tests fail. `verifyChallenge` doesn't use `signedOut` |
+| 11 | SQLite edge case: own transaction on the app's database, safe because it runs after Better Auth's commit | no | confirmed | SPEC now says so; `readCommittedTransaction(db, …)`; `with-hooks.mjs:33-34`; 42 SQLite tests finish |
+| 12 | Same-password reset refuses the racing sign-in; two sign-ins at once both kept; a non-matching pending fingerprint is refused | no | confirmed | `recheck-probe.db.test.ts` 4/4: R1 `invalid_credentials`; R2 both ok, 2 sessions; R3 `refused` (stands in for a rotated `AUTH_SECRET`) |
+
+**Overall:** met. Remark: Behaviour's opening said a refused request has no audit row of its own, while the second step writes `auth.two_factor_failed`; reworded after this pass ("beyond what that failure writes").
+
+### Re-check 1 (adversarial): rows 5, 7, 8, 12 and the `signedOut` change
+
+Witnessed: 2026-11-29 12:04 EST, by a fresh agent (adversarial). Commit: eb47000d + working-tree diff (uncommitted). Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 5 | Second step: four writers between the steps and after the insert answer `refused`, no new session; no change signs in | no | confirmed | 42/42 on four databases; P3, P4 → `refused` on three |
+| 7 | The second step answers `refused`, audited `auth.two_factor_failed`, counting nothing more on the limit | no | confirmed | P9 (max 2): first step, refused second step, then the new password's sign-in allowed; last audit row `auth.two_factor_failed` `reason:"refused"`; shown by the probe, not a test |
+| 8 | Turning on or off that loses answers as signed out, for every listed writer and moment | no | confirmed | 42/42; P6a now `not_signed_in` on three databases; `signedOut`'s new term set to `false` → 3 of 42 fail |
+| 12 | SQLite: SPEC edge case matches the code | no | confirmed | rewritten line matches `session-password-guard.ts`; only `update-user.mjs:173` runs `runWithTransaction`, its after-hooks after commit |
+| 13 | The `signedOut` change can't turn a real wrong code or a second-step case into "signed out" | no | confirmed | `verifyChallenge` maps `INVALID_TWO_FACTOR_COOKIE` to `expired` through `CHALLENGE_REFUSALS`; every `signedOut` caller checks the wrong-code codes first; with a live session Better Auth never takes the cookie path; two-factor tests 85/85 |
+| 14 | The spent-code edge case is true | no | confirmed | P3, P8, P9: `codes[0]` spent before the refusal; `valid()` creates the session after the code is used |
+
+**Overall:** met. Weak spot noted: turning off with a bare write during the first check asserts only `ok: false`.

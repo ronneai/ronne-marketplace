@@ -28,13 +28,12 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* unit tests cover the fingerprint (same hash same value, any other hash or secret a
     different one) and the store (set only on success, never shared between two requests).
 
-- [ ] **3. The check where sessions are made.** [risky]
-  - `session.create.before`: a request with a checked password whose account's password is no
-    longer that one is refused with `INVALID_EMAIL_OR_PASSWORD`.
-  - `session.create.after`: holding the account's row, the same comparison, and for a session made
-    while signed in, the request's own session still existing; on a mismatch, the session row
-    deleted and the same refusal. Reads go through Better Auth's adapter for the hook (its
-    transaction when there is one), never the outer `db`.
+- [x] **3. The check where sessions are made.** [risky]
+  - `session.create.after`: holding the account's row, the account's password compared with the
+    ones the request knows (checked, or written by Change password), and for a session made while
+    signed in, the request's own session still existing (Change password excepted: it ends its own
+    first); on a mismatch, the session row deleted and the request refused as the spec's Behaviour
+    says. It runs after Better Auth's transaction commits; no check before the insert (SPEC).
   - Two-factor: a `verification.create` hook writes `2fa-password-<identifier>` beside Better Auth's
     `2fa-<identifier>` with the request's fingerprint; the second step reads it from the signed
     two-factor cookie and checks against it; a challenge without it fails. Confirm each step against
@@ -43,7 +42,8 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests on SQLite, PostgreSQL and MySQL cover the spec's table rows for sign-in,
     two-factor's second step and two-factor on and off: a reset, a root reset and a Change password
     forced before the insert and after it, each leaving no session, and no change leaving one; a
-    refused sign-in has the wrong password's error, status and limit.
+    refused sign-in has the wrong password's error, status and limit; a refused second step answers
+    `refused`; turning two-factor on or off that loses answers as signed out.
 
 - [ ] **4. Change password, conditional.** [risky]
   - The new password is written only while the account's password is still the one checked, holding
@@ -83,3 +83,14 @@ goes into `SPEC.md` instead.
   `disableTwoFactor` or `regenerateBackupCodes`, which check again inside their store; never count
   on `checkPassword` as the check that binds a session.
 - `pausableHasher`'s pauses queue in order; a broken queue fails its test only by Vitest's timeout.
+- Task 3: the check is `session.create.after` only (SPEC says why there's none before the insert).
+  A hook runs inside the request it belongs to, so a writer a test runs from `onSessionWritten`
+  shares that request's store unless it runs through `AsyncLocalStorage.snapshot()` taken outside
+  (`outside` in the test): without it, the racing request "knows" the writer's new hash.
+- The second step answers `refused` (two-factor's own word, shown as a wrong password); the audit row
+  and the unchanged limit were shown by the witnesses' probe, not by a test. Turning two-factor off
+  with a bare write during Ronne's first password check asserts only `ok: false` (Better Auth's
+  check then finds the password wrong).
+- `better-auth-two-factor-store.ts` `signedOut` now reads `INVALID_TWO_FACTOR_COOKIE` as signed out:
+  with no session, Better Auth looks for a pending second step instead. Only signed-in calls use it;
+  the second step (`verifyChallenge`) maps that code to `expired` on its own.
