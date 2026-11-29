@@ -33,7 +33,9 @@ export const betterAuthSessionStore = (auth: Auth): SessionStore => {
         // The response carries the session token; only its id leaves this module.
         const ctx = await auth.$context;
         const found = await ctx.internalAdapter.findSession(response.token);
-        if (!found) throw new Error("Better Auth signed in but its session can't be found.");
+        // Kept by the session check, then ended before this read (a reset landing now, 200): a
+        // refused sign-in, like every other session the check or a reset ends.
+        if (!found) return null;
         return {
           headers: responseHeaders,
           session: { userId: found.user.id, sessionId: found.session.id },

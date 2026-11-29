@@ -68,9 +68,6 @@ export type PasswordResetDeps = {
   twoFactor: Pick<TwoFactorStore, "enabled" | "checkCodeOf">;
 };
 
-/** How long after a reset commits its late session cleanup runs (a blocked insert lands first). */
-export const RESET_SETTLE_MS = 100;
-
 /** Every answer to a reset request waits until this long after it began (SPEC "Same time"). */
 export const RESET_ANSWER_MS = 400;
 
@@ -608,13 +605,7 @@ export const completeReset = async (
     }),
   );
   if (done !== "done") return { ok: false, refusal: done };
-  // A sign-in that checked the old password while the reset held the account can only write its
-  // session once the reset has committed, so the transaction's delete never saw it. Its session
-  // was stamped before the commit (Better Auth stamps it, then inserts), and a sign-in with the new
-  // password comes after: once such inserts have landed, the account's sessions stamped up to the
-  // commit end too.
-  const committed = new Date();
-  await (deps.wait ?? sleep)(RESET_SETTLE_MS);
-  await deps.repo.deleteSessionsUpTo(userId, committed);
+  // A sign-in that checked the old password while this ran gets no session: every session is kept
+  // only while its password is the account's, checked holding the row this reset held (200).
   return { ok: true, done: true };
 };

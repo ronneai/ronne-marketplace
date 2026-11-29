@@ -286,6 +286,18 @@ describe("two-factor's second step (200)", () => {
     });
   }
 
+  it("refuses when its session ends between the check and the read", async () => {
+    const pending = await firstStep();
+    // A reset landing just after the check kept it: the session is gone when it's looked up.
+    const ctx = await app.auth.$context;
+    const lookup = vi.spyOn(ctx.internalAdapter, "findSession").mockResolvedValueOnce(null);
+    try {
+      expect(await second(pending)).toEqual({ ok: false, error: "refused" });
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it("refuses when the pending row is missing", async () => {
     const pending = await firstStep();
     await t.db.deleteFrom("verification").where("identifier", "like", "2fa-password-%").execute();

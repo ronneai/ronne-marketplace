@@ -66,7 +66,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* a db test races a reset against the exchange and finds `invalid` and no token, and
     the exchange's existing tests pass.
 
-- [ ] **6. Every writer, and 194's stopgap.** [risky]
+- [x] **6. Every writer, and 194's stopgap.** [risky]
   - A test that finds every place `account.password` is written (Ronne's repositories and the Better
     Auth routes it calls) and checks each holds the account's row; it fails on an unlisted one.
   - Remove `RESET_SETTLE_MS`, the second sweep and the "Better Auth signed in but its session can't
@@ -117,3 +117,9 @@ goes into `SPEC.md` instead.
   exchange's argon2 check, or it stops catching a lost lock.
 - Seen by task 5's adversarial witness, outside 200: root's `resetPassword` doesn't call
   `denyApprovedDeviceGrants`, as the reset by email does (read, not run).
+- Task 6: `password-writers.test.ts` is a change detector (owner, 2026-11-29): every mention of the
+  `account` table in `apps/web`'s source and scripts is pinned per file by kind, so a new one
+  fails until reviewed; the two lockers are found by their exact header and must lock before their
+  first write (comments, and strings naming the lock, removed first). A lock on the wrong
+  transaction or row is the race tests' job, not this test's.
+- A sign-in or second step whose session vanished after the check is a refusal, not a throw.

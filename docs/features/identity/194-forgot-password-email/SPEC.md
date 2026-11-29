@@ -86,18 +86,17 @@ sessions and other codes ended, and a notice sent afterwards.
   - records `user.password_reset_by_email` in the audit log.
 
   The account's row is held while the transaction runs, so a change made at that moment (made
-  root, disabled, erased) is waited for and seen. Once the reset has committed, it also ends the
-  account's sessions created up to the commit (100 ms later), which catches a sign-in with the old
-  password whose session write waited for the reset.
+  root, disabled, erased) is waited for and seen. A sign-in with the old password that is running
+  at that moment gets no session: every session is kept only while its password is the account's,
+  checked holding the same row ([200](../200-session-password-binding/SPEC.md)).
 
   **A known limit, shared with Change password and root's Reset password** (owner, 2026-11-23),
-  **closed by [200](../200-session-password-binding/SPEC.md)** (being built): a sign-in, or another
-  session's Change password, that is already checking the old password at the instant of the reset
-  could still end with a session, since Better Auth checks the password and then creates the
-  session. 200 keeps a session or access token only while the password its request checked is
-  still the account's, checked once it's written while holding the account's row, and makes Change
-  password write only over the password it checked; it then removes the sweep 100 ms after the
-  commit.
+  **closed by [200](../200-session-password-binding/SPEC.md)**: a sign-in, or another session's
+  Change password, that was already checking the old password at the instant of the reset could
+  still end with a session, since Better Auth checks the password and then creates the session.
+  200 keeps a session or access token only while the password its request checked is still the
+  account's, checked once it's written while holding the account's row, and makes Change password
+  write only over the password it checked; the sweep 100 ms after the commit is gone.
 
   After the transaction, 189's "password changed or reset" security notice is emailed
   (`queueSecurityNotice`), saying the reset was by email. Then the person

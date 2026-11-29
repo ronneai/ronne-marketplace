@@ -113,7 +113,8 @@ const CHALLENGE_REFUSALS: Record<string, ChallengeRefusal> = {
   BACKUP_CODES_NOT_ENABLED: "expired",
   TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: "too_many",
   ACCOUNT_TEMPORARILY_LOCKED: "locked",
-  // The session hook's answer for a disabled account (better-auth.ts).
+  // The session hook's answer for a disabled account, or a password changed since the first step
+  // (200; better-auth.ts).
   INVALID_EMAIL_OR_PASSWORD: "refused",
 };
 
@@ -391,8 +392,9 @@ export const betterAuthTwoFactorStore = (
         });
         const ctx = await auth.$context;
         const found = response.token ? await ctx.internalAdapter.findSession(response.token) : null;
-        if (!found)
-          throw new Error("Better Auth verified the code but its session can't be found.");
+        // Kept by the session check, then ended before this read (a reset landing now, 200):
+        // refused, as the check itself refuses it.
+        if (!found) return { ok: false, error: "refused" };
         return {
           ok: true,
           headers: responseHeaders,

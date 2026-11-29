@@ -372,3 +372,144 @@ Witnessed: 2026-11-29 13:06 EST, by a fresh agent (adversarial). Commit: 9b6da31
 | 6 | The committed tests cover the locking reads and the exact compare | no | confirmed | SQLite 6 + 1 skipped, servers 7/7; without `forUpdate` the lock test fails on PG, MySQL, MariaDB; plain `=` → the letter-case test fails on MySQL and MariaDB |
 
 **Overall:** met. Remark: if the password check ever took longer than the lock test's 500 ms wait, the test would pass without catching a lost lock (not a flake).
+
+## Task 6 — Every writer, and 194's stopgap
+
+Witnessed: 2026-11-29 13:24 EST, by a fresh agent (blind). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The writers test passes | no | confirmed | 3 passed |
+| 2 | It fails on an unlisted writer of `account.password` | no | partly | SSO `linkAccount` changed to set a password → fails; raw `sql` and `updateTable("account as a")` writers pass; `apps/web/scripts/` isn't scanned |
+| 3 | Every real writer today is listed and holds the user row | no | confirmed | `setPassword` (`forUpdate`, called inside transactions), `insertUser` (new account), `changePasswordPlugin` (`forUpdate`), SSO `linkAccount` (`password: null`); removing `setPassword`'s lock fails test 2 |
+| 4 | No call goes through Better Auth's own password endpoints | no | confirmed | none found; HTTP serves `/get-session`, `/ok`; adding `auth.api.resetPassword(...)` fails test 3 |
+| 5 | `RESET_SETTLE_MS`, the sweep and `deleteSessionsUpTo` are removed | no | confirmed | `git diff`; grep → only docs |
+| 6 | The "session can't be found" throws are now refusals | no | partly | the code changed; no test covers it (the old throw back → 194's files, change-password-race, two-factor-sign-in all pass on SQLite and PG) |
+| 7 | 194's db tests pass on SQLite | no | confirmed | 4 files, 75 passed, 6 skipped |
+| 8 | 194's db tests pass on PostgreSQL, MySQL and MariaDB | no | confirmed | 81 passed on each |
+| 9 | The reset's e2e passes | no | can't check here | not run (another witness ran alongside) |
+| 10 | 194's SPEC is updated | no | confirmed | `194/SPEC.md:88-99` |
+| 11 | 194's PLAN notes are updated | no | partly | the new note is there, but `:118-124` still describe the sweep and the throw as current |
+
+**Overall:** not met: rows 2, 6, 9, 11.
+
+Witnessed: 2026-11-29 13:36 EST, by a fresh agent (adversarial). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The writers test passes | no | confirmed | 3 passed |
+| 2 | Today's listed writers are every real write of `account.password` | no | confirmed | grep of `apps/web/src`, `apps/web/scripts`, `scripts/`, `packages/*/src`; Better Auth's `updatePassword` only in its unused reset/set-password and admin routes |
+| 3 | The test fails on an unlisted writer | no | not met | probes pass all 3 tests: a shorthand `password` after another field, `.set(patch)`, raw `sql`, `account as a`, `(auth.api as any)["resetPassword"]`, `const { setPassword } = auth.api`, any writer under `apps/web/scripts/` |
+| 4 | It checks each listed writer holds the account's row | no | partly | removing the lock fails test 2, but moving `setPassword`'s lock below the write passes |
+| 5 | Better Auth's own password endpoints are banned | no | confirmed | `auth.api.setPassword(…)` fails test 3; the routes Ronne calls write no password |
+| 6 | The sweep and `deleteSessionsUpTo` are removed | no | confirmed | `git diff`; grep |
+| 7 | The throws are gone, and such a sign-in is refused | no | confirmed | the code; remark: no test reaches the session store's branch |
+| 8 | 194's db tests pass on the three databases | no | confirmed | 15, 24, 29 passed on each (one MariaDB run hit a core rebuild, passed on rerun) |
+| 9 | Without the sweep, a sign-in racing `completeReset` gets no session | no | confirmed | an added `expect(...ok).toBe(false)` passes on PG, MySQL, MariaDB; `keepSession` always kept → fails on PG and MySQL |
+| 10 | A two-factor second step racing a reset is refused | no | confirmed | 42 passed on four databases |
+| 11 | 194's SPEC and PLAN are updated | no | confirmed | `git diff` |
+| 12 | The reset's e2e passes | no | can't check here | told not to run Playwright |
+
+**Overall:** not met: rows 3 and 4.
+
+### Re-check 1 (blind): rows 2, 6, 9 and 11
+
+Witnessed: 2026-11-29 13:30 EST, by a fresh agent (blind). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 2 | The writers test fails on an unlisted writer | no | partly | raw `sql` and `account as a` now fail it; still passing: `upsert(db, dialect, "account", …)` (the repo's helper, used by 6 repositories), a table name in a const, `"public.account"`, a computed endpoint name |
+| 6 | The "session can't be found" throws are refusals, each tested | no | confirmed | each throw put back fails its new test (session store unit; second step db on SQLite and PG); binding test 43 passed on four databases |
+| 9 | The reset's e2e passes | no | confirmed | `next build` → 0; `playwright test e2e/forgot-password.e2e.ts --project chromium` → 2 passed |
+| 11 | 194's PLAN notes are updated | no | confirmed | `:118` and `:122` marked superseded; the new note at the end |
+
+**Overall:** not met: row 2 (`upsert`).
+
+### Re-check 1 (adversarial): rows 3, 4 and the diff
+
+Witnessed: 2026-11-29 13:31 EST, by a fresh agent (adversarial). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 3 | The writers test finds every write to `account` | no | not met | last pass's probes now fail; still passing: a const table name, `sql.table("account")`, `sql.id("account")`, `"public.account"`, `const a = auth.api; a.setPassword`, `Reflect.get(auth.api, "setPassword")`, `internalAdapter.linkAccount`/`createAccount` with a password, `adapter.update({ model: "account" })`, an `internalAdapter` alias |
+| 4 | It checks each listed writer holds the row before it writes | no | not met | a non-async `overwritePassword: (…) => db.updateTable("account")…` after `setPassword` is credited to `setPassword` and passes; a lock in a comment counts; a lock on `trx` with the write on `db`, or on another user's row, passes |
+| D1 | A sign-in whose session vanished after the check is refused | no | confirmed | the throw back fails the new unit test |
+| D2 | A second step whose session vanished after the check is refused | no | confirmed | the throw back fails the new db test; 43 passed on four databases |
+| D3 | The three test files pass | no | confirmed | 50 passed |
+
+**Overall:** not met: rows 3 and 4.
+
+### Re-check 2 (blind): row 2
+
+Witnessed: 2026-11-29 13:34 EST, by a fresh agent (blind). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 2 | The writers test fails on an unlisted writer | no | partly | in a file not in `FILES`: `upsert(…"account"…)`, a const name, `"public.account"`, a backtick name → fail. Inside a listed file (`kysely-identity-repository.ts`, `kysely-sso-repository.ts`): the same `upsert` line and a const-name writer → 4/4 pass, though the header says any form fails |
+
+**Overall:** not met: row 2.
+
+### Re-check 2 (adversarial): rows 3 and 4
+
+Witnessed: 2026-11-29 13:36 EST, by a fresh agent (adversarial). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 3 | The writers test finds every write to `account` | no | partly | the const name and `sql.table` now fail; not scanned: `src/features/**`, `src/app/**` (a writer or an `auth.api` alias there passes); nothing outside `src/server` writes `account` today |
+| 4 | Each listed writer holds the row before it writes | no | not met | credited to `setPassword` and passing: an arrow property with a return type, a generic arrow, a callback; a decoy `setPassword: (` in a type moves `startOf`, so another function's lock counts. Only a run can catch a lock on the wrong transaction or row; the race tests cover that |
+
+**Overall:** not met: rows 3 and 4. Two re-checks done: the owner decides (state-witness.md).
+
+The owner chose a change detector after re-check 2 (2026-11-29): every mention of the table pinned per file, one more short re-check.
+
+### Re-check 3 (blind): row 2
+
+Witnessed: 2026-11-29 13:39 EST, by a fresh agent (blind). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 2 | The writers test fails on an unlisted writer, and its header says what it does | no | partly | `upsert(…"account"…)` and a const-name writer in `kysely-identity-repository.ts` or `kysely-sso-repository.ts` → "is pinned" fails (4 cases); the header's "a word in a message" is wrong: prose like `"Delete this account from the list"` isn't counted |
+
+**Overall:** not met: wording only.
+
+### Re-check 3 (adversarial): rows 3 and 4
+
+Witnessed: 2026-11-29 13:41 EST, by a fresh agent (adversarial). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 3 | The writers test fails on an unlisted write | no | partly | an extra mention fails; a writer in `src/app/api/` fails; a comment's mention swapped for a writer in `scim-user-repository.ts` keeps the count and passes. `/change-password` added to `HTTP_ENDPOINTS` passes this test but fails `better-auth-http.db.test.ts` |
+| 4 | Each listed writer holds the row before its first write | no | partly | the lock removed fails; the lock removed and spelled out in a template string passes |
+
+**Overall:** not met: deliberate dodges (a swapped mention, a lock in a string).
+
+### Re-check 4 (blind): row 2
+
+Witnessed: 2026-11-29 13:42 EST, by a fresh agent (blind). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 2 | The writers test fails on an unlisted writer, and its header says what it does | no | confirmed | 3 passed; a read swapped to `updateTable("account")` fails "is pinned"; a comment `// see "account" here` fails it (as `text`); prose `"Delete this account from the list"` is not counted, as the header says |
+
+**Overall:** met. Cosmetic header points (a long line, "raw SQL" twice) fixed after this pass, wording only.
+
+### Re-check 4 (adversarial): the two re-check 3 findings
+
+Witnessed: 2026-11-29 13:42 EST, by a fresh agent (adversarial). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 3 | A comment's mention swapped for a writer now fails | no | confirmed | the scim swap → "is pinned" fails |
+| 4 | A lock that is only text in a string no longer counts | no | partly | the one-line string fails; the same template literal across two lines passes |
+
+**Overall:** not met: row 4 (a multi-line template literal).
+
+### Re-check 5 (adversarial): the lock in a string
+
+Witnessed: 2026-11-29 13:42 EST, by a fresh agent (adversarial). Commit: 6f2e6aa4 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 4 | Text that only names the lock, in a one-line or multi-line string, doesn't count | no | confirmed | both probes → "holds the account's row before the first write" fails |
+
+**Overall:** met. The reset's e2e (first pass row 12) was confirmed by the blind re-check 1 (row 9: 2 passed after a build).

@@ -26,6 +26,27 @@ const authThrowing = (error: unknown) =>
   }) as unknown as Auth;
 
 describe("betterAuthSessionStore", () => {
+  it("refuses a sign-in whose session ended between the check and the read (200)", async () => {
+    const auth = {
+      api: {
+        signInEmail: vi.fn().mockResolvedValue({
+          headers: new Headers(),
+          response: { token: "a-token" },
+        }),
+      },
+      $context: Promise.resolve({
+        internalAdapter: { findSession: vi.fn().mockResolvedValue(null) },
+      }),
+    } as unknown as Auth;
+    await expect(
+      betterAuthSessionStore(auth).signIn(new Headers(), {
+        email: "a@example.com",
+        password: "right",
+        rememberMe: false,
+      }),
+    ).resolves.toBeNull();
+  });
+
   it("treats a refusal from another copy of better-auth as wrong credentials, not a crash", async () => {
     const store = betterAuthSessionStore(authThrowing(new ForeignAPIError(401)));
     await expect(

@@ -115,11 +115,11 @@ goes into `SPEC.md` instead.
 - 0048 gained `two_factor_at` in place: it was unreleased and not yet on the dev database.
 - Task 5: the notice is queued in the reset's transaction and handed to the scheduler after the
   commit (189's way), so it exists if and only if the reset does.
-- Task 5's known limit (owner, 2026-11-23): a sign-in or Change password already checking the old
+- (Superseded by 200, see the last note.) Task 5's known limit (owner, 2026-11-23): a sign-in or Change password already checking the old
   password at the instant of a reset can keep a session (Better Auth checks, then creates the
   session). The row lock and a cleanup 100 ms after the commit catch the common case; feature 200
   closes it for the whole app.
-- For 200: a sign-in whose session the reset's cleanup deletes between Better Auth's insert and
+- (Superseded by 200, see the last note.) For 200: a sign-in whose session the reset's cleanup deletes between Better Auth's insert and
   its own lookup throws "Better Auth signed in but its session can't be found" rather than
   refusing (seen on SQLite, nothing left open).
 - Task 6: the reset pages await `resetShell` (an async function), not a nested async component,
@@ -129,4 +129,5 @@ goes into `SPEC.md` instead.
 - The service's entry points are `requestReset` and `completeReset`, not `…PasswordReset`:
   CodeQL's `js/insufficient-password-hash` treats what a function named for a password returns
   as one, and flagged the flow token's HMAC (#334).
-
+- 200 removed task 5's sweep (`RESET_SETTLE_MS`, `deleteSessionsUpTo`) and the "Better Auth signed in
+  but its session can't be found" throw: a session ended after the check is a refused sign-in.
