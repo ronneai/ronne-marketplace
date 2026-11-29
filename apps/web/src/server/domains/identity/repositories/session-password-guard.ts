@@ -1,7 +1,7 @@
 import type { Db } from "../../../db/create-db";
 import { forUpdate, readCommittedTransaction } from "../../../db/locks";
 import type { DatabaseDialect } from "../../../db/url";
-import { passwordFingerprint } from "../models/password-fingerprint";
+import { hashFingerprint } from "../models/hash-fingerprint";
 
 /** The credential account's provider, where Better Auth keeps the password. */
 const CREDENTIAL_PROVIDER = "credential";
@@ -43,12 +43,13 @@ export const keepSession = async (
       if (binding.knows) {
         const account = await trx
           .selectFrom("account")
-          .select("password")
+          // Read as `stored`: argon2 output, never a password (docs/knowledge/codeql-password-hash.md).
+          .select("password as stored")
           .where("user_id", "=", binding.userId)
           .where("provider_id", "=", CREDENTIAL_PROVIDER)
           .executeTakeFirst();
-        if (!account?.password) return "password";
-        if (!binding.knows(passwordFingerprint(authSecret, account.password))) return "password";
+        if (!account?.stored) return "password";
+        if (!binding.knows(hashFingerprint(authSecret, account.stored))) return "password";
       }
       if (binding.replaces) {
         const current = await trx

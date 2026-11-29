@@ -513,3 +513,19 @@ Witnessed: 2026-11-29 13:42 EST, by a fresh agent (adversarial). Commit: 6f2e6aa
 | 4 | Text that only names the lock, in a one-line or multi-line string, doesn't count | no | confirmed | both probes → "holds the account's row before the first write" fails |
 
 **Overall:** met. The reset's e2e (first pass row 12) was confirmed by the blind re-check 1 (row 9: 2 passed after a build).
+
+## Follow-up — the fingerprint renamed for CodeQL (#336)
+
+Witnessed: 2026-11-29 14:06 EST, by a fresh agent (blind). Commit: d9151389 + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | No value named `password` reaches `createHmac` through `hashFingerprint` | no | confirmed | 3 call sites: `better-auth.ts:166` (`hash` from `hasher.hash(typed)`), `:173` (`hash`; `password` goes only to `hasher.verify`), `session-password-guard.ts:47,52` (`password as stored`, `account.stored`); the parameter is `storedHash` |
+| 2 | CodeQL's alert at `hash-fingerprint.ts:22` clears | no | can't check here | CodeQL runs only on GitHub; checked on #336 after the push |
+| 3 | Behaviour unchanged, the HKDF label kept | no | confirmed | `git diff HEAD -M`: 2 lines of `hash-fingerprint.ts` (comment, export name); label `"password-fingerprint"` unchanged |
+| 4 | The named tests pass on SQLite | no | confirmed | 5 files, 59 passed |
+| 5 | No stale reference to the old names | no | confirmed | 4 intended hits (PLAN's "now `hash-fingerprint.ts`", the note's history, the HKDF label) |
+| 6 | The knowledge note is accurate | no | confirmed | against 194's record of #334 and the code |
+| 7 | The note is listed, the PLAN note is there, the checks pass | no | confirmed | `README.md:40-41`; `PLAN.md:126-129`; `docs:check`, `witness:check` exit 0 |
+
+**Overall:** met for everything checkable here; row 2 is read on GitHub. Remark: `verify`'s `({ hash, password })` keeps `password` beside `hash`, reaching only argon2.

@@ -16,7 +16,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* both say what this spec says, and `pnpm witness:check` passes.
 
 - [x] **2. The password fingerprint and the forced race.** [risky]
-  - `models/password-fingerprint.ts`: HMAC-SHA256 of a stored hash under a key derived from
+  - `models/password-fingerprint.ts` (now `hash-fingerprint.ts`, for CodeQL): HMAC-SHA256 of a stored hash under a key derived from
     `AUTH_SECRET` (the same derivation 194's flow token uses, its own label), compared in constant
     time.
   - A request-scoped store (AsyncLocalStorage) of the fingerprint the request's password check
@@ -123,3 +123,7 @@ goes into `SPEC.md` instead.
   first write (comments, and strings naming the lock, removed first). A lock on the wrong
   transaction or row is the race tests' job, not this test's.
 - A sign-in or second step whose session vanished after the check is a refusal, not a throw.
+- CodeQL's `js/insufficient-password-hash` flagged the fingerprint's HMAC on #336: the stored hash
+  was read as `account.password` and the function was named for a password. It's now
+  `hashFingerprint` (`models/hash-fingerprint.ts`), fed `password as stored`
+  ([codeql-password-hash.md](../../../knowledge/codeql-password-hash.md)).

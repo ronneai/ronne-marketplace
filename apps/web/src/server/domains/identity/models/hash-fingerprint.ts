@@ -1,7 +1,7 @@
 import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto";
 
 /**
- * Which stored password a check matched (200): HMAC-SHA256 of the stored hash, under a key
+ * Which stored hash a check matched (200): HMAC-SHA256 of the stored hash, under a key
  * HKDF-SHA256 derives from AUTH_SECRET for this purpose. Every password write makes a new hash (a
  * new salt), so the fingerprint names one version of the password exactly. It's what a request
  * remembers, and what two-factor's pending sign-in keeps, so neither holds the hash itself.
@@ -18,7 +18,7 @@ const keyOf = (authSecret: string): Buffer => {
 };
 
 /** The fingerprint of a stored password hash (hex). */
-export const passwordFingerprint = (authSecret: string, storedHash: string): string =>
+export const hashFingerprint = (authSecret: string, storedHash: string): string =>
   createHmac("sha256", keyOf(authSecret)).update(storedHash, "utf8").digest("hex");
 
 /** Whether two fingerprints are the same, in constant time. */

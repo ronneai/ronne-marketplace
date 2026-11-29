@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { sameFingerprint } from "../models/password-fingerprint";
+import { sameFingerprint } from "../models/hash-fingerprint";
 
 /**
  * The passwords a request checked (200): the fingerprint of each stored hash a password check

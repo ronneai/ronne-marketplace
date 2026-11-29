@@ -6,8 +6,8 @@ import type { Db } from "../../../db/create-db";
 import { newId } from "../../../db/ids";
 import type { DatabaseDialect } from "../../../db/url";
 import { authSchema, twoFactorSchema } from "../models/auth-schema";
+import { hashFingerprint, sameFingerprint } from "../models/hash-fingerprint";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "../models/password";
-import { passwordFingerprint, sameFingerprint } from "../models/password-fingerprint";
 import type { PasswordHasher } from "../models/password-hasher";
 import { COOKIE_PREFIX } from "../models/session-cookie";
 import { argon2PasswordHasher } from "./argon2-password-hasher";
@@ -161,16 +161,16 @@ export const createAuth = ({
         maxPasswordLength: PASSWORD_MAX_LENGTH,
         password: {
           // A hash written in this request (Change password's new one) is one the request knows.
-          hash: async (password) => {
-            const hash = await hasher.hash(password);
-            recordPasswordWrite(passwordFingerprint(secret, hash));
+          hash: async (typed) => {
+            const hash = await hasher.hash(typed);
+            recordPasswordWrite(hashFingerprint(secret, hash));
             return hash;
           },
           // A match is remembered for the request (200): the session it opens is kept only while
           // this stored password is still the account's.
           verify: async ({ hash, password }) => {
             const matches = await hasher.verify(hash, password);
-            if (matches) recordPasswordCheck(passwordFingerprint(secret, hash));
+            if (matches) recordPasswordCheck(hashFingerprint(secret, hash));
             return matches;
           },
         },

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
-import { passwordFingerprint } from "../models/password-fingerprint";
+import { hashFingerprint } from "../models/hash-fingerprint";
 import type { PasswordHasher } from "../models/password-hasher";
 import { pausableHasher } from "../testing/pausable-hasher";
 import { createTestUser, TEST_SECRET, testAppAuth } from "../testing/test-auth";
@@ -38,7 +38,7 @@ afterEach(() => t.cleanup());
 
 describe("a sign-in's password check (200)", () => {
   it("records the fingerprint of the stored password it matched", async () => {
-    const fingerprint = passwordFingerprint(TEST_SECRET, await storedHash());
+    const fingerprint = hashFingerprint(TEST_SECRET, await storedHash());
     await runWithPasswordChecks(async () => {
       await app.auth.api.signInEmail({ body: { email, password } });
       expect(checkedPassword(fingerprint)).toBe(true);

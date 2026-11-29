@@ -37,6 +37,8 @@ from this list.
   them so it doesn't.
 - [codeql-dom-text.md](codeql-dom-text.md): text from the page reaching a link's address.
 - [codeql-logging.md](codeql-logging.md): logging anything read from the environment.
+- [codeql-password-hash.md](codeql-password-hash.md): values named for a password (even a stored
+  hash) that reach a fast hash or HMAC, which CodeQL fails as an insufficient password hash.
 - [codeql-randomness.md](codeql-randomness.md): `Math.random()` values that reach something that
   looks like a secret.
 - [codeql-shell.md](codeql-shell.md): starting programs without a shell.
