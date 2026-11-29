@@ -30,7 +30,12 @@ export interface SessionStore {
   signOut(headers: Headers): Promise<void>;
   /**
    * Changes the password of the request's user and ends their other sessions. Returns false when
-   * the current password is wrong.
+   * the current password is wrong (or changed while it ran), `signed_out` when the request's session
+   * ended before the write, `changed_signed_out` when it ended after it: the change stands (200).
    */
-  changePassword(headers: Headers, current: string, next: string): Promise<boolean>;
+  changePassword(
+    headers: Headers,
+    current: string,
+    next: string,
+  ): Promise<boolean | "signed_out" | "changed_signed_out">;
 }

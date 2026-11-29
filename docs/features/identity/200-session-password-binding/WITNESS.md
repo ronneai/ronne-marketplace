@@ -152,3 +152,173 @@ Witnessed: 2026-11-29 12:04 EST, by a fresh agent (adversarial). Commit: eb47000
 | 14 | The spent-code edge case is true | no | confirmed | P3, P8, P9: `codes[0]` spent before the refusal; `valid()` creates the session after the code is used |
 
 **Overall:** met. Weak spot noted: turning off with a bare write during the first check asserts only `ok: false`.
+
+## Task 4 — Change password, conditional
+
+Witnessed: 2026-11-29 12:18 EST, by a fresh agent (blind). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Change password is a server-only endpoint `/ronne/change-password`, registered in `better-auth.ts`, called by the session store | no | confirmed | `better-auth-change-password.ts:47-58` (`sensitiveSessionMiddleware`, `SERVER_ONLY`); registered before `nextCookies()`; `better-auth-session-store.ts:72`; `auth.handler(POST …/ronne/change-password)` → 404; `auth-http.ts:16` allows only `/get-session`, `/ok` |
+| 2 | Written only while the stored hash is the one checked, holding the account's row; every session ends in that transaction | no | confirmed | `readCommittedTransaction`, `forUpdate(user)`, `UPDATE … WHERE exactEquals(password, checked)`; mutation without the condition → SQLite 3 fail, MySQL 2 fail |
+| 3 | Racing a reset before its write → `wrong_password`, reset's password stays, no session for the changer | no | confirmed | 6/6 on SQLite, PG, MySQL, MariaDB |
+| 4 | A reset after the write, before the session check → `wrong_password`, no session | no | confirmed | mutation (session check skipped for `/ronne/change-password`) → both fail with `{ ok: true }` |
+| 5 | Two Change passwords at once → exactly one written | no | confirmed | passes on all 4. Remark: without the conditional write it still passes on MySQL |
+| 6 | A normal change is unchanged | no | confirmed | mutation (path removed from `CHANGE_PASSWORD_PATHS`) → 4 fail |
+| 7 | A refused change is `wrong_password` | no | confirmed | `session.ts:224-225`; store maps `INVALID_PASSWORD` to false |
+| 8 | A refused change records nothing | no | confirmed | probe: 0 `user.password_changed` rows after every refused race, 1 after two-at-once, on SQLite, PG, MySQL |
+| 9 | SPEC says Change password moved to Ronne's endpoint and why | no | confirmed | Scope, the new edge case and Decisions match the code |
+
+**Overall:** met. Remark: the endpoint doesn't check password length itself (its caller does).
+
+Witnessed: 2026-11-29 12:22 EST, by a fresh agent (adversarial). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Racing a reset before its write writes nothing, keeps the reset's password, leaves no session | no | confirmed | 6/6 on four databases; mutation without the condition → both fail on SQLite and MySQL; P9 (case change of the stored hash) → `wrong_password` on PG, MySQL, MariaDB |
+| 2 | A reset after the write leaves no session, answers a wrong current password, writes no audit row | no | confirmed | mutation (path dropped) → both fail; P7 → 0 audit rows, 0 sessions on four databases |
+| 3 | Two Change passwords at once: exactly one written, and the test shows it | no | partly | without the compare-and-set the test still passes on MySQL and MariaDB (the session check alone gives 1 ok, 1 wrong) |
+| 4 | A normal change is unchanged | no | confirmed | 22 other db files calling `changePassword(` pass on PG and MySQL (364 each); full web suite 7186 passed; P8 NFC/CRLF kept as typed |
+| 5 | `/ronne/change-password` is server-only, and Better Auth's `/change-password` isn't served | no | confirmed | P2 → 404 for every spelling through `handleAuthRequest`; `auth.handler` direct: Ronne's 404 (`SERVER_ONLY`), Better Auth's 200, so the allowlist is its only guard; nothing calls `auth.api.changePassword` |
+| 6 | The replacement session never outlives the old one | no | confirmed | P3: equal `expires_at` on four databases |
+| 7 | No session, or a wrong current password: refused, nothing written | no | confirmed | P6 `not_signed_in`; P4 `wrong_password` |
+| 8 | Kept only when … the request's own session still exists | no | not met | P1: verify paused, every session deleted with no password change (Reset two-factor), released → `{"ok":true}` and a session for the changer, on four databases |
+| 9 | What Better Auth's route checked and Ronne's doesn't | no | confirmed | Remark: no min/max length in the endpoint; P5 accepted 2 characters directly; the service validates first |
+
+**Overall:** not met: the two-at-once test is blind on MySQL and MariaDB (row 3), and Change password keeps a new session when its own session ended mid-change (row 8).
+
+### Re-check 1 (blind): rows 2, 3, 5, 7 and the spec
+
+Witnessed: 2026-11-29 12:28 EST, by a fresh agent (blind). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 2 | Holding the account's row, the new password is written only while the request's own session still exists and the stored hash is still the one checked | no | confirmed | `better-auth-change-password.ts:95-118`; mutation (session check removed) → 4 fail on all four databases; mutation (conditional write removed) → "only the password changed" fails on all four |
+| 3 | Resets before the write → `not_signed_in`; after → `wrong_password`; bare write → `wrong_password`; sessions ended, password kept → `not_signed_in` | no | confirmed | SQLite 18 files, 282 passed; race file 8 passed on PG, MySQL, MariaDB |
+| 5 | Two at once: first ok, second `not_signed_in`, one password written | no | confirmed | passes on all four; the session-check mutation fails it on all four; 1 `user.password_changed` row |
+| 7 | A refusal is `wrong_password`, or `not_signed_in` when its session ended, and records nothing | no | confirmed | `SESSION_ENDED` → `"signed_out"` → `not_signed_in` before `record()`; probe: 0 audit rows after every refused case, 9/9 on SQLite, PG, MySQL |
+| 9 | SPEC and PLAN describe the session-ended refusal, the endpoint's checks and the two-at-once outcome | no | confirmed | diffed; all match the code |
+| 10 | The endpoint checks the new password's rules and the current password's length itself | no | confirmed | direct calls: `"a"` and 300 characters → `PASSWORD_INVALID`; 5000-character current → `INVALID_PASSWORD`; 20 `é` → ok |
+
+**Overall:** met.
+
+### Re-check 1 (adversarial): rows 3, 8 and 9
+
+Witnessed: 2026-11-29 12:28 EST, by a fresh agent (adversarial). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 3 | Two at once: exactly one written, and the tests catch a missing guard on every dialect | no | confirmed | 8/8 on four databases; compare-and-set mutation → 1 fails on SQLite, MySQL, MariaDB; session-check mutation → 4 fail on MariaDB; P11 double submit → one ok, one `not_signed_in` |
+| 8 | The new session is kept only while the request's own session still exists | no | partly | P1 closed (`not_signed_in`, 0 sessions on four databases). **P10**: every session deleted, no password change, between the write's commit and `createSession` → `{"ok":true}`, 1 session, on four databases (`replaces = null` for Change password) |
+| 9 | The endpoint enforces the length rules itself | no | confirmed | P5: 2 and 10,000 characters → `PASSWORD_INVALID` on four databases |
+
+**Overall:** not met: P10 (row 8).
+
+### Re-check 2 (blind): the split session delete, the replace rule, `keepSession`'s outcome
+
+Witnessed: 2026-11-29 12:34 EST, by a fresh agent (blind). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 11 | A normal change still leaves exactly one session: others end in the transaction, the request's own once the new one is kept | no | confirmed | `better-auth-change-password.ts:115-119`, `:126`; mutation (the delete at 126 removed) → `expected 2 to be 1` on SQLite and MySQL |
+| 12 | Ronne's route follows the replace rule, so a session that ended after the write refuses the new one | no | confirmed | `better-auth.ts:219`; the two new tests pass; the old exemption put back → both fail on SQLite and MySQL |
+| 13 | `keepSession` returns `kept`, `password` or `session`; Change password answers `INVALID_PASSWORD` only for `password` | no | confirmed | mutation (`INVALID_PASSWORD` for every refusal) → the two new tests fail on SQLite and MySQL |
+| 14 | The earlier race cases answer as before | no | confirmed | SQLite 15 files, 117 passed; race file 10 passed on MySQL and PG |
+| 15 | SPEC's Change password bullet describes the split delete and the refusal after the write | no | confirmed | SPEC.md 57-60 matches the code |
+
+**Overall:** met. Remark: a password write that ends no sessions, landing after Change password's write and before the check, leaves the changer's old session (probe3, SQLite and MySQL); no writer in the app does that today.
+
+### Re-check 2 (adversarial): row 8, and what the diff touches
+
+Witnessed: 2026-11-29 12:34 EST, by a fresh agent (adversarial). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | Change password keeps its new session only while the request's own session still exists | no | confirmed | P10 → `not_signed_in`, 0 sessions on four databases; P1 → the same; exempting the route again → the two new tests fail on MariaDB |
+| 8a | A change refused as signed out after its write leaves the account as a refused change should | no | not met | P10 on MySQL and SQLite: `not_signed_in`, but the new password is stored and signs in, with no `user.password_changed` row, no notice, no token revocation, 128's hold not cleared |
+| 3 | Two at once: exactly one written | no | confirmed | P11 → one ok, one `wrong_password` (compare-and-set), 1 session, on four databases |
+| 9 | The diff touches nothing else | no | confirmed | P3 expiry equal on four; 55 passed on SQLite, 52 on PG, MySQL, MariaDB |
+
+**Overall:** not met: row 8a. Two re-checks done: the owner decides the next step (state-witness.md).
+
+The owner chose another round after re-check 2 (2026-11-29): a change whose session ends after its write stands and is recorded.
+
+### Re-check 3 (blind): a change whose session ended after its write; the old session in `finally`
+
+Witnessed: 2026-11-29 12:41 EST, by a fresh agent (blind). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 16 | Only the sessions end after the write: the change stands, recorded, `{ ok: true, signedOut: true }` | no | confirmed | race file 11 on SQLite and MySQL; mutation (return before `record()`) → the 2 new tests fail on both; probe4 "sessions" → 1 audit row, 0 sessions on SQLite, MySQL, PG |
+| 17 | The action sends `signedOut` to `/sign-in?reset=done` | no | confirmed | `features/account/actions.ts:26-27`; `account.test.tsx` passes |
+| 18 | A reset writing over the change still answers `wrong_password` | no | confirmed | the after-write reset tests pass on SQLite and MySQL |
+| 19 | The old session ends whether the new one is kept or refused | no | confirmed | `finally`; probe3 → 0 sessions (1 in re-check 2) |
+| 20 | Disabling after the write leaves the change standing and recorded | no | not met | probe4 "disable" (between commit and `createSession`): throws `Invalid email or password`, new password stored, 0 `user.password_changed` rows, on SQLite, MySQL, PG |
+| 21 | SPEC and PLAN match the code | no | partly | all but disabling, per row 20 |
+
+**Overall:** not met: row 20.
+
+### Re-check 3 (adversarial): row 8a, and what the diff touches
+
+Witnessed: 2026-11-29 12:41 EST, by a fresh agent (adversarial). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8a | Session ends after the write: the change stands and is recorded | no | confirmed | P10b → `{ok, signedOut}`, 0 sessions, 0 live tokens, 1 audit row on four databases; mutation of the conversion → both new tests fail. The notice is read in `record()`, not seen (no mail in the probe) |
+| 8b | No refused change leaves its password written without a record | no | partly | P12/P13 (disabled after the write, before `createSession`) → throws, password stored, no audit row, on four databases |
+| 8c | No recorded change that didn't stand | no | confirmed | password checked before the session in `keepSession`; after-write reset tests pass on four |
+| 8 | Own session must exist; double submit | no | confirmed | P1, P11 on four databases |
+| 9 | The diff touches nothing else | no | confirmed | SQLite 53 passed; PG, MySQL, MariaDB 31 each |
+
+**Overall:** not met: row 8b.
+
+### Re-check 4 (blind): row 20, and the diff
+
+Witnessed: 2026-11-29 12:46 EST, by a fresh agent (blind). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 20 | Disabling after the write leaves the change standing and recorded, the person sent to sign in | no | confirmed | probe4 "disable" → `{ok, signedOut}`, 1 `user.password_changed`, new password stored, 0 sessions on SQLite, MySQL, PG; mapping removed → the new test fails on SQLite and MySQL |
+| 22 | Disabled or erased before the write: nothing written, `not_signed_in` | no | confirmed | `FOR UPDATE` filters on `disabled_at`/`erased_at`; both filters removed → "marked disabled" fails on SQLite and MySQL |
+| 23 | The seam is for tests only and runs between the commit and `createSession` | no | confirmed | passed only when given; called after the transaction, before the `try` |
+| 24 | The earlier cases still answer as before | no | confirmed | race file 15 on SQLite, MySQL, PG |
+| 21 | SPEC and PLAN match the code | no | confirmed | SPEC 57-64, PLAN 59-61 |
+
+**Overall:** met.
+
+### Re-check 4 (adversarial): row 8b, and what the diff touches
+
+Witnessed: 2026-11-29 12:46 EST, by a fresh agent (adversarial). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8b | No refused change leaves its password written without a record | no | confirmed | P12 (`adminDisableUser` after the write), P13 (flag only), P15 (`erased_at` flag only) → recorded, on four databases; the lock's `disabled_at` filter removed → "marked disabled" fails on MariaDB |
+| 8d | Erasing in the same window: no recorded change that didn't stand | no | partly | P14 (`adminEraseUser` in `onPasswordWritten`) → `ok, signedOut` and a `user.password_changed` row by the erased user after `user.erased`, with `queueSecurityNotice` on the erased row, on four databases |
+| 9 | The diff touches nothing else | no | confirmed | 18 on SQLite; race file 15 on PG, MySQL, MariaDB |
+
+**Overall:** not met: row 8d.
+
+### Re-check 5 (blind): an account erased right after the write
+
+Witnessed: 2026-11-29 12:51 EST, by a fresh agent (blind). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 25 | Erased right after the write: nothing recorded, `not_signed_in` | no | confirmed | `record()` locks with `lockUnerased` first and returns false; `FOR UPDATE … WHERE erased_at is null`; the new test passes on SQLite (17 files, 287) and MySQL (16); `lockUnerased` always true → it fails on both |
+| 26 | A normal change still records exactly once | no | confirmed | probe5 (count = 1 on "as before") on SQLite and MySQL |
+| 27 | The interface change type-checks across the app | no | confirmed | `tsc --noEmit` clean; implemented only in the Kysely repository |
+| 28 | SPEC and PLAN match | no | confirmed | SPEC 67-69, PLAN 61 |
+
+**Overall:** met.
+
+### Re-check 5 (adversarial): row 8d, and this diff only
+
+Witnessed: 2026-11-29 12:51 EST, by a fresh agent (adversarial). Commit: 2c67eb2c + working-tree diff (uncommitted). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8d | Erasing right after the write records nothing (no audit row, notice, token step or 128 hold), `not_signed_in` | no | confirmed | P14 (`adminEraseUser` in `onPasswordWritten`) → `not_signed_in`, no account row, 0 sessions, 0 live tokens, 0 outbox rows, audit ends at `user.erased`, on four databases; the check removed → the test fails on MySQL |
+| 8b | No regression for disabling after the write | no | confirmed | P12, P13 → `{ok, signedOut}`, one `user.password_changed`, on four databases |
+| 9 | The diff touches nothing else | no | confirmed | 36 on SQLite; race file 16 on PG, MySQL, MariaDB. P15 (`erased_at` flag alone, a state erasure never leaves) → nothing recorded; noted only |
+
+**Overall:** met.

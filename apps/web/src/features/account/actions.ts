@@ -23,6 +23,8 @@ export const changePasswordFromForm = serverAction(
       revokeTokens: form.get("revokeTokens") === "on",
     });
     if (result.ok) {
+      // Changed, but the session ended right after (200): sign in with the new password.
+      if (result.signedOut) redirect(`${SIGN_IN_PATH}?reset=done`);
       // Root asked for this change (128): back to the page they were held from.
       if (result.required) redirect(safeNextPath(String(form.get("returnTo") ?? "")));
       return { changed: true };

@@ -68,6 +68,11 @@ export interface IdentityRepository {
    * for approval may (190): password sign-in ends it at once, saying why, and no request counts it.
    */
   mayHaveSession(userId: string): Promise<boolean>;
+  /**
+   * Holds the account's row until the transaction ends; false when it's gone or erased (103), so
+   * nothing more is recorded for it (200).
+   */
+  lockUnerased(userId: string): Promise<boolean>;
   findActiveUser(userId: string): Promise<CurrentUser | null>;
   /** A user and their password hash, for checking credentials outside a web sign-in (009). */
   findCredentialByEmail(email: string): Promise<{

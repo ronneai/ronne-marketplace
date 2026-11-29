@@ -21,7 +21,7 @@ const authThrowing = (error: unknown) =>
   ({
     api: {
       signInEmail: vi.fn().mockRejectedValue(error),
-      changePassword: vi.fn().mockRejectedValue(error),
+      ronneChangePassword: vi.fn().mockRejectedValue(error),
     },
   }) as unknown as Auth;
 

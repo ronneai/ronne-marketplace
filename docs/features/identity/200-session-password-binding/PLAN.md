@@ -45,15 +45,20 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     refused sign-in has the wrong password's error, status and limit; a refused second step answers
     `refused`; turning two-factor on or off that loses answers as signed out.
 
-- [ ] **4. Change password, conditional.** [risky]
+- [x] **4. Change password, conditional.** [risky]
   - The new password is written only while the account's password is still the one checked, holding
-    the account's row in Better Auth's transaction (an `account.update.before` hook on
-    `/change-password`). If 1.7.27 can't do it there, Change password moves to a server-only endpoint
-    of Ronne's plugin (`better-auth-sso-session.ts`'s way), and the spec says so.
-  - A refused change is `wrong_password` in `services/session.ts`, and records nothing.
-  - *Done when:* db tests cover Change password racing a reset (the reset's password stays, no
-    session for the changer), two Change passwords at once (exactly one written), and a normal
-    change unchanged.
+    the account's row: Better Auth's `/change-password` can't do it in a hook (its write runs in its
+    transaction), so Change password is a server-only endpoint of Ronne's plugin,
+    `/ronne/change-password` (`better-auth-sso-session.ts`'s way), and the spec says so.
+  - A refused change is `wrong_password` in `services/session.ts` (`not_signed_in` when its own
+    session ended), and records nothing.
+  - *Done when:* db tests cover Change password racing a reset, before its write and after it (the
+    reset's password stays, no session for the changer), a bare password write and its own session
+    ending before its write, two Change passwords at once (exactly one written), and a normal change
+    unchanged; removing the session check or the conditional write fails a test on every database;
+    sessions ended, or the account disabled, after the write leave the change standing and recorded
+    (audit row, tokens revoked), with the person sent to sign in (owner, 2026-11-29); disabled
+    before the write, nothing is written; erased after it, nothing is recorded.
 
 - [ ] **5. `rmk`'s password exchange.** [risky]
   - `exchangePasswordForToken` creates the token in a transaction that holds the account's row and
@@ -94,3 +99,14 @@ goes into `SPEC.md` instead.
 - `better-auth-two-factor-store.ts` `signedOut` now reads `INVALID_TWO_FACTOR_COOKIE` as signed out:
   with no session, Better Auth looks for a pending second step instead. Only signed-in calls use it;
   the second step (`verifyChallenge`) maps that code to `expired` on its own.
+- Task 4: Change password is `/ronne/change-password` (`better-auth-change-password.ts`). In its
+  locked transaction: the account not disabled or erased, its own session still there, then the
+  compare-and-set; it ends every *other* session there, and its own after the new session (in a
+  `finally`), so the session check's replace rule sees a session ended after the write. A refusal
+  after the write is either a reset that wrote over it (`INVALID_PASSWORD`, unrecorded) or the
+  session ending (`SESSION_ENDED`, or the before hook's `INVALID_EMAIL_OR_PASSWORD` when disabled):
+  then the change stands and `record()` records it, unless the account was erased (`lockUnerased`).
+- Test seams: `onSessionWritten` (after a session's insert) and `onPasswordWritten` (after Change
+  password's write, before its session); a writer run from either goes through `outside`.
+- The witnesses took five rounds on task 4, each finding a narrower case in the window between the
+  write and the new session (owner chose to continue after round two, 2026-11-29).

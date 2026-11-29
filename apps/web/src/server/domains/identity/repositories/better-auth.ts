@@ -11,6 +11,7 @@ import { passwordFingerprint, sameFingerprint } from "../models/password-fingerp
 import type { PasswordHasher } from "../models/password-hasher";
 import { COOKIE_PREFIX } from "../models/session-cookie";
 import { argon2PasswordHasher } from "./argon2-password-hasher";
+import { changePasswordPlugin } from "./better-auth-change-password";
 import { betterAuthLogger } from "./better-auth-logger";
 import { ssoSessionPlugin } from "./better-auth-sso-session";
 import { kyselyIdentityRepository } from "./kysely-identity-repository";
@@ -35,8 +36,15 @@ export const SESSION_UPDATE_AGE = DAY;
 const PASSWORD_PATHS: ReadonlySet<string> = new Set([
   "/sign-in/email",
   "/change-password",
+  "/ronne/change-password",
   "/two-factor/enable",
   "/two-factor/disable",
+]);
+
+/** Change password's routes: Ronne's (200), and Better Auth's own, which nothing calls. */
+const CHANGE_PASSWORD_PATHS: ReadonlySet<string> = new Set([
+  "/change-password",
+  "/ronne/change-password",
 ]);
 
 /** Two-factor's cookie, holding its pending sign-in's identifier (Better Auth's name). */
@@ -58,13 +66,14 @@ const invalidCredentials = () =>
 
 /**
  * How a session the check refused fails (200), as what it lost to would make it fail: a sign-in
- * as a wrong password; Change password as a wrong current password; anything else made while
- * signed in (turning two-factor on or off) as a session that has ended, a 401 with no code of
+ * as a wrong password; Change password as a wrong current password when the password changed;
+ * anything else made while signed in (Change password whose session ended, turning two-factor on
+ * or off) as a session that has ended, a 401 with no code of
  * Better Auth's `INVALID_*` refusals, which the two-factor store reads as signed out.
  */
-const refusedSession = (path: string | null, signedIn: boolean) => {
+const refusedSession = (path: string | null, signedIn: boolean, lost: "password" | "session") => {
   if (!signedIn) return invalidCredentials();
-  if (path === "/change-password")
+  if (path && CHANGE_PASSWORD_PATHS.has(path) && lost === "password")
     return new APIError("BAD_REQUEST", { message: "Invalid password", code: "INVALID_PASSWORD" });
   return new APIError("UNAUTHORIZED", { message: "Session ended", code: "SESSION_ENDED" });
 };
@@ -100,6 +109,8 @@ export type AuthConfig = {
    * the password in between.
    */
   onSessionWritten?: (sessionId: string) => Promise<void>;
+  /** Tests only (200): runs once Change password has written the password, before its session. */
+  onPasswordWritten?: () => Promise<void>;
 };
 
 /**
@@ -115,6 +126,7 @@ export const createAuth = ({
   hasher = argon2PasswordHasher,
   validateSchema = true,
   onSessionWritten,
+  onPasswordWritten,
 }: AuthConfig) =>
   withPasswordChecks(
     betterAuth({
@@ -205,12 +217,13 @@ export const createAuth = ({
               } else if ((path && PASSWORD_PATHS.has(path)) || checkedAPassword()) {
                 knows = checkedPassword;
               }
-              // Change password ends every session, its own included, before it makes the new one.
+              // Better Auth's own Change password (unused) ends every session, its own included,
+              // before it makes the new one; Ronne's keeps its own until the new one is kept.
               const replaces = current && path !== "/change-password" ? current.id : null;
               if (!knows && !replaces) return;
               const binding = { userId: session.userId, sessionId: session.id, knows, replaces };
-              if (!(await keepSession(db, dialect, secret, binding)))
-                throw refusedSession(path, current !== null);
+              const outcome = await keepSession(db, dialect, secret, binding);
+              if (outcome !== "kept") throw refusedSession(path, current !== null, outcome);
             },
           },
         },
@@ -245,6 +258,8 @@ export const createAuth = ({
         twoFactor({ issuer: TWO_FACTOR_ISSUER, schema: twoFactorSchema }),
         // Opens the session an identity provider's sign-in decided on (106); server-only.
         ssoSessionPlugin(),
+        // Change password, written only over the password it checked (200).
+        changePasswordPlugin(db, dialect, onPasswordWritten),
         // Lets server actions set the session cookie. It must stay the last plugin.
         nextCookies(),
       ],

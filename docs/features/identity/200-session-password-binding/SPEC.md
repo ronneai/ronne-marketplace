@@ -49,9 +49,29 @@ race deletes what it made and fails like a wrong password.
   session is checked against it as above. A challenge without one (made before 200 was deployed, or
   its row lost) fails, and the person signs in again.
 - **Change password.** Its write is conditional: the new password is stored only if the account's
-  password is still the one the request checked, in Better Auth's transaction and holding the
-  account's row. Otherwise nothing changes and it fails as a wrong current password. Its new
-  session is then checked against the password it wrote.
+  password is still the one the request checked. Better Auth's `/change-password` can't do that (its
+  hooks can't hold the account's row, and on SQLite a read of ours inside its transaction would
+  wait for ever), so Change password is Ronne's server-only endpoint `/ronne/change-password`
+  (`better-auth-change-password.ts`), as the SSO session is (106). It checks the current password
+  outside any lock, then, holding the account's row, writes the new one only while the request's
+  own session still exists, the account isn't disabled or erased (they take the same row, so they
+  land wholly before the write or after it), and the stored hash is still the one checked, and ends
+  every other
+  session of the account in that transaction. Its own session ends once the new one is kept, so the
+  session check can see whether something ended it after the write: then the new one is refused
+  too. If a reset wrote over it, the reset's password is the account's and the answer is a wrong
+  current password. If only the sessions ended, or the account was disabled (root's Reset
+  two-factor, disabling, a new secret; disabling refuses the new session before it's written),
+  the change stands and is recorded as every change is (the audit row, the notice, the tokens
+  revoked unless unticked, 128's hold cleared), and the person lands on sign-in with 194's "Your
+  password is changed. Sign in with it." (owner, 2026-11-29). An account erased in that moment
+  (103) has no password left and nothing more is recorded for it: the answer is signed out. Its
+  own session ends either way. If the session ended meanwhile (a reset, root ending the
+  account's sessions), nothing changes and the person is signed out; if only the password changed,
+  nothing changes and it fails as a wrong current password. It checks the new password's rules
+  itself too, as Better Auth's route did, though identity's action checks them first. Its new session is then checked against
+  the password it wrote: a reset that lands after its write wins, and the changer gets no session
+  and is told the current password was wrong.
 - **Sessions that replace the request's own** (Change password, turning two-factor on or off): they
   are kept only if the session the request was signed in with still exists once the new one is
   written. A reset that ended it ends the replacement too.
@@ -92,7 +112,9 @@ beyond what that failure writes (the password change that won has one):
   105): the screen says what a wrong password says, and it's audited as `auth.two_factor_failed`
   with that reason. The first step already counted against the sign-in limit; the second counts
   nothing more;
-- Change password like a wrong current password;
+- Change password like a wrong current password, or as signed out when its own session ended
+  before its write; when the session ended after the write, the change stands and is recorded, and
+  the person is sent to sign in with it;
 - anything else made while signed in (turning two-factor on or off) like a session that has ended:
   the person is signed out, as the reset that won already made them.
 
@@ -101,8 +123,11 @@ beyond what that failure writes (the password change that won has one):
 - **A reset that sets the same password again**: a new hash (a new salt), so a new fingerprint; the
   racing sign-in fails. It's the person's own new password, and they sign in again.
 - **Two sign-ins at once, no password change**: both match the same hash and both are kept.
-- **Change password racing Change password** in two sessions: the first write wins; the second finds
-  the password changed and fails as a wrong current password, writing nothing.
+- **Change password racing Change password** in two sessions: the first write wins and ends every
+  session; the second finds its own session gone and is signed out, writing nothing.
+- **A reset landing after Change password's write**: the reset's password stands, every session
+  ends, and Change password answers a wrong current password without its audit row; the reset has
+  its own, and the person is emailed of it.
 - **A reset during two-factor's second step**, after it read the pending row: the check after the
   insert catches it, as for a sign-in without two-factor.
 - **SQLite** has one connection: the check opens its own transaction on the app's database, which
@@ -162,10 +187,12 @@ fails as a wrong password, and the person signs in with the new one. No helper c
 - **Checked after the insert, holding the account's row**, and only then. A check before the
   insert leaves a gap between the check and the insert; holding the row after closes it against
   every write that holds the same row.
-- **Better Auth's hooks and transaction, not a fork of its routes.** Its `session.create` and
-  `account.update` hooks get the request's context and run in its transaction. If the conditional
-  write in Change password can't be done there (task 4 checks it against 1.7.27's source), Change
-  password moves to a server-only endpoint of Ronne's plugin, as the SSO session did (106).
+- **Better Auth's hooks for the sessions, Ronne's endpoint for Change password.** Its
+  `session.create` hook gets the request's context and runs after its transaction commits, so the
+  session check lives there. Change password's write couldn't be made conditional in a hook
+  (task 4, against 1.7.27's source: `updateAccount` runs in Better Auth's transaction, where no
+  hook can hold a row), so Change password moved to a server-only endpoint of Ronne's plugin, as the
+  SSO session did (106). Better Auth's `/change-password` is left unused and isn't served.
 
 ## Open questions
 

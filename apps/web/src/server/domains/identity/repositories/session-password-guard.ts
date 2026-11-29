@@ -25,20 +25,21 @@ export type SessionBinding = {
  * is one the request knew, and the session it replaces still exists. It runs holding the account's
  * row, the row every password write holds, so a reset running now is waited for and its new
  * password seen, and one that starts later finds this session written and ends it. On a mismatch
- * the session is deleted in the same transaction. Returns whether it was kept.
+ * the session is deleted in the same transaction. Returns `kept`, or what didn't hold: the
+ * `password`, or the `session` it replaces.
  */
 export const keepSession = async (
   db: Db,
   dialect: DatabaseDialect,
   authSecret: string,
   binding: SessionBinding,
-): Promise<boolean> =>
+): Promise<"kept" | "password" | "session"> =>
   readCommittedTransaction(db, dialect).execute(async (trx) => {
     await forUpdate(
       trx.selectFrom("user").select("id").where("id", "=", binding.userId),
       dialect,
     ).execute();
-    const holds = async () => {
+    const holds = async (): Promise<"kept" | "password" | "session"> => {
       if (binding.knows) {
         const account = await trx
           .selectFrom("account")
@@ -46,8 +47,8 @@ export const keepSession = async (
           .where("user_id", "=", binding.userId)
           .where("provider_id", "=", CREDENTIAL_PROVIDER)
           .executeTakeFirst();
-        if (!account?.password) return false;
-        if (!binding.knows(passwordFingerprint(authSecret, account.password))) return false;
+        if (!account?.password) return "password";
+        if (!binding.knows(passwordFingerprint(authSecret, account.password))) return "password";
       }
       if (binding.replaces) {
         const current = await trx
@@ -55,11 +56,12 @@ export const keepSession = async (
           .select("id")
           .where("id", "=", binding.replaces)
           .executeTakeFirst();
-        if (!current) return false;
+        if (!current) return "session";
       }
-      return true;
+      return "kept";
     };
-    if (await holds()) return true;
-    await trx.deleteFrom("session").where("id", "=", binding.sessionId).execute();
-    return false;
+    const outcome = await holds();
+    if (outcome !== "kept")
+      await trx.deleteFrom("session").where("id", "=", binding.sessionId).execute();
+    return outcome;
   });
