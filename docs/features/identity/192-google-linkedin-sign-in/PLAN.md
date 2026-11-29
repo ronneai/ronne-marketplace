@@ -9,7 +9,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 ## Tasks
 
-- [ ] **1. Decision.**
+- [x] **1. Decision.**
   - MVP §15: the "Web sign-in" row names social providers, with linking only by authority and two-factor after them.
   - MVP §15's "Design system" row and `CLAUDE.md` list the brand buttons as the fourth exception.
   - `docs/features/README.md` lists 192 in M32.
