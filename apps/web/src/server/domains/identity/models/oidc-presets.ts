@@ -246,7 +246,7 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
       },
       {
         title: "Who may sign in",
-        body: "Any Google account can use this provider. It links an existing account by email only for gmail.com and googlemail.com addresses, and a Workspace address when Google says the account belongs to that domain; anyone else links Google on their own Account page, under Sign-in methods. Choose under Account creation whether it may create accounts.",
+        body: "Any Google account can use this provider. It links an existing account by email only for gmail.com and googlemail.com addresses, and a Workspace address when Google says the account belongs to that domain; anyone else links Google on their own Account page, under Sign-in methods. Choose under Who may sign in whether it may create accounts.",
       },
       CLAIMS_STEP,
     ],

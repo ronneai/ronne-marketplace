@@ -102,7 +102,34 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     `#self-registration`, provider pages' Back) reaches its panel, and the phone sweep's page list has
     the sub-tabs.
 
-- [ ] **9. Documentation.**
+- [ ] **9. A password for accounts without one, then two-factor.** [risky]
+  - Account › Sign-in methods: **Set a password** for an account that has none, within 10 minutes of
+    a sign-in through a linked provider (the proof linking uses); the password rules; written holding
+    the account's row (200's writers test lists it); audited (`user.password_set`, `via:
+    "account"`); 189's notice; the links and the sessions stay.
+  - Refused for an account a SCIM-enabled provider manages (a live `scim_users` row of a provider
+    with SCIM on): the company decides how it signs in; the same accounts may not link a social
+    provider either.
+  - The Two-factor page: an account with no password is told to set one first (on Sign-in methods),
+    not that it signs in through its company; a SCIM-managed one keeps the company's words.
+  - All screen text in the three languages.
+  - *Done when:* db tests cover setting a password (fresh and stale sessions, the rules, a SCIM-managed
+    account refused, the audit row and the notice, the links still signing in), turning two-factor on
+    with it, and a social link refused for a SCIM-managed account; render tests cover the two pages'
+    words in the three languages.
+
+- [ ] **10. The sign-in page: link first, and the organization's providers.**
+  - A refusal because the provider isn't the address's authority (`not_authority`), or because the
+    account is a root's (`root_not_linked`), says so: an account already uses this address; sign in
+    to it another way, then link the provider on Account › Sign-in methods. Its own error code
+    (`link_first`), the audit keeping the reason.
+  - When both kinds are on, the company providers sit under their own heading (*With your
+    organization*), the social ones under *Or continue with*.
+  - All screen text in the three languages.
+  - *Done when:* db tests give `link_first` for both refusals and `not_allowed` for the others; render
+    tests show both groups and the message in the three languages.
+
+- [ ] **11. Documentation.**
   - The topics and helpers listed in the spec, in ronne-web's branch for the release, and
     `topics.ts` in both repositories.
   - *Done when:* `pnpm docs:links` finds no difference, and the words match how the app behaves.
@@ -123,7 +150,7 @@ goes into `SPEC.md` instead.
 - **Provider guides** (task 2): every preset links to its own section of `provider-guides` (106's
   test), so `google-account` and `linkedin` are sections there, in `topics.ts` here and in the
   ronne-web worktree `../ronne-web-192` (`docs/marketplace-192-social-sign-in`). Run the checks with
-  `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 9's (the Documentation).
+  `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 11's (the Documentation).
 - **Brand buttons** (task 6, 2026-11-29): Google's rules read from
   `developers.google.com/identity/branding-guidelines` (light: fill `#FFFFFF`, 1px inside stroke
   `#747775`, text `#1F1F1F`; dark: `#131314`, `#8E918F`, `#E3E3E3`; Google Sans Medium 14/20; 12px

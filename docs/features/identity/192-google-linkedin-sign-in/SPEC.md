@@ -26,10 +26,13 @@ safety first, and the standards followed.
   - **`linkedin`, "LinkedIn"** (Sign In with LinkedIn using OpenID Connect). Scopes `openid profile
     email`. Two quirks are handled in the preset, never by loosening a check:
     - **Where discovery lives.** LinkedIn serves its discovery document at
-      `https://www.linkedin.com/oauth/.well-known/openid-configuration`, but the issuer it names is
-      `https://www.linkedin.com` (vendor documentation and reports, 2026-11-20). The OIDC type
-      therefore gets an optional `discoveryUrl` that only a preset sets (root never types it). The
-      issuer check against the discovery document and against the ID token's `iss` stays exact.
+      `https://www.linkedin.com/oauth/.well-known/openid-configuration`, and it names the issuer
+      `https://www.linkedin.com/oauth` (fetched 2026-11-29; the 2026-11-20 reading had
+      `https://www.linkedin.com`), so the preset's issuer is that, and discovery sits under it. The
+      OIDC type still gets an optional `discoveryUrl` that only a preset sets (root never types it),
+      for a provider whose document isn't under its issuer. The issuer check against the discovery
+      document and against the ID token's `iss` stays exact. Whether LinkedIn's ID tokens carry that
+      `iss` waits for a sign-in through a real LinkedIn app (task 2).
     - **How the client signs in.** The discovery document doesn't list token endpoint
       authentication methods. The preset names the one LinkedIn accepts, checked at build.
   - LinkedIn's `email_verified` is optional. Without it the sign-in is refused, as 106's decision 6
@@ -132,6 +135,19 @@ safety first, and the standards followed.
 - **Brand marks in the settings** (owner, 2026-11-29): Google's and LinkedIn's marks also show
   beside the provider wherever it's listed: the preset cards and the providers list in Admin ›
   Settings › Authentication, and Account › Sign-in methods.
+- **A password, then two-factor, for accounts without one** (owner, 2026-11-29): an account a social
+  provider created has no password, and two-factor's setup asks for one. On Account › Sign-in
+  methods it may set a password within 10 minutes of a sign-in through a linked provider (the
+  linking proof), then turn two-factor on as anyone does. Its links keep signing in. An account a
+  SCIM-enabled provider manages may neither set a password nor link a social provider: the company
+  decides how it signs in, and a password or a Google link would outlive its removal there. The
+  Two-factor page tells an account without a password to set one first, rather than that it signs in
+  through its company, unless the company manages it.
+- **The sign-in page** (owner, 2026-11-29): a refusal because the provider isn't the address's
+  authority, or the account is a root's, says an account already uses the address and points to
+  linking on Account › Sign-in methods (its own code, `link_first`); the other refusals keep the
+  general message. With both kinds on, the company providers sit under *With your organization* and
+  the social ones under *Or continue with*.
 - **Sessions:** 24 hours, never extended, like every provider's (106's decision 12). Known limit,
   inherited from 106 and tracked in [#337](https://github.com/ronneai/ronne-marketplace/issues/337)
   (owner, 2026-11-29): "never extended" rests on Better Auth's `dont_remember` cookie, so someone
@@ -163,8 +179,9 @@ safety first, and the standards followed.
 **A visitor signs in with Google.** On the sign-in page they choose **Sign in with Google** and
 pick their account at Google. Their address is `bob@gmail.com`, verified, with no account in Ronne.
 191's rules allow it, so Ronne creates a `user` in `global` with a personal workspace and no
-password, and lands on the home page. Once Bob turns two-factor on, every later Google sign-in asks
-for his code too.
+password, and lands on the home page. To turn two-factor on, Bob first sets a password on Account ›
+Sign-in methods (within 10 minutes of signing in with Google); from then on every Google sign-in
+asks for his code too.
 
 **Alice already has a password account, `alice@acme.com`**, and her Google account uses that
 address, but `acme.com` isn't Google's (no `hd` claim). **Sign in with Google** is refused. She
@@ -192,8 +209,9 @@ email, only from the Account page.
 - **The subject is already linked to another account:** link mode refuses (`linked_to_another`) and
   says so on the Account page. Nothing changes.
 - **Unlinking the last way in:** the button is disabled, with the reason.
-- **Root removes a provider:** its links go with it (106). People with no other way in ask root to
-  set a password for them (008/059's reset), or use forgot password if they have a password (194).
+- **Root removes a provider:** its links stay as rows but sign in no more and leave Account ›
+  Sign-in methods (106 keeps the `account` rows). People with no other way in ask root to set a
+  password for them (008/059's reset), or use forgot password if they have a password (194).
 - **LinkedIn sends no `email_verified`, or `false`:** refused (`unverified_email`), audited, and
   shown by *Test sign-in*.
 - **LinkedIn's discovery address or issuer changes:** the next sign-in fails as a provider error
