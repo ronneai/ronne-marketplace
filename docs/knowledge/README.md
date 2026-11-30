@@ -65,7 +65,7 @@ from this list.
 - [better-auth-in-tests.md](better-auth-in-tests.md): Better Auth's schema check in tests that make
   many instances.
 - [fake-timers.md](fake-timers.md): don't fake timers in a database test while it talks to the
-  database.
+  database, and inject the clock a wait is measured with instead of asserting on real milliseconds.
 - [unhandled-rejections.md](unhandled-rejections.md): expect a rejection before awaiting anything
   else.
 - [turbo-test-inputs.md](turbo-test-inputs.md): a test that reads a file outside its package needs

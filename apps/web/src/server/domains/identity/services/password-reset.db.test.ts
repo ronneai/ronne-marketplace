@@ -549,11 +549,23 @@ describe("the answer's time (194, SPEC 'Same time')", () => {
   });
 
   it("waits only what's left of the floor", async () => {
+    // A clock the test moves: the work takes 70 ms, whatever the machine's load.
+    const ticks = [1000, 1070];
+    const clock = () => ticks.shift() ?? 1070;
     const waited: number[] = [];
-    await reset.requestReset({ ...deps(400), wait: async (ms) => void waited.push(ms) }, form());
-    expect(waited).toHaveLength(1);
-    expect(waited[0]).toBeGreaterThan(300);
-    expect(waited[0]).toBeLessThanOrEqual(400);
+    await reset.requestReset(
+      { ...deps(400), clock, wait: async (ms) => void waited.push(ms) },
+      form(),
+    );
+    expect(waited).toEqual([330]);
+    // Work past the floor waits nothing more.
+    const slow = [1000, 1450];
+    const late: number[] = [];
+    await reset.requestReset(
+      { ...deps(400), clock: () => slow.shift() ?? 1450, wait: async (ms) => void late.push(ms) },
+      form(),
+    );
+    expect(late).toEqual([]);
     expect(reset.RESET_ANSWER_MS).toBe(400);
   });
 });
