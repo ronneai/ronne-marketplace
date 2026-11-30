@@ -124,7 +124,9 @@ export const SignInMethodsSection = ({
           <h3 className="text-sm font-semibold text-fg">{t("linkTitle")}</h3>
           {!methods.password && !methods.fresh ? (
             <div className="grid gap-2">
-              <p className="text-sm text-muted">{t("signInAgain")}</p>
+              <p className="text-sm text-muted">
+                {reLinkable.length > 0 ? t("signInAgain") : t("askRoot")}
+              </p>
               <div className="flex flex-wrap gap-2">
                 {reLinkable.map((p) => (
                   <form key={p.providerId} action={ssoFromForm}>

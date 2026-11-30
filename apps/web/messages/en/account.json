@@ -152,6 +152,7 @@
     "link": "Link {name}",
     "signInAgain": "You have no password, so sign in again with a provider you’ve linked, then link another within 10 minutes.",
     "signInAgainWith": "Sign in again with {name}",
+    "askRoot": "None of the providers linked to your account is on now, so you can’t sign in again to link another: ask your administrator to set a password for you.",
     "linked": "{name} is linked: you can sign in with it.",
     "unlinked": "{name} is unlinked.",
     "errors": {

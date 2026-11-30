@@ -350,3 +350,29 @@ Witnessed: 2026-11-29 22:45 EST, by a fresh agent (adversarial). Commit: ab0e284
 | 18 | All screen text in the three languages, the unnamed errors reading correctly | no | confirmed | `methods.errors` and `methods.errorsUnnamed` 12 keys each in en, pt, fr, the unnamed without `{name}`; `pnpm exec vitest run src/i18n` → 420 passed |
 
 **Overall:** met. Remarks: a spent backup code answers `wrong_code` (a spent TOTP code `used`), still refused; root turning off a person's other provider, or switching to Root only, while they unlink can leave them with no way in, as root doing it one after the other would (within the spec).
+
+## Task 5 — Account › Sign-in methods (re-check 3)
+
+Witnessed: 2026-11-29 22:47 EST, by a fresh agent (blind). Commit: 7418a80b. Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's tests pass on SQLite | no | confirmed | `pnpm exec vitest run …/sign-in-methods.db.test.ts src/features/account/account.test.tsx …/sso.db.test.ts` → 105 passed |
+| 2 | The db tests pass on PostgreSQL, MySQL and MariaDB | no | confirmed | `pnpm test:db:{postgres,mysql,mariadb} -- src/server/domains/identity/actions/sign-in-methods.db.test.ts` → 14 passed each |
+| 3 | Linking after the password attaches the subject whatever its email, audited, nobody signed in | no | confirmed | `sign-in-methods.db.test.ts:132-147`; removing the re-authentication branch → 12 of 14 fail |
+| 4 | A subject linked to another account is refused, also when two links finish at once | no | confirmed | tests `:179`, `:191`; dropping the check → 2 fail; dropping `trx.lockProvider` on PostgreSQL → the race test fails |
+| 5 | Unlink works and is audited | no | confirmed | test `:306`; `services/sign-in-methods.ts:84-95` |
+| 6 | The last way in is refused (Root only, a provider that's off, two unlinks at once) | no | confirmed | tests `:328-416`; dropping the guard → 4 fail; `unlink` never deletes the credential row |
+| 7 | Re-authentication refuses a wrong password | no | confirmed | test `:149`; `checkPassword` → `false` makes it fail |
+| 8 | Re-authentication refuses a wrong, empty or spent code | no | confirmed | test `:157`; removing the code refusal fails it |
+| 9 | Link mode finishes only in the starting browser and account | no | confirmed | `sso-link.ts:37`; test `:234` |
+| 10 | Without a password, linking only within 10 minutes of signing in again | no | confirmed | `FRESH_SIGN_IN_MS`; test `:247` on all four databases |
+| 11 | The notices are queued in 189's outbox, naming the provider | no | confirmed | test `:419`; removing the link's notice fails it |
+| 12 | Google's link by its own address sends `provider_linked` | no | confirmed | `sso-sign-in.ts:222`; always `sso_linked` → its test fails |
+| 13 | `account.test.tsx` renders the section | no | confirmed | `account.test.tsx:250-365`, 26 passed |
+| 14 | The Unlink button is disabled on the last way in, with the reason | no | partly | the code does it (`SignInMethodsSection.tsx:109`), but removing `disabled={!p.canUnlink}` leaves the tests passing: the regex at `account.test.tsx:290` matches the class `disabled:cursor-not-allowed` |
+| 15 | All screen text in the three languages | no | confirmed | `methods` 20 keys, `errors` and `errorsUnnamed` 12 each in en, pt, fr; both mails; `pnpm exec vitest run src/i18n` → 420 passed |
+
+**Overall:** not met: the render test doesn't pin the disabled Unlink button (row 14). Remark: with no password and no linked provider on, the page pointed to sign-in buttons that weren't there.
+
+Fixed after this pass: the render test matches the `disabled=""` attribute (removing `disabled={!p.canUnlink}` now fails it); with no linked provider on, the page asks the person to have their administrator set a password (`askRoot`, three languages), with a render test.

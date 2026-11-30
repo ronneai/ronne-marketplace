@@ -152,6 +152,7 @@
     "link": "Lier {name}",
     "signInAgain": "Vous n’avez pas de mot de passe : reconnectez-vous avec un fournisseur déjà lié, puis liez-en un autre dans les 10 minutes.",
     "signInAgainWith": "Se reconnecter avec {name}",
+    "askRoot": "Aucun des fournisseurs liés à votre compte n’est actif en ce moment, vous ne pouvez donc pas vous reconnecter pour en lier un autre : demandez à votre administrateur de vous définir un mot de passe.",
     "linked": "{name} est lié : vous pouvez vous connecter avec lui.",
     "unlinked": "{name} est retiré.",
     "errors": {

@@ -286,11 +286,27 @@ describe("Account › Sign-in methods (192)", () => {
         outcome={none}
       />,
     );
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Unlink Google/);
+    // The attribute itself, not a `disabled:` style class.
+    expect(html).toMatch(/<button[^>]*\sdisabled=""[^>]*>Unlink Google/);
     expect(html).toContain("Your only way to sign in");
     // No password and not fresh: sign in again first.
     expect(html).toContain("Sign in again with Google");
     expect(html).not.toContain("Link LinkedIn");
+  });
+
+  it("asks root for help when no linked provider can sign them in again", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsSection
+        methods={methods({
+          password: false,
+          passwordSignsIn: false,
+          linked: [{ ...google, enabled: false, linkedAt: new Date(), canUnlink: true }],
+        })}
+        outcome={none}
+      />,
+    );
+    expect(html).toContain("ask your administrator");
+    expect(html).not.toContain("Sign in again with");
   });
 
   it("says what the last link did", () => {
