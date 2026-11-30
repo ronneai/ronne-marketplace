@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useState } from "react";
+import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogActions } from "@/components/ui/Dialog";
 import { FieldError } from "@/components/ui/Field";
@@ -131,7 +132,10 @@ export const GitRepositories = ({ repositories }: { repositories: GitRepositoryV
     <div className="grid gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
-          <h2 className="text-base font-semibold text-fg">{t("title")}</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold text-fg">{t("title")}</h2>
+            <Help id="git-repositories" />
+          </div>
           <p className="text-sm text-muted">{t("intro")}</p>
         </div>
         <Button onClick={add.show}>{t("add")}</Button>

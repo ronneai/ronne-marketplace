@@ -315,3 +315,35 @@ Witnessed: 2026-11-30 18:30 EST, by a fresh agent (blind). Commit: 101cb230 + wo
 | 7 | Lint and types clean | no | confirmed | `biome check`, `tsc --noEmit` → clean |
 
 **Overall:** met: the five points from the pass are closed, each held by a test that fails without its fix.
+
+## Task 6 — Documentation
+
+Witnessed: 2026-11-30 18:48 EST, by a fresh agent (blind). Commit: 569d9b1a + working tree (marketplace); ronne-web ec6895d + working tree. Machine: macOS 27.2.1, Node v26.13.1 (marketplace), v24.0.0 (website).
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The website's docs checks pass: lint, typecheck, test, build | no | confirmed | in www/: lint clean; typecheck clean; `pnpm test` → 226 passed; `pnpm build` → exit 0 |
+| 2 | The `git-repositories` topic in Administration after Email, with its six sections, in en/pt/fr | no | confirmed | ronne-web topics.ts (entry, group, audience root/operator, upcoming 0.8.0); `{en,pt,fr}/index.ts`; the built pages have all six ids |
+| 3 | The app's topics.ts and the website's gain it together, same ids | no | confirmed | marketplace topics.ts; `RONNE_WEB_DIR=../ronne-web-152 … docs-links.test.js` → "the website has the app's topics and sections" passed, 9/9 |
+| 4 | "What are these for?" → `git-repositories`, "Which token do I need?" → `#tokens`, both on real sections | no | confirmed | Help.tsx; `<Help>` beside the tab's h2 and the Token label; help.json en/pt/fr; `src/components/help` → 18 passed (help.test.tsx:25 checks every href's section); the built pages have both ids |
+| 5 | The topic covers what they're for, adding, tokens per host, URL checks and RONNE_GIT_HOSTS, Test connection's answers, visibility, and the backup opening the tokens | no | confirmed | en/git-repositories.tsx l.77-82, 204-232, 299-314, 162-181, 403-446 |
+| 6 | Pushing and importing not described as available | no | partly | the website marks both planned (en/pt/fr), settings "(both planned)"; **but** the app's `help.json` `git-repositories.answer` says Ronne "uses" them for the plugin marketplaces (pt "usa", fr "utilise"): present tense for 153 |
+| 7 | The topic's facts match the code (spot-checked) | no | confirmed | host guesses (`*.github.com` also GitHub in the code, not in the docs), default user names, the name rule, the 30 s idle timeout, no cross-origin redirect, `RONNE_GIT_HOSTS` read through `value()`, Test connection's and the errors' words |
+| 8 | The install guide's RONNE_GIT_HOSTS row; compose passes it | no | confirmed | `docs/runbooks/install.md:126`; `compose.yaml` `RONNE_GIT_HOSTS: ${RONNE_GIT_HOSTS:-}` |
+| 9 | Backups: the tokens, as 136's key | no | confirmed | en/backups.tsx two 0.8.0 paragraphs linking `#tokens`; built in en/pt/fr |
+| 10 | Settings, security scan, email and the translation guide | no | confirmed | the diffs ("ten tabs", the RONNE_GIT_HOSTS note → #network, the relays sentence, a guide row) |
+
+**Overall:** not met: the in-app "What are these for?" helper says Ronne uses the repositories for the plugin marketplaces, which 153 hasn't built. Minor: the site's host list leaves out `*.github.com`.
+
+### Re-check
+
+Witnessed: 2026-11-30 18:50 EST, by a fresh agent (blind). Commit: 569d9b1a + working tree (marketplace), ec6895d + working tree (website). Machine: macOS 27.2.1, Node 26.13.1 (marketplace), Node 24.0.0 (website).
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 6 | The `git-repositories` helper gives pushing as the repositories' purpose, not as done, in three languages | no | confirmed | `help.json` en "for Ronne to push the plugin marketplaces to, or to import from"; pt "para o Ronne enviar a eles…"; fr "pour que Ronne y pousse…"; no "uses", "usa", "utilise" |
+| 6a | The site's host list includes `*.github.com`, as `guessHostKind` does | no | confirmed | `git-repository.ts:49`; `en/git-repositories.tsx:127-128`, `pt:128-129`, `fr:135-136` |
+| 6b | The help and i18n tests pass | no | confirmed | 22 files, 440 passed |
+| 6c | The website's lint and tests pass | no | confirmed | lint clean; 226 passed |
+
+**Overall:** met: the helper states the purpose in all three languages, the site's host list matches the code, and the checks pass.

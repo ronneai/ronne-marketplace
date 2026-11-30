@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
 import { DialogActions } from "@/components/ui/Dialog";
 import { Checkbox, FieldError, Label, Select, TextField } from "@/components/ui/Field";
@@ -153,7 +154,10 @@ export const GitRepositoryForm = ({
         error={error("username")}
       />
       <div className="grid gap-1.5">
-        <Label htmlFor="git-token">{t("fields.token")}</Label>
+        <div className="flex items-center gap-2">
+          <Label htmlFor="git-token">{t("fields.token")}</Label>
+          <Help id="git-tokens" />
+        </div>
         <PasswordInput
           id="git-token"
           name="token"

@@ -60,7 +60,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* component tests cover each state and answer; an end-to-end test adds a repository
     against the local git server and tests it; the phone sweep passes.
 
-- [ ] **6. Documentation.** The topics, sections and helpers in the spec's Documentation section,
+- [x] **6. Documentation.** The topics, sections and helpers in the spec's Documentation section,
   in ronne-web's `feat/152-git-repositories` branch.
   *Done when:* the docs render tests pass, and every new helper's link lands on a real section.
 

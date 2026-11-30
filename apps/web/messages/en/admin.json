@@ -1717,7 +1717,7 @@
     },
     "git": {
       "title": "Git repositories",
-      "intro": "Repositories on GitHub, GitLab, Bitbucket, Azure DevOps or any git host over HTTPS: Ronne pushes the plugin marketplaces to them, or imports from them. Each keeps its token encrypted; nobody sees it again.",
+      "intro": "Link repositories on GitHub, GitLab, Bitbucket, Azure DevOps or any git host over HTTPS, for Ronne to push the plugin marketplaces to, or to import from. Each keeps its token encrypted; nobody sees it again.",
       "empty": "No repository is linked yet.",
       "add": "Add repository",
       "addTitle": "Add a git repository",

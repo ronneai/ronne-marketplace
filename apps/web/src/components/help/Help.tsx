@@ -277,6 +277,12 @@ export const HELP = {
   "email-notices": {
     href: docsHref("email", "notices"),
   },
+  "git-repositories": {
+    href: docsHref("git-repositories", "git-repositories"),
+  },
+  "git-tokens": {
+    href: docsHref("git-repositories", "tokens"),
+  },
   "notice-tone": {
     href: docsHref("notice", "notice"),
   },

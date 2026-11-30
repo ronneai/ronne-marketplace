@@ -1717,7 +1717,7 @@
     },
     "git": {
       "title": "Repositórios git",
-      "intro": "Repositórios no GitHub, GitLab, Bitbucket, Azure DevOps ou em qualquer host git por HTTPS: o Ronne envia para eles os marketplaces de plugins, ou importa deles. Cada um guarda seu token criptografado; ninguém o vê de novo.",
+      "intro": "Vincule repositórios no GitHub, GitLab, Bitbucket, Azure DevOps ou em qualquer host git por HTTPS, para o Ronne enviar a eles os marketplaces de plugins, ou importar deles. Cada um guarda seu token criptografado; ninguém o vê de novo.",
       "empty": "Nenhum repositório vinculado ainda.",
       "add": "Adicionar repositório",
       "addTitle": "Adicionar um repositório git",

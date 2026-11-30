@@ -406,5 +406,13 @@
   "reset-by-email": {
     "question": "Do que a redefinição por e-mail precisa antes?",
     "answer": "O e-mail configurado, um e-mail de teste da configuração atual que funcionou, e o contato da instância. Um código nunca faz ninguém entrar, e contas root sempre redefinem no servidor."
+  },
+  "git-repositories": {
+    "question": "Para que servem?",
+    "answer": "Repositórios git no seu host git, para o Ronne enviar a eles os marketplaces de plugins, ou importar deles: ferramentas como o Codex e o Cursor só aceitam um marketplace de um repositório git. O Ronne guarda o token de cada um criptografado e pergunta ao host se o repositório é privado."
+  },
+  "git-tokens": {
+    "question": "De qual token preciso?",
+    "answer": "Um só para este repositório, com o mínimo necessário: escrita para enviar, leitura para ler e, no GitLab, também read_api, para ele dizer se o projeto é privado. O Ronne o guarda criptografado e nunca o mostra de novo."
   }
 }
