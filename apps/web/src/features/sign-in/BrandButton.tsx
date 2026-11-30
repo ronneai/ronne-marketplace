@@ -57,7 +57,8 @@ export const BrandButton = ({
           className={`${SHAPE} gap-2.5 bg-(--brand-linkedin-fill) pr-3 pl-3 text-[14px] leading-5 font-semibold text-(--brand-linkedin-text)`}
         >
           <LinkedInMark className="size-5 fill-(--brand-linkedin-text)" />
-          {/* English, as LinkedIn's own buttons are (192); the accessible name is translated. */}
+          {/* English, as LinkedIn's own buttons are (192); the accessible name starts with these
+              words (WCAG 2.5.3), then says them in the page's language. */}
           <span lang="en">{label}</span>
         </button>
       )}

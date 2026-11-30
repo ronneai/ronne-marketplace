@@ -281,8 +281,18 @@ describe("the social providers' brand buttons (192)", () => {
 
   it.each([
     ["en", "Sign in with Google", "Sign in with LinkedIn", "Or continue with"],
-    ["pt", "Fazer login com o Google", "Entrar com o LinkedIn", "Ou continue com"],
-    ["fr", "Se connecter avec Google", "Se connecter avec LinkedIn", "Ou continuer avec"],
+    [
+      "pt",
+      "Fazer login com o Google",
+      "Sign in with LinkedIn (entrar com o LinkedIn)",
+      "Ou continue com",
+    ],
+    [
+      "fr",
+      "Se connecter avec Google",
+      "Sign in with LinkedIn (se connecter avec LinkedIn)",
+      "Ou continuer avec",
+    ],
   ] as const)("names both buttons in %s", (locale, google, linkedin, or) => {
     const html = page(locale);
     expect(html).toContain(google);
@@ -292,13 +302,31 @@ describe("the social providers' brand buttons (192)", () => {
     expect(html).toContain('<span lang="en">Sign in with LinkedIn</span>');
   });
 
-  it("words them Sign up with … on the sign-up page", () => {
-    const html = inLocale("en", () =>
-      renderToStaticMarkup(
-        <ProviderButtons providers={providers.slice(1)} next="/" mode="sign_up" />,
-      ),
-    );
-    expect(html).toContain("Sign up with Google");
-    expect(html).toContain('aria-label="Sign up with LinkedIn"');
+  it.each([
+    ["en", "Sign up with Google", "Sign up with LinkedIn"],
+    ["pt", "Inscrever-se com o Google", "Sign up with LinkedIn (criar conta com o LinkedIn)"],
+    ["fr", "S’inscrire avec Google", "Sign up with LinkedIn (s’inscrire avec LinkedIn)"],
+  ] as const)(
+    "words them Sign up with … on the sign-up page, in %s",
+    (locale, google, linkedin) => {
+      const html = inLocale(locale, () =>
+        renderToStaticMarkup(
+          <ProviderButtons providers={providers.slice(1)} next="/" mode="sign_up" />,
+        ),
+      );
+      expect(html).toContain(google);
+      expect(html).toContain(`aria-label="${linkedin}"`);
+      expect(html).toContain('<span lang="en">Sign up with LinkedIn</span>');
+      // The same brand buttons as on the sign-in page, so the same tokens in both themes.
+      expect(html).toContain("bg-(--brand-google-fill)");
+      expect(html).toContain("bg-(--brand-linkedin-fill)");
+    },
+  );
+
+  it("keeps the spoken name holding the visible words in every language (WCAG 2.5.3)", () => {
+    for (const locale of ["en", "pt", "fr"] as const) {
+      const html = page(locale);
+      expect(button(html, "linkedin"), locale).toMatch(/aria-label="Sign in with LinkedIn/);
+    }
   });
 });

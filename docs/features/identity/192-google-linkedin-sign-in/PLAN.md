@@ -68,8 +68,10 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - Pass the [dependency policy](../../../policies/dependencies.md) checklist for the vendors' button
     assets (trademarks under guidelines, not a package), and add them to the third-party notices.
   - The assets in light and dark. Google: built to its rules with the text translated in Ronne's
-    messages (its download is English only; translation is encouraged). LinkedIn: English, after
-    checking its brand resources by hand for translated buttons; record what was found in Notes.
+    messages (its download is English only; translation is encouraged). LinkedIn: English, built to
+    its published colours and "in" mark (owner, 2026-11-29: rather than wait for the hand check of
+    its brand resources, which stays owed and is recorded in Notes); its accessible name starts with
+    the visible English words (WCAG 2.5.3).
   - The sign-in and sign-up pages: "Or continue with", equal sizes, 44px on a coarse pointer.
   - The CSP test is unchanged.
   - *Done when:*

@@ -400,3 +400,27 @@ Witnessed: 2026-11-29 22:53 EST, by a fresh agent (blind). Commit: 74371033. Mac
 | 15 | The audit events are registered | no | confirmed | `audit-event.ts:38-39` |
 
 **Overall:** met.
+
+## Task 6 — Brand buttons
+
+Witnessed: 2026-11-29 23:30 EST, by a fresh agent (blind). Commit: 67208614. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The dependency policy covers Google Sans (OFL-1.1, font files only), self-hosted with its licence, from the source it names | no | confirmed | `dependencies.md:18`; `npm pack @fontsource/google-sans@5.3.2` → `files/google-sans-latin-500-normal.woff2` sha256 `7ee2b232…7fa`, the same as the shipped file and `fonts/README.md`; the package's LICENSE matches `OFL.txt`; `vitest run src/app/fonts.test.ts` passes |
+| 2 | The third-party notices name the font and the two marks as trademarks, with each guideline's address | no | confirmed | `notices.js:134-151`; `vitest run src/notices.test.js` → 6 passed; the LinkedIn address couldn't be fetched (its site refuses automated reading) |
+| 3 | The Google button follows Google's rules (colours per theme, Google Sans Medium 14/20, 12/10/12 padding, the "G" on white, text translated) | no | confirmed | the guidelines read with curl match `tokens.css:78-85,178-184` and `BrandButton.tsx:44-52`; the built CSS and `.next/static/media` carry the classes and the font; pt and fr texts |
+| 4 | The LinkedIn button is English, LinkedIn's blue with the white "in", and the hand check of its brand resources recorded in Notes | no | partly | `BrandButton.tsx:54-63` `#0a66c2` both themes, `lang="en"`; PLAN Notes say the hand check is still owed (the owner's action) |
+| 5 | Sign-in page: the social buttons together under "Or continue with", after the company providers with 157's marks | no | confirmed | `SignInPage.tsx:116-120`, `ProviderButtons.tsx:24-41`; its test passes |
+| 6 | Equal sizes, 40px, 44px on a coarse pointer | no | confirmed | both use `SHAPE` (`h-10 pointer-coarse:h-11 w-full`); dropping `pointer-coarse:h-11` fails its test |
+| 7 | Sign-up page: the same buttons, *Sign up with …*, only for social providers that may create accounts | no | partly | `sign-up/page.tsx:32-59`, `signUpProviders`; removing its social filter leaves 281 tests passing |
+| 8 | `sign-in.test.tsx` renders both brands in both themes, with accessible names in all three languages | no | confirmed | passes; the dark fill → `#ffffff` fails 1, the pt LinkedIn name → English fails 1 |
+| 9 | The sign-up page's tests render both brands in both themes, in all three languages | no | not met | `sign-up.test.tsx` unchanged; only one English `mode="sign_up"` render, no pt or fr, no test of `signUpProviders` |
+| 10 | No CSP change and no vendor script | no | confirmed | the app sets no CSP (190 PLAN:122); the test rules out `<script src=`, `accounts.google.com/gsi`, `platform.linkedin.com` |
+| 11 | Settings and Account show the brand marks | no | confirmed | `ProviderIcon.tsx:47-49`, used in `IdentityProvidersPanel.tsx:65`, `ProviderForm.tsx:209`, `SignInMethodsSection.tsx:98`; its test passes |
+| 12 | All the new screen text is in en, pt and fr | no | confirmed | `auth.brand.*` in all three, same placeholder |
+| 13 | The end-to-end sign-in test with the fake provider passes on desktop and phone | no | confirmed | after the builds: `e2e/sso.e2e.ts --project chromium` → 1 passed; `e2e/sso.mobile.e2e.ts --project phone` → 1 passed |
+
+**Overall:** not met: the sign-up side has no tests (rows 7, 9), and the LinkedIn hand check is owed (row 4). Also: in pt and fr LinkedIn's spoken name didn't contain its visible English words (WCAG 2.5.3); `signUpProviders` read an unwritten `creates_accounts` differently from the repository; Google's button follows the company ones (same size).
+
+Fixed after this pass: `signUpProviders` reads an unwritten `creates_accounts` by the repository's rule (106's listed domains), with db tests (social, on, creating accounts only) passing on all four databases; `mode="sign_up"` rendered in en, pt and fr with both brands' tokens; LinkedIn's accessible name starts with the visible English words in every language, with a test. The task's LinkedIn line now says, as the owner chose on 2026-11-29, that the hand check stays owed.
