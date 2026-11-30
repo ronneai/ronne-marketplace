@@ -500,13 +500,15 @@ describe("what a preset changes (192)", () => {
       expect(p.kind).toBe("company");
       expect(p.authority).toBeNull();
       expect(p.discoveryUrl).toBeUndefined();
-      expect(p.tokenAuth).toBeUndefined();
+      // Google's token endpoint doesn't decode a form-encoded Basic header (192).
+      expect(p.tokenAuth).toBe(p.id === "google" ? "client_secret_post" : undefined);
       expect(p.pkce).toBeUndefined();
     }
     expect(oidcPreset("google-account")).toMatchObject({
       kind: "social",
       issuer: "https://accounts.google.com",
       authority: { domains: ["gmail.com", "googlemail.com"], hostedDomain: true },
+      tokenAuth: "client_secret_post",
     });
     expect(oidcPreset("linkedin")).toMatchObject({ kind: "social", authority: null });
     // Google Workspace stays a company provider with an Internal consent screen.
@@ -554,6 +556,7 @@ describe("what a preset changes (192)", () => {
     // The provider's invalid_grant: its answer, so a provider error (106).
     await refusedWith("provider_error", signIn(social(), typeWith({})));
     fake.switches.secretPost = false;
+    fake.switches.secretBasic = true;
     await refusedWith(
       "provider_error",
       signIn(social(), typeWith({ tokenAuth: "client_secret_post" })),

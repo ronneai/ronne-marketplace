@@ -42,7 +42,12 @@ export type OidcPreset = {
    * provider's issuer.
    */
   discoveryUrl?: string;
-  /** How the client authenticates at the token endpoint; `client_secret_basic` when not set. */
+  /**
+   * How the client authenticates at the token endpoint; `client_secret_basic` when not set.
+   * Google's two presets send it in the body: the Basic header is form-encoded (RFC 6749 §2.3.1),
+   * which turns a Google client ID's `-` and `.` into `%2D` and `%2E`, and Google, which doesn't
+   * decode them, answers "The OAuth client was not found." (owner's sign-in, 2026-11-30).
+   */
   tokenAuth?: "client_secret_basic" | "client_secret_post";
   /** False only for a provider that refuses PKCE (192): then the secret, `state` and `nonce` remain. */
   pkce?: boolean;
@@ -60,6 +65,7 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
     authority: null,
     label: "Google Workspace",
     issuer: "https://accounts.google.com",
+    tokenAuth: "client_secret_post",
     pieces: {},
     scopes: ["openid", "email", "profile"],
     groupsScope: null,
@@ -227,6 +233,7 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
     kind: "social",
     authority: { domains: ["gmail.com", "googlemail.com"], hostedDomain: true },
     issuer: "https://accounts.google.com",
+    tokenAuth: "client_secret_post",
     pieces: {},
     scopes: ["openid", "email", "profile"],
     groupsScope: null,

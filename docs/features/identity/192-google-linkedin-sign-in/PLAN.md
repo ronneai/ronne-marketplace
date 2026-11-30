@@ -177,6 +177,13 @@ goes into `SPEC.md` instead.
   `client_secret_post` for now. The ID token's `iss`, the authentication method LinkedIn accepts and
   whether it takes PKCE wait for a sign-in through a real LinkedIn app (the owner's); task 2 is
   ticked only once they're recorded here.
+- **Google's token endpoint and Basic** (2026-11-30, the owner's first real Google sign-in): it
+  answered `invalid_client: The OAuth client was not found.` `oauth4webapi`'s Basic header
+  form-encodes the client ID (RFC 6749 §2.3.1), turning `-` and `.` into `%2D` and `%2E`, and
+  Google doesn't decode them (checked with dummy values: raw → "client secret is invalid",
+  form-encoded → "client was not found"). Both Google presets (`google`, from 106, and
+  `google-account`) now send the secret in the body. The fake provider takes either way unless a
+  test asks for one (`secretPost`, `secretBasic`).
 - **Provider guides** (task 2): every preset links to its own section of `provider-guides` (106's
   test), so `google-account` and `linkedin` are sections there, in `topics.ts` here and in the
   ronne-web worktree `../ronne-web-192` (`docs/marketplace-192-social-sign-in`). Run the checks with

@@ -61,6 +61,8 @@ export type FakeOidcSwitches = {
   discoveryPath?: string;
   /** The token endpoint takes the client's id and secret in the form, never in Basic (192). */
   secretPost?: boolean;
+  /** Accept the client only in a Basic header (client_secret_basic). Neither switch: either way. */
+  secretBasic?: boolean;
   /** PKCE refused: an authorize with a `code_challenge` fails, and no verifier is expected (192). */
   noPkce?: boolean;
 };
@@ -189,14 +191,16 @@ export const startFakeOidc = async (
       const grant = codes.get(code);
       codes.delete(code);
       // RFC 6749 §2.3.1: the id and secret are form-encoded before Base64.
-      const basic = s.secretPost
-        ? req.headers.authorization
+      const inBody = !req.headers.authorization;
+      const basic =
+        (s.secretPost && !inBody) || (s.secretBasic && inBody)
           ? []
-          : [form.get("client_id"), form.get("client_secret")]
-        : Buffer.from((req.headers.authorization ?? "").replace(/^Basic /, ""), "base64")
-            .toString()
-            .split(":")
-            .map(decodeURIComponent);
+          : inBody
+            ? [form.get("client_id"), form.get("client_secret")]
+            : Buffer.from((req.headers.authorization ?? "").replace(/^Basic /, ""), "base64")
+                .toString()
+                .split(":")
+                .map(decodeURIComponent);
       const verifier = form.get("code_verifier");
       const pkceHolds =
         grant?.challenge === null
