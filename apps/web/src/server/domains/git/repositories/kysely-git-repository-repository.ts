@@ -73,7 +73,7 @@ export const kyselyGitRepositoryRepository = (
         .execute();
     },
 
-    update: async (id, fields, now) => {
+    update: async (id, fields, now, resetVisibility = false) => {
       await db
         .updateTable("git_repositories")
         .set({
@@ -85,6 +85,7 @@ export const kyselyGitRepositoryRepository = (
           username: fields.username,
           token_enc: fields.tokenEnc,
           updated_at: at(now),
+          ...(resetVisibility ? { visibility: "unknown", visibility_read_at: null } : {}),
         })
         .where("id", "=", id)
         .execute();
@@ -98,11 +99,13 @@ export const kyselyGitRepositoryRepository = (
       return Number(result.numDeletedRows) > 0;
     },
 
-    setVisibility: async (id, visibility, readAt) => {
+    setVisibility: async (id, visibility, readAt, readFor) => {
       await db
         .updateTable("git_repositories")
         .set({ visibility, visibility_read_at: at(readAt) })
         .where("id", "=", id)
+        .where("url", "=", readFor.url)
+        .where("host_kind", "=", readFor.hostKind)
         .execute();
     },
 

@@ -190,3 +190,87 @@ Witnessed: 2026-11-30 17:44 EST, by a fresh agent (adversarial). Commit: 3e05e84
 | 11a | `nameUnique` (`services/git-repositories.ts:131-138`) maps only a unique violation to NameTaken; every other error, on add and update, comes through as the same object, and a test pins it | no | confirmed | unmutated: SQLite 20/20, MySQL 8.4 20/20. Always NameTaken → 1 fails on SQLite and MySQL ("lets every other failure through…", which passed 19/19 before); rethrow a copy → 3 fail (SQLite), 2 (MySQL); a same-prototype clone → 1 fails (`toBe(broken)`); swallowing → 3 fail; add-only or update-only always NameTaken → 1 fails; add or update unwrapped → the race test fails on MySQL 2 of 2 (SQLite serialises writers, so the race only shows on the servers, which `database.yml` runs) |
 
 **Overall:** met: the new test catches every misreport of a non-name error on SQLite and MySQL, and the race test catches an unwrapped add or update on MySQL.
+
+## Task 4b — The repository's visibility
+
+Witnessed: 2026-11-30 17:55 EST, by a fresh agent (blind). Commit: d587f28a + working tree (2 modified source files, SPEC.md, 5 untracked). Machine: macOS (Darwin 27.2), Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The call and least permission checked against each host's current docs, listed in the SPEC | no | partly | GitHub's docs: "Get a repository" → Metadata (read), matching SPEC.md:62-64. GitLab's page rendered as a JS shell; Bitbucket and Azure DevOps not fetched: can't check here |
+| 2 | The token help lists each host's least permission for the visibility call | no | partly | SPEC.md:99-109: GitLab `read_api`, Bitbucket `x-token-auth`; Azure DevOps lists Code only, but the project fallback (`visibility.ts:110-113`) needs Project and Team: read |
+| 3 | `readGitVisibility` goes through the URL checks, to the repository's origin or the known API origin only | no | confirmed | `git-repositories.ts:175-200`; probe: `github.com.`, `evilgithub.com`, `x.ghe.com.evil.io` stay on their origin; skipping `checkEndpoint` for the API host → 2 tests fail |
+| 4 | `private`, `internal`, `public` or `unknown`, stored with its time on save and on a re-read | no | partly | tests pass; **but** `https://dev.azure.com/acme/%E0/_git/r` passes `checkGitUrl`, then `readGitVisibility` throws `URIError` (`visibility.ts:107`); on save nothing is recorded |
+| 5 | Recorded answers cover each host's private, public, internal answers | no | confirmed | `visibility.test.ts:8-48`; 48 passed |
+| 6 | A refused token gives `unknown` | no | confirmed | 401, 403, 404, 203 → refused; dropping 203 → fails |
+| 7 | An unreadable answer gives `unknown` | no | confirmed | HTML, 500 → unreadable; 302 → unreadable |
+| 8 | An unreachable API keeps the last value with its time | no | confirmed | `git-repositories.ts:211-212`; always storing → test fails. Remark: a 503 overwrites the last value with `unknown` |
+| 9 | `other` → `unknown`, nothing asked | no | confirmed | test: `asked` `[]`, `not asked` stored |
+| 10 | The token goes to no other origin | no | confirmed | tests; removing `pinnedLookup` → fails. Remark: removing the service's `allowed.includes` guard (`:183`) fails no test |
+| 11 | Works on the three servers | no | confirmed | 15 passed on each |
+
+**Overall:** not met: a URL the checks accept can make the read throw (row 4); the Azure DevOps help leaves out its fallback's permission (row 2); three hosts' docs couldn't be checked here (row 1).
+
+Witnessed: 2026-11-30 17:56 EST, by a fresh agent (adversarial). Commit: d587f28a + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Recorded answers per host, the GitHub `private` fallback | no | confirmed | 27 passed; dropping the `private` fallback, 203, or Azure's project fallback → each fails |
+| 2 | Each host kind asks its documented endpoint | no | confirmed | `visibility.ts:51-114`; probe: 22 URLs; Bitbucket on gitlab.com, `bitbucket.org.evil.net`, Data Center → no request |
+| 3 | In practice the token goes only to the repository's or the known API origin | no | confirmed | lookalikes went to their own origin's `/api/v3`; encoded `/ ? # @ ..%2F` stay inside the path |
+| 4 | A test fails if the token could reach another origin | no | partly | `.endsWith(".ghe.com")` → `.endsWith("ghe.com")` in both functions (`evil-ghe.com` → `api.evil-ghe.com`) → all pass; removing the service guard → all pass; the test uses `apiOrigins` as its oracle |
+| 5 | The API host passes the same URL checks | no | confirmed | skipping `checkEndpoint` → 2 db tests fail; `jsonGet` connects to the pinned addresses |
+| 6 | `jsonGet` follows no redirect, caps size and time | no | confirmed | 302 → no second request; drip → status 0 at 502 ms; 2.5 MB → null; gzip, BOM → null |
+| 7 | A refused token records `unknown` | no | confirmed | dropping 203 → fails |
+| 8 | An unreadable answer records `unknown` | no | confirmed | remark: a 5xx overwrites the last value (owner's call) |
+| 9 | An unreachable API keeps the last value and its time | no | confirmed | always storing → fails |
+| 10 | The kept value belongs to the repository now saved | no | not met | add `acme/plugins` (private), edit the URL to `acme/public-mirror.git` while the API doesn't answer (or its host fails the checks) → the row still says `private` with the old time; `repo.update` never resets visibility |
+| 11 | `other`, Bitbucket Data Center → `unknown`, nothing asked | no | confirmed | test; probe |
+| 12 | Stored on save (add, edit); a failed read never fails the save | no | confirmed | tests; a bare `%` Azure edit saved (but kept the old value, row 10) |
+| 13 | A result for every URL the checks accept | no | not met | `https://dev.azure.com/acme/P%/_git/r` → `readGitVisibility` throws `URIError` (`visibility.ts:96`) |
+| 14 | A hostile answer can't make Ronne say `public` for what isn't | no | partly | GitHub `{"visibility":"public","private":true}` → public; Azure `project.visibility: "organization"` falls through to a top-level `public`; uppercase accepted, untested |
+| 15 | Tests pass on four databases | no | confirmed | 15 db, 33 unit passed |
+
+**Overall:** not met: a URL edit keeps the old repository's visibility when the read fails (row 10); a bare `%` Azure URL makes the read throw (row 13); no test fails when the ghe.com check is loosened (row 4). Remark: the `readGitVisibility` action takes no actor; task 5's Test connection must check root first.
+
+### Re-check
+
+Witnessed: 2026-11-30 18:05 EST, by a fresh agent (blind). Commit: d587f28a + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Each host's call and field match its current official docs | no | confirmed | downloaded with curl (`152-t4b-blind/docs/`): GitLab `access_token_scopes.md` l.44 `write_repository` "Does not support API authentication", l.42 `read_api`; Bitbucket `swagger.v3.json` GET `/repositories/{workspace}/{repo_slug}`, `oauth2:[repository]`, `read:repository:bitbucket`, `is_private`; Azure DevOps Get Repository 7.1 (`vso.code`, `TeamProjectReference.visibility` lowercase, the sample without it) and Projects Get 7.1 (`vso.project`). `visibility.ts` matches |
+| 2 | The token help lists each host's least permission, the visibility's included | no | confirmed | SPEC: Azure DevOps Code plus Project and Team: read (`vso.project`); GitLab `read_api`; no screen string yet (the tab is task 5) |
+| 4 | A path that passes the URL checks never makes the read throw; an Azure path that doesn't decode asks nothing | no | confirmed | probe: `%E0`, `P%25/_git/r%E0%A4` → `not asked`, no throw, `asked []`; removing the try/catch → 2 tests fail |
+| R10 | The service's origin guard is tested | no | confirmed | commenting it out → `visibility-guard.db.test.ts` fails |
+| R8 | A 5xx keeps the last value | no | confirmed | 503 → `unreachable`, `private` kept; `status === 0` only → the three 5xx tests fail |
+| 11 | A URL or host-kind change resets to `unknown`, unread; other edits keep it | no | confirmed | rename keeps `private`; `github.com/a/c` → `unknown`, null; passing `false` → test fails |
+| 12 | Only lowercase; a self-contradicting GitHub answer gives nothing | no | confirmed | `PUBLIC`, contradictions → unreadable; `toLowerCase()` → 2 fail; no contradiction check → 3 fail |
+| 13 | An unreadable Azure `project.visibility` falls back to the project | no | confirmed | `{project:{visibility:"Private"}}` then `{visibility:"private"}` → `private`, both calls asked |
+| 14 | Passes on SQLite and the three servers | no | confirmed | 86 passed (copy); per file on each server: visibility 20, guard 1, git-repositories 20 |
+
+**Overall:** met: rows 1, 2, 4 and both remarks hold, each rule with a test that fails without it; the downloaded docs confirm the calls and scopes.
+
+### Re-check
+
+Witnessed: 2026-11-30 18:05 EST, by a fresh agent (adversarial). Commit: d587f28a + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 4 | The token goes only to the repository's or its API's origin; lookalikes get nothing; a test fails when the guard loosens | no | confirmed | 35 + 41 passed in the copy; M2 (`ghe.com`) → 1 unit test fails; M3 (no guard) → visibility-guard fails; lookalike and encoded traversals build no request elsewhere |
+| 10 | A URL or host-kind change resets to `unknown`, unread; a branch-only edit keeps it | no | partly | P1, P2, R4b (host kind only) → `unknown null`; R1 (branch only) keeps `private`; on 4 databases. M4, M4c → 1 fails each. **But** M4b (no host-kind check) passes every test; and a race (R3): a read of the old URL in flight when the URL edit commits writes `private` over the edit's own `public` (`setVisibility` matches on `id` only), on 4 databases |
+| 13 | A bare `%` Azure path no longer throws | no | confirmed | P3, R5 → `unknown`; `a%2Fb` re-encoded; M5 → 1 unit, 1 db fail |
+| 14 | A self-contradicting or unreadable answer gives nothing; lowercase only; tested | no | confirmed | M7 → 3 fail, M9 → 2, M8b → 1. Remark: an unreadable `visibility` still falls back to GitHub's `private` flag (documented) |
+| 15 | A 5xx keeps the last value; other 4xx don't | no | confirmed | 503 → kept; 400, 410, 422, 429 → `unknown` stored; M6 → 3 fail |
+
+**Overall:** not met: a read in flight when a URL edit commits writes the old repository's visibility onto the new URL; the host-kind-only reset has no test.
+
+### Re-check
+
+Witnessed: 2026-11-30 18:09 EST, by a fresh agent (adversarial). Commit: d587f28a + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 10 | A read records the visibility only for the repository it asked about; a URL or host-kind change forgets the old value, and a read in flight when such an edit commits writes nothing; 0 or 5xx keeps the last value and its time | no | confirmed | `kysely-git-repository-repository.ts:102-109` (`where id, url, host_kind`), `git-repositories.ts:214-218`. Probes on SQLite, PostgreSQL 15, MySQL 8.4, MariaDB 10.11: R3 (old read held through a URL edit) → `public-mirror.git public`; R4b (host kind only) → `unknown null`; R6 (unchanged rows with odd URLs) → recorded with the new time; R7 (two reads racing) → the last wins; R8 (A→B→A with A's read in flight) → A's value on A; R9 (0, 500, 502, 503) → kept, time unchanged; R10 (a case-only path change) → `unknown` on SQLite and PostgreSQL, `public` on MySQL and MariaDB (case-insensitive collation; the hosts asked match paths case-insensitively, so the same repository). M-race, M4b, dropping only the `url` where, a fresh `byId` URL → 1 fails each. 43/43 on the servers, `visibility.db` 22/22 on SQLite |
+
+**Overall:** met: `setVisibility` writes only for the URL and host kind that were read; the race and the host-kind-only reset each have a test that fails without the fix. Remark: on MySQL and MariaDB the URL compares case-insensitively, harmless for today's host kinds; a case-sensitive host kind would need a binary comparison.

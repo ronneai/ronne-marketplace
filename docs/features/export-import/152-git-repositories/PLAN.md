@@ -44,7 +44,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     origin change, a token that no longer opens, rotate-secret, root-only access, and the token absent
     from every returned value and audit row.
 
-- [ ] **4b. The repository's visibility.** [risky]
+- [x] **4b. The repository's visibility.** [risky]
   - Check each host's current API docs for the call and the least token permission (GitHub,
     GitLab, Bitbucket, Azure DevOps), and put them in the token help.
   - A `readVisibility` on the `git` service, per host kind, through the URL checks, to the same
@@ -76,3 +76,7 @@ goes into `SPEC.md` instead.
 - `docs/features/security-ai/147-ai-providers/SPEC.md`, `operations/189-outgoing-email/` and this
   spec still name `scans/models/endpoint.ts`, as history: the check is in `server/net/endpoint.ts`
   since task 3.
+- **Task 4b (2026-11-30):** `readGitVisibility` (the action) takes no actor: task 5's Test
+  connection checks root before calling it, and 153 calls it from its job. `setVisibility` matches
+  the URL as stored; on MySQL and MariaDB that comparison ignores case, which is right for every
+  host kind asked today (they match repository paths without case).

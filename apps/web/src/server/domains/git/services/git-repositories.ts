@@ -2,7 +2,8 @@ import { newId } from "../../../db/ids";
 import { isUniqueViolation } from "../../../db/locks";
 import type { GitTarget } from "../../../git/git-http";
 import type { GitRemote } from "../../../git/git-remote";
-import { checkGitUrl, type Resolver } from "../../../net/endpoint";
+import { checkEndpoint, checkGitUrl, type Resolver } from "../../../net/endpoint";
+import type { JsonGet } from "../../../net/json-get";
 import { requirePermission } from "../../identity/models/permissions";
 import type { CurrentUser } from "../../identity/models/user";
 import {
@@ -28,7 +29,9 @@ import {
   sealToken,
   type TokenState,
   USES,
+  type Visibility,
 } from "../models/git-repository";
+import { apiOrigins, visibilityFrom, visibilityRequests } from "../models/visibility";
 import type {
   GitRepositoryRepository,
   GitRepositoryRow,
@@ -43,7 +46,21 @@ export type GitDeps = {
   resolve: Resolver;
   /** The git client for a checked repository (`server/git`), for 153 and 154. */
   remote?: (target: GitTarget) => GitRemote;
+  /** One GET to a host's API (`server/net/json-get`), for the visibility (4b); left out, it isn't read. */
+  jsonGet?: JsonGet;
   now?: () => Date;
+};
+
+/** What reading the visibility found (4b), and why when it's `unknown`. */
+export type VisibilityRead = {
+  visibility: Visibility;
+  /**
+   * `read`: the host said; `refused`: the host refused the token or can't show the repository;
+   * `unreadable`: an answer Ronne can't read; `unreachable`: no answer, or the API down (a 5xx):
+   * the last value read stays;
+   * `not asked`: a host Ronne can't ask (`other`, Bitbucket Data Center).
+   */
+  outcome: "read" | "refused" | "unreadable" | "unreachable" | "not asked";
 };
 
 export type GitActor = { user: CurrentUser | null; ip: string | null };
@@ -145,6 +162,75 @@ const described = (fields: { name: string; url: string; branch: string; use: Git
   use: fields.use,
 });
 
+/**
+ * Reads the repository's visibility from its host's API (152, 4b), with its own token, and records
+ * it with when it was read: on save, on Test connection and before every push (153). The token goes
+ * only to the repository's origin or its host's known API origin, and the API host passes the same
+ * URL checks. No answer at all keeps the last value read.
+ */
+export const readGitVisibility = async (deps: GitDeps, id: string): Promise<VisibilityRead> => {
+  const row = await deps.repo.byId(id);
+  if (!row) throw new GitRepositoryNotFoundError();
+  const checks = { allowedHosts: deps.allowedHosts, resolve: deps.resolve };
+  const checked = await checkGitUrl(row.url, checks);
+  if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
+  const token =
+    row.tokenEnc && deps.authSecret
+      ? openToken(deps.authSecret, row.id, checked.url.origin, row.tokenEnc)
+      : null;
+  const allowed = apiOrigins(row.hostKind, checked.url);
+  let read: VisibilityRead = { visibility: "unknown", outcome: "not asked" };
+  if (deps.jsonGet)
+    for (const request of visibilityRequests(row.hostKind, checked.url, token, row.username)) {
+      if (!allowed.includes(request.url.origin)) break;
+      let addresses = checked.addresses;
+      if (request.url.origin !== checked.url.origin) {
+        const api = await checkEndpoint(request.url.href, checks);
+        if (!api.ok) {
+          read = { visibility: "unknown", outcome: "unreachable" };
+          break;
+        }
+        addresses = api.addresses;
+      }
+      const answer = await deps.jsonGet({ url: request.url, headers: request.headers, addresses });
+      // No answer, or the host's API down (5xx): the last value read stays.
+      if (answer.status === 0 || answer.status >= 500) {
+        read = { visibility: "unknown", outcome: "unreachable" };
+        break;
+      }
+      // Azure DevOps answers a refused token with a 203 sign-in page; Bitbucket a private
+      // repository it won't show with 403; the others 401, 403 or 404.
+      if ([203, 401, 403, 404].includes(answer.status)) {
+        read = { visibility: "unknown", outcome: "refused" };
+        break;
+      }
+      const visibility = answer.status === 200 ? visibilityFrom(row.hostKind, answer.body) : null;
+      if (visibility) {
+        read = { visibility, outcome: "read" };
+        break;
+      }
+      read = { visibility: "unknown", outcome: "unreadable" };
+    }
+  if (read.outcome !== "unreachable")
+    await deps.repo.setVisibility(id, read.visibility, (deps.now ?? (() => new Date()))(), {
+      url: row.url,
+      hostKind: row.hostKind,
+    });
+  return read;
+};
+
+/** After a save: the visibility read again, never failing the save that already happened. */
+const withVisibility = async (deps: GitDeps, saved: GitRepositoryView) => {
+  if (!deps.jsonGet) return saved;
+  try {
+    await readGitVisibility(deps, saved.id);
+  } catch {
+    return saved;
+  }
+  const row = await deps.repo.byId(saved.id);
+  return row ? view(deps, row) : saved;
+};
+
 /** Admin › Settings › Git repositories (152): every linked repository, root only. */
 export const listGitRepositories = async (
   deps: GitDeps,
@@ -162,7 +248,7 @@ export const addGitRepository = async (
   const root = rootOf(actor);
   const fields = await checkInput(deps, input);
   const now = (deps.now ?? (() => new Date()))();
-  return nameUnique(() =>
+  const added = await nameUnique(() =>
     deps.repo.transaction(async (repo) => {
       if (await repo.idByName(fields.name)) throw new GitRepositoryNameTakenError();
       const id = newId();
@@ -187,6 +273,7 @@ export const addGitRepository = async (
       return view(deps, row);
     }),
   );
+  return withVisibility(deps, added);
 };
 
 /**
@@ -203,7 +290,7 @@ export const updateGitRepository = async (
   const root = rootOf(actor);
   const fields = await checkInput(deps, input);
   const now = (deps.now ?? (() => new Date()))();
-  return nameUnique(() =>
+  const saved = await nameUnique(() =>
     deps.repo.transaction(async (repo) => {
       const row = await repo.byId(id, true);
       if (!row) throw new GitRepositoryNotFoundError();
@@ -220,7 +307,9 @@ export const updateGitRepository = async (
         tokenChange = "removed";
       }
       const { token: _typed, ...stored } = fields;
-      await repo.update(id, { ...stored, tokenEnc }, now);
+      // Another URL or host is another repository: what was read of the old one doesn't hold.
+      const moved = fields.url !== row.url || fields.hostKind !== row.hostKind;
+      await repo.update(id, { ...stored, tokenEnc }, now, moved);
       await repo.recordAudit(
         {
           actorId: root.id,
@@ -236,6 +325,7 @@ export const updateGitRepository = async (
       return view(deps, saved);
     }),
   );
+  return withVisibility(deps, saved);
 };
 
 /** Removes a repository and its token (152). What 153 pushed stays on the host. */

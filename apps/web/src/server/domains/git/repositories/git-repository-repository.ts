@@ -32,9 +32,27 @@ export interface GitRepositoryRepository {
   /** The id of the repository with this name, if any. */
   idByName(name: string): Promise<string | null>;
   insert(row: GitRepositoryFields & { id: string; createdBy: string; now: Date }): Promise<void>;
-  update(id: string, fields: GitRepositoryFields, now: Date): Promise<void>;
+  /**
+   * Saves an edit. `resetVisibility` sets the visibility back to `unknown`, unread: the URL or the
+   * host changed, so what was read belongs to another repository.
+   */
+  update(
+    id: string,
+    fields: GitRepositoryFields,
+    now: Date,
+    resetVisibility?: boolean,
+  ): Promise<void>;
   remove(id: string): Promise<boolean>;
-  setVisibility(id: string, visibility: Visibility, readAt: Date): Promise<void>;
+  /**
+   * Records what was read, only while the row still has the URL and host kind it was read for: a
+   * read that finishes after an edit moved the repository writes nothing.
+   */
+  setVisibility(
+    id: string,
+    visibility: Visibility,
+    readAt: Date,
+    readFor: { url: string; hostKind: HostKind },
+  ): Promise<void>;
   /** Every kept token, for rotate-secret (098). */
   tokens(): Promise<{ id: string; url: string; tokenEnc: string }[]>;
   /** Replaces a token only where it still is `from` (a save meanwhile wins). Returns whether it wrote. */

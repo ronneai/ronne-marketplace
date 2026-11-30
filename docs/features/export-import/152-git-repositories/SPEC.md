@@ -58,10 +58,19 @@ the bridge. This feature is the connection only: what is pushed, and when, is 15
   holds a private workspace's items must be private, and git history can't take a push back, so
   Ronne asks the host instead of trusting a note in the Documentation.
   - Read through the host's API with the repository's own token, on save, on Test connection and
-    before every push (153): GitHub's repository `visibility`, GitLab's project `visibility`,
-    Bitbucket's `is_private`, Azure DevOps' project `visibility`. The exact call and the least token
-    permission it needs are checked against each host's current docs in the task, and listed in the
-    token help.
+    before every push (153). Checked against each host's docs on 2026-11-30 (task 4b):
+    - GitHub: `GET /repos/{owner}/{repo}` → `visibility` (`private` when it's missing), at
+      `api.github.com`, `api.<name>.ghe.com` or an Enterprise Server's `/api/v3`; "Metadata: read",
+      which every fine-grained token has;
+    - GitLab: `GET /api/v4/projects/<encoded path>` → `visibility`; `read_api`;
+    - Bitbucket Cloud: `GET api.bitbucket.org/2.0/repositories/{workspace}/{repo}` → `is_private`;
+      repository read. Bitbucket Data Center isn't asked: `unknown`;
+    - Azure DevOps: the repository's `project.visibility` (Code: read), or, when its answer leaves it
+      out, the project's `visibility` (Project and Team: read).
+    A refused token (401, 403, 404, or Azure DevOps' 203 sign-in page) or an answer Ronne can't read
+    (one that contradicts itself included) records `unknown`; no answer at all, or the API down (a
+    5xx), keeps the last value read. Changing the URL or the host kind forgets it: it's another
+    repository.
   - Recorded as `private`, `internal` (GitLab and GitHub Enterprise: everyone signed in to the host),
     `public` or `unknown` (an `other` host, an API that refuses the token, or an answer Ronne can't
     read), with when it was read. Shown in the list and the dialog.
@@ -92,9 +101,14 @@ they like, and saves. The save checks the URL, seals the token and records the a
 beside the token field says, per host kind, which token to make and the least it needs:
 - GitHub: a fine-grained token for that one repository, **Contents: read and write** (read only for
   `read`);
-- GitLab: a project access token, `write_repository` (`read_repository` for `read`);
-- Bitbucket: a repository access token with **Repositories: write** (read);
-- Azure DevOps: a personal access token with **Code: read & write** (read);
+- GitLab: a project access token, `write_repository` (`read_repository` for `read`), and
+  `read_api`, without which GitLab won't say whether the project is private (checked 2026-11-30:
+  a repository scope alone can't call the API);
+- Bitbucket: a repository access token with **Repositories: write** (read), sent as `x-token-auth`
+  (app passwords stopped working on 2026-06-09; an API token works with the account's user name);
+- Azure DevOps: a personal access token, scoped to the organisation, with **Code: read & write**
+  (read), and **Project and Team: read**, for when the repository's answer doesn't say the
+  project's visibility;
 - other: whatever the host issues for git over HTTPS.
 
 **Using it.** 153 and 154 ask the `git` service for a repository by id and get a `GitRemote` with the

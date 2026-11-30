@@ -1,6 +1,7 @@
 import { loadConfig } from "../../../config";
 import { isomorphicGitRemote } from "../../../git/isomorphic-git-remote";
 import { parseAllowedHosts, type Resolver } from "../../../net/endpoint";
+import { jsonGet } from "../../../net/json-get";
 import { getCurrentUser } from "../../identity/actions/session";
 import { clientIp } from "../../identity/models/client-ip";
 import { type AppAuth, getAppAuth } from "../../identity/repositories/auth-instance";
@@ -20,6 +21,7 @@ const deps = ({ db, dialect }: AppAuth, resolve: Resolver = systemResolver()): s
     allowedHosts: parseAllowedHosts(config.gitHosts),
     resolve,
     remote: (target) => isomorphicGitRemote(target),
+    jsonGet: jsonGet(),
   };
 };
 
@@ -49,6 +51,10 @@ export const removeGitRepository = async (
   id: string,
   app: AppAuth = getAppAuth(),
 ) => service.removeGitRepository(deps(app), await actor(headers, app), id);
+
+/** The repository's visibility read from its host again (4b), for Test connection and 153. */
+export const readGitVisibility = async (id: string, app: AppAuth = getAppAuth()) =>
+  service.readGitVisibility(deps(app), id);
 
 /** The git client for a repository, for 153's pushes and 154's imports (no signed-in person). */
 export const gitRemoteFor = async (id: string, app: AppAuth = getAppAuth()) =>
