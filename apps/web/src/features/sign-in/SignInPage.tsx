@@ -114,7 +114,8 @@ export const SignInPage = ({
           {providers.length > 0 ? (
             <>
               <p className="text-center text-xs text-muted">
-                {providers.some((p) => isBrandPreset(p.preset))
+                {/* Only social ones: "Or continue with"; both kinds head their own groups (192). */}
+                {providers.every((p) => isBrandPreset(p.preset))
                   ? tBrand("orContinueWith")
                   : t("or")}
               </p>

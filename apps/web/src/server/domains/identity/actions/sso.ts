@@ -41,7 +41,9 @@ export type SsoErrorCode =
   | "provider_error"
   | "unavailable"
   | "expired"
-  | "rate_limited";
+  | "rate_limited"
+  /** An account already uses the address and the provider may not claim it: link it first (192). */
+  | "link_first";
 
 const log = logger.child({ domain: "identity" });
 
@@ -249,7 +251,7 @@ export const completeSsoSignIn = async (
 
   const fail = async (
     reason: SsoErrorCode,
-    extra: { email?: string; detail?: string; why?: SsoNotAllowed } = {},
+    extra: { email?: string; detail?: string; why?: SsoNotAllowed; shown?: SsoErrorCode } = {},
   ) => {
     log.event("auth.sso_failed", { provider: providerId, reason, detail: extra.detail });
     await sso.recordAudit(
@@ -267,7 +269,7 @@ export const completeSsoSignIn = async (
       },
       now,
     );
-    const query = new URLSearchParams({ error: reason });
+    const query = new URLSearchParams({ error: extra.shown ?? reason });
     if (next !== "/") query.set("next", next);
     return redirect(`${baseURL}/sign-in?${query}`);
   };
@@ -349,7 +351,16 @@ export const completeSsoSignIn = async (
     if (next !== "/") query.set("next", next);
     return redirect(`${baseURL}/sign-in?${query}`);
   }
-  if (!outcome.ok) return fail(outcome.reason, { email: identity.email, why: outcome.why });
+  if (!outcome.ok)
+    return fail(outcome.reason, {
+      email: identity.email,
+      why: outcome.why,
+      // Not the provider's to claim (192): the page says to link it from the account first. The
+      // audit keeps the reason.
+      ...(outcome.why === "not_authority" || outcome.why === "root_not_linked"
+        ? { shown: "link_first" as const }
+        : {}),
+    });
 
   // After a social provider, Ronne's own two-factor when the account has it on (192): a consumer
   // account's protection is unknown. A company provider applies the company's (106).

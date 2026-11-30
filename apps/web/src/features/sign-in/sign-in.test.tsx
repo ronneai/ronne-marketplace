@@ -330,3 +330,51 @@ describe("the social providers' brand buttons (192)", () => {
     }
   });
 });
+
+describe("the sign-in page's two kinds of provider (192)", () => {
+  const both = [
+    { id: "acme", name: "Acme SSO", preset: "okta" },
+    { id: "google", name: "Google", preset: "google-account" },
+  ];
+  it.each([
+    ["en", "With your organization", "Or continue with"],
+    ["pt", "Com a sua organização", "Ou continue com"],
+    ["fr", "Avec votre organisation", "Ou continuer avec"],
+  ] as const)(
+    "heads the organization's and the social ones, in %s",
+    (locale, organization, social) => {
+      const html = inLocale(locale, () =>
+        renderToStaticMarkup(<SignInPage resetCommand={CLONE} next="/" providers={both} />),
+      );
+      expect(html).toContain(organization);
+      expect(html.indexOf(organization)).toBeLessThan(html.indexOf("Acme SSO"));
+      expect(html.indexOf("Acme SSO")).toBeLessThan(html.lastIndexOf(social));
+    },
+  );
+
+  it("heads nothing with only one kind", () => {
+    const company = renderToStaticMarkup(
+      <SignInPage resetCommand={CLONE} next="/" providers={both.slice(0, 1)} />,
+    );
+    expect(company).not.toContain("With your organization");
+    expect(company).not.toContain("Or continue with");
+    const social = renderToStaticMarkup(
+      <SignInPage resetCommand={CLONE} next="/" providers={both.slice(1)} />,
+    );
+    expect(social).not.toContain("With your organization");
+    expect(social).toContain("Or continue with");
+  });
+
+  it.each([
+    ["en", "An account already uses this address."],
+    ["pt", "Uma conta já usa este endereço."],
+    ["fr", "Un compte utilise déjà cette adresse."],
+  ] as const)("says to link first, in %s", (locale, text) => {
+    const html = inLocale(locale, () =>
+      renderToStaticMarkup(
+        <SignInPage resetCommand={CLONE} next="/" providers={both} ssoError="link_first" />,
+      ),
+    );
+    expect(html).toContain(text);
+  });
+});

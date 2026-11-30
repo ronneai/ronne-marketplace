@@ -103,8 +103,8 @@ export const socialFlow = async ({
     const refused = await signedOut(browser, baseURL);
     await refused.page.goto("/sign-in");
     await googleButton(refused.page, ID).click();
-    await expect(refused.page).toHaveURL(/\/sign-in\?error=not_allowed/);
-    await expect(refused.page.getByText("You can't sign in here with that account.")).toBeVisible();
+    await expect(refused.page).toHaveURL(/\/sign-in\?error=link_first/);
+    await expect(refused.page.getByText("An account already uses this address.")).toBeVisible();
     await refused.context.close();
 
     // That person turns two-factor on, then links Google from Account › Sign-in methods.

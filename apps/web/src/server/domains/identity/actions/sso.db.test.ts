@@ -1235,9 +1235,7 @@ describe("a social provider links by email only as the address's authority (192)
   it("vouches for nothing when the issuer isn't the preset's own", async () => {
     await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
     as("sub-bob", "bob@gmail.com");
-    expect(location((await signIn({ provider: "google" })).response)).toContain(
-      "error=not_allowed",
-    );
+    expect(location((await signIn({ provider: "google" })).response)).toContain("error=link_first");
     expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
     expect(await links("bob@gmail.com")).toEqual(["credential"]);
   });
@@ -1336,12 +1334,12 @@ describe("a social provider links by email only as the address's authority (192)
     );
     as("sub-carol", "carol@acme.com");
     expect(location((await signIn({ provider: "google", presets })).response)).toContain(
-      "error=not_allowed",
+      "error=link_first",
     );
     expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
     as("sub-carol", "carol@acme.com", "other.com");
     expect(location((await signIn({ provider: "google", presets })).response)).toContain(
-      "error=not_allowed",
+      "error=link_first",
     );
     expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
     expect(await links("carol@acme.com")).toEqual(["credential"]);
@@ -1351,7 +1349,7 @@ describe("a social provider links by email only as the address's authority (192)
     await createTestUser(app, { email: "bob@yahoo.com", password: "correct horse battery" });
     as("sub-bob", "bob@yahoo.com");
     expect(location((await signIn({ provider: "google", presets })).response)).toContain(
-      "error=not_allowed",
+      "error=link_first",
     );
     expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
     expect(await links("bob@yahoo.com")).toEqual(["credential"]);
@@ -1367,7 +1365,7 @@ describe("a social provider links by email only as the address's authority (192)
     await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
     as("sub-bob", "bob@gmail.com", "gmail.com");
     expect(location((await signIn({ provider: "linkedin", presets })).response)).toContain(
-      "error=not_allowed",
+      "error=link_first",
     );
     expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
     expect(await links("bob@gmail.com")).toEqual(["credential"]);
@@ -1376,9 +1374,10 @@ describe("a social provider links by email only as the address's authority (192)
   it("never links or signs in as a root account it wasn't linked to", async () => {
     as("sub-root", "root@acme.com", "acme.com");
     const { response } = await signIn({ provider: "google", presets });
-    expect(location(response)).toContain("error=not_allowed");
+    expect(location(response)).toContain("error=link_first");
     expect(await sessionUser(response)).toBeNull();
-    expect(await refusedWhy()).toMatchObject({ why: "root_not_linked" });
+    // The page says to link first; the audit keeps the refusal's reason (192).
+    expect(await refusedWhy()).toMatchObject({ reason: "not_allowed", why: "root_not_linked" });
     expect(await links("root@acme.com")).toEqual(["credential"]);
     // The company provider for acme.com still links root, as 106's decision 9 says.
     expect(await sessionUser((await signIn()).response)).toBe("root@acme.com");

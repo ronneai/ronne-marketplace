@@ -20,12 +20,17 @@ export const ProviderButtons = ({
   mode?: "sign_in" | "sign_up";
 }) => {
   const t = useTranslations("auth.signIn");
+  const tBrand = useTranslations("auth.brand");
   const social = providers.flatMap((p) =>
     isBrandPreset(p.preset) ? [{ id: p.id, name: p.name, preset: p.preset }] : [],
   );
   const company = providers.filter((p) => !isBrandPreset(p.preset));
   return (
     <div className="grid gap-2">
+      {/* Both kinds on (192): the organization's own, then the social ones, each under its heading. */}
+      {company.length > 0 && social.length > 0 ? (
+        <p className="text-xs font-semibold text-muted">{tBrand("withOrganization")}</p>
+      ) : null}
       {company.map((provider) => (
         <form key={provider.id} action={ssoFromForm}>
           <input type="hidden" name="provider" value={provider.id} />
@@ -36,6 +41,9 @@ export const ProviderButtons = ({
           </button>
         </form>
       ))}
+      {company.length > 0 && social.length > 0 ? (
+        <p className="mt-2 text-xs font-semibold text-muted">{tBrand("orContinueWith")}</p>
+      ) : null}
       {social.map((provider) => (
         <BrandButton key={provider.id} provider={provider} next={next} mode={mode} />
       ))}
