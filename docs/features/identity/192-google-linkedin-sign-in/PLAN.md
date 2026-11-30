@@ -102,7 +102,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     `#self-registration`, provider pages' Back) reaches its panel, and the phone sweep's page list has
     the sub-tabs.
 
-- [ ] **9. A password for accounts without one, then two-factor.** [risky]
+- [x] **9. A password for accounts without one, then two-factor.** [risky]
   - Account › Sign-in methods: **Set a password** for an account that has none, within 10 minutes of
     a sign-in through a linked provider (the proof linking uses); the password rules; written holding
     the account's row (200's writers test lists it); audited (`user.password_set`, `via:

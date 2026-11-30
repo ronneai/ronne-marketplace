@@ -584,3 +584,52 @@ Witnessed: 2026-11-30 09:20 EST, by a fresh agent (adversarial). Commit: 86d6bb7
 **Overall:** not met: a SCIM-managed account still gets a Google link and a session by email (row 10); no render tests for Sign-in methods' new words (row 14); a long emoji password is accepted here but sign-in and two-factor refuse it (row 3). For the owner: root's Reset password gives a SCIM-managed account a password with no SCIM check.
 
 Fixed after these passes: `planSsoSignIn` refuses a social provider's link to a SCIM-managed account (`scim_managed`, with *Test sign-in*'s and the audit's words), unit and db tests; `validatePassword` refuses over 128 UTF-16 units too, tested; render tests of Sign-in methods' new words in en, pt, fr, and of the fresh sign-in it needs first; the two-factor test turns it on; tests of a tombstone and of SCIM off, and of two sets at once; the Two-factor notice says the account "was made when you first signed in with a provider".
+
+## Task 9 — A password for accounts without one, then two-factor (re-check 1)
+
+Witnessed: 2026-11-30 09:24 EST, by a fresh agent (blind). Commit: d5739263 (clean tree). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | An account with no password can set one within 10 minutes of a linked provider's sign-in | no | confirmed | 6 task files → 209 passed; "sets one within 10 minutes…" writes the credential row |
+| 2 | A stale session is refused, nothing written | no | confirmed | 11 minutes → `not_fresh`; freshness off fails it |
+| 3 | The rules (12 to 128, UTF-16 units too; both fields match), a refusal writes nothing | no | confirmed | `too_short`, `mismatch` in the db test; `password.ts:15`, `models.test.ts`; removing the UTF-16 check fails it; all 9 setters call `validatePassword` |
+| 4 | Written holding the row; the writers test lists it | no | confirmed | `sign-in-methods.ts:180` `lockUser`; `setPassword`'s `forUpdate`; `password-writers.test.ts` → 3 passed; two sets → one `ok`, one `has_password` |
+| 5 | Audited `user.password_set`, `via: "account"` | no | confirmed | its test; `via: "admin"` fails it; words in en, pt, fr |
+| 6 | 189's `password_set` notice queued | no | confirmed | its test; removing it fails; templates in en, pt, fr |
+| 7 | The links and sessions stay | no | confirmed | Google signs in again; the cookies still work |
+| 8 | Two-factor can then be turned on | no | confirmed | start then confirm → `ok`, `two_factor_enabled` true |
+| 9 | Refused (`managed`) for a SCIM-managed account | no | confirmed | its test; removing the check fails it |
+| 10 | "Managed" means a live `scim_users` row of a provider with SCIM on | no | confirmed | both `scimManaged` queries; tombstone and SCIM-off test; dropping `scim_enabled_at` fails it |
+| 11 | No social link for a SCIM-managed account on the Account page | no | confirmed | `linkable` empty; `linkProvider` → `managed` |
+| 12 | No social link by email at sign-in (`scim_managed`) | no | confirmed | `sso-sign-in.ts:141`; `sso.db.test.ts` → `why: scim_managed`, links unchanged; removing it fails 2 tests; words in en, pt, fr |
+| 13 | Two-factor page: set a password first; SCIM-managed keeps the company's words | no | confirmed | `TwoFactorPanel.tsx:83-95`, `security/page.tsx:29`; company words for everyone fails en, pt, fr |
+| 14 | Render tests of both pages' words in en, pt, fr | no | confirmed | "offers a first password…" in all three; showing the form when managed fails all three |
+| 15 | All screen text in the three languages | no | confirmed | key dump in en, pt, fr |
+| 16 | The db tests pass on the servers | no | confirmed | sign-in-methods 20 and sso 66 on each |
+
+**Overall:** met. Remark: a stale set-password session's error said only "link" (reworded to name both).
+
+## Task 9 — A password for accounts without one, then two-factor (re-check 1, adversarial)
+
+Witnessed: 2026-11-30 09:27 EST, by a fresh agent (adversarial). Commit: d5739263. Machine: macOS 27.2.1 (Darwin 27.2), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | An account with no password can set one within 10 minutes of a linked provider's sign-in | no | confirmed | 7 files → 212 passed; servers 20 each; R3: 128 ASCII, 64 emoji, 64 combining accents → set, then two-factor starts and sign-in works, all four dialects |
+| 2 | A session over 10 minutes old is refused, nothing written | no | confirmed | `sign-in-methods.ts:183-185`; mutation fails its test |
+| 3 | The rules in characters and UTF-16 units, both fields matching | no | confirmed | R3: 65 emoji, 127 ASCII + 1 emoji, 100 emoji → `too_long`, nothing stored; removing the check fails `models.test.ts` |
+| 4 | Written holding the row; the writers test lists it | no | confirmed | removing `trx.lockUser` fails the two-sets test on PostgreSQL and MySQL; P3 on four dialects → one `ok`, one `has_password` |
+| 5 | Audited `user.password_set`, `via: "account"` | no | confirmed | `via: "web"` fails its test |
+| 6 | 189's notice queued | no | confirmed | removing it fails its test |
+| 7 | The links and sessions stay | no | confirmed | its test; P2 both browsers signed in |
+| 8 | Two-factor can then be turned on, a db test covering it | no | confirmed | the test confirms the code; P2 → password sign-in asks for the code |
+| 9 | Refused (`managed`) for a SCIM-managed account | no | confirmed | removing it fails its test; R1 on four dialects |
+| 10 | "Managed" means a live row of a provider with SCIM on | no | confirmed | its test; P5 tombstone false, inactive true, SCIM off false; the two queries match |
+| 11 | No social link on the Account page | no | confirmed | removing it fails its test |
+| 12 | No social link by email at sign-in (`scim_managed`) | no | confirmed | removing it fails 2 tests; P1, P1b, R2 (mixed case) refused on four dialects |
+| 13 | The Two-factor page's words | no | confirmed | `TwoFactorPanel.tsx:83-95`; defaults to managed when unknown |
+| 14 | Render tests of the two pages' words in three languages | no | confirmed | account.test.tsx and account-security.test.tsx |
+| 15 | All screen text in three languages | no | confirmed | parity tests pass |
+
+**Overall:** met. Notes: a Google link made before SCIM took the account over still signs in (SCIM's DELETE disables the account); Change password's "at most 128 characters" message also covers 65 emoji (outside this task).
