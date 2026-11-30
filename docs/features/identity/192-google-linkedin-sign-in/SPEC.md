@@ -106,7 +106,11 @@ safety first, and the standards followed.
     only for errors and warnings). It is recorded in `CLAUDE.md` and MVP §15.
   - **Notices:** the logos are trademarks used under the vendors' guidelines, not MIT code. The
     third-party notices name them, with each guideline's address.
-- **Sessions:** 24 hours, never extended, like every provider's (106's decision 12).
+- **Sessions:** 24 hours, never extended, like every provider's (106's decision 12). Known limit,
+  inherited from 106 and tracked in [#337](https://github.com/ronneai/ronne-marketplace/issues/337)
+  (owner, 2026-11-29): "never extended" rests on Better Auth's `dont_remember` cookie, so someone
+  who deletes it from their own browser gets a provider session extended to 30 days. 192's second
+  step caps its session's first 24 hours on the server, whatever the cookies say.
 
 **Out** (and where it goes instead):
 - **Sign in with Apple:** its own provider type (193).
