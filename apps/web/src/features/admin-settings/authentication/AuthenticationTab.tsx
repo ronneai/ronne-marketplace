@@ -227,6 +227,7 @@ export const AuthenticationTab = async ({ section: asked }: { section?: string }
           href: authHref(s.id),
         }))}
         current={section}
+        variant="pills"
         className="mb-0"
       />
       {section === "overview" ? <SectionFromAnchor /> : null}

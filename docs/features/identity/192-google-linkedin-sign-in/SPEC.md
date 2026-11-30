@@ -131,7 +131,9 @@ safety first, and the standards followed.
   (`?tab=authentication&section=<id>`) and working without JavaScript: *Overview* (the sign-in
   methods summary), *Providers*, *Accounts* (who may create accounts, self-registration),
   *Passwords* (password sign-in, forgot password), *Two-factor* and *Tokens*. Links into the tab
-  land on the sub-tab that holds their panel.
+  land on the sub-tab that holds their panel. They are a segmented control (pills in a track), not
+  a second row of Settings' underlined tabs, the current pill's highlight sliding to the next one
+  (the View Transitions API; none under reduced motion) (owner, 2026-11-30).
 - **Brand marks in the settings** (owner, 2026-11-29): Google's and LinkedIn's marks also show
   beside the provider wherever it's listed: the preset cards and the providers list in Admin ›
   Settings › Authentication, and Account › Sign-in methods.

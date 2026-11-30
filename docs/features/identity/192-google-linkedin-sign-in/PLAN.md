@@ -145,7 +145,17 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests cover the reset refused without the box and done with it, audited, and an
     account SCIM doesn't manage reset as before; render tests cover the warning in three languages.
 
-- [ ] **13. Documentation.**
+- [ ] **13. Authentication's sub-tabs as a segmented control.**
+  - The six sub-tabs (task 8) drawn as pills in a track (`TabLinks`' `pills` variant, the look of
+    `Tabs`), not a second row of Settings' underlined tabs, so the two levels never look alike
+    (owner, 2026-11-30). Still links: their own addresses, no JavaScript needed, 44px on a coarse
+    pointer, sideways scrolling on a phone. The current pill's highlight slides to the next one
+    (React's `<ViewTransition>`, the View Transitions API; owner, 2026-11-30), with no animation
+    under reduced motion, and simply moves in a browser without the API.
+  - *Done when:* the admin settings test finds the six sub-tabs as pills and Settings' tabs
+    underlined; the phone sweep passes; a sub-tab click in Chromium starts a view transition.
+
+- [ ] **14. Documentation.**
   - The topics and helpers listed in the spec, in ronne-web's branch for the release, and
     `topics.ts` in both repositories.
   - *Done when:* `pnpm docs:links` finds no difference, and the words match how the app behaves.
@@ -166,7 +176,7 @@ goes into `SPEC.md` instead.
 - **Provider guides** (task 2): every preset links to its own section of `provider-guides` (106's
   test), so `google-account` and `linkedin` are sections there, in `topics.ts` here and in the
   ronne-web worktree `../ronne-web-192` (`docs/marketplace-192-social-sign-in`). Run the checks with
-  `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 13's (the Documentation).
+  `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 14's (the Documentation).
 - **Brand buttons** (task 6, 2026-11-29): Google's rules read from
   `developers.google.com/identity/branding-guidelines` (light: fill `#FFFFFF`, 1px inside stroke
   `#747775`, text `#1F1F1F`; dark: `#131314`, `#8E918F`, `#E3E3E3`; Google Sans Medium 14/20; 12px

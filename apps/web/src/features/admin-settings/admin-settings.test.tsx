@@ -256,10 +256,16 @@ describe("Admin › Settings' tabs (122)", () => {
       // The sub-tabs, this one current.
       expect(html).toMatch(
         new RegExp(
-          `aria-current="page"[^>]*>${{ overview: "Overview", providers: "Providers", accounts: "Accounts", passwords: "Passwords", "two-factor": "Two-factor", tokens: "Tokens" }[section.id]}<`,
+          // The current pill holds its sliding highlight, then its label.
+          `aria-current="page"[^>]*>(?:<span aria-hidden="true"[^>]*></span>)?<span[^>]*>${{ overview: "Overview", providers: "Providers", accounts: "Accounts", passwords: "Passwords", "two-factor": "Two-factor", tokens: "Tokens" }[section.id]}<`,
         ),
       );
     }
+    // A segmented control, one level below Settings' own underlined tabs (192, owner 2026-11-30).
+    root();
+    const page = renderToStaticMarkup(await AdminSettings("authentication", "providers"));
+    expect(page.match(/data-variant="pills"/g)).toHaveLength(6);
+    expect(page.match(/data-variant="underline"/g)?.length).toBeGreaterThan(5);
     root();
     const unknown = renderToStaticMarkup(await AdminSettings("authentication", "nope"));
     expect(unknown).toContain('id="sign-in-methods"');
