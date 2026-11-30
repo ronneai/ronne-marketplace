@@ -85,7 +85,20 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     - linking from Account, then signing in through the link with two-factor.
   - *Done when:* the e2e file passes in both shards' projects.
 
-- [ ] **8. Documentation.**
+- [ ] **8. Authentication sub-tabs.**
+  - Admin › Settings › Authentication in six sub-tabs, each its own address
+    (`?tab=authentication&section=<id>`), working without JavaScript (`TabLinks`, as the Account
+    pages): *Overview* (the sign-in methods summary), *Providers* (identity providers), *Accounts*
+    (who may create accounts, self-registration), *Passwords* (password sign-in, forgot password),
+    *Two-factor* and *Tokens*. The overview's links, the panels' anchors and the helpers point to the
+    right sub-tab; an old address with an anchor lands on the sub-tab that holds it.
+  - All screen text in the three languages.
+  - *Done when:* the admin settings tests render each sub-tab with only its panels, an unknown
+    `section` falls back to *Overview*, every link into the tab (overview rows, the account rules'
+    `#self-registration`, provider pages' Back) reaches its panel, and the phone sweep's page list has
+    the sub-tabs.
+
+- [ ] **9. Documentation.**
   - The topics and helpers listed in the spec, in ronne-web's branch for the release, and
     `topics.ts` in both repositories.
   - *Done when:* `pnpm docs:links` finds no difference, and the words match how the app behaves.
@@ -106,4 +119,4 @@ goes into `SPEC.md` instead.
 - **Provider guides** (task 2): every preset links to its own section of `provider-guides` (106's
   test), so `google-account` and `linkedin` are sections there, in `topics.ts` here and in the
   ronne-web worktree `../ronne-web-192` (`docs/marketplace-192-social-sign-in`). Run the checks with
-  `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 8's.
+  `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 9's (the Documentation).

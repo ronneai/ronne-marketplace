@@ -116,6 +116,15 @@ safety first, and the standards followed.
     only for errors and warnings). It is recorded in `CLAUDE.md` and MVP §15.
   - **Notices:** the logos are trademarks used under the vendors' guidelines, not MIT code. The
     third-party notices name them, with each guideline's address.
+- **Authentication in sub-tabs** (owner, 2026-11-29): with the social providers, Admin › Settings ›
+  Authentication grows too long for one page. It becomes six sub-tabs, each with its own address
+  (`?tab=authentication&section=<id>`) and working without JavaScript: *Overview* (the sign-in
+  methods summary), *Providers*, *Accounts* (who may create accounts, self-registration),
+  *Passwords* (password sign-in, forgot password), *Two-factor* and *Tokens*. Links into the tab
+  land on the sub-tab that holds their panel.
+- **Brand marks in the settings** (owner, 2026-11-29): Google's and LinkedIn's marks also show
+  beside the provider wherever it's listed: the preset cards and the providers list in Admin ›
+  Settings › Authentication, and Account › Sign-in methods.
 - **Sessions:** 24 hours, never extended, like every provider's (106's decision 12). Known limit,
   inherited from 106 and tracked in [#337](https://github.com/ronneai/ronne-marketplace/issues/337)
   (owner, 2026-11-29): "never extended" rests on Better Auth's `dont_remember` cookie, so someone
