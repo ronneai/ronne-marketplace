@@ -736,13 +736,18 @@ export const kyselyIdentityRepository = (
     },
 
     async scimManaged(userId) {
+      // Under the user row's lock, which SCIM's adoption takes before it adds a link: a link
+      // committed after this read waits for the reset (192).
+      await forUpdate(
+        db.selectFrom("user").select("id").where("id", "=", userId),
+        dialect,
+      ).execute();
+      // A live link, SCIM on or off: what Admin › Users shows as managed (accountStates).
       const row = await db
         .selectFrom("scim_users")
-        .innerJoin("identity_providers", "identity_providers.id", "scim_users.provider_id")
-        .select("scim_users.id")
-        .where("scim_users.user_id", "=", userId)
-        .where("scim_users.user_name", "is not", null)
-        .where("identity_providers.scim_enabled_at", "is not", null)
+        .select("id")
+        .where("user_id", "=", userId)
+        .where("deleted_at", "is", null)
         .executeTakeFirst();
       return row !== undefined;
     },

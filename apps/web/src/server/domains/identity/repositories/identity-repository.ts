@@ -170,7 +170,10 @@ export interface IdentityRepository {
   revokeAllAccessTokens(now: Date): Promise<number>;
   /** Every identity provider's SCIM tokens that still work at `now` (108), for `revoke-access`. */
   countAllScimTokens(now: Date): Promise<number>;
-  /** Whether a SCIM-enabled provider manages the account: a live `scim_users` row (192). */
+  /**
+   * Whether a provider's SCIM manages the account (192): a live link, SCIM on or off, as Admin ›
+   * Users shows it. Locks the user row first, so a link SCIM adds meanwhile waits.
+   */
   scimManaged(userId: string): Promise<boolean>;
   /** Revokes them all; returns how many. */
   revokeAllScimTokens(now: Date): Promise<number>;
