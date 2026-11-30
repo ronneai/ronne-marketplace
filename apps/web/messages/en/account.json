@@ -75,6 +75,9 @@
       "off": "Off",
       "companyTitle": "Your company's sign-in protects your account",
       "company": "You sign in through your company's identity provider, which asks for its own second step. There's nothing to set up here.",
+      "noPasswordTitle": "Set a password first",
+      "noPassword": "Two-factor asks for your password when you turn it on, and your account has none: Google or LinkedIn made it. Set one, then come back here.",
+      "noPasswordLink": "Set a password on Sign-in methods",
       "offIntro": "Signing in will also ask for a 6-digit code from an app on your phone, so a stolen password isn't enough.",
       "onIntro": "Signing in with your password also asks for a code from your authenticator app, or one of your backup codes.",
       "codesLeft": "{count, plural, one {# backup code left.} other {# backup codes left.}}",
@@ -150,7 +153,7 @@
     "yourPassword": "Your password",
     "code": "Two-factor code",
     "link": "Link {name}",
-    "signInAgain": "You have no password, so sign in again with a provider you’ve linked, then link another within 10 minutes.",
+    "signInAgain": "You have no password, so sign in again with a provider you've linked, then set a password or link another within 10 minutes.",
     "signInAgainWith": "Sign in again with {name}",
     "askRoot": "None of the providers linked to your account is on now, so you can’t sign in again to link another: ask your administrator to set a password for you.",
     "linked": "{name} is linked: you can sign in with it.",
@@ -167,7 +170,12 @@
       "not_linked": "{name} isn’t linked.",
       "provider_error": "{name} didn’t answer, or answered with an error. Try again later.",
       "expired": "The link took too long, or was finished in another browser. Try again.",
-      "unavailable": "{name} isn’t available now."
+      "unavailable": "{name} isn’t available now.",
+      "managed": "Your organization manages this account, so that isn't possible here.",
+      "has_password": "Your account has a password already.",
+      "too_short": "The password is too short.",
+      "too_long": "The password is too long.",
+      "mismatch": "The two passwords don't match."
     },
     "errorsUnnamed": {
       "wrong_password": "That isn’t your password.",
@@ -181,8 +189,20 @@
       "not_linked": "That provider isn’t linked.",
       "provider_error": "The provider didn’t answer, or answered with an error. Try again later.",
       "expired": "The link took too long, or was finished in another browser. Try again.",
-      "unavailable": "That provider isn’t available now."
-    }
+      "unavailable": "That provider isn’t available now.",
+      "managed": "Your organization manages this account, so that isn't possible here.",
+      "has_password": "Your account has a password already.",
+      "too_short": "The password is too short.",
+      "too_long": "The password is too long.",
+      "mismatch": "The two passwords don't match."
+    },
+    "managedNote": "Your organization manages this account, so it signs in the way your organization decides: no password, and no Google or LinkedIn.",
+    "setPasswordTitle": "Set a password",
+    "setPasswordIntro": "Your account has no password. Set one to turn two-factor sign-in on; your other ways to sign in keep working.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm the password",
+    "passwordSetDone": "Your password is set. You can turn two-factor sign-in on now.",
+    "setPasswordButton": "Set the password"
   },
   "tokens": {
     "title": "Access tokens",

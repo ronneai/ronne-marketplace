@@ -11,7 +11,13 @@ import { Panel } from "@/components/ui/Panel";
 import { RegenerateBackupCodes, TurnOffTwoFactor } from "./ManageTwoFactor";
 import { SetupFlow } from "./SetupFlow";
 
-export type SecurityStatus = { enabled: boolean; backupCodesLeft: number; hasPassword: boolean };
+export type SecurityStatus = {
+  enabled: boolean;
+  backupCodesLeft: number;
+  hasPassword: boolean;
+  /** A SCIM-enabled provider manages the account (192): its company's sign-in protects it. */
+  managed?: boolean;
+};
 
 /**
  * Two-factor on `/account/security` (feature 105), as one client part that knows which step the
@@ -74,9 +80,20 @@ export const TwoFactorPanel = ({
             {/* Changes here send a security notice when the instance sends email (189). */}
             <Help id="email-notices" />
           </div>
-          {!status.hasPassword ? (
+          {!status.hasPassword && status.managed !== false ? (
             <Notice kind="info" title={t("panel.companyTitle")}>
               {t("panel.company")}
+            </Notice>
+          ) : !status.hasPassword ? (
+            // No password, and nothing manages the account (192): set one first, then turn it on.
+            <Notice kind="info" title={t("panel.noPasswordTitle")}>
+              {t("panel.noPassword")}{" "}
+              <a
+                href="/account/sign-in-methods"
+                className="text-link underline-offset-2 hover:underline"
+              >
+                {t("panel.noPasswordLink")}
+              </a>
             </Notice>
           ) : phase === "off" ? (
             <>

@@ -860,6 +860,7 @@
           "password_change_requested": "{required, select, false {Stopped asking for a new password at the next sign-in of <name>{who}</name>{via}} other {Asked for a new password at the next sign-in of <name>{who}</name>{via}}}",
           "two_factor_reset": "Turned off the two-factor sign-in of <name>{who}</name>{ended}{via}",
           "password_changed": "{required, select, true {Chose their own password, as root asked} other {Changed their password}}{ended}",
+          "password_set": "Set a password for their account, which had none, on their Account page",
           "created": "Created <name>{email}</name> as {role}{change, select, true {, asking for a new password at their first sign-in} other {}}{sso, select, true { at their first sign-in with <code>{provider}</code>} other {}}",
           "sso_linked": "Linked <name>{email}</name> to the identity provider <code>{provider}</code> (matched by verified email)",
           "role_changed": "Changed <name>{who}</name> from {from} to {to}",

@@ -1,12 +1,15 @@
 import { clientIp } from "../models/client-ip";
 import { requirePermission } from "../models/permissions";
+import { argon2PasswordHasher } from "../repositories/argon2-password-hasher";
 import { type AppAuth, getAppAuth } from "../repositories/auth-instance";
 import { betterAuthSessionStore } from "../repositories/better-auth-session-store";
 import { kyselyIdentityRepository } from "../repositories/kysely-identity-repository";
 import { kyselySignInMethodsRepository } from "../repositories/kysely-sign-in-methods-repository";
 import {
   listSignInMethods,
+  type SetPasswordResult,
   type SignInMethods,
+  setFirstPassword,
   type UnlinkResult,
   unlinkProvider,
 } from "../services/sign-in-methods";
@@ -16,6 +19,27 @@ import { SIGN_IN_METHODS_PATH } from "./sso-link";
 import { reauthenticate, twoFactorStatus } from "./two-factor";
 
 export { SIGN_IN_METHODS_PATH };
+
+/** A first password for the signed-in account (192), so it can turn two-factor on. */
+export const setPasswordFromAccount = async (
+  headers: Headers,
+  input: { password: string; confirm: string },
+  app: AppAuth = getAppAuth(),
+): Promise<SetPasswordResult | { ok: false; error: "not_signed_in" }> => {
+  const me = await signedIn(headers, app);
+  if (!me) return { ok: false, error: "not_signed_in" };
+  return setFirstPassword(
+    kyselySignInMethodsRepository(app.db, app.dialect),
+    me.user,
+    me.sessionId,
+    input,
+    {
+      hash: (password) => argon2PasswordHasher.hash(password),
+      ip: clientIp(headers, app.trustProxy),
+      now: new Date(),
+    },
+  );
+};
 
 /** The signed-in person, or null. */
 const signedIn = async (headers: Headers, app: AppAuth) => {

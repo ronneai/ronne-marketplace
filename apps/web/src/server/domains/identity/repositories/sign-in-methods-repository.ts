@@ -28,6 +28,13 @@ export interface SignInMethodsRepository {
   linkAccount(userId: string, providerId: string, subject: string, now: Date): Promise<void>;
   /** Deletes the account's link to the provider. Returns whether there was one. */
   unlink(userId: string, providerId: string): Promise<boolean>;
+  /**
+   * Whether a SCIM-enabled provider manages the account (108): a live `scim_users` row of a provider
+   * with SCIM on. The company then decides how it signs in (192).
+   */
+  scimManaged(userId: string): Promise<boolean>;
+  /** Sets the account's password, holding its row as every password write does (200). */
+  setPassword(userId: string, passwordHash: string, now: Date): Promise<void>;
   /** When the session started, or null when it's gone. */
   sessionStartedAt(sessionId: string): Promise<Date | null>;
   /** Every provider's name by id, on or off: the names the page may show. */

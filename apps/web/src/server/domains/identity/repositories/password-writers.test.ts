@@ -78,8 +78,8 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
     what: "a comment",
   },
   "src/server/domains/identity/services/sign-in-methods.ts": {
-    kinds: ["text", "text"],
-    what: "the audit's `via` value (192)",
+    kinds: ["text", "text", "text"],
+    what: "the audit's `via` value (192): link, unlink, a first password (written by setPassword)",
   },
   "src/server/domains/identity/services/identity-providers.ts": {
     kinds: ["text"],

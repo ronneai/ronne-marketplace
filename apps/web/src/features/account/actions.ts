@@ -7,6 +7,7 @@ import { LOCALE_COOKIE, localeCookieOptions } from "@/i18n/locale";
 import { changePassword, setLocale, signOut } from "@/server/domains/identity/actions/session";
 import {
   SIGN_IN_METHODS_PATH,
+  setPasswordFromAccount,
   startProviderLink,
   unlinkFromAccount,
 } from "@/server/domains/identity/actions/sign-in-methods";
@@ -106,4 +107,15 @@ export const unlinkProviderFromForm = serverAction(async (form: FormData): Promi
   if (!result.ok && result.error === "not_signed_in") redirect(SIGN_IN_PATH);
   revalidatePath(SIGN_IN_METHODS_PATH);
   redirect(methodsPage(result.ok ? { unlinked: provider } : { error: result.error, provider }));
+});
+
+/** "Set a password" on Account › Sign-in methods (192), for an account without one. */
+export const setPasswordFromForm = serverAction(async (form: FormData): Promise<void> => {
+  const result = await setPasswordFromAccount(await requestHeaders(), {
+    password: String(form.get("password") ?? ""),
+    confirm: String(form.get("confirm") ?? ""),
+  });
+  if (!result.ok && result.error === "not_signed_in") redirect(SIGN_IN_PATH);
+  revalidatePath(SIGN_IN_METHODS_PATH);
+  redirect(methodsPage(result.ok ? { passwordSet: "1" } : { error: result.error }));
 });

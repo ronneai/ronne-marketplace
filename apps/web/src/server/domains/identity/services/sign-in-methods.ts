@@ -1,3 +1,6 @@
+import { InvalidPasswordError } from "../exceptions/errors";
+import { oidcPreset } from "../models/oidc-presets";
+import { validatePassword } from "../models/password";
 import type { CurrentUser } from "../models/user";
 import type {
   LinkableProvider,
@@ -27,6 +30,8 @@ export type SignInMethods = {
   fresh: boolean;
   /** Every provider's name by id, so the page names one only from the instance's own list. */
   names: Record<string, string>;
+  /** Whether a SCIM-enabled provider manages the account: no password, no social link (192). */
+  managed: boolean;
 };
 
 /** The ways in an account has now: its password, if it signs in, and each linked provider that's on. */
@@ -50,13 +55,17 @@ export const listSignInMethods = async (
   const ways = waysIn(signsIn, linked);
   const linkedIds = new Set(linked.map((p) => p.providerId));
   const started = password ? null : await repo.sessionStartedAt(sessionId);
+  const managed = await repo.scimManaged(user.id);
   return {
     password,
     passwordSignsIn: signsIn,
     linked: linked.map((p) => ({ ...p, canUnlink: ways - (p.enabled ? 1 : 0) >= 1 })),
-    linkable: (await repo.enabledProviders()).filter((p) => !linkedIds.has(p.providerId)),
+    linkable: (await repo.enabledProviders()).filter(
+      (p) => !linkedIds.has(p.providerId) && !(managed && oidcPreset(p.preset).kind === "social"),
+    ),
     fresh: started !== null && now.getTime() - started.getTime() <= FRESH_SIGN_IN_MS,
     names: await repo.providerNames(),
+    managed,
   };
 };
 
@@ -98,7 +107,7 @@ export const unlinkProvider = (
 
 export type LinkResult =
   | { ok: true }
-  | { ok: false; error: "linked_to_another" | "already_linked" | "unavailable" };
+  | { ok: false; error: "linked_to_another" | "already_linked" | "unavailable" | "managed" };
 
 /**
  * Attaches a provider's subject to the signed-in account (192's link mode), whatever its email:
@@ -108,7 +117,7 @@ export type LinkResult =
 export const linkProvider = (
   repo: SignInMethodsRepository,
   userId: string,
-  provider: { id: string; name: string },
+  provider: { id: string; name: string; preset: string },
   subject: string,
   context: { ip: string | null; now: Date },
 ): Promise<LinkResult> =>
@@ -116,6 +125,9 @@ export const linkProvider = (
     // The provider first, as a sign-in through it locks it (106): one subject, one account.
     await trx.lockProvider(provider.id);
     await trx.lockUser(userId);
+    // A company's managed account signs in as the company decides: no social link (192).
+    if (oidcPreset(provider.preset).kind === "social" && (await trx.scimManaged(userId)))
+      return { ok: false, error: "managed" };
     const owner = await trx.findLinkedUser(provider.id, subject);
     if (owner === userId) return { ok: true };
     if (owner) return { ok: false, error: "linked_to_another" };
@@ -135,3 +147,54 @@ export const linkProvider = (
     await trx.queueSecurityNotice(userId, "provider_linked", context.now, provider.name);
     return { ok: true };
   });
+
+export type SetPasswordResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error: "has_password" | "managed" | "not_fresh" | "too_short" | "too_long" | "mismatch";
+    };
+
+/**
+ * A first password for an account without one (192), so it can turn two-factor on: within 10
+ * minutes of a sign-in through a linked provider (the proof linking uses), never for an account a
+ * SCIM-enabled provider manages. Written holding the account's row (200); the links and the sessions
+ * stay. Audited, and the account is emailed (189). The hash is made before, outside any lock.
+ */
+export const setFirstPassword = async (
+  repo: SignInMethodsRepository,
+  user: CurrentUser,
+  sessionId: string,
+  input: { password: string; confirm: string },
+  deps: { hash: (password: string) => Promise<string>; ip: string | null; now: Date },
+): Promise<SetPasswordResult> => {
+  try {
+    validatePassword(input.password);
+  } catch (error) {
+    if (error instanceof InvalidPasswordError) return { ok: false, error: error.reason };
+    throw error;
+  }
+  if (input.confirm !== input.password) return { ok: false, error: "mismatch" };
+  const passwordHash = await deps.hash(input.password);
+  return repo.transaction(async (trx): Promise<SetPasswordResult> => {
+    await trx.lockUser(user.id);
+    if (await trx.hasPassword(user.id)) return { ok: false, error: "has_password" };
+    if (await trx.scimManaged(user.id)) return { ok: false, error: "managed" };
+    const started = await trx.sessionStartedAt(sessionId);
+    if (!started || deps.now.getTime() - started.getTime() > FRESH_SIGN_IN_MS)
+      return { ok: false, error: "not_fresh" };
+    await trx.setPassword(user.id, passwordHash, deps.now);
+    await trx.recordAudit(
+      {
+        actorId: user.id,
+        action: "user.password_set",
+        target: { type: "user", id: user.id },
+        metadata: { via: "account" },
+        ipAddress: deps.ip,
+      },
+      deps.now,
+    );
+    await trx.queueSecurityNotice(user.id, "password_set", deps.now);
+    return { ok: true };
+  });
+};

@@ -478,5 +478,9 @@
   "auth.provider_unlinked": {
     "empty": "Unlinked the sign-in provider  on their Account page",
     "rich": "Unlinked the sign-in provider acme on their Account page"
+  },
+  "user.password_set": {
+    "empty": "Set a password for their account, which had none, on their Account page",
+    "rich": "Set a password for their account, which had none, on their Account page"
   }
 }

@@ -259,6 +259,7 @@ describe("Account › Sign-in methods (192)", () => {
     ],
     linkable: [{ providerId: "linkedin", name: "LinkedIn", preset: "linkedin" }],
     names: { google: "Google", linkedin: "LinkedIn" },
+    managed: false,
     ...overrides,
   });
   const none = { linked: null, unlinked: null, error: null, provider: null };

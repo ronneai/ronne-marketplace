@@ -50,7 +50,7 @@ export const finishLink = async (input: {
   const result = await linkProvider(
     kyselySignInMethodsRepository(app.db, app.dialect),
     input.userId,
-    { id: provider.id, name: provider.name },
+    { id: provider.id, name: provider.name, preset: provider.preset },
     identity.subject,
     { ip: input.ip, now: input.now },
   );

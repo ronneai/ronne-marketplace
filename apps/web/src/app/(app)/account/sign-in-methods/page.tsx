@@ -40,6 +40,7 @@ const SignInMethodsPage = async ({
             unlinked: one(params.unlinked) ?? null,
             error: one(params.error) ?? null,
             provider: one(params.provider) ?? null,
+            passwordSet: one(params.passwordSet) === "1",
           }}
         />
       </Panel>

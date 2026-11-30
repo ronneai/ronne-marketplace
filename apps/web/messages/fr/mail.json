@@ -61,6 +61,11 @@
       "subject": "Une méthode de connexion a été retirée de votre compte",
       "body": "Il n’est plus possible de se connecter à votre compte sur {host} avec {provider}.",
       "notYou": "Si ce n’était pas vous, communiquez sans tarder avec votre administrateur."
+    },
+    "password_set": {
+      "subject": "Un mot de passe a été défini pour votre compte",
+      "body": "Votre compte sur {host} a maintenant un mot de passe, défini sur sa page Compte. Vos autres façons de vous connecter fonctionnent toujours.",
+      "notYou": "Si ce n’était pas vous, communiquez sans tarder avec votre administrateur."
     }
   },
   "signUp": {

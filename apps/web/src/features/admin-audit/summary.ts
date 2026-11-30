@@ -248,6 +248,7 @@ export const SUMMARIES: Record<AuditAction, Build> = {
   }),
   "auth.sso_signed_in": (m) => ({ provider: text(m.provider) }),
   "auth.provider_linked": (m) => ({ provider: text(m.provider) }),
+  "user.password_set": () => ({}),
   "auth.provider_unlinked": (m) => ({ provider: text(m.provider) }),
   "auth.sso_failed": (m, _e, h) => ({
     provider: text(m.provider),

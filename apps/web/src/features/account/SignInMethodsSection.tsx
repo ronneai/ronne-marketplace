@@ -8,7 +8,7 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ssoFromForm } from "@/features/sign-in/actions";
 import { ProviderIcon } from "@/features/sign-in/ProviderIcon";
 import type { SignInMethods } from "@/server/domains/identity/services/sign-in-methods";
-import { linkProviderFromForm, unlinkProviderFromForm } from "./actions";
+import { linkProviderFromForm, setPasswordFromForm, unlinkProviderFromForm } from "./actions";
 
 /** What the last link or unlink did, from the page's address (it works without JavaScript). */
 export type SignInMethodsOutcome = {
@@ -16,6 +16,8 @@ export type SignInMethodsOutcome = {
   unlinked: string | null;
   error: string | null;
   provider: string | null;
+  /** A first password was just set (192). */
+  passwordSet?: boolean;
 };
 
 const ERRORS = [
@@ -31,6 +33,11 @@ const ERRORS = [
   "provider_error",
   "expired",
   "unavailable",
+  "managed",
+  "has_password",
+  "too_short",
+  "too_long",
+  "mismatch",
 ] as const;
 type MethodsError = (typeof ERRORS)[number];
 const isError = (value: string | null): value is MethodsError =>
@@ -70,6 +77,7 @@ export const SignInMethodsSection = ({
 
       {linkedName ? <Notice kind="info">{t("linked", { name: linkedName })}</Notice> : null}
       {unlinkedName ? <Notice kind="info">{t("unlinked", { name: unlinkedName })}</Notice> : null}
+      {outcome.passwordSet ? <Notice kind="info">{t("passwordSetDone")}</Notice> : null}
       {isError(outcome.error) ? (
         <Notice kind="error">
           {nameOf(outcome.provider)
@@ -123,65 +131,98 @@ export const SignInMethodsSection = ({
         ))}
       </ul>
 
-      {methods.linkable.length > 0 ? (
+      {!methods.password && methods.managed ? (
+        <Notice kind="info">{t("managedNote")}</Notice>
+      ) : null}
+
+      {/* Without a password, both setting one and linking need a sign-in in the last 10 minutes. */}
+      {!methods.password && !methods.fresh && (!methods.managed || methods.linkable.length > 0) ? (
+        <div className="grid gap-2">
+          <p className="text-sm text-muted">
+            {reLinkable.length > 0 ? t("signInAgain") : t("askRoot")}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {reLinkable.map((p) => (
+              <form key={p.providerId} action={ssoFromForm}>
+                <input type="hidden" name="provider" value={p.providerId} />
+                <input type="hidden" name="next" value="/account/sign-in-methods" />
+                <button type="submit" className={buttonClasses("secondary")}>
+                  {t("signInAgainWith", { name: p.name })}
+                </button>
+              </form>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {!methods.password && !methods.managed && methods.fresh ? (
+        <form
+          action={setPasswordFromForm}
+          className="grid gap-3 rounded-panel border border-hairline px-4 py-3"
+        >
+          <h3 className="text-sm font-semibold text-fg">{t("setPasswordTitle")}</h3>
+          <p className="text-sm text-muted">{t("setPasswordIntro")}</p>
+          <div className="grid gap-1">
+            <Label htmlFor="set-password">{t("newPassword")}</Label>
+            <PasswordInput id="set-password" name="password" autoComplete="new-password" required />
+          </div>
+          <div className="grid gap-1">
+            <Label htmlFor="set-password-confirm">{t("confirmPassword")}</Label>
+            <PasswordInput
+              id="set-password-confirm"
+              name="confirm"
+              autoComplete="new-password"
+              required
+            />
+          </div>
+          <div>
+            <button type="submit" className={buttonClasses("primary")}>
+              {t("setPasswordButton")}
+            </button>
+          </div>
+        </form>
+      ) : null}
+
+      {methods.linkable.length > 0 && (methods.password || methods.fresh) ? (
         <div className="grid gap-3">
           <h3 className="text-sm font-semibold text-fg">{t("linkTitle")}</h3>
-          {!methods.password && !methods.fresh ? (
-            <div className="grid gap-2">
-              <p className="text-sm text-muted">
-                {reLinkable.length > 0 ? t("signInAgain") : t("askRoot")}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {reLinkable.map((p) => (
-                  <form key={p.providerId} action={ssoFromForm}>
-                    <input type="hidden" name="provider" value={p.providerId} />
-                    <input type="hidden" name="next" value="/account/sign-in-methods" />
-                    <button type="submit" className={buttonClasses("secondary")}>
-                      {t("signInAgainWith", { name: p.name })}
-                    </button>
-                  </form>
-                ))}
-              </div>
-            </div>
-          ) : (
-            methods.linkable.map((p) => (
-              <form
-                key={p.providerId}
-                action={linkProviderFromForm}
-                className="grid gap-3 rounded-panel border border-hairline px-4 py-3"
-              >
-                <input type="hidden" name="provider" value={p.providerId} />
-                {methods.password ? (
-                  <div className="grid gap-1">
-                    <Label htmlFor={`link-${p.providerId}-password`}>{t("yourPassword")}</Label>
-                    <PasswordInput
-                      id={`link-${p.providerId}-password`}
-                      name="password"
-                      autoComplete="current-password"
-                      required
-                    />
-                  </div>
-                ) : null}
-                {methods.password && methods.twoFactor ? (
-                  <div className="grid gap-1">
-                    <Label htmlFor={`link-${p.providerId}-code`}>{t("code")}</Label>
-                    <input
-                      id={`link-${p.providerId}-code`}
-                      name="code"
-                      autoComplete="one-time-code"
-                      required
-                      className={inputClasses}
-                    />
-                  </div>
-                ) : null}
-                <div>
-                  <button type="submit" className={buttonClasses("primary")}>
-                    {t("link", { name: p.name })}
-                  </button>
+          {methods.linkable.map((p) => (
+            <form
+              key={p.providerId}
+              action={linkProviderFromForm}
+              className="grid gap-3 rounded-panel border border-hairline px-4 py-3"
+            >
+              <input type="hidden" name="provider" value={p.providerId} />
+              {methods.password ? (
+                <div className="grid gap-1">
+                  <Label htmlFor={`link-${p.providerId}-password`}>{t("yourPassword")}</Label>
+                  <PasswordInput
+                    id={`link-${p.providerId}-password`}
+                    name="password"
+                    autoComplete="current-password"
+                    required
+                  />
                 </div>
-              </form>
-            ))
-          )}
+              ) : null}
+              {methods.password && methods.twoFactor ? (
+                <div className="grid gap-1">
+                  <Label htmlFor={`link-${p.providerId}-code`}>{t("code")}</Label>
+                  <input
+                    id={`link-${p.providerId}-code`}
+                    name="code"
+                    autoComplete="one-time-code"
+                    required
+                    className={inputClasses}
+                  />
+                </div>
+              ) : null}
+              <div>
+                <button type="submit" className={buttonClasses("primary")}>
+                  {t("link", { name: p.name })}
+                </button>
+              </div>
+            </form>
+          ))}
         </div>
       ) : null}
     </section>

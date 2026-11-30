@@ -75,6 +75,9 @@
       "off": "Inativa",
       "companyTitle": "O login da sua empresa protege a sua conta",
       "company": "Você entra pelo provedor de identidade da sua empresa, que pede a própria segunda etapa. Não há nada para configurar aqui.",
+      "noPasswordTitle": "Defina uma senha antes",
+      "noPassword": "Ativar os dois fatores pede a sua senha, e a sua conta não tem uma: o Google ou o LinkedIn a criou. Defina uma e volte aqui.",
+      "noPasswordLink": "Definir uma senha em Métodos de login",
       "offIntro": "Ao entrar, também será pedido um código de 6 dígitos de um aplicativo no seu celular, então uma senha roubada não basta.",
       "onIntro": "Ao entrar com a sua senha, também é pedido um código do seu aplicativo autenticador, ou um dos seus códigos de backup.",
       "codesLeft": "{count, plural, one {Resta # código de backup.} other {Restam # códigos de backup.}}",
@@ -150,7 +153,7 @@
     "yourPassword": "Sua senha",
     "code": "Código de dois fatores",
     "link": "Vincular {name}",
-    "signInAgain": "Você não tem senha: entre de novo com um provedor que já vinculou e vincule outro em até 10 minutos.",
+    "signInAgain": "Você não tem senha: entre de novo com um provedor que já vinculou e defina uma senha ou vincule outro em até 10 minutos.",
     "signInAgainWith": "Entrar de novo com {name}",
     "askRoot": "Nenhum dos provedores vinculados à sua conta está ativo agora, então não dá para entrar de novo e vincular outro: peça ao seu administrador que defina uma senha para você.",
     "linked": "{name} foi vinculado: você pode entrar com ele.",
@@ -167,7 +170,12 @@
       "not_linked": "{name} não está vinculado.",
       "provider_error": "{name} não respondeu, ou respondeu com um erro. Tente mais tarde.",
       "expired": "A vinculação demorou demais ou foi concluída em outro navegador. Tente de novo.",
-      "unavailable": "{name} não está disponível agora."
+      "unavailable": "{name} não está disponível agora.",
+      "managed": "A sua organização gerencia esta conta, então isso não é possível aqui.",
+      "has_password": "A sua conta já tem uma senha.",
+      "too_short": "A senha é curta demais.",
+      "too_long": "A senha é longa demais.",
+      "mismatch": "As duas senhas não são iguais."
     },
     "errorsUnnamed": {
       "wrong_password": "Essa não é a sua senha.",
@@ -181,8 +189,20 @@
       "not_linked": "Esse provedor não está vinculado.",
       "provider_error": "O provedor não respondeu, ou respondeu com um erro. Tente mais tarde.",
       "expired": "A vinculação demorou demais ou foi concluída em outro navegador. Tente de novo.",
-      "unavailable": "Esse provedor não está disponível agora."
-    }
+      "unavailable": "Esse provedor não está disponível agora.",
+      "managed": "A sua organização gerencia esta conta, então isso não é possível aqui.",
+      "has_password": "A sua conta já tem uma senha.",
+      "too_short": "A senha é curta demais.",
+      "too_long": "A senha é longa demais.",
+      "mismatch": "As duas senhas não são iguais."
+    },
+    "managedNote": "A sua organização gerencia esta conta, então ela entra do jeito que a organização decide: sem senha, e sem Google ou LinkedIn.",
+    "setPasswordTitle": "Definir uma senha",
+    "setPasswordIntro": "A sua conta não tem senha. Defina uma para ativar o login em dois fatores; as suas outras formas de entrar continuam funcionando.",
+    "newPassword": "Nova senha",
+    "confirmPassword": "Confirme a senha",
+    "passwordSetDone": "A sua senha foi definida. Agora você pode ativar o login em dois fatores.",
+    "setPasswordButton": "Definir a senha"
   },
   "tokens": {
     "title": "Tokens de acesso",

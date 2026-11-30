@@ -75,6 +75,9 @@
       "off": "Désactivée",
       "companyTitle": "La connexion de votre entreprise protège votre compte",
       "company": "Vous vous connectez par le fournisseur d’identité de votre entreprise, qui demande sa propre deuxième étape. Il n’y a rien à configurer ici.",
+      "noPasswordTitle": "Définissez d’abord un mot de passe",
+      "noPassword": "Activer les deux facteurs demande votre mot de passe, et votre compte n’en a pas : Google ou LinkedIn l’a créé. Définissez-en un, puis revenez ici.",
+      "noPasswordLink": "Définir un mot de passe dans Méthodes de connexion",
       "offIntro": "La connexion demandera aussi un code à 6 chiffres d’une application sur votre téléphone, de sorte qu’un mot de passe volé ne suffise pas.",
       "onIntro": "La connexion avec votre mot de passe demande aussi un code de votre application d’authentification, ou l’un de vos codes de secours.",
       "codesLeft": "{count, plural, one {# code de secours restant.} other {# codes de secours restants.}}",
@@ -150,7 +153,7 @@
     "yourPassword": "Votre mot de passe",
     "code": "Code à deux facteurs",
     "link": "Lier {name}",
-    "signInAgain": "Vous n’avez pas de mot de passe : reconnectez-vous avec un fournisseur déjà lié, puis liez-en un autre dans les 10 minutes.",
+    "signInAgain": "Vous n’avez pas de mot de passe : reconnectez-vous avec un fournisseur déjà lié, puis définissez un mot de passe ou liez-en un autre dans les 10 minutes.",
     "signInAgainWith": "Se reconnecter avec {name}",
     "askRoot": "Aucun des fournisseurs liés à votre compte n’est actif en ce moment, vous ne pouvez donc pas vous reconnecter pour en lier un autre : demandez à votre administrateur de vous définir un mot de passe.",
     "linked": "{name} est lié : vous pouvez vous connecter avec lui.",
@@ -167,7 +170,12 @@
       "not_linked": "{name} n’est pas lié.",
       "provider_error": "{name} n’a pas répondu ou a répondu par une erreur. Réessayez plus tard.",
       "expired": "La liaison a pris trop de temps ou s’est terminée dans un autre navigateur. Réessayez.",
-      "unavailable": "{name} n’est pas disponible en ce moment."
+      "unavailable": "{name} n’est pas disponible en ce moment.",
+      "managed": "Votre organisation gère ce compte : ce n’est donc pas possible ici.",
+      "has_password": "Votre compte a déjà un mot de passe.",
+      "too_short": "Le mot de passe est trop court.",
+      "too_long": "Le mot de passe est trop long.",
+      "mismatch": "Les deux mots de passe ne correspondent pas."
     },
     "errorsUnnamed": {
       "wrong_password": "Ce n’est pas votre mot de passe.",
@@ -181,8 +189,20 @@
       "not_linked": "Ce fournisseur n’est pas lié.",
       "provider_error": "Le fournisseur n’a pas répondu ou a répondu par une erreur. Réessayez plus tard.",
       "expired": "La liaison a pris trop de temps ou s’est terminée dans un autre navigateur. Réessayez.",
-      "unavailable": "Ce fournisseur n’est pas disponible en ce moment."
-    }
+      "unavailable": "Ce fournisseur n’est pas disponible en ce moment.",
+      "managed": "Votre organisation gère ce compte : ce n’est donc pas possible ici.",
+      "has_password": "Votre compte a déjà un mot de passe.",
+      "too_short": "Le mot de passe est trop court.",
+      "too_long": "Le mot de passe est trop long.",
+      "mismatch": "Les deux mots de passe ne correspondent pas."
+    },
+    "managedNote": "Votre organisation gère ce compte : il se connecte comme elle le décide, sans mot de passe, ni Google ni LinkedIn.",
+    "setPasswordTitle": "Définir un mot de passe",
+    "setPasswordIntro": "Votre compte n’a pas de mot de passe. Définissez-en un pour activer la connexion à deux facteurs; vos autres façons de vous connecter continuent de fonctionner.",
+    "newPassword": "Nouveau mot de passe",
+    "confirmPassword": "Confirmez le mot de passe",
+    "passwordSetDone": "Votre mot de passe est défini. Vous pouvez maintenant activer la connexion à deux facteurs.",
+    "setPasswordButton": "Définir le mot de passe"
   },
   "tokens": {
     "title": "Jetons d’accès",

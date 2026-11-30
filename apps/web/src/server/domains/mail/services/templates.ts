@@ -19,6 +19,8 @@ export const MAIL_NOTICES = [
   // A provider linked or unlinked on Account › Sign-in methods, or Google by its own address (192).
   "provider_linked",
   "provider_unlinked",
+  // A first password, set on Account › Sign-in methods by an account a provider made (192).
+  "password_set",
 ] as const;
 export type MailNotice = (typeof MAIL_NOTICES)[number];
 

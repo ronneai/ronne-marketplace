@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toDbBoolean, toDbDate } from "../../../db/dates";
+import { newId } from "../../../db/ids";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import { memoryRateLimiter } from "../../../rate-limit/memory-store";
 import { listAuditEvents } from "../../audit/actions/audit";
@@ -9,6 +10,7 @@ import { kyselySettingsRepository } from "../../settings/repositories/kysely-set
 import type { CurrentUser } from "../models/user";
 import type { AppAuth } from "../repositories/auth-instance";
 import { kyselyIdentityProviderRepository } from "../repositories/kysely-identity-provider-repository";
+import { kyselySignInMethodsRepository } from "../repositories/kysely-sign-in-methods-repository";
 import { PROVIDER_TYPES } from "../repositories/provider-type-registry";
 import {
   createProvider,
@@ -16,11 +18,17 @@ import {
   type IdentityProviderDeps,
   markProviderTested,
 } from "../services/identity-providers";
+import { linkProvider } from "../services/sign-in-methods";
 import { type FakeOidc, followAuthorize, startFakeOidc } from "../testing/fake-oidc-server";
 import { cookieHeaders, createTestUser, TEST_BASE_URL, testAppAuth } from "../testing/test-auth";
 import { totpCode } from "../testing/totp";
 import { signIn } from "./session";
-import { signInMethods, startProviderLink, unlinkFromAccount } from "./sign-in-methods";
+import {
+  setPasswordFromAccount,
+  signInMethods,
+  startProviderLink,
+  unlinkFromAccount,
+} from "./sign-in-methods";
 import { completeSsoSignIn, SSO_LIMIT, SSO_STATE_COOKIE } from "./sso";
 import { confirmTwoFactor, startTwoFactor } from "./two-factor";
 
@@ -444,6 +452,180 @@ describe("the notices (192, 189)", () => {
       const body = openBody(AUTH_SECRET, rows[0]?.id ?? "", rows[0]?.body_enc ?? "");
       expect(body).toMatchObject({ to: "alice@acme.com" });
       expect(body?.text).toContain("with Google.");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
+describe("a first password for an account a provider made (192)", () => {
+  /** Dan, made by Google at his first sign-in: no password; his browser's cookies. */
+  const danViaGoogle = async () => {
+    await t.db
+      .updateTable("identity_providers")
+      .set({
+        any_domain: toDbBoolean(true, t.dialect),
+        creates_accounts: toDbBoolean(true, t.dialect),
+      })
+      .where("id", "=", "google")
+      .execute();
+    fake.user = { sub: "sub-dan", email: "dan@yahoo.com", emailVerified: true, name: "Dan" };
+    const { startSsoSignIn } = await import("./sso");
+    const started = await startSsoSignIn(new Headers(), { provider: "google" }, app, { limiter });
+    if (!started.ok) throw new Error("not started");
+    const back = await followAuthorize(started.url);
+    const response = await completeSsoSignIn(
+      new Request(back.href, {
+        headers: { cookie: `${SSO_STATE_COOKIE}=${started.cookie.value}` },
+      }),
+      "google",
+      app,
+      { limiter },
+    );
+    return cookieHeaders(
+      response.headers
+        .getSetCookie()
+        .filter((c) => !c.startsWith(`${SSO_STATE_COOKIE}=`))
+        .join(", "),
+    );
+  };
+  const NEW = "a new and long passphrase";
+  const hasPassword = async (email: string) => {
+    const user = await t.db
+      .selectFrom("user")
+      .select("id")
+      .where("email", "=", email)
+      .executeTakeFirst();
+    const row = await t.db
+      .selectFrom("account")
+      .select("password as stored")
+      .where("user_id", "=", user?.id ?? "")
+      .where("provider_id", "=", "credential")
+      .executeTakeFirst();
+    return Boolean(row?.stored);
+  };
+  const manage = async (email: string) => {
+    const user = await t.db
+      .selectFrom("user")
+      .select("id")
+      .where("email", "=", email)
+      .executeTakeFirst();
+    await t.db
+      .updateTable("identity_providers")
+      .set({ scim_enabled_at: toDbDate(new Date(), t.dialect) })
+      .where("id", "=", "google")
+      .execute();
+    await t.db
+      .insertInto("scim_users")
+      .values({
+        id: newId(),
+        provider_id: "google",
+        user_id: user?.id ?? "",
+        external_id: null,
+        user_name: email,
+        given_name: null,
+        family_name: null,
+        display_name: null,
+        active: toDbBoolean(true, t.dialect),
+        created_at: toDbDate(new Date(), t.dialect),
+        updated_at: toDbDate(new Date(), t.dialect),
+        deleted_at: null,
+      } as never)
+      .execute();
+  };
+
+  it("sets one within 10 minutes of a sign-in, audited, and two-factor can then be turned on", async () => {
+    const dan = await danViaGoogle();
+    expect(await setPasswordFromAccount(dan, { password: NEW, confirm: NEW }, app)).toEqual({
+      ok: true,
+    });
+    expect(await hasPassword("dan@yahoo.com")).toBe(true);
+    expect(await audit("user.password_set")).toMatchObject([{ metadata: { via: "account" } }]);
+    // Google still signs him in.
+    const again = await danViaGoogle();
+    expect((await signInMethods(again, app))?.linked.map((p) => p.providerId)).toEqual(["google"]);
+    // And two-factor's setup takes the new password.
+    const begun = await startTwoFactor(dan, { password: NEW }, app);
+    expect("uri" in begun).toBe(true);
+    // Only once: the account has a password now.
+    expect(await setPasswordFromAccount(dan, { password: NEW, confirm: NEW }, app)).toEqual({
+      ok: false,
+      error: "has_password",
+    });
+  });
+
+  it("refuses an old session, the rules' misses, and a mismatch, writing nothing", async () => {
+    const dan = await danViaGoogle();
+    expect(await setPasswordFromAccount(dan, { password: "short", confirm: "short" }, app)).toEqual(
+      {
+        ok: false,
+        error: "too_short",
+      },
+    );
+    expect(await setPasswordFromAccount(dan, { password: NEW, confirm: "other" }, app)).toEqual({
+      ok: false,
+      error: "mismatch",
+    });
+    await t.db
+      .updateTable("session")
+      .set({ created_at: toDbDate(new Date(Date.now() - 11 * 60_000), t.dialect) })
+      .execute();
+    expect(await setPasswordFromAccount(dan, { password: NEW, confirm: NEW }, app)).toEqual({
+      ok: false,
+      error: "not_fresh",
+    });
+    expect(await hasPassword("dan@yahoo.com")).toBe(false);
+    expect(await audit("user.password_set")).toEqual([]);
+  });
+
+  it("refuses an account a SCIM-enabled provider manages: no password, no social link", async () => {
+    const dan = await danViaGoogle();
+    await manage("dan@yahoo.com");
+    expect(await setPasswordFromAccount(dan, { password: NEW, confirm: NEW }, app)).toEqual({
+      ok: false,
+      error: "managed",
+    });
+    expect(await hasPassword("dan@yahoo.com")).toBe(false);
+    const methods = await signInMethods(dan, app);
+    expect(methods?.managed).toBe(true);
+    // LinkedIn is no option, and a link that got through to the end is refused.
+    await addProvider("linkedin", "linkedin");
+    expect((await signInMethods(dan, app))?.linkable).toEqual([]);
+    const user = await t.db
+      .selectFrom("user")
+      .select("id")
+      .where("email", "=", "dan@yahoo.com")
+      .executeTakeFirst();
+    expect(
+      await linkProvider(
+        kyselySignInMethodsRepository(t.db, t.dialect),
+        user?.id ?? "",
+        { id: "linkedin", name: "LinkedIn", preset: "linkedin" },
+        "sub-dan-li",
+        { ip: null, now: new Date() },
+      ),
+    ).toEqual({ ok: false, error: "managed" });
+  });
+
+  it("emails the account when a password is set (189)", async () => {
+    vi.stubEnv("AUTH_SECRET", AUTH_SECRET);
+    try {
+      await saveMailSetup(
+        { repo: kyselySettingsRepository(t.db, t.dialect) },
+        { user: root, ip: null },
+        {
+          transport: "resend",
+          fromAddress: "marketplace@acme.com",
+          replyTo: "it-help@acme.com",
+          contact: "it-help@acme.com",
+          secret: "re_test_key",
+        },
+        { authSecret: AUTH_SECRET, allowedHosts: new Set() },
+      );
+      const dan = await danViaGoogle();
+      await setPasswordFromAccount(dan, { password: NEW, confirm: NEW }, app);
+      const rows = await t.db.selectFrom("mail_outbox").select("template").execute();
+      expect(rows.map((r) => r.template)).toContain("password_set");
     } finally {
       vi.unstubAllEnvs();
     }

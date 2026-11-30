@@ -6,6 +6,7 @@ import type { Database } from "../../../db/schema";
 import type { DatabaseDialect } from "../../../db/url";
 import { recordAudit } from "../../audit/actions/audit";
 import { mailQueued, queueSecurityNotice } from "../../mail/services/notices";
+import { kyselyIdentityRepository } from "./kysely-identity-repository";
 import type { SignInMethodsRepository } from "./sign-in-methods-repository";
 
 /** The credential account's provider, where Better Auth keeps the password. */
@@ -104,6 +105,21 @@ export const kyselySignInMethodsRepository = (
       .executeTakeFirst();
     return Number(result.numDeletedRows) > 0;
   },
+
+  async scimManaged(userId) {
+    const row = await db
+      .selectFrom("scim_users")
+      .innerJoin("identity_providers", "identity_providers.id", "scim_users.provider_id")
+      .select("scim_users.id")
+      .where("scim_users.user_id", "=", userId)
+      .where("scim_users.user_name", "is not", null)
+      .where("identity_providers.scim_enabled_at", "is not", null)
+      .executeTakeFirst();
+    return row !== undefined;
+  },
+
+  setPassword: (userId, passwordHash, now) =>
+    kyselyIdentityRepository(db, dialect).setPassword(userId, passwordHash, now),
 
   async sessionStartedAt(sessionId) {
     const row = await db
