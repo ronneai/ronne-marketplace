@@ -34,7 +34,7 @@ export const TabLinks = ({
       label={label}
       className={cn(
         pills
-          ? "mb-4 w-fit max-w-full gap-1 rounded-control border border-hairline bg-canvas p-1"
+          ? "mb-4 max-w-full justify-self-start gap-1 rounded-control border border-hairline bg-canvas p-1"
           : "mb-4 gap-1 border-b border-hairline",
         className,
       )}

@@ -151,7 +151,8 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - The six sub-tabs (task 8) drawn as pills in a track (`TabLinks`' `pills` variant, the look of
     `Tabs`), not a second row of Settings' underlined tabs, so the two levels never look alike
     (owner, 2026-11-30). Still links: their own addresses, no JavaScript needed, 44px on a coarse
-    pointer, sideways scrolling on a phone. The current pill's highlight slides to the next one
+    pointer, sideways scrolling on a phone (Chromium and WebKit: the strip, never the page). The
+    current pill's highlight slides to the next one
     (React's `<ViewTransition>`, the View Transitions API; owner, 2026-11-30), with no animation
     under reduced motion, and simply moves in a browser without the API. A provider's page (Add
     provider, Edit provider) shows them too, with *Providers* current (owner, 2026-11-30).
