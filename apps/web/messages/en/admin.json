@@ -694,7 +694,7 @@
           "domain_not_listed": "the account exists, but its domain isn’t on the provider’s list",
           "linked_to_another": "the account is linked to another person at the provider",
           "not_authority": "the account exists, and the provider isn’t the authority for its address",
-          "root_not_linked": "the account is a root’s, and it wasn’t linked from Account"
+          "root_not_linked": "the account is a root’s, and it isn’t linked to this provider"
         },
         "twoFactorPolicies": {
           "optional": "nobody (optional)",

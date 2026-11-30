@@ -143,3 +143,44 @@ Witnessed: 2026-11-29 20:49 EST, by a fresh agent (adversarial). Commit: daa3e1f
 | 17 | SPEC, MVP §9.5 and §15 "Web sign-in" agree | no | confirmed | SPEC Scope, Edge cases, Acceptance, Decision 3 and MVP.md:1006 agree; MVP.md:647 says "never a root account" (the issuer rule isn't named there, an omission) |
 
 **Overall:** not met: no test pins the owner's rule that an existing link signs in a root (row 14). Also noted: 191's overview showed *Its own addresses* for a Google-preset provider under another issuer (fails safe; fixed to say *No*), and *Test sign-in* reads the provider twice (on-screen only, nothing written).
+
+## Task 3 — The linking rule for social providers (re-check 2, adversarial)
+
+Witnessed: 2026-11-29 20:53 EST (database servers 21:09 EST), by a fresh agent (adversarial). Commit: 8376352b + working-tree diff (`root_not_linked`'s words in `apps/web/messages/{en,fr,pt}/admin.json`; WITNESS.md, PLAN.md). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's tests pass on SQLite | no | confirmed | `pnpm exec vitest run services/sso-sign-in.test.ts actions/sso.db.test.ts actions/test-sign-in.db.test.ts repositories/oidc-provider-type.test.ts account-rules.test.tsx` → 5 files, 181 passed; `providers.test.tsx admin-audit/summary.test.ts` → 41 passed |
+| 2 | The same database tests pass on PostgreSQL, MySQL and MariaDB | no | confirmed | servers started by the coordinator (`pnpm test:db:up`); `pnpm test:db:{postgres,mysql,mariadb} -- src/server/domains/identity/actions/sso.db.test.ts` → exit 0, 56 passed on each; `… -- src/server/domains/identity/actions/test-sign-in.db.test.ts` → exit 0, 16 passed on each; each log names its server |
+| 3 | Google links an existing `gmail.com` / `googlemail.com` account by email, whatever *link by email* and the listed domains say | no | confirmed | probe: `Bob@GMAIL.COM` → `link`, a moderator's `m@gmail.com` → `link`; `linkByEmail: true`, domains `["yahoo.com"]`, existing `a@yahoo.com` → `not_authority`; M11 (social branch off) → 21 failures |
+| 4 | The authority counts only while the issuer is exactly the preset's own | no | confirmed | `oidc-presets.ts:319` strict `!==`; `https://accounts.google.com/`, `accounts.google.com`, LinkedIn under Google's issuer → `not_authority`; M5 → 2 fail (unit, db) |
+| 5 | Lookalike addresses can't claim a Google account | no | confirmed | `a@gmail.com.`, `"x@evil.com"@gmail.com` → `invalid_email`; earlier IDN, Cyrillic and `@`-smuggling probes ran on the same planner code (only the `isAuthorityFor` call changed since) |
+| 6 | `hd` counts only when it is exactly the address's domain, and only from the ID token | no | confirmed | `oidc-provider-type.ts:299-300` reads `claims.hd` from the validated claims; `A@ACME.COM` with `acme.com` → `link`; subdomain, `gmail.com` on yahoo → `not_authority`; M2 → 1 fails; M10 (hd ignored) → 3 fail |
+| 7 | `hd` counts only for a preset that allows it | no | confirmed | `oidc-presets.ts:322`; M10 fails "reads hd only for a preset whose authority allows it" |
+| 8 | A Google account with a `yahoo.com` address never links; a new one is created only under 191's rules | no | confirmed | db test passes; probe new → `create`, `createsAccounts: false` → `creating_off`, listed only → `domain_not_allowed`, `needsApproval` → `create_pending`, pending account → `refuse/disabled` |
+| 9 | LinkedIn never links by email, whatever the domain or `hd` | no | confirmed | `authority: null`; `a@acme.com` with `hd=acme.com` → `not_authority`; M9 (give LinkedIn `gmail.com`) → db test fails |
+| 10 | A social provider never links a root account by email, even as the authority | no | confirmed | `sso-sign-in.ts:138` before the authority; `r@gmail.com`, ` R@Gmail.com `, `r@acme.com` with `hd`, LinkedIn → `root_not_linked`; M1 → 4 failures |
+| 11 | A link that already exists signs in, root or not (owner, 2026-11-29); a disabled or unverified linked root is refused | no | confirmed | `sso-sign-in.ts:96-102`; linked root → `sign_in`, disabled → `refuse/disabled`, unverified → `unverified_email`; M7 (refuse every linked root) → 2 fail (unit, db) |
+| 12 | `not_authority` and `root_not_linked` in `SsoNotAllowed`, *Test sign-in*'s words and the audit log | no | confirmed | `sso-sign-in.ts:56-57`; `test-sign-in.ts:63-64` asserted word for word; `why` on `auth.sso_failed`; `messages/{en,fr,pt}/admin.json:696-697` |
+| 13 | 191's overview says *Its own addresses* for Google only under Google's issuer, *No* for LinkedIn or another issuer | no | confirmed | `overview.ts:69-75`; the test's `https://Accounts.Google.com` → `false`; M8 → 1 failure |
+| 14 | The provider form shows *link by email* off and disabled for a social preset, with the reason | no | confirmed | `ProviderForm.tsx` `checked={!social && …}`, `disabled={social \|\| …}`, `linkByEmailSocial`; `providers.test.tsx` checks both social presets against `keycloak` |
+| 15 | Company providers unchanged, root linking included (106's decision 9), no issuer rule for them | no | confirmed | `sso-sign-in.ts:142-147` keeps the old lines; Workspace preset, root `r@acme.com` → `link` |
+| 16 | Production can't swap in other presets | no | confirmed | `app/api/auth/sso/callback/[id]/route.ts:14` calls `completeSsoSignIn(request, id)` with no options, so the default `oidcPreset` is used |
+
+**Overall:** met: Google links by email only as the authority under its own issuer, LinkedIn never links by email, root is never linked by email but signs in through an existing link, company providers are unchanged, every guard tested fails a test under mutation, and the database tests pass on SQLite, PostgreSQL, MySQL and MariaDB. Remarks: a company preset root sets up with `gmail.com` listed still links a root's `gmail.com` account (106's decision 9, kept on purpose); `root_not_linked`'s audit words ("it wasn't linked from Account") are accurate but "it isn't linked to this provider" would be more exact; task 2's LinkedIn issuer differs from the spec's Scope (waiting on the owner's LinkedIn check).
+
+## Task 3 — The linking rule for social providers (re-check 3, database servers)
+
+Witnessed: 2026-11-29 21:06 EST, by a fresh agent (blind). Commit: 8376352b + working-tree diff (WITNESS.md, and `apps/web/messages/{en,fr,pt}/admin.json`'s `root_not_linked` words, which neither file reads). Machine: macOS 27.2.1 (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | `sso.db.test.ts` passes on PostgreSQL 15 | no | confirmed | `pnpm test:db:postgres -- src/server/domains/identity/actions/sso.db.test.ts` → exit 0, "Tests 56 passed (56)", none skipped |
+| 2 | `test-sign-in.db.test.ts` passes on PostgreSQL 15 | no | confirmed | `pnpm test:db:postgres -- src/server/domains/identity/actions/test-sign-in.db.test.ts` → exit 0, "Tests 16 passed (16)" |
+| 3 | `sso.db.test.ts` passes on MySQL 8.4 | no | confirmed | `pnpm test:db:mysql -- …/sso.db.test.ts` → exit 0, "Tests 56 passed (56)" |
+| 4 | `test-sign-in.db.test.ts` passes on MySQL 8.4 | no | confirmed | `pnpm test:db:mysql -- …/test-sign-in.db.test.ts` → exit 0, "Tests 16 passed (16)" |
+| 5 | `sso.db.test.ts` passes on MariaDB 10.11 | no | confirmed | `pnpm test:db:mariadb -- …/sso.db.test.ts` → exit 0, "Tests 56 passed (56)" |
+| 6 | `test-sign-in.db.test.ts` passes on MariaDB 10.11 | no | confirmed | `pnpm test:db:mariadb -- …/test-sign-in.db.test.ts` → exit 0, "Tests 16 passed (16)" |
+| 7 | `sso-sign-in.test.ts` needs no database | no | confirmed | imports vitest, models, the `SsoRepository` type and `planSsoSignIn`, no `createTestDb`; `pnpm exec vitest run src/server/domains/identity/services/sso-sign-in.test.ts` → "Tests 42 passed (42)" |
+
+**Overall:** met. With re-check 2's rows, every claim of task 3 is confirmed.

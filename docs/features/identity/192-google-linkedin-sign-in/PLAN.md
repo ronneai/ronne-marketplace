@@ -31,7 +31,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
       refused, each authentication method, and PKCE on and off;
     - every other preset's tests are unchanged and pass.
 
-- [ ] **3. The linking rule for social providers.** [risky]
+- [x] **3. The linking rule for social providers.** [risky]
   - `services/sso-sign-in.ts`'s `planSsoSignIn`:
     - a social provider links by email only for its authority;
     - Google's `hd` rule;

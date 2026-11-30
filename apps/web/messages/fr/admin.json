@@ -694,7 +694,7 @@
           "domain_not_listed": "le compte existe, mais son domaine n’est pas dans la liste du fournisseur",
           "linked_to_another": "le compte est lié à une autre personne chez le fournisseur",
           "not_authority": "le compte existe, et le fournisseur n’est pas l’autorité de son adresse",
-          "root_not_linked": "le compte est celui d’un root et n’a pas été lié depuis le Compte"
+          "root_not_linked": "le compte est celui d’un root et n’est pas lié à ce fournisseur"
         },
         "twoFactorPolicies": {
           "optional": "personne (facultatif)",
