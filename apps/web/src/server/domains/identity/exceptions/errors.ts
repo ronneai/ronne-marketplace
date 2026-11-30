@@ -124,7 +124,6 @@ export class EmailTakenError extends IdentityError {
   }
 }
 
-/** A root acting on their own row: another root changes it (feature 059). */
 /** Root's Reset password on an account a SCIM-enabled provider manages, without the box (192). */
 export class ScimResetNeedsConfirmError extends IdentityError {
   override readonly name: string = "ScimResetNeedsConfirmError";
@@ -135,6 +134,7 @@ export class ScimResetNeedsConfirmError extends IdentityError {
   }
 }
 
+/** A root acting on their own row: another root changes it (feature 059). */
 export class CannotModifySelfError extends IdentityError {
   override readonly name: string = "CannotModifySelfError";
   constructor() {

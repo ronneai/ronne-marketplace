@@ -154,6 +154,7 @@
     "code": "Código de dois fatores",
     "link": "Vincular {name}",
     "signInAgain": "Você não tem senha: entre de novo com um provedor que já vinculou e defina uma senha ou vincule outro em até 10 minutos.",
+    "signInAgainToLink": "Você não tem senha: entre de novo com um provedor que já vinculou e vincule outro em até 10 minutos.",
     "signInAgainWith": "Entrar de novo com {name}",
     "askRoot": "Nenhum dos provedores vinculados à sua conta está ativo agora, então não dá para entrar de novo e vincular outro: peça ao seu administrador que defina uma senha para você.",
     "linked": "{name} foi vinculado: você pode entrar com ele.",

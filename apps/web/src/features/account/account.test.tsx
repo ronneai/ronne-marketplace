@@ -400,6 +400,23 @@ describe("Account › Sign-in methods (192)", () => {
     },
   );
 
+  it("tells a company's account, signed in a while ago, only to link (192, witness)", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsSection
+        methods={methods({
+          password: false,
+          passwordSignsIn: false,
+          fresh: false,
+          socialOnly: false,
+          managed: false,
+        })}
+        outcome={none}
+      />,
+    ).replaceAll("&#x27;", "'");
+    expect(html).toContain("Your organization's sign-in protects this account");
+    expect(html).not.toContain("set a password");
+  });
+
   it("asks for a fresh sign-in before a first password", () => {
     const html = renderToStaticMarkup(
       <SignInMethodsSection

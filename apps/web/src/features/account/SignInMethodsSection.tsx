@@ -64,6 +64,8 @@ export const SignInMethodsSection = ({
   const linkedName = nameOf(outcome.linked);
   const unlinkedName = nameOf(outcome.unlinked);
   const reLinkable = methods.linked.filter((p) => p.enabled);
+  // Only a social-only account, not SCIM's, may set a first password (192); others may only link.
+  const mayChoosePassword = methods.socialOnly && !methods.managed;
   return (
     <section aria-labelledby="methods-title" className="grid gap-5">
       <div className="grid gap-1">
@@ -139,10 +141,14 @@ export const SignInMethodsSection = ({
       ) : null}
 
       {/* Without a password, both setting one and linking need a sign-in in the last 10 minutes. */}
-      {!methods.password && !methods.fresh && (!methods.managed || methods.linkable.length > 0) ? (
+      {!methods.password && !methods.fresh && (mayChoosePassword || methods.linkable.length > 0) ? (
         <div className="grid gap-2">
           <p className="text-sm text-muted">
-            {reLinkable.length > 0 ? t("signInAgain") : t("askRoot")}
+            {reLinkable.length === 0
+              ? t("askRoot")
+              : mayChoosePassword
+                ? t("signInAgain")
+                : t("signInAgainToLink")}
           </p>
           <div className="flex flex-wrap gap-2">
             {reLinkable.map((p) => (
@@ -158,7 +164,7 @@ export const SignInMethodsSection = ({
         </div>
       ) : null}
 
-      {!methods.password && !methods.managed && methods.socialOnly && methods.fresh ? (
+      {!methods.password && mayChoosePassword && methods.fresh ? (
         <form
           action={setPasswordFromForm}
           className="grid gap-3 rounded-panel border border-hairline px-4 py-3"
