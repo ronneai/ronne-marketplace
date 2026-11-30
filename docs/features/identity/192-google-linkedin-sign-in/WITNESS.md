@@ -424,3 +424,28 @@ Witnessed: 2026-11-29 23:30 EST, by a fresh agent (blind). Commit: 67208614. Mac
 **Overall:** not met: the sign-up side has no tests (rows 7, 9), and the LinkedIn hand check is owed (row 4). Also: in pt and fr LinkedIn's spoken name didn't contain its visible English words (WCAG 2.5.3); `signUpProviders` read an unwritten `creates_accounts` differently from the repository; Google's button follows the company ones (same size).
 
 Fixed after this pass: `signUpProviders` reads an unwritten `creates_accounts` by the repository's rule (106's listed domains), with db tests (social, on, creating accounts only) passing on all four databases; `mode="sign_up"` rendered in en, pt and fr with both brands' tokens; LinkedIn's accessible name starts with the visible English words in every language, with a test. The task's LinkedIn line now says, as the owner chose on 2026-11-29, that the hand check stays owed.
+
+## Task 6 — Brand buttons (re-check 1)
+
+Witnessed: 2026-11-29 23:28 EST, by a fresh agent (blind). Commit: 84c793a5. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The vendors' assets pass the dependency policy checklist: trademarks under guidelines, no package added; Google Sans an allowed OFL font file | no | confirmed | `git show --stat 67208614 84c793a5` → no `package.json` or lockfile change; inline SVG marks; `dependencies.md:18`; `vitest run src/app/fonts.test.ts` passes |
+| 2 | The third-party notices name the font and both marks as trademarks, with each guideline's address | no | confirmed | `notices.js:134-151`; `vitest run src/notices.test.js` → 6 passed |
+| 3 | The Google button follows Google's rules | no | confirmed | curl of the guidelines matches `tokens.css:81-83,180-182` and `BrandButton.tsx:44-48`; pt and fr texts |
+| 4 | The LinkedIn button is English, LinkedIn's blue with the white "in", the owed hand check recorded in Notes | no | confirmed | `BrandButton.tsx:56-62`, `tokens.css:84,183`, `lang="en"`; PLAN Notes say it's owed, as the task now words it |
+| 5 | LinkedIn's accessible name starts with its visible English words in every language | no | confirmed | every `brand.linkedin.accessible` branch starts with the English words; changing fr's → 1 failed; hard-coding `mode` → 3 failed |
+| 6 | Sign-in page: the social buttons together under "Or continue with", after the company providers | no | confirmed | `SignInPage.tsx:113-121`, `ProviderButtons.tsx:28-41`; its test passes |
+| 7 | Equal sizes, 40px, 44px on a coarse pointer | no | confirmed | both use `SHAPE`; its test checks both; the company buttons are 36px |
+| 8 | `signUpProviders` lists only social providers on and creating accounts, reading an unwritten `creates_accounts` by the repository's rule | no | confirmed | `password-policy.ts:65-82`; each mutation (null → false, no social filter, no `enabled`, always creating) fails a test |
+| 9 | The same on PostgreSQL, MySQL and MariaDB | no | can't check here | no database servers running |
+| 10 | Sign-up page: the same buttons, *Sign up with …*, under "Or continue with" | no | confirmed | `sign-up/page.tsx:35,52-57`, by reading |
+| 11 | `sign-in.test.tsx` renders both brands in both themes, with names in en, pt and fr | no | confirmed | 5 files, 55 passed; the tokens test reads both theme blocks |
+| 12 | The sign-up page's tests render both brands in both themes, with names in en, pt and fr | no | partly | `ProviderButtons mode="sign_up"` rendered in all three, and `signUpProviders` has db tests; but nothing renders the sign-up page: its `mode="sign_up"` → `"sign_in"` leaves `vitest run src` at 7256 passed |
+| 13 | No CSP change and no vendor script | no | confirmed | no `Content-Security-Policy` in `apps/web/src` outside tests; no `<script` in the sign-in or sign-up files |
+| 14 | The end-to-end sign-in test with the fake provider passes on desktop and phone | no | confirmed | after the builds: `e2e/sso.e2e.ts --project chromium` → 1 passed; `e2e/sso.mobile.e2e.ts --project phone` → 1 passed |
+
+**Overall:** not met: no test renders the sign-up page's buttons (row 12); the servers weren't run (row 9).
+
+Fixed after this pass: the sign-up page's buttons are `features/sign-up/SignUpProviders.tsx` (its wording fixed there), rendered in en, pt and fr in `sign-up.test.tsx` (both brands, "Or continue with", their tokens; nothing without providers); `mode="sign_in"` there fails 3 tests.
