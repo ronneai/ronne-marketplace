@@ -138,7 +138,9 @@ safety first, and the standards followed.
 - **A password, then two-factor, for accounts without one** (owner, 2026-11-29): an account a social
   provider created has no password, and two-factor's setup asks for one. On Account › Sign-in
   methods it may set a password within 10 minutes of a sign-in through a linked provider (the
-  linking proof), then turn two-factor on as anyone does. Its links keep signing in. An account a
+  linking proof), then turn two-factor on as anyone does. Only an account whose every linked
+  provider is social (owner, 2026-11-30): one with any company provider's link keeps the company's
+  protection, SCIM or not, as a password would outlive its removal there. Its links keep signing in. An account a
   SCIM-enabled provider manages may neither set a password nor link a social provider, on the Account
   page or by email at sign-in (`scim_managed`): the company decides how it signs in, and a password
   or a Google link would outlive its removal there. A password's 128 at most counts UTF-16 units
@@ -146,6 +148,9 @@ safety first, and the standards followed.
   (every place a password is set shares the rule). The
   Two-factor page tells an account without a password to set one first, rather than that it signs in
   through its company, unless the company manages it.
+- **Root's Reset password on a SCIM-managed account** (owner, 2026-11-30): Admin › Users warns that
+  the password would outlive the account's removal at the company, and asks root to tick a box;
+  without it the reset is refused. The audit row records that root confirmed.
 - **The sign-in page** (owner, 2026-11-29): a refusal because the provider isn't the address's
   authority, or the account is a root's, says an account already uses the address and points to
   linking on Account › Sign-in methods (its own code, `link_first`); the other refusals keep the

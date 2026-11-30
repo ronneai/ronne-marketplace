@@ -129,7 +129,23 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests give `link_first` for both refusals and `not_allowed` for the others; render
     tests show both groups and the message in the three languages.
 
-- [ ] **11. Documentation.**
+- [ ] **11. A first password for social accounts only.** [risky]
+  - Setting a first password (task 9) only for an account whose every linked provider is social
+    (Google, LinkedIn), with at least one: an account with any company provider's link keeps the
+    company's protection, SCIM or not (owner, 2026-11-30). Its Two-factor page keeps the company's
+    words; Sign-in methods offers no password form, and says why.
+  - *Done when:* db tests cover a social-only account allowed, an account with a company provider's
+    link refused (no SCIM), and one with both refused; render tests cover the two pages' words.
+
+- [ ] **12. Root's Reset password on a SCIM-managed account.** [risky]
+  - Admin › Users › Reset password, for an account a SCIM-enabled provider manages: a warning (the
+    password outlives its removal at the company) and a box root must tick; without it the server
+    refuses. The audit row says root confirmed (`scimManaged: true`).
+  - All screen text in the three languages.
+  - *Done when:* db tests cover the reset refused without the box and done with it, audited, and an
+    account SCIM doesn't manage reset as before; render tests cover the warning in three languages.
+
+- [ ] **13. Documentation.**
   - The topics and helpers listed in the spec, in ronne-web's branch for the release, and
     `topics.ts` in both repositories.
   - *Done when:* `pnpm docs:links` finds no difference, and the words match how the app behaves.
@@ -150,7 +166,7 @@ goes into `SPEC.md` instead.
 - **Provider guides** (task 2): every preset links to its own section of `provider-guides` (106's
   test), so `google-account` and `linkedin` are sections there, in `topics.ts` here and in the
   ronne-web worktree `../ronne-web-192` (`docs/marketplace-192-social-sign-in`). Run the checks with
-  `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 11's (the Documentation).
+  `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 13's (the Documentation).
 - **Brand buttons** (task 6, 2026-11-29): Google's rules read from
   `developers.google.com/identity/branding-guidelines` (light: fill `#FFFFFF`, 1px inside stroke
   `#747775`, text `#1F1F1F`; dark: `#131314`, `#8E918F`, `#E3E3E3`; Google Sans Medium 14/20; 12px
