@@ -10,6 +10,7 @@ import type { Database } from "../../../db/schema";
 import { containsInsensitive } from "../../../db/search";
 import type { DatabaseDialect } from "../../../db/url";
 import { recordAudit } from "../../audit/actions/audit";
+import { kyselyGitRepositoryRepository } from "../../git/repositories/kysely-git-repository-repository";
 import { kyselyOutboxRepository } from "../../mail/repositories/kysely-outbox-repository";
 import { mailQueued, queueSecurityNotice } from "../../mail/services/notices";
 import { isLocale, type Locale } from "../models/locale";
@@ -578,6 +579,14 @@ export const kyselyIdentityRepository = (
         .set({ secret_enc: secretEnc })
         .where("id", "=", id)
         .execute();
+    },
+
+    async gitTokens() {
+      return kyselyGitRepositoryRepository(db, dialect).tokens();
+    },
+
+    async replaceGitToken(id, from, to) {
+      return kyselyGitRepositoryRepository(db, dialect).replaceToken(id, from, to);
     },
 
     async mailBodies() {

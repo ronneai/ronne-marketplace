@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as gitErrors from "@/server/domains/git/exceptions/errors";
 import * as identityErrors from "@/server/domains/identity/exceptions/errors";
 import * as itemsErrors from "@/server/domains/items/exceptions/errors";
 import * as mailErrors from "@/server/domains/mail/exceptions/errors";
@@ -46,6 +47,22 @@ describe("domain errors in three languages (129)", () => {
         en: "You don't have permission to do this (users.manage).",
         pt: "Você não tem permissão para fazer isto (users.manage).",
         fr: "Vous n’avez pas la permission de faire cela (users.manage).",
+      },
+    ],
+    [
+      new gitErrors.GitUrlRefusedError("internal address"),
+      {
+        en: "That host is on a private, loopback or link-local address, which isn't allowed. The server's operator can allow it in RONNE_GIT_HOSTS.",
+        pt: "Esse host está em um endereço privado, de loopback ou link-local, o que não é permitido. O operador do servidor pode permiti-lo em RONNE_GIT_HOSTS.",
+        fr: "Cet hôte est sur une adresse privée, de bouclage ou link-local, ce qui n’est pas permis. L’opérateur du serveur peut l’autoriser dans RONNE_GIT_HOSTS.",
+      },
+    ],
+    [
+      new gitErrors.InvalidGitRepositoryError("branch"),
+      {
+        en: "That isn't a branch name git accepts.",
+        pt: "Esse não é um nome de branch que o git aceite.",
+        fr: "Ce n’est pas un nom de branche que git accepte.",
       },
     ],
     [
@@ -275,6 +292,7 @@ describe("domain errors in three languages (129)", () => {
       settingsErrors,
       scansErrors,
       mailErrors,
+      gitErrors,
     ];
     for (const key of Object.keys(en))
       expect(

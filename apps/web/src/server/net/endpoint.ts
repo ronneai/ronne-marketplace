@@ -206,6 +206,12 @@ export const checkGitUrl = async (
   // Before parsing: `new URL` drops an empty `?` or `#` without a trace.
   if (/[?#]/.test(typed) && !AMBIGUOUS.test(typed))
     return { ok: false, problem: "query or fragment" };
+  // An empty label (`github.com..`, `a..b`) is another spelling of a name, never a repository's:
+  // refused before anything is resolved.
+  if (URL.canParse(typed)) {
+    const host = new URL(typed).hostname.replace(/\.$/, "");
+    if (host.endsWith(".") || host.includes("..")) return { ok: false, problem: "not a url" };
+  }
   const checked = await checkEndpoint(typed, options);
   if (!checked.ok) return checked;
   const url = new URL(checked.url.href);

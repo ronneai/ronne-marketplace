@@ -987,6 +987,11 @@
         },
         "mail": {
           "test_sent": "Sent a test email{result, select, sent {, which the provider took} retry {, which didn't go yet ({reason})} failed {, which failed ({reason})} other {}}"
+        },
+        "git_repository": {
+          "created": "Linked the git repository <code>{repository}</code> on {host}{token, select, set {, with a token} other {}}",
+          "updated": "Changed the git repository <code>{repository}</code>{token, select, set {, and set its token} replaced {, and replaced its token} removed {, and removed its token} other {}}",
+          "removed": "Removed the git repository <code>{repository}</code>{token, select, removed {, and its token} other {}}"
         }
       }
     },

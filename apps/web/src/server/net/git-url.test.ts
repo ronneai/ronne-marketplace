@@ -71,6 +71,8 @@ describe("checkGitUrl (152)", () => {
     ["https://github.com//", "no repository path"],
     ["https://github.com\\@10.0.0.5/acme/plugins.git", "not a url"],
     ["https://github.com /acme/plugins.git", "not a url"],
+    ["https://github.com../acme/plugins.git", "not a url"],
+    ["https://github..com/acme/plugins.git", "not a url"],
   ])("refuses %s (%s)", async (url, expected) => {
     expect(await problem(url)).toBe(expected);
   });

@@ -107,3 +107,86 @@ Witnessed: 2026-11-30 17:14 EST, by a fresh agent (adversarial). Commit: 839887f
 | 12 | The threat model names the new path, which exists | no | confirmed | `git diff HEAD -- docs/security/threat-model.md`; `ls` → new path exists, old doesn't. Older specs (147, 189, 152 SPEC:40) still name the old path as history, not links |
 
 **Overall:** met: exact allowlist matching is pinned by a test, and the stored URL drops the trailing dot; every OK href rechecks to the same href.
+
+## Task 4 — The table and the service
+
+Witnessed: 2026-11-30 17:31 EST, by a fresh agent (blind). Commit: 3e05e84a + working tree (22 modified, 3 untracked). Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The migration creates the spec's columns on all three databases | no | confirmed | `0049_git_repositories.ts:18-44`, `migrations/index.ts:105`, `schema.ts` `GitRepositoryTable`; its test (visibility `unknown`, unique name, created_by set null, FK to `user`) passes on SQLite, PostgreSQL, MySQL, MariaDB (40 tests per server with the service and instance-access files) |
+| 2 | Set: the token stored only sealed, bound to id and origin; the URL as checked | no | confirmed | "adds one": `https://GitHub.com:443/…/ ` → `https://github.com/acme/plugins.git`; `token_enc` `/^v1\./` without the token; `models/git-repository.ts:69-70`. Mutation `boundTo: id` only → "binds the token…" fails |
+| 3 | Replace: a typed token replaces the kept one, `tokenChange: replaced` | no | confirmed | test: `gitRemoteFor` gives OTHER_TOKEN; probe saw `replaced` on 4 databases |
+| 4 | Remove: Remove takes the token away; removing the repository deletes row and token, audited | no | confirmed | tests: `token_enc` null, credential null; 0 rows, `git_repository.removed` with `tokenChange: removed`; a second remove → NotFound |
+| 5 | Keep: an empty token field keeps the sealed value byte for byte | no | confirmed | test compares `token_enc`; mutation (start from null) → 3 tests fail; probe: spaces only plus removeToken with none kept → `none`, no tokenChange |
+| 6 | An origin change removes the kept token unless a new one is typed; same origin, other path keeps it | no | confirmed | `newOrigin !== origin(row.url)`; test covers all three; dropping the origin check → it fails |
+| 7 | A token that no longer opens reads as unreadable, and `gitRemoteFor` refuses it | no | confirmed | "binds…" and "another AUTH_SECRET" tests: `unreadable`, `GitTokenUnreadableError`, no remote built (the tab's "No token" is task 5) |
+| 8 | rotate-secret re-seals, leaves an unopenable one unreadable, writes only over the value read, audits a count | no | confirmed | `instance-access.ts` + wiring, `replaceGitToken` matches on `from`; test `{gitTokens:1, gitUnreadable:1}`, `gitTokensReencrypted: 1`; not passing the rekey → it fails; `rotate-secret.test.ts` passes |
+| 9 | Root only, on the server | no | confirmed | `rootOf` → `requirePermission(…,"settings.manage")`, `permissions.ts:22` `["root"]`; test covers member and null; probe: moderator → Forbidden; removing the check → it fails |
+| 10 | The token in no returned value and no audit row; no URL path in the audit | no | confirmed | `view()` drops `tokenEnc`; probe on 4 databases: no token, no path, no `v1.` value in any return or `audit_events` row; metadata `{name,host,branch,use,tokenChange}`. Mutations (url in audit, tokenEnc in view) → "adds one" fails |
+| 11 | The tests pass on the four databases | no | confirmed | SQLite 16 passed; `pnpm test:db:{postgres,mysql,mariadb}` → 40 passed each |
+| 12 | Two roots save at once: the last wins, each save audited | no | confirmed | probe "two edits at once" on 4 databases: both fulfilled, the row ends as the second on gitlab with `token_enc` null, 2 `updated` rows |
+| 13 | Two adds with one name at once: one row kept, the other refused as "name taken" | no | partly | SQLite, PostgreSQL → `GitRepositoryNameTakenError`; **MySQL 8.4** → raw `Duplicate entry 'plugins' for key 'name'` (one row kept; MariaDB not sampled) |
+| 14 | Audit actions, sentences in three languages and errors wired; empty host label refused | no | confirmed | `audit-event.ts`, `summary.ts`, `admin.json`; 7 files, 147 passed, including `github.com..` and `github..com` → not a url |
+
+**Overall:** not met: row 13, on MySQL two concurrent adds with one name end in a raw duplicate-key error instead of "name taken" (the same race applies to a rename).
+
+Witnessed: 2026-11-30 17:35 EST, by a fresh agent (adversarial). Commit: 3e05e84a + working tree (23 modified, 3 untracked). Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's db tests pass on SQLite, PostgreSQL 15, MySQL 8.4, MariaDB 10.11 | no | confirmed | `domains/git`, `0049`, `instance-access` → 40 passed on each (`152-t4-adv/worktree-runs.txt`) |
+| 2 | The migration: the spec's columns, unique name, `created_by` set null | no | confirmed | test on four databases; `set null`→`cascade` mutation → it fails; a dump on PG, MySQL, MariaDB lists all 13 columns |
+| 3 | Set, replace, remove, keep (empty or spaces) as specified | no | confirmed | probe: spaces keep the token; typed plus `removeToken` → the typed one wins |
+| 4 | The token never reaches another origin | no | confirmed | probe on 4 databases: `GITHUB.COM.:443` same origin, kept; `:8443` → null; https→http (operator host) → null; 3 concurrent edits never left a token on a new origin; dropping the origin check → test fails |
+| 5 | Sealed and bound to id and origin | no | confirmed | `git-repository.ts:73`; dropping the origin, or the id, from `boundTo` → "binds the token…" fails each time |
+| 6 | An unopenable token reads `unreadable`; `gitRemoteFor` refuses it | no | confirmed | test passes on four databases |
+| 7 | rotate-secret re-seals, leaves unreadable ones, audits a count; a racing save isn't overwritten | no | confirmed | disabling it → test fails; race probe (rotate with an origin-changing save) → `none` on 4 databases. Note: the `where token_enc = from` guard has no test |
+| 8 | Root only, on the server | no | confirmed | `rootOf` before any DNS or DB call; removing it → test fails |
+| 9 | The token in no returned value or audit row; no URL path in audits | no | partly | the code holds (probe scanned every event: no token, path or `v1.`); but mutations putting the token in the `updated` audit, `url`/`tokenEnc` in the `removed` audit, or the typed token in the update's result → 16/16 still pass |
+| 10 | Thrown errors carry no token or URL path | no | confirmed | oversized, newline, `x:SECRETpw@`, `?t=` → field/problem errors without the secret; except row 11 |
+| 11 | A taken name refused with `GitRepositoryNameTakenError`, concurrent adds and renames included | no | partly | 3 parallel adds: SQLite, PG → 1 ok + 2 NameTaken; MySQL, MariaDB → 2 raw `Duplicate entry 'plugins'`; 2 parallel renames on MySQL/MariaDB → raw `Duplicate entry 'c'`. The driver error's `sql` holds the interpolated insert (URL path, `token_enc`); the logger drops `sql` |
+| 12 | Two roots save at once: last wins, each audited | no | confirmed | 3 parallel updates on 4 databases → 3 fulfilled, 3 audits; the row matches the last |
+| 13 | MySQL's reserved `use` works in every query and the backup dump | no | confirmed | service tests on MySQL, MariaDB; `dumpDatabase` → `"use":"push"`; re-inserted, the token still opens |
+| 14 | Audit actions and summaries registered and translated | no | confirmed | 107 passed (errors, rotate-secret, admin-audit) |
+
+**Overall:** not met: row 9 (the tests miss a token in the `updated`/`removed` audits or the update's result) and row 11 (a raw duplicate-key error on MySQL/MariaDB for concurrent adds or renames, its `sql` holding the insert).
+
+### Re-check
+
+Witnessed: 2026-11-30 17:39 EST, by a fresh agent (blind). Commit: 3e05e84a + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 13 | Concurrent adds with one name: the losers get `GitRepositoryNameTakenError`, never the database's error, on SQLite, PostgreSQL, MySQL 8.4, MariaDB 10.11 | no | confirmed | `nameUnique` (`services/git-repositories.ts:131-138`) maps `isUniqueViolation` (`db/locks.ts:86`); `:165` wraps the add. Probe: 5 rounds of 3 parallel adds on each database → 1 ok, every rejection NameTaken. Mapping off (`MUT=1`) on MySQL → raw `Error`, 3 tests fail |
+| 13b | Concurrent renames to one name: the loser gets NameTaken, with no token, URL or sealed value in its error | no | confirmed | `:206` wraps the update. Probe: 5 rounds on 4 databases → 1 ok, 1 NameTaken; no `SECRET`, `github.com`, `v1.` in the errors; mapping off → raw `Error` |
+| 13c | The new race test covers both | no | confirmed | `git-repositories.db.test.ts:411-432`; passes on 4 databases; fails with the mapping off on MySQL |
+| 14 | No returned value or stored `audit_log` row holds the token or the URL path | no | confirmed | `:375-409` checks add, three updates (an origin change), list, `gitRemoteFor`, remove and every `audit_log` row for `SECRET`, `v1.`, `acme/`; passes on 4 databases |
+| 15 | `replaceToken` writes only over the value read | no | confirmed | `kysely-git-repository-repository.ts:118-125`; test `:434-441` passes on 4 databases; `token_enc = from` → `IS NOT NULL` → it fails |
+
+**Overall:** met: concurrent adds and renames fail only with `GitRepositoryNameTakenError` on all four databases, and the race and `replaceToken` tests fail when their fixes are undone. Remark: `isUniqueViolation` also matches a primary-key collision (`newId()`), harmless.
+
+### Re-check
+
+Witnessed: 2026-11-30 17:41 EST, by a fresh agent (adversarial). Commit: 3e05e84a + working tree (23 modified, 3 untracked). Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's db tests pass on four databases | no | confirmed | 43 passed on each; `-t "at once"` on MySQL 3 of 3 |
+| 9 | No returned value or audit row holds the token; no audit holds the URL path | no | confirmed | `:375` sweep; each mutation (typed token or URL in the `updated` audit, `url` or `tokenEnc` in the `removed` audit, typed token in the update's result) → that test fails |
+| 9a | `replaceToken` writes only over the value read | no | confirmed | dropping `where token_enc = from` → its test fails |
+| 11 | A taken name refused with NameTaken, concurrent adds and renames included | no | confirmed | `adv-probe2`: 12 parallel adds → 1 ok + 11 NameTaken, 1 row, 1 audit; renames and an add racing, 5 rounds → 5 ok + 10 NameTaken, no raw error, no `sql`; a name swap → both NameTaken; mapping removed → the race test fails on MySQL and MariaDB |
+| 11a | `nameUnique` maps only unique violations, every other error unchanged | no | partly | the code holds (deadlock, FK, NOT NULL, a plain Error come back as the same object, rolled back), but no test pins it: `catch → always throw NameTaken` passes 19/19 |
+| 12 | Concurrent saves leave nothing half-written | no | confirmed | every rejected add, rename or forced failure left no row and no audit |
+
+**Overall:** not met: no test checks that `nameUnique` lets other errors through (mapping every error to NameTaken still passes).
+
+### Re-check
+
+Witnessed: 2026-11-30 17:44 EST, by a fresh agent (adversarial). Commit: 3e05e84a + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 11a | `nameUnique` (`services/git-repositories.ts:131-138`) maps only a unique violation to NameTaken; every other error, on add and update, comes through as the same object, and a test pins it | no | confirmed | unmutated: SQLite 20/20, MySQL 8.4 20/20. Always NameTaken → 1 fails on SQLite and MySQL ("lets every other failure through…", which passed 19/19 before); rethrow a copy → 3 fail (SQLite), 2 (MySQL); a same-prototype clone → 1 fails (`toBe(broken)`); swallowing → 3 fail; add-only or update-only always NameTaken → 1 fails; add or update unwrapped → the race test fails on MySQL 2 of 2 (SQLite serialises writers, so the race only shows on the servers, which `database.yml` runs) |
+
+**Overall:** met: the new test catches every misreport of a non-name error on SQLite and MySQL, and the race test catches an unwrapped add or update on MySQL.

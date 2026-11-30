@@ -987,6 +987,11 @@
         },
         "mail": {
           "test_sent": "A envoyé un courriel d’essai{result, select, sent {, accepté par le fournisseur} retry {, pas encore parti ({reason})} failed {, qui a échoué ({reason})} other {}}"
+        },
+        "git_repository": {
+          "created": "A lié le dépôt git <code>{repository}</code> sur {host}{token, select, set {, avec un jeton} other {}}",
+          "updated": "A modifié le dépôt git <code>{repository}</code>{token, select, set {, et défini son jeton} replaced {, et remplacé son jeton} removed {, et retiré son jeton} other {}}",
+          "removed": "A retiré le dépôt git <code>{repository}</code>{token, select, removed {, et son jeton} other {}}"
         }
       }
     },

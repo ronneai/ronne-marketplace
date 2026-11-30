@@ -36,7 +36,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* 136's endpoint tests pass unchanged, and new tests cover git URLs, each address class
     with a fake resolver, and the allowlist.
 
-- [ ] **4. The table and the service.** [risky]
+- [x] **4. The table and the service.** [risky]
   - The `git_repositories` migration.
   - The `git` service: add, edit, remove, the write-only token sealed and bound to id and origin, the
     token removed on an origin change, `rotate-secret` re-encrypting it, audit without the token.
@@ -71,8 +71,8 @@ goes into `SPEC.md` instead.
 
 - **Task 3, for task 4 (2026-11-30):** `checkGitUrl` strips one trailing dot from the host, so
   `https://github.com../a/b.git` is stored as `https://github.com./a/b.git`: the name it resolved,
-  but another spelling of the repository. Task 4 stores and compares the URL: refuse an empty label
-  in the host there (or strip every trailing dot in both `normalHost` and `checkGitUrl`), with a test.
+  but another spelling of the repository. Done in task 4: `checkGitUrl` refuses a host with an
+  empty label (`github.com..`, `a..b`) as `not a url`, with tests in `net/git-url.test.ts`.
 - `docs/features/security-ai/147-ai-providers/SPEC.md`, `operations/189-outgoing-email/` and this
   spec still name `scans/models/endpoint.ts`, as history: the check is in `server/net/endpoint.ts`
   since task 3.
