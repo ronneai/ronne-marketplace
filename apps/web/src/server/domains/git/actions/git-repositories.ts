@@ -52,7 +52,15 @@ export const removeGitRepository = async (
   app: AppAuth = getAppAuth(),
 ) => service.removeGitRepository(deps(app), await actor(headers, app), id);
 
-/** The repository's visibility read from its host again (4b), for Test connection and 153. */
+/** Test connection (152): the form as it is, with the typed or the kept token. Root only. */
+export const testGitConnection = async (
+  headers: Headers,
+  input: service.GitRepositoryInput,
+  id: string | null,
+  app: AppAuth = getAppAuth(),
+) => service.testGitConnection(deps(app), await actor(headers, app), input, id);
+
+/** The repository's visibility read from its host again (4b), for 153's job (no signed-in person). */
 export const readGitVisibility = async (id: string, app: AppAuth = getAppAuth()) =>
   service.readGitVisibility(deps(app), id);
 

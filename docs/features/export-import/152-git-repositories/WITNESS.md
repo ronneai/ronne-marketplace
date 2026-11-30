@@ -274,3 +274,28 @@ Witnessed: 2026-11-30 18:09 EST, by a fresh agent (adversarial). Commit: d587f28
 | 10 | A read records the visibility only for the repository it asked about; a URL or host-kind change forgets the old value, and a read in flight when such an edit commits writes nothing; 0 or 5xx keeps the last value and its time | no | confirmed | `kysely-git-repository-repository.ts:102-109` (`where id, url, host_kind`), `git-repositories.ts:214-218`. Probes on SQLite, PostgreSQL 15, MySQL 8.4, MariaDB 10.11: R3 (old read held through a URL edit) → `public-mirror.git public`; R4b (host kind only) → `unknown null`; R6 (unchanged rows with odd URLs) → recorded with the new time; R7 (two reads racing) → the last wins; R8 (A→B→A with A's read in flight) → A's value on A; R9 (0, 500, 502, 503) → kept, time unchanged; R10 (a case-only path change) → `unknown` on SQLite and PostgreSQL, `public` on MySQL and MariaDB (case-insensitive collation; the hosts asked match paths case-insensitively, so the same repository). M-race, M4b, dropping only the `url` where, a fresh `byId` URL → 1 fails each. 43/43 on the servers, `visibility.db` 22/22 on SQLite |
 
 **Overall:** met: `setVisibility` writes only for the URL and host kind that were read; the race and the host-kind-only reset each have a test that fails without the fix. Remark: on MySQL and MariaDB the URL compares case-insensitively, harmless for today's host kinds; a case-sensitive host kind would need a binary comparison.
+
+## Task 5 — The tab
+
+Witnessed: 2026-11-30 18:40 EST, by a fresh agent (blind). Commit: 5e70e947 + working tree (16 modified, untracked `features/admin-settings/git/`, `e2e/git-repositories.e2e.ts`, `connection.db.test.ts`). Machine: macOS 27 (Darwin 27.2), Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The tab at `?tab=git` in 122's strip, root only (page and service) | no | confirmed | `tabs.ts:9`; `page.tsx:43` `notFound()` without `settings.manage`, `:66` → `GitTab`; every service entry calls `rootOf`; probe: moderator → Forbidden; `connection.db.test.ts` "is root's alone" passes |
+| 2 | The list: name, host (kind), branch, use, token state, visibility with when it was read; an empty state | no | confirmed | `GitRepositories.tsx:66-87`; `git.test.tsx` passes (12/12). "Its last result once 153 or 154 used it" can't exist before 153: not counted |
+| 3 | The token never shown or sent: "Token set"/"No token", Replace, Remove | no | confirmed | `GitRepositoryForm.tsx:160-178`; the view carries only the state; the e2e checks `page.content()` (RSC payload included) for the token; no token in any test answer |
+| 4 | A changed AUTH_SECRET: "The stored token can't be read: enter it again" | no | confirmed | list and form strings, tested; a kept token under another or no secret → `GitTokenUnreadableError` (en/pt/fr) |
+| 5 | Add and edit dialog with per-host token help | no | confirmed | `kindOf` + `tokenHelp.*`; the test checks GitLab, Azure, Bitbucket, other; the e2e opens Add and Edit |
+| 6 | Remove asks first | no | confirmed | `GitRepositories.tsx:104-111`; the e2e removes through "Remove plugins?" |
+| 7 | Five answers, the visibility only when reached | no | confirmed | `git.test.tsx`; showing it whenever present → 1 fails; `connection.db.test.ts` maps the five problems |
+| 8 | The five answers against a local git server | no | confirmed | e2e vs Gitea: refused, found (+ couldn't read), no branch; probe with the real client: found, no branch, refused, not found, unreachable (not found and unreachable are in the repo's tests only through a mocked client) |
+| 9 | Typed or kept token; never on another origin, not after Remove; nothing cloned | no | confirmed | `git-repositories.ts:259-268`; opening with the stored origin → 1 fails; ignoring `removeToken` → 1 fails; only `listRefs` |
+| 10 | The action response and page props carry no token | no | confirmed | `actions.ts:57-58` returns `{ test }`; the e2e content check |
+| 11 | Messages in en, pt, fr | no | confirmed | 27 files / 542 tests (pt/fr `englishLeaks`, allowlists) |
+| 12 | Component tests cover each state and answer | no | confirmed | `git.test.tsx` 12/12 |
+| 13 | DB tests on SQLite, PostgreSQL, MySQL, MariaDB | no | confirmed | 56 tests passed on each server |
+| 14 | An e2e test adds a repository against the local git server and tests it | no | confirmed | `playwright test e2e/git-repositories.e2e.ts --project chromium` → 1 passed; the build checked to hold the current form; `e2e.yml:86-89` and `harness.ts` read only |
+| 15 | The phone sweep passes with the tab | no | confirmed | `pages.ts:247`; `mobile-sweep` on phone → 15 passed (en/pt/fr); only the empty tab |
+| 16 | Lint and types clean | no | confirmed | `biome check`, `tsc --noEmit` → clean |
+
+**Overall:** met: the tab, dialog, Remove, token handling, the five answers with visibility, three languages, the e2e against Gitea and the phone sweep hold; CI's Gitea step only read. Points (none blocks): an exact-branch mutation (`endsWith`) survives; not found and unreachable untested through `testGitConnection` against Gitea; the sweep covers only the empty tab; "fine for a push" shown for a `read` repository; a private repository tested without a token says "The token was refused"; two doc comments stacked above `askVisibility`.

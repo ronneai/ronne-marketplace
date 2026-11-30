@@ -1,7 +1,7 @@
 import { newId } from "../../../db/ids";
 import { isUniqueViolation } from "../../../db/locks";
 import type { GitTarget } from "../../../git/git-http";
-import type { GitRemote } from "../../../git/git-remote";
+import { type GitRemote, GitRemoteError } from "../../../git/git-remote";
 import { checkEndpoint, checkGitUrl, type Resolver } from "../../../net/endpoint";
 import type { JsonGet } from "../../../net/json-get";
 import { requirePermission } from "../../identity/models/permissions";
@@ -168,55 +168,147 @@ const described = (fields: { name: string; url: string; branch: string; use: Git
  * only to the repository's origin or its host's known API origin, and the API host passes the same
  * URL checks. No answer at all keeps the last value read.
  */
+/** Asks the host for a checked URL's visibility, with this token; stores nothing. */
+const askVisibility = async (
+  deps: GitDeps,
+  checked: { url: URL; addresses: readonly string[] | null },
+  kind: HostKind,
+  token: string | null,
+  username: string | null,
+): Promise<VisibilityRead> => {
+  const checks = { allowedHosts: deps.allowedHosts, resolve: deps.resolve };
+  const allowed = apiOrigins(kind, checked.url);
+  let read: VisibilityRead = { visibility: "unknown", outcome: "not asked" };
+  if (!deps.jsonGet) return read;
+  for (const request of visibilityRequests(kind, checked.url, token, username)) {
+    if (!allowed.includes(request.url.origin)) break;
+    let addresses = checked.addresses;
+    if (request.url.origin !== checked.url.origin) {
+      const api = await checkEndpoint(request.url.href, checks);
+      if (!api.ok) return { visibility: "unknown", outcome: "unreachable" };
+      addresses = api.addresses;
+    }
+    const answer = await deps.jsonGet({ url: request.url, headers: request.headers, addresses });
+    // No answer, or the host's API down (5xx): the last value read stays.
+    if (answer.status === 0 || answer.status >= 500)
+      return { visibility: "unknown", outcome: "unreachable" };
+    // Azure DevOps answers a refused token with a 203 sign-in page; Bitbucket a private
+    // repository it won't show with 403; the others 401, 403 or 404.
+    if ([203, 401, 403, 404].includes(answer.status))
+      return { visibility: "unknown", outcome: "refused" };
+    const visibility = answer.status === 200 ? visibilityFrom(kind, answer.body) : null;
+    if (visibility) return { visibility, outcome: "read" };
+    read = { visibility: "unknown", outcome: "unreadable" };
+  }
+  return read;
+};
+
 export const readGitVisibility = async (deps: GitDeps, id: string): Promise<VisibilityRead> => {
   const row = await deps.repo.byId(id);
   if (!row) throw new GitRepositoryNotFoundError();
-  const checks = { allowedHosts: deps.allowedHosts, resolve: deps.resolve };
-  const checked = await checkGitUrl(row.url, checks);
+  const checked = await checkGitUrl(row.url, {
+    allowedHosts: deps.allowedHosts,
+    resolve: deps.resolve,
+  });
   if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
   const token =
     row.tokenEnc && deps.authSecret
       ? openToken(deps.authSecret, row.id, checked.url.origin, row.tokenEnc)
       : null;
-  const allowed = apiOrigins(row.hostKind, checked.url);
-  let read: VisibilityRead = { visibility: "unknown", outcome: "not asked" };
-  if (deps.jsonGet)
-    for (const request of visibilityRequests(row.hostKind, checked.url, token, row.username)) {
-      if (!allowed.includes(request.url.origin)) break;
-      let addresses = checked.addresses;
-      if (request.url.origin !== checked.url.origin) {
-        const api = await checkEndpoint(request.url.href, checks);
-        if (!api.ok) {
-          read = { visibility: "unknown", outcome: "unreachable" };
-          break;
-        }
-        addresses = api.addresses;
-      }
-      const answer = await deps.jsonGet({ url: request.url, headers: request.headers, addresses });
-      // No answer, or the host's API down (5xx): the last value read stays.
-      if (answer.status === 0 || answer.status >= 500) {
-        read = { visibility: "unknown", outcome: "unreachable" };
-        break;
-      }
-      // Azure DevOps answers a refused token with a 203 sign-in page; Bitbucket a private
-      // repository it won't show with 403; the others 401, 403 or 404.
-      if ([203, 401, 403, 404].includes(answer.status)) {
-        read = { visibility: "unknown", outcome: "refused" };
-        break;
-      }
-      const visibility = answer.status === 200 ? visibilityFrom(row.hostKind, answer.body) : null;
-      if (visibility) {
-        read = { visibility, outcome: "read" };
-        break;
-      }
-      read = { visibility: "unknown", outcome: "unreadable" };
-    }
+  const read = await askVisibility(deps, checked, row.hostKind, token, row.username);
   if (read.outcome !== "unreachable")
     await deps.repo.setVisibility(id, read.visibility, (deps.now ?? (() => new Date()))(), {
       url: row.url,
       hostKind: row.hostKind,
     });
   return read;
+};
+
+/** Test connection's answer (152): the five lines, the host and branch they name, the visibility. */
+export type ConnectionTest = {
+  /**
+   * `found`: reached, the branch is there; `no branch`: reached, the branch isn't there yet (fine
+   * for `push`: 153 creates it); `refused`: the token was refused; `not found`: no repository, or
+   * the token can't see it; `unreachable`: no answer from the host.
+   */
+  result: "found" | "no branch" | "refused" | "not found" | "unreachable";
+  host: string;
+  branch: string;
+  /** When the host was reached: what it says of the repository's visibility. */
+  visibility: VisibilityRead | null;
+};
+
+/**
+ * Test connection (152): the form as it is, with the token typed now or the kept one (only when
+ * it was kept for this repository and this origin). Lists the remote's references (git's
+ * `info/refs`); nothing is cloned and nothing is written. When reached, reads the visibility, and
+ * records it on a saved repository whose URL and host kind didn't change.
+ */
+export const testGitConnection = async (
+  deps: GitDeps,
+  actor: Pick<GitActor, "user">,
+  input: GitRepositoryInput,
+  id: string | null,
+): Promise<ConnectionTest> => {
+  rootOf(actor);
+  const fields = await checkInput(deps, input);
+  const checked = await checkGitUrl(fields.url, {
+    allowedHosts: deps.allowedHosts,
+    resolve: deps.resolve,
+  });
+  if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
+  const row = id ? await deps.repo.byId(id) : null;
+  if (id && !row) throw new GitRepositoryNotFoundError();
+  let token: string | null = fields.token || null;
+  if (!token && row?.tokenEnc && !input.removeToken) {
+    if (!deps.authSecret) throw new GitTokenUnreadableError();
+    token = openToken(deps.authSecret, row.id, checked.url.origin, row.tokenEnc);
+    // Kept for another origin: it never goes to this one. Unreadable: say so.
+    if (token === null && origin(row.url) === checked.url.origin)
+      throw new GitTokenUnreadableError();
+  }
+  if (!deps.remote) throw new Error("testGitConnection needs a git client");
+  const credential = token
+    ? { username: fields.username ?? defaultUsername(fields.hostKind), token }
+    : null;
+  const host = checked.url.host;
+  const answer = (result: ConnectionTest["result"], visibility: VisibilityRead | null = null) => ({
+    result,
+    host,
+    branch: fields.branch,
+    visibility,
+  });
+  let refs: { ref: string }[];
+  try {
+    refs = await deps
+      .remote({ url: checked.url, addresses: checked.addresses, credential })
+      .listRefs();
+  } catch (error) {
+    if (!(error instanceof GitRemoteError)) throw error;
+    if (error.problem === "refused") return answer("refused");
+    if (error.problem === "not found") return answer("not found");
+    return answer("unreachable");
+  }
+  const visibility = await askVisibility(deps, checked, fields.hostKind, token, fields.username);
+  if (
+    row &&
+    row.url === fields.url &&
+    row.hostKind === fields.hostKind &&
+    visibility.outcome !== "unreachable"
+  )
+    await deps.repo.setVisibility(
+      row.id,
+      visibility.visibility,
+      (deps.now ?? (() => new Date()))(),
+      {
+        url: row.url,
+        hostKind: row.hostKind,
+      },
+    );
+  return answer(
+    refs.some((r) => r.ref === `refs/heads/${fields.branch}`) ? "found" : "no branch",
+    visibility,
+  );
 };
 
 /** After a save: the visibility read again, never failing the save that already happened. */

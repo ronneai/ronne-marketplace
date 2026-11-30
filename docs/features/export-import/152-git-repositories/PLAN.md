@@ -54,7 +54,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     answers, a refused token, an unreadable answer and an unreachable API (`unknown`), `other`
     (`unknown`), and the token sent to no other origin.
 
-- [ ] **5. The tab.**
+- [x] **5. The tab.**
   - Admin › Settings › Git repositories: the list, the add and edit dialog with the per-host token help,
     Remove, Test connection with its five answers and the visibility; messages in the three languages.
   - *Done when:* component tests cover each state and answer; an end-to-end test adds a repository

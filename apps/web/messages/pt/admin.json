@@ -1011,6 +1011,7 @@
       "feeds": "Feeds de plugins",
       "authentication": "Autenticação",
       "email": "E-mail",
+      "git": "Repositórios git",
       "privacy": "Privacidade",
       "notice": "Comunicado",
       "scan": "Verificação de segurança",
@@ -1713,6 +1714,94 @@
       "passwords": "Senhas",
       "two-factor": "Dois fatores",
       "tokens": "Tokens de acesso"
+    },
+    "git": {
+      "title": "Repositórios git",
+      "intro": "Repositórios no GitHub, GitLab, Bitbucket, Azure DevOps ou em qualquer host git por HTTPS: o Ronne envia para eles os marketplaces de plugins, ou importa deles. Cada um guarda seu token criptografado; ninguém o vê de novo.",
+      "empty": "Nenhum repositório vinculado ainda.",
+      "add": "Adicionar repositório",
+      "addTitle": "Adicionar um repositório git",
+      "editTitle": "Editar {name}",
+      "edit": "Editar",
+      "editAria": "Editar {name}",
+      "remove": "Remover",
+      "removeAria": "Remover {name}",
+      "removeTitle": "Remover {name}?",
+      "removeBody": "O Ronne deixa de usá-lo e esquece seu token. O que foi enviado para ele continua no host.",
+      "removeSubmit": "Remover repositório",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "testButton": "Testar conexão",
+      "columns": {
+        "name": "Nome",
+        "host": "Host",
+        "branch": "Branch",
+        "use": "Usado para",
+        "token": "Token",
+        "visibility": "Visibilidade",
+        "actions": "Ações"
+      },
+      "uses": {
+        "push": "Enviar",
+        "read": "Ler",
+        "both": "Enviar e ler"
+      },
+      "hostKinds": {
+        "github": "GitHub",
+        "gitlab": "GitLab",
+        "bitbucket": "Bitbucket",
+        "azure-devops": "Azure DevOps",
+        "other": "Outro host"
+      },
+      "tokenStates": {
+        "set": "Token definido",
+        "none": "Sem token",
+        "unreadable": "O token guardado não pode ser lido: digite-o de novo"
+      },
+      "visibilities": {
+        "private": "Privado",
+        "internal": "Interno",
+        "public": "Público",
+        "unknown": "Desconhecida"
+      },
+      "visibilityRead": "lida <time></time>",
+      "fields": {
+        "name": "Nome",
+        "nameHint": "Letras minúsculas, dígitos e hífens, no máximo 40: aparece nesta lista e no log de auditoria.",
+        "url": "Endereço",
+        "urlHint": "O endereço https:// do repositório, como https://github.com/acme/plugins.git.",
+        "hostKind": "Host",
+        "hostKindGuess": "Pelo endereço ({kind})",
+        "branch": "Branch",
+        "use": "Usado para",
+        "username": "Nome de usuário",
+        "usernameHint": "Só se o seu host pedir um junto com o token. Vazio, o Ronne envia o que o seu host espera.",
+        "token": "Token",
+        "tokenHint": "Só de escrita: o Ronne o guarda criptografado e nunca o mostra de novo. Deixe vazio para um repositório público que você só lê.",
+        "tokenKept": "Há um token guardado. Deixe vazio para mantê-lo, ou digite um novo para substituí-lo.",
+        "tokenUnreadable": "O token guardado não pode ser lido com o AUTH_SECRET deste servidor: digite-o de novo.",
+        "removeToken": "Remover o token guardado"
+      },
+      "tokenHelp": {
+        "github": "GitHub: um token fine-grained só para este repositório, com Contents: leitura e escrita (só leitura, para ler).",
+        "gitlab": "GitLab: um token de acesso do projeto com write_repository (read_repository, para ler) e read_api, para o GitLab dizer se o projeto é privado.",
+        "bitbucket": "Bitbucket: um token de acesso do repositório com Repositories: write (read, para ler).",
+        "azure-devops": "Azure DevOps: um token de acesso pessoal desta organização, com Code: leitura e escrita (leitura, para ler) e Project and Team: leitura.",
+        "other": "Outro host: o que ele emitir para git por HTTPS."
+      },
+      "test": {
+        "found": "{host} alcançado, branch {branch} encontrada.",
+        "noBranch": "{host} alcançado; ainda não há a branch {branch}. Tudo bem para um envio: o Ronne a cria.",
+        "refused": "O token foi recusado.",
+        "notFound": "O repositório não foi encontrado, ou o token não consegue vê-lo.",
+        "unreachable": "Não foi possível alcançar {host}.",
+        "visibility": {
+          "private": "O host diz que este repositório é privado.",
+          "internal": "O host diz que este repositório é interno: todos com acesso ao host o veem.",
+          "public": "O host diz que este repositório é público.",
+          "unknown": "O Ronne não conseguiu ler se este repositório é privado."
+        }
+      }
     }
   },
   "setup": {

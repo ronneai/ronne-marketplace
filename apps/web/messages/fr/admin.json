@@ -1011,6 +1011,7 @@
       "feeds": "Flux de plugins",
       "authentication": "Authentification",
       "email": "Courriel",
+      "git": "Dépôts git",
       "privacy": "Confidentialité",
       "notice": "Avis",
       "scan": "Analyse de sécurité",
@@ -1713,6 +1714,94 @@
       "passwords": "Mots de passe",
       "two-factor": "Deux facteurs",
       "tokens": "Jetons"
+    },
+    "git": {
+      "title": "Dépôts git",
+      "intro": "Des dépôts sur GitHub, GitLab, Bitbucket, Azure DevOps ou tout hébergeur git en HTTPS : Ronne y pousse les marketplaces de plugins, ou en importe. Chacun garde son jeton chiffré ; personne ne le revoit.",
+      "empty": "Aucun dépôt n’est encore lié.",
+      "add": "Ajouter un dépôt",
+      "addTitle": "Ajouter un dépôt git",
+      "editTitle": "Modifier {name}",
+      "edit": "Modifier",
+      "editAria": "Modifier {name}",
+      "remove": "Retirer",
+      "removeAria": "Retirer {name}",
+      "removeTitle": "Retirer {name} ?",
+      "removeBody": "Ronne cesse de l’utiliser et oublie son jeton. Ce qui y a été poussé reste chez l’hébergeur.",
+      "removeSubmit": "Retirer le dépôt",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "testButton": "Tester la connexion",
+      "columns": {
+        "name": "Nom",
+        "host": "Hébergeur",
+        "branch": "Branche",
+        "use": "Sert à",
+        "token": "Jeton",
+        "visibility": "Visibilité",
+        "actions": "Actions"
+      },
+      "uses": {
+        "push": "Pousser",
+        "read": "Lire",
+        "both": "Pousser et lire"
+      },
+      "hostKinds": {
+        "github": "GitHub",
+        "gitlab": "GitLab",
+        "bitbucket": "Bitbucket",
+        "azure-devops": "Azure DevOps",
+        "other": "Un autre hébergeur"
+      },
+      "tokenStates": {
+        "set": "Jeton défini",
+        "none": "Aucun jeton",
+        "unreadable": "Le jeton enregistré ne peut pas être lu : saisissez-le de nouveau"
+      },
+      "visibilities": {
+        "private": "Privé",
+        "internal": "Interne",
+        "public": "Public",
+        "unknown": "Inconnue"
+      },
+      "visibilityRead": "lue <time></time>",
+      "fields": {
+        "name": "Nom",
+        "nameHint": "Lettres minuscules, chiffres et traits d’union, 40 au plus : affiché dans cette liste et le journal d’audit.",
+        "url": "Adresse",
+        "urlHint": "L’adresse https:// du dépôt, comme https://github.com/acme/plugins.git.",
+        "hostKind": "Hébergeur",
+        "hostKindGuess": "D’après l’adresse ({kind})",
+        "branch": "Branche",
+        "use": "Sert à",
+        "username": "Nom d’utilisateur",
+        "usernameHint": "Seulement si votre hébergeur en demande un avec le jeton. Vide, Ronne envoie celui qu’attend votre hébergeur.",
+        "token": "Jeton",
+        "tokenHint": "En écriture seule : Ronne le garde chiffré et ne le montre plus jamais. Laissez vide pour un dépôt public que vous ne faites que lire.",
+        "tokenKept": "Un jeton est enregistré. Laissez vide pour le garder, ou saisissez-en un nouveau pour le remplacer.",
+        "tokenUnreadable": "Le jeton enregistré ne peut pas être lu avec l’AUTH_SECRET de ce serveur : saisissez-le de nouveau.",
+        "removeToken": "Retirer le jeton enregistré"
+      },
+      "tokenHelp": {
+        "github": "GitHub : un jeton à portée fine pour ce seul dépôt, avec Contents : lecture et écriture (lecture seule, pour lire).",
+        "gitlab": "GitLab : un jeton d’accès de projet avec write_repository (read_repository, pour lire) et read_api, pour que GitLab dise si le projet est privé.",
+        "bitbucket": "Bitbucket : un jeton d’accès de dépôt avec Repositories : write (read, pour lire).",
+        "azure-devops": "Azure DevOps : un jeton d’accès personnel de cette organisation, avec Code : lecture et écriture (lecture, pour lire) et Project and Team : lecture.",
+        "other": "Un autre hébergeur : ce qu’il délivre pour git en HTTPS."
+      },
+      "test": {
+        "found": "{host} atteint, branche {branch} trouvée.",
+        "noBranch": "{host} atteint ; il n’y a pas encore de branche {branch}. C’est bien pour une poussée : Ronne la crée.",
+        "refused": "Le jeton a été refusé.",
+        "notFound": "Le dépôt est introuvable, ou le jeton ne le voit pas.",
+        "unreachable": "Impossible d’atteindre {host}.",
+        "visibility": {
+          "private": "L’hébergeur dit que ce dépôt est privé.",
+          "internal": "L’hébergeur dit que ce dépôt est interne : tous ceux qui ont accès à l’hébergeur le voient.",
+          "public": "L’hébergeur dit que ce dépôt est public.",
+          "unknown": "Ronne n’a pas pu lire si ce dépôt est privé."
+        }
+      }
     }
   },
   "setup": {

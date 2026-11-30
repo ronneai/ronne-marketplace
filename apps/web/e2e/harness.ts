@@ -73,6 +73,8 @@ export const prepareInstance = (): Instance => {
       // 190: the tests' fake SMTP server (189's, smtp-fake.ts) listens on this port, a relay the
       // operator allows, so email can be sent without leaving the machine.
       RONNE_MAIL_HOSTS: "127.0.0.1",
+      // 152: the local Gitea of `pnpm test:git:up`, over http, a host the operator allows.
+      RONNE_GIT_HOSTS: "127.0.0.1",
       RONNE_E2E_SMTP_PORT: String(freePort()),
       NEXT_TELEMETRY_DISABLED: "1",
     },
