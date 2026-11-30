@@ -218,7 +218,9 @@ export const signInWithProvider = async (
       };
     if (plan.action === "link") {
       await trx.linkAccount(plan.user.id, provider.id, identity.subject, context.now);
-      await trx.queueSecurityNotice(plan.user.id, "sso_linked", context.now, provider.name);
+      // A company sign-in's own words, or a sign-in method's for a social provider (192).
+      const notice = presetOf(provider.preset).kind === "social" ? "provider_linked" : "sso_linked";
+      await trx.queueSecurityNotice(plan.user.id, notice, context.now, provider.name);
       await trx.recordAudit(
         {
           actorId: plan.user.id,

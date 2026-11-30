@@ -8,6 +8,7 @@
     "label": "Account",
     "password": "Password",
     "security": "Two-factor sign-in",
+    "methods": "Sign-in methods",
     "tokens": "Access tokens",
     "language": "Language"
   },
@@ -132,6 +133,40 @@
       "another_tab": "Enrolment was started in another tab. Start again.",
       "replaced": "This setup was replaced by a newer one, in another tab or by a second click. Start again.",
       "just_made": "You just made new backup codes: use those."
+    }
+  },
+  "methods": {
+    "title": "Sign-in methods",
+    "intro": "The ways you sign in to this account: your password, and the providers linked to it. Link one to sign in with it, whatever email it uses there.",
+    "password": "Password",
+    "passwordSet": "Set.",
+    "passwordNotSet": "Not set.",
+    "passwordRootOnly": "Only root signs in with a password on this instance now.",
+    "linkedOn": "Linked on",
+    "providerOff": "Root has turned it off: it doesn’t sign you in now.",
+    "unlink": "Unlink {name}",
+    "lastWay": "Your only way to sign in: link another first.",
+    "linkTitle": "Link another way to sign in",
+    "yourPassword": "Your password",
+    "code": "Two-factor code",
+    "link": "Link {name}",
+    "signInAgain": "You have no password, so sign in again with a provider you’ve linked, then link another within 10 minutes.",
+    "signInAgainWith": "Sign in again with {name}",
+    "linked": "{name} is linked: you can sign in with it.",
+    "unlinked": "{name} is unlinked.",
+    "errors": {
+      "wrong_password": "That isn’t your password.",
+      "wrong_code": "That two-factor code isn’t right.",
+      "used": "That code was used already. Wait for the next one.",
+      "rate_limited": "Too many attempts. Try again in a few minutes.",
+      "not_fresh": "Sign in again with a provider you’ve linked first, then link within 10 minutes.",
+      "already_linked": "{name} is linked already.",
+      "linked_to_another": "That {name} account is linked to someone else’s account here, so it wasn’t linked to yours.",
+      "last_way": "{name} is your only way to sign in, so it wasn’t unlinked.",
+      "not_linked": "{name} isn’t linked.",
+      "provider_error": "{name} didn’t answer, or answered with an error. Try again later.",
+      "expired": "The link took too long, or was finished in another browser. Try again.",
+      "unavailable": "{name} isn’t available now."
     }
   },
   "tokens": {

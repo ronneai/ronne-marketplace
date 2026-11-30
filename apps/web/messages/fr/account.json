@@ -8,6 +8,7 @@
     "label": "Compte",
     "password": "Mot de passe",
     "security": "Double authentification",
+    "methods": "Méthodes de connexion",
     "tokens": "Jetons d’accès",
     "language": "Langue"
   },
@@ -132,6 +133,40 @@
       "another_tab": "La configuration a été commencée dans un autre onglet. Recommencez.",
       "replaced": "Cette configuration a été remplacée par une plus récente, dans un autre onglet ou par un second clic. Recommencez.",
       "just_made": "Vous venez de créer de nouveaux codes de secours : utilisez ceux-là."
+    }
+  },
+  "methods": {
+    "title": "Méthodes de connexion",
+    "intro": "Les façons de vous connecter à ce compte : votre mot de passe et les fournisseurs qui y sont liés. Liez-en un pour vous connecter avec lui, quel que soit le courriel qu’il y utilise.",
+    "password": "Mot de passe",
+    "passwordSet": "Défini.",
+    "passwordNotSet": "Non défini.",
+    "passwordRootOnly": "Sur cette instance, seul le root se connecte maintenant avec un mot de passe.",
+    "linkedOn": "Lié le",
+    "providerOff": "Le root l’a désactivé : il ne vous connecte pas en ce moment.",
+    "unlink": "Retirer {name}",
+    "lastWay": "Votre seule façon de vous connecter : liez-en une autre d’abord.",
+    "linkTitle": "Lier une autre façon de vous connecter",
+    "yourPassword": "Votre mot de passe",
+    "code": "Code à deux facteurs",
+    "link": "Lier {name}",
+    "signInAgain": "Vous n’avez pas de mot de passe : reconnectez-vous avec un fournisseur déjà lié, puis liez-en un autre dans les 10 minutes.",
+    "signInAgainWith": "Se reconnecter avec {name}",
+    "linked": "{name} est lié : vous pouvez vous connecter avec lui.",
+    "unlinked": "{name} est retiré.",
+    "errors": {
+      "wrong_password": "Ce n’est pas votre mot de passe.",
+      "wrong_code": "Ce code à deux facteurs n’est pas le bon.",
+      "used": "Ce code a déjà servi. Attendez le suivant.",
+      "rate_limited": "Trop de tentatives. Réessayez dans quelques minutes.",
+      "not_fresh": "Reconnectez-vous d’abord avec un fournisseur déjà lié, puis liez dans les 10 minutes.",
+      "already_linked": "{name} est déjà lié.",
+      "linked_to_another": "Ce compte {name} est lié au compte de quelqu’un d’autre ici, il n’a donc pas été lié au vôtre.",
+      "last_way": "{name} est votre seule façon de vous connecter, il n’a donc pas été retiré.",
+      "not_linked": "{name} n’est pas lié.",
+      "provider_error": "{name} n’a pas répondu ou a répondu par une erreur. Réessayez plus tard.",
+      "expired": "La liaison a pris trop de temps ou s’est terminée dans un autre navigateur. Réessayez.",
+      "unavailable": "{name} n’est pas disponible en ce moment."
     }
   },
   "tokens": {

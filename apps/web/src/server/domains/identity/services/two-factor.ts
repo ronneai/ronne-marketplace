@@ -481,3 +481,44 @@ export const twoFactorCoverage = async (
   requirePermission(signed?.user ?? null, "settings.manage");
   return coverageOf(await deps.repo.twoFactorCoverageRows());
 };
+
+export type ReauthenticateResult =
+  | { ok: true; user: CurrentUser; sessionId: string }
+  | { ok: false; error: "wrong_password" | "wrong_code" | "used" | "no_password" }
+  | Common;
+
+/**
+ * Proves again it's the account's owner before a change to how it signs in (192: linking a
+ * provider): the password, then, with two-factor on, a code from the app or a backup code, by the
+ * same rules and limit as turning two-factor off. A right TOTP code is used up; a right backup code
+ * too. `no_password` for an account without one: it re-authenticates through a linked provider.
+ */
+export const reauthenticate = (
+  deps: TwoFactorDeps,
+  context: RequestContext,
+  input: { password: string; code: string },
+): Promise<ReauthenticateResult> =>
+  asSignedIn(deps, context, async (user, sessionId): Promise<ReauthenticateResult> => {
+    if (!(await hasPassword(deps, user))) return { ok: false, error: "no_password" };
+    const refused = await blocked(deps, user);
+    if (refused) return refused;
+    if (
+      badPassword(input.password) ||
+      !(await deps.twoFactor.checkPassword(user.id, input.password))
+    )
+      return failed(deps, user, { ok: false, error: "wrong_password" } as const);
+    if ((await deps.twoFactor.status(user.id)).enabled) {
+      const code = input.code.trim();
+      if (/^\d{6}$/.test(code) && (await deps.twoFactor.codeUsed(user.id, code)))
+        return failed(deps, user, { ok: false, error: "used" } as const);
+      const right =
+        code.length > 0 &&
+        code.length <= 32 &&
+        (await deps.twoFactor.checkCode(context.headers, code));
+      if (right === "signed_out") return { ok: false, error: "not_signed_in" };
+      if (!right) return failed(deps, user, { ok: false, error: "wrong_code" } as const);
+      if (right === "totp" && !(await deps.twoFactor.spendCode(user.id, code)))
+        return failed(deps, user, { ok: false, error: "used" } as const);
+    }
+    return { ok: true, user, sessionId };
+  });

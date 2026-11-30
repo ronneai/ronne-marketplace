@@ -875,6 +875,8 @@
         "auth": {
           "signed_in": "{sso, select, true {Signed in with <code>{provider}</code>} other {{remember, select, true {Signed in (remembered for 30 days)} other {Signed in}}}}",
           "sso_signed_in": "Signed in with the identity provider <code>{provider}</code>",
+          "provider_linked": "Linked the sign-in provider <code>{provider}</code> on their Account page",
+          "provider_unlinked": "Unlinked the sign-in provider <code>{provider}</code> on their Account page",
           "sso_failed": "Failed sign-in with <code>{provider}</code>{hasEmail, select, true { for <name>{email}</name>} other {}}: {why}",
           "device_started": "Asked for a sign-in code for <name>{label}</name> ({clientId} login --web)",
           "device_approved": "Approved the sign-in code for <name>{label}</name>{hasIp, select, true {, asked from {ip}} other {}}",

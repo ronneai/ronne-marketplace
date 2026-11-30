@@ -8,6 +8,7 @@
     "label": "Conta",
     "password": "Senha",
     "security": "Autenticação de dois fatores",
+    "methods": "Métodos de login",
     "tokens": "Tokens de acesso",
     "language": "Idioma"
   },
@@ -132,6 +133,40 @@
       "another_tab": "A configuração foi iniciada em outra aba. Comece de novo.",
       "replaced": "Esta configuração foi substituída por uma mais nova, em outra aba ou por um segundo clique. Comece de novo.",
       "just_made": "Você acabou de gerar novos códigos de backup: use esses."
+    }
+  },
+  "methods": {
+    "title": "Métodos de login",
+    "intro": "As formas de entrar nesta conta: sua senha e os provedores vinculados a ela. Vincule um para entrar com ele, seja qual for o e-mail que ele usa.",
+    "password": "Senha",
+    "passwordSet": "Definida.",
+    "passwordNotSet": "Não definida.",
+    "passwordRootOnly": "Nesta instância, agora só o root entra com senha.",
+    "linkedOn": "Vinculado em",
+    "providerOff": "O root o desativou: ele não faz você entrar agora.",
+    "unlink": "Desvincular {name}",
+    "lastWay": "Sua única forma de entrar: vincule outra antes.",
+    "linkTitle": "Vincular outra forma de entrar",
+    "yourPassword": "Sua senha",
+    "code": "Código de dois fatores",
+    "link": "Vincular {name}",
+    "signInAgain": "Você não tem senha: entre de novo com um provedor que já vinculou e vincule outro em até 10 minutos.",
+    "signInAgainWith": "Entrar de novo com {name}",
+    "linked": "{name} foi vinculado: você pode entrar com ele.",
+    "unlinked": "{name} foi desvinculado.",
+    "errors": {
+      "wrong_password": "Essa não é a sua senha.",
+      "wrong_code": "Esse código de dois fatores não está certo.",
+      "used": "Esse código já foi usado. Espere o próximo.",
+      "rate_limited": "Tentativas demais. Tente de novo em alguns minutos.",
+      "not_fresh": "Entre de novo com um provedor que já vinculou e vincule em até 10 minutos.",
+      "already_linked": "{name} já está vinculado.",
+      "linked_to_another": "Essa conta {name} está vinculada à conta de outra pessoa aqui, então não foi vinculada à sua.",
+      "last_way": "{name} é a sua única forma de entrar, então não foi desvinculado.",
+      "not_linked": "{name} não está vinculado.",
+      "provider_error": "{name} não respondeu, ou respondeu com um erro. Tente mais tarde.",
+      "expired": "A vinculação demorou demais ou foi concluída em outro navegador. Tente de novo.",
+      "unavailable": "{name} não está disponível agora."
     }
   },
   "tokens": {

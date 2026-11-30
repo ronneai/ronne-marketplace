@@ -875,6 +875,8 @@
         "auth": {
           "signed_in": "{sso, select, true {Entrou com <code>{provider}</code>} other {{remember, select, true {Entrou (sessão lembrada por 30 dias)} other {Entrou}}}}",
           "sso_signed_in": "Entrou com o provedor de identidade <code>{provider}</code>",
+          "provider_linked": "Vinculou o provedor de login <code>{provider}</code> na página Conta",
+          "provider_unlinked": "Desvinculou o provedor de login <code>{provider}</code> na página Conta",
           "sso_failed": "Falha ao entrar com <code>{provider}</code>{hasEmail, select, true { de <name>{email}</name>} other {}}: {why}",
           "device_started": "Pediu um código de acesso para <name>{label}</name> ({clientId} login --web)",
           "device_approved": "Aprovou o código de acesso de <name>{label}</name>{hasIp, select, true {, pedido de {ip}} other {}}",

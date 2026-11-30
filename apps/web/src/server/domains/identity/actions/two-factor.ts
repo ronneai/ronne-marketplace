@@ -73,6 +73,13 @@ export const completeTwoFactorSignIn = (
   app: AppAuth = getAppAuth(),
 ) => service.completeTwoFactorSignIn(deps(app), context(headers, app), input);
 
+/** The password and, with two-factor on, a code, before linking a provider (192). */
+export const reauthenticate = (
+  headers: Headers,
+  input: { password: string; code: string },
+  app: AppAuth = getAppAuth(),
+) => service.reauthenticate(deps(app), context(headers, app), input);
+
 /** Whether the signed-in person must enrol before using the app (105), under root's requirement. */
 export const mustEnrol = (
   headers: Headers,

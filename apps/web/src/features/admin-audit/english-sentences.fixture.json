@@ -470,5 +470,13 @@
   "user.declined": {
     "empty": "Declined the account of an unknown email, and deleted it",
     "rich": "Declined the account of ana@example.com, and deleted it"
+  },
+  "auth.provider_linked": {
+    "empty": "Linked the sign-in provider  on their Account page",
+    "rich": "Linked the sign-in provider acme on their Account page"
+  },
+  "auth.provider_unlinked": {
+    "empty": "Unlinked the sign-in provider  on their Account page",
+    "rich": "Unlinked the sign-in provider acme on their Account page"
   }
 }

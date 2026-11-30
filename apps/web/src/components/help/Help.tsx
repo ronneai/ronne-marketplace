@@ -292,6 +292,9 @@ export const HELP = {
   "your-data": {
     href: docsHref("privacy", "your-data"),
   },
+  "sign-in-methods": {
+    href: docsHref("account", "sign-in-methods"),
+  },
   "download-user-data": {
     href: docsHref("privacy", "your-data"),
   },

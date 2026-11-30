@@ -5,6 +5,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { LOCALE_COOKIE, localeCookieOptions } from "@/i18n/locale";
 import { changePassword, setLocale, signOut } from "@/server/domains/identity/actions/session";
+import {
+  SIGN_IN_METHODS_PATH,
+  startProviderLink,
+  unlinkFromAccount,
+} from "@/server/domains/identity/actions/sign-in-methods";
 import { SIGN_IN_PATH, safeNextPath } from "@/server/domains/identity/models/route-guard";
 import { flashToast } from "@/server/http/flash-toast";
 import { requestHeaders } from "@/server/http/request-headers";
@@ -70,3 +75,35 @@ export const setLanguageFromForm = serverAction(
   // The language switch is open to someone who must replace their password first (128).
   { whilePasswordHeld: true, whileTermsHeld: true },
 );
+
+/** Back to Account › Sign-in methods, saying what happened (192). */
+const methodsPage = (query: Record<string, string>) =>
+  `${SIGN_IN_METHODS_PATH}?${new URLSearchParams(query)}`;
+
+/**
+ * A "Link" form on Account › Sign-in methods (192): the password and two-factor code, then the
+ * provider's sign-in in link mode, with its state cookie set. Works without JavaScript.
+ */
+export const linkProviderFromForm = serverAction(async (form: FormData): Promise<void> => {
+  const provider = String(form.get("provider") ?? "");
+  const result = await startProviderLink(await requestHeaders(), {
+    provider,
+    password: String(form.get("password") ?? ""),
+    code: String(form.get("code") ?? ""),
+  });
+  if (!result.ok) {
+    if (result.error === "not_signed_in") redirect(SIGN_IN_PATH);
+    redirect(methodsPage({ error: result.error, provider }));
+  }
+  (await cookies()).set(result.cookie.name, result.cookie.value, result.cookie.options);
+  redirect(result.url);
+});
+
+/** An "Unlink" button on Account › Sign-in methods (192). Works without JavaScript. */
+export const unlinkProviderFromForm = serverAction(async (form: FormData): Promise<void> => {
+  const provider = String(form.get("provider") ?? "");
+  const result = await unlinkFromAccount(await requestHeaders(), provider);
+  if (!result.ok && result.error === "not_signed_in") redirect(SIGN_IN_PATH);
+  revalidatePath(SIGN_IN_METHODS_PATH);
+  redirect(methodsPage(result.ok ? { unlinked: provider } : { error: result.error, provider }));
+});

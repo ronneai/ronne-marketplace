@@ -875,6 +875,8 @@
         "auth": {
           "signed_in": "{sso, select, true {Connexion avec <code>{provider}</code>} other {{remember, select, true {Connexion (mémorisée pendant 30 jours)} other {Connexion}}}}",
           "sso_signed_in": "Connexion avec le fournisseur d’identité <code>{provider}</code>",
+          "provider_linked": "A lié le fournisseur de connexion <code>{provider}</code> sur sa page Compte",
+          "provider_unlinked": "A retiré le fournisseur de connexion <code>{provider}</code> sur sa page Compte",
           "sso_failed": "Échec de connexion avec <code>{provider}</code>{hasEmail, select, true { pour <name>{email}</name>} other {}} : {why}",
           "device_started": "A demandé un code de connexion pour <name>{label}</name> ({clientId} login --web)",
           "device_approved": "A approuvé le code de connexion de <name>{label}</name>{hasIp, select, true {, demandé depuis {ip}} other {}}",

@@ -14,6 +14,13 @@ const navigation = vi.hoisted(() => ({
   }),
 }));
 vi.mock("@/server/domains/identity/actions/session", () => session);
+const methodsActions = vi.hoisted(() => ({
+  SIGN_IN_METHODS_PATH: "/account/sign-in-methods",
+  startProviderLink: vi.fn(),
+  unlinkFromAccount: vi.fn(),
+}));
+vi.mock("@/server/domains/identity/actions/sign-in-methods", () => methodsActions);
+vi.mock("@/features/sign-in/actions", () => ({ ssoFromForm: vi.fn() }));
 vi.mock("@/server/http/request-headers", () => ({ requestHeaders: async () => new Headers() }));
 vi.mock("next/navigation", () => navigation);
 vi.mock("next/headers", () => ({ cookies: async () => jar }));
@@ -21,6 +28,8 @@ vi.mock("next/cache", () => cache);
 
 const { changePasswordFromForm, setLanguageFromForm, signOutFromMenu } = await import("./actions");
 const { ChangePasswordForm } = await import("./ChangePasswordForm");
+const { linkProviderFromForm, unlinkProviderFromForm } = await import("./actions");
+const { SignInMethodsSection } = await import("./SignInMethodsSection");
 
 const form = (current: string, next: string, confirm = next) => {
   const data = new FormData();
@@ -235,5 +244,96 @@ describe("setLanguageFromForm (129)", () => {
     session.setLocale.mockResolvedValueOnce({ ok: false, error: "not_signed_in" });
     await expect(setLanguageFromForm({}, choose("fr"))).rejects.toThrow("redirect:/sign-in");
     expect(jar.set).not.toHaveBeenCalled();
+  });
+});
+
+describe("Account › Sign-in methods (192)", () => {
+  const google = { providerId: "google", name: "Google", preset: "google-account" };
+  const methods = (overrides = {}) => ({
+    password: true,
+    passwordSignsIn: true,
+    twoFactor: true,
+    fresh: false,
+    linked: [
+      { ...google, enabled: true, linkedAt: new Date("2026-11-20T10:00:00Z"), canUnlink: true },
+    ],
+    linkable: [{ providerId: "linkedin", name: "LinkedIn", preset: "linkedin" }],
+    ...overrides,
+  });
+  const none = { linked: null, unlinked: null, error: null, provider: null };
+
+  it("lists the password and each linked provider, and links others after the password and code", () => {
+    const html = renderToStaticMarkup(<SignInMethodsSection methods={methods()} outcome={none} />);
+    expect(html).toContain("Sign-in methods");
+    expect(html).toContain("Password");
+    expect(html).toContain("Set.");
+    expect(html).toContain("Google");
+    expect(html).toContain("Unlink Google");
+    expect(html).toContain("Link LinkedIn");
+    expect(html).toContain('name="password"');
+    expect(html).toContain('name="code"');
+  });
+
+  it("disables Unlink on the last way in, and says why", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsSection
+        methods={methods({
+          password: false,
+          passwordSignsIn: false,
+          linked: [{ ...google, enabled: true, linkedAt: new Date(), canUnlink: false }],
+        })}
+        outcome={none}
+      />,
+    );
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Unlink Google/);
+    expect(html).toContain("Your only way to sign in");
+    // No password and not fresh: sign in again first.
+    expect(html).toContain("Sign in again with Google");
+    expect(html).not.toContain("Link LinkedIn");
+  });
+
+  it("says what the last link did", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsSection
+        methods={methods()}
+        outcome={{ ...none, error: "linked_to_another", provider: "linkedin" }}
+      />,
+    );
+    expect(html).toContain("That LinkedIn account is linked to someone else’s account here");
+  });
+
+  it("starts the link and sends the browser to the provider with its state cookie", async () => {
+    methodsActions.startProviderLink.mockResolvedValueOnce({
+      ok: true,
+      url: "https://idp.example/authorize",
+      cookie: { name: "ronne.sso_state", value: "s", options: {} },
+    });
+    const data = new FormData();
+    data.set("provider", "linkedin");
+    data.set("password", "pw");
+    data.set("code", "123456");
+    await expect(linkProviderFromForm(data)).rejects.toThrow(
+      "redirect:https://idp.example/authorize",
+    );
+    expect(methodsActions.startProviderLink).toHaveBeenCalledWith(expect.any(Headers), {
+      provider: "linkedin",
+      password: "pw",
+      code: "123456",
+    });
+    expect(jar.set).toHaveBeenCalledWith("ronne.sso_state", "s", {});
+  });
+
+  it("comes back with the refusal when the link can't start, or the unlink is refused", async () => {
+    methodsActions.startProviderLink.mockResolvedValueOnce({ ok: false, error: "wrong_password" });
+    const data = new FormData();
+    data.set("provider", "linkedin");
+    await expect(linkProviderFromForm(data)).rejects.toThrow(
+      "redirect:/account/sign-in-methods?error=wrong_password&provider=linkedin",
+    );
+    methodsActions.unlinkFromAccount.mockResolvedValueOnce({ ok: false, error: "last_way" });
+    data.set("provider", "google");
+    await expect(unlinkProviderFromForm(data)).rejects.toThrow(
+      "redirect:/account/sign-in-methods?error=last_way&provider=google",
+    );
   });
 });

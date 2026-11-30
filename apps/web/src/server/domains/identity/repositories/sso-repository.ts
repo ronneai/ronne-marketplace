@@ -14,6 +14,11 @@ export type SsoSignInState = {
   next: string;
   /** A *Test sign-in* by this root of this version of the provider (task 6), or a real one. */
   test: { by: string; version: string } | null;
+  /**
+   * Link mode (192): attach the provider's subject to this signed-in account, on Account ›
+   * Sign-in methods, instead of signing anyone in. Absent on states from before 192.
+   */
+  link?: { userId: string } | null;
 };
 
 /** What signing in with a provider needs from storage (feature 106). */

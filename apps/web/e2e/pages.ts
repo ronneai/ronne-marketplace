@@ -200,6 +200,11 @@ export const SWEEP_PAGES: readonly SweepPage[] = [
   { route: "/account/password", roles: EVERYONE, urls: () => ["/account/password"] },
   { route: "/account/security", roles: EVERYONE, urls: () => ["/account/security"] },
   {
+    route: "/account/sign-in-methods",
+    roles: EVERYONE,
+    urls: () => ["/account/sign-in-methods"],
+  },
+  {
     route: "/account/terms",
     roles: EVERYONE,
     urls: () => ["/account/terms"],

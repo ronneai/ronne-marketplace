@@ -35,6 +35,8 @@ export const AUDIT_ACTIONS = [
   "auth.two_factor_failed",
   "auth.sso_signed_in",
   "auth.sso_failed",
+  "auth.provider_linked",
+  "auth.provider_unlinked",
   "auth.sign_up_requested",
   "auth.sign_up_code_failed",
   "auth.device_started",

@@ -51,6 +51,16 @@
       "subject": "Um login da sua empresa foi vinculado à sua conta",
       "body": "Agora é possível entrar na sua conta em {host} com {provider}.",
       "notYou": "Se não foi você, fale com o seu administrador imediatamente."
+    },
+    "provider_linked": {
+      "subject": "Um método de login foi vinculado à sua conta",
+      "body": "Agora é possível entrar na sua conta em {host} com {provider}.",
+      "notYou": "Se não foi você, entre, desvincule-o na página Conta e fale com o seu administrador."
+    },
+    "provider_unlinked": {
+      "subject": "Um método de login foi removido da sua conta",
+      "body": "Não é mais possível entrar na sua conta em {host} com {provider}.",
+      "notYou": "Se não foi você, fale com o seu administrador imediatamente."
     }
   },
   "signUp": {

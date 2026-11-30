@@ -70,18 +70,28 @@ safety first, and the standards followed.
   provider, which has its own MFA, and company providers keep skipping it. After Google or LinkedIn,
   Ronne asks for the person's own two-factor code whenever their account has two-factor on (105's
   second step), before any session exists.
-- **Account › Sign-in methods** (a new section on `/account`, `features/account/`):
-  - **The list:** the password (*Set* or *Not set*), and each linked provider with its name and when
-    it was linked.
+- **Account › Sign-in methods** (a new tab of the Account pages, `/account/sign-in-methods`,
+  `features/account/`):
+  - **The list:** the password (*Set* or *Not set*, and whether it signs in under *Root only*), and
+    each linked provider with its name and when it was linked (and whether root has it off).
   - **Link** for each enabled provider not yet linked. The person enters their password, and their
-    two-factor code if they have it. People with no password re-authenticate through a provider
-    they've already linked. The provider's sign-in then runs in *link mode*:
+    two-factor code if they have it (the same checks, limit and spent codes as turning two-factor
+    off). People with no password re-authenticate through a provider they've already linked: they
+    sign in with it again from the page, then link within 10 minutes of that sign-in. The provider's
+    sign-in then runs in *link mode*, and comes back to the page:
+    - only in the browser of the account that started it (its session must still be that account's);
     - its subject is attached to the signed-in account, whatever its email;
-    - it is refused if that subject is already linked to another account.
-  - **Unlink**, only while another way to sign in remains (a password, or another provider that
-    policy allows).
-  - Each link and unlink is audited (`auth.provider_linked`, `auth.provider_unlinked`) and sends
-    189's security notice.
+    - it is refused if that subject is already linked to another account (`linked_to_another`), or
+      the account already has another subject of this provider (`already_linked`); nobody is signed
+      in.
+  - **Unlink**, only while another way to sign in remains: a password that signs in (under *Root
+    only*, only root's), or another linked provider that root has on. One change to an account's
+    links at a time (its row held), so two unlinks at once can't remove both ways in. The button is
+    disabled on the last way in, with the reason.
+  - Each link and unlink is audited (`auth.provider_linked`, `auth.provider_unlinked`, `via:
+    "account"` and the provider) and sends 189's security notice (`provider_linked`,
+    `provider_unlinked`, naming the provider). Google's link by its own address at sign-in sends
+    `provider_linked` too; a company provider's keeps 106's `sso_linked`.
 - **Brand buttons:**
   - **The assets:** each brand's standard button (Google's *Sign in with Google*, light in the light
     theme and dark in the dark one; LinkedIn's *Sign in with LinkedIn*). They are static assets from

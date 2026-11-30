@@ -17,6 +17,7 @@ import { decryptSecret } from "../repositories/provider-secrets";
 import { PROVIDER_TYPES } from "../repositories/provider-type-registry";
 import type { SsoSignInState } from "../repositories/sso-repository";
 import { type SsoNotAllowed, signInWithProvider } from "../services/sso-sign-in";
+import { finishLink } from "./sso-link";
 import { finishTestSignIn } from "./test-sign-in";
 
 /**
@@ -144,7 +145,12 @@ export type StartResult =
  */
 export const startSsoSignIn = async (
   headers: Headers,
-  input: { provider: string; next?: string | null; test?: SsoSignInState["test"] },
+  input: {
+    provider: string;
+    next?: string | null;
+    test?: SsoSignInState["test"];
+    link?: SsoSignInState["link"];
+  },
   app: AppAuth = getAppAuth(),
   options: SsoOptions = {},
 ): Promise<StartResult> => {
@@ -189,6 +195,7 @@ export const startSsoSignIn = async (
       keep: started.keep,
       next: safeNextPath(input.next),
       test: input.test ?? null,
+      link: input.link ?? null,
     },
     now,
     new Date(now.getTime() + STATE_TTL_SECONDS * 1000),
@@ -276,15 +283,31 @@ export const completeSsoSignIn = async (
   next = safeNextPath(taken.state.next);
 
   const stored = await providers.find(providerId);
+  const run = () => {
+    if (!stored) throw new Error("no provider");
+    return (options.types ?? PROVIDER_TYPES)
+      .get(stored.provider.type)
+      .complete(withSecret(stored.provider, stored.secretEnc, secret), {
+        url,
+        redirectUri: redirectUriFor(baseURL, providerId),
+        keep: taken.state.keep,
+      });
+  };
+  // Link mode (192): back to Account › Sign-in methods, signing nobody in.
+  if (taken.state.link) {
+    const location = await finishLink({
+      app,
+      headers,
+      provider: stored?.provider.enabled ? stored.provider : null,
+      userId: taken.state.link.userId,
+      run,
+      ip,
+      now,
+    });
+    return redirect(`${baseURL}${location}`);
+  }
   if (!stored || (!stored.provider.enabled && !taken.state.test)) return fail("unavailable");
   const type = (options.types ?? PROVIDER_TYPES).get(stored.provider.type);
-
-  const run = () =>
-    type.complete(withSecret(stored.provider, stored.secretEnc, secret), {
-      url,
-      redirectUri: redirectUriFor(baseURL, providerId),
-      keep: taken.state.keep,
-    });
 
   // A *Test sign-in* (106): shows what came back, changes nothing, opens no session.
   if (taken.state.test) {
