@@ -40,9 +40,12 @@ export type SignInMethods = {
   socialOnly: boolean;
 };
 
-/** Every linked provider social, and at least one (192). */
-const onlySocial = (linked: readonly LinkedProvider[]) =>
-  linked.length > 0 && linked.every((p) => oidcPreset(p.preset).kind === "social");
+/**
+ * Every linked provider social, and at least one (192). A link a deleted provider left behind
+ * counts as a company's: the provider could be added back with the same id.
+ */
+const onlySocial = (linked: readonly LinkedProvider[], orphans: number) =>
+  orphans === 0 && linked.length > 0 && linked.every((p) => oidcPreset(p.preset).kind === "social");
 
 /** The ways in an account has now: its password, if it signs in, and each linked provider that's on. */
 const waysIn = (password: boolean, linked: LinkedProvider[]) =>
@@ -76,7 +79,7 @@ export const listSignInMethods = async (
     fresh: started !== null && now.getTime() - started.getTime() <= FRESH_SIGN_IN_MS,
     names: await repo.providerNames(),
     managed,
-    socialOnly: onlySocial(linked),
+    socialOnly: onlySocial(linked, await repo.orphanLinks(user.id)),
   };
 };
 
@@ -199,7 +202,8 @@ export const setFirstPassword = async (
     if (await trx.hasPassword(user.id)) return { ok: false, error: "has_password" };
     if (await trx.scimManaged(user.id)) return { ok: false, error: "managed" };
     // A company provider's account keeps the company's protection, SCIM or not (owner, 2026-11-30).
-    if (!onlySocial(await trx.linkedProviders(user.id))) return { ok: false, error: "company" };
+    if (!onlySocial(await trx.linkedProviders(user.id), await trx.orphanLinks(user.id)))
+      return { ok: false, error: "company" };
     const started = await trx.sessionStartedAt(sessionId);
     if (!started || deps.now.getTime() - started.getTime() > FRESH_SIGN_IN_MS)
       return { ok: false, error: "not_fresh" };

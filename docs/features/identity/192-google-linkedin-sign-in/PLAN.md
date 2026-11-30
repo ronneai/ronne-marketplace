@@ -132,15 +132,17 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 - [ ] **11. A first password for social accounts only.** [risky]
   - Setting a first password (task 9) only for an account whose every linked provider is social
     (Google, LinkedIn), with at least one: an account with any company provider's link keeps the
-    company's protection, SCIM or not (owner, 2026-11-30). Its Two-factor page keeps the company's
+    company's protection, SCIM or not (owner, 2026-11-30). A link a deleted provider left behind
+    counts as a company's, since the provider could be added back with the same id. Its Two-factor page keeps the company's
     words; Sign-in methods offers no password form, and says why.
   - *Done when:* db tests cover a social-only account allowed, an account with a company provider's
     link refused (no SCIM), and one with both refused; render tests cover the two pages' words.
 
 - [ ] **12. Root's Reset password on a SCIM-managed account.** [risky]
-  - Admin › Users › Reset password, for an account a SCIM-enabled provider manages: a warning (the
-    password outlives its removal at the company) and a box root must tick; without it the server
-    refuses. The audit row says root confirmed (`scimManaged: true`).
+  - Admin › Users › Reset password, for an account a provider's SCIM manages (a live link, SCIM on
+    or off, as Admin › Users shows it): a warning (the password outlives its removal at the
+    company) and a box root must tick; without it the server refuses, checking under the user
+    row's lock so a link SCIM adds meanwhile is seen. The audit row says root confirmed (`scimManaged: true`).
   - All screen text in the three languages.
   - *Done when:* db tests cover the reset refused without the box and done with it, audited, and an
     account SCIM doesn't manage reset as before; render tests cover the warning in three languages.

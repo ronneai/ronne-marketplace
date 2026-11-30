@@ -21,6 +21,10 @@ export interface SignInMethodsRepository {
   hasPassword(userId: string): Promise<boolean>;
   /** The providers linked to the account, oldest first. */
   linkedProviders(userId: string): Promise<LinkedProvider[]>;
+  /**
+   * Links left by a deleted provider (192): neither the password nor an instance provider's. They count as a company's, since the provider could be added back.
+   */
+  orphanLinks(userId: string): Promise<number>;
   /** The providers that are on, by name. */
   enabledProviders(): Promise<LinkableProvider[]>;
   /** The user linked to this provider's subject, compared exactly; null when none. */

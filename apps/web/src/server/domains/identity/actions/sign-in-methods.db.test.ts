@@ -673,6 +673,14 @@ describe("a first password for an account a provider made (192)", () => {
       error: "company",
     });
     expect(await hasPassword("carol@acme.com")).toBe(false);
+    // Root deletes the company provider: its link stays, and still counts (witness, 192).
+    await t.db.deleteFrom("identity_providers").where("id", "=", "acme").execute();
+    expect((await signInMethods(carol, app))?.socialOnly).toBe(false);
+    expect(await setPasswordFromAccount(carol, { password: NEW, confirm: NEW }, app)).toEqual({
+      ok: false,
+      error: "company",
+    });
+    expect(await hasPassword("carol@acme.com")).toBe(false);
     // Dan, Google only, may.
     const dan = await danViaGoogle();
     expect((await signInMethods(dan, app))?.socialOnly).toBe(true);

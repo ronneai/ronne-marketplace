@@ -51,6 +51,18 @@ export const kyselySignInMethodsRepository = (
     }));
   },
 
+  async orphanLinks(userId) {
+    const row = await db
+      .selectFrom("account")
+      .leftJoin("identity_providers", "identity_providers.id", "account.provider_id")
+      .select((eb) => eb.fn.countAll<number | string>().as("n"))
+      .where("account.user_id", "=", userId)
+      .where("account.provider_id", "<>", CREDENTIAL_PROVIDER)
+      .where("identity_providers.id", "is", null)
+      .executeTakeFirst();
+    return Number(row?.n ?? 0);
+  },
+
   async enabledProviders() {
     const rows = await db
       .selectFrom("identity_providers")

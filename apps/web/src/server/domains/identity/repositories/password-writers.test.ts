@@ -38,8 +38,8 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
     what: "Change password's read and its update (holds the user row, only over the hash it checked)",
   },
   "src/server/domains/identity/repositories/kysely-sign-in-methods-repository.ts": {
-    kinds: ["selectFrom", "selectFrom", "selectFrom", "insertInto", "deleteFrom"],
-    what: "three reads; linkAccount's insert (a provider's account, password always null); unlink's delete (never the credential row) (192)",
+    kinds: ["selectFrom", "selectFrom", "selectFrom", "selectFrom", "insertInto", "deleteFrom"],
+    what: "four reads (orphanLinks counts a deleted provider's links); linkAccount's insert (a provider's account, password always null); unlink's delete (never the credential row) (192)",
   },
   "src/server/domains/identity/repositories/kysely-sso-repository.ts": {
     kinds: ["selectFrom", "selectFrom", "insertInto"],
