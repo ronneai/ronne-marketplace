@@ -15,7 +15,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - `docs/features/README.md` lists 152 in M25.
   - *Done when:* the docs say this, and `pnpm witness:check` passes.
 
-- [ ] **2. The git client.**
+- [x] **2. The git client.**
   - Check `isomorphic-git` against [the dependency policy](../../../policies/dependencies.md): latest
     stable, MIT, its whole tree's licences, no high or critical advisories, `minimumReleaseAge`.
   - `server/git/`: a `GitRemote` interface (list references, shallow clone of one branch, commit,

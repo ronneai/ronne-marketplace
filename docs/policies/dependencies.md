@@ -99,6 +99,7 @@ move by hand, after the same checks as any dependency.
 | Trivy | Apache-2.0 | Scanning the Docker images (005, 080) | `aquasec/trivy` image, tag and digest |
 | shfmt | BSD-3-Clause | Parsing `install.sh` as POSIX `sh` (`shfmt -p`, 081) | `mvdan/shfmt` image, tag and digest |
 | nFPM | MIT | Building rmk-server's `.deb` and `.rpm` from the Linux bundles (`packages.yml`, 085). Not shipped: it writes the packages | GoReleaser's release archive from GitHub, version and SHA-256 from its checksums file |
+| Gitea | MIT | A local git server for the git client's tests (`pnpm test:git`, `database.yml`, 152). Not shipped | `docker.gitea.com/gitea` image (Gitea's own registry, not Docker Hub), tag and digest |
 | Caddy | Apache-2.0 | The HTTPS proxy of `rmk-server service install --domain`, tested on Linux and macOS (083) in `server-package.yml`. Not shipped: people install their own | The release archive from GitHub, version and SHA-512 from its checksums file |
 
 **Programs Ronne ships that aren't npm packages.** Each is an official release, shipped
