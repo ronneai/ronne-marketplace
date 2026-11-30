@@ -49,8 +49,10 @@ export const SignInMethodsSection = ({
   outcome: SignInMethodsOutcome;
 }) => {
   const t = useTranslations("account.methods");
-  const nameOf = (id: string | null) =>
-    [...methods.linked, ...methods.linkable].find((p) => p.providerId === id)?.name ?? id ?? "";
+  // Only the instance's own providers are named: never text from the page's address.
+  const nameOf = (id: string | null) => (id ? (methods.names[id] ?? null) : null);
+  const linkedName = nameOf(outcome.linked);
+  const unlinkedName = nameOf(outcome.unlinked);
   const reLinkable = methods.linked.filter((p) => p.enabled);
   return (
     <section aria-labelledby="methods-title" className="grid gap-5">
@@ -64,15 +66,11 @@ export const SignInMethodsSection = ({
         <p className="text-sm text-muted">{t("intro")}</p>
       </div>
 
-      {outcome.linked ? (
-        <Notice kind="info">{t("linked", { name: nameOf(outcome.linked) })}</Notice>
-      ) : null}
-      {outcome.unlinked ? (
-        <Notice kind="info">{t("unlinked", { name: nameOf(outcome.unlinked) })}</Notice>
-      ) : null}
+      {linkedName ? <Notice kind="info">{t("linked", { name: linkedName })}</Notice> : null}
+      {unlinkedName ? <Notice kind="info">{t("unlinked", { name: unlinkedName })}</Notice> : null}
       {isError(outcome.error) ? (
         <Notice kind="error">
-          {t(`errors.${outcome.error}`, { name: nameOf(outcome.provider) })}
+          {t(`errors.${outcome.error}`, { name: nameOf(outcome.provider) ?? t("theProvider") })}
         </Notice>
       ) : null}
 

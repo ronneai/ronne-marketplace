@@ -182,8 +182,53 @@ describe("linking a provider from Account › Sign-in methods (192)", () => {
     fake.user = { sub: "sub-shared", email: "x@gmail.com", emailVerified: true };
     expect((await link(await signedIn("alice@acme.com"))).location).toContain("linked=google");
     const { location } = await link(await signedIn("bob@acme.com"));
-    expect(location).toBe(`${TEST_BASE_URL}/account/sign-in-methods?error=linked_to_another`);
+    expect(location).toBe(
+      `${TEST_BASE_URL}/account/sign-in-methods?error=linked_to_another&provider=google`,
+    );
     expect(await links("bob@acme.com")).toEqual(["credential"]);
+  });
+
+  it("links one subject to one account, though two links finish at the same moment", async () => {
+    await createTestUser(app, { email: "alice@acme.com", password: PASSWORD });
+    await createTestUser(app, { email: "bob@acme.com", password: PASSWORD });
+    fake.user = { sub: "sub-shared", email: "x@gmail.com", emailVerified: true };
+    const start = async (email: string) => {
+      const browser = await signedIn(email);
+      const started = await startProviderLink(
+        browser,
+        { provider: "google", password: PASSWORD, code: "" },
+        app,
+      );
+      if (!started.ok) throw new Error("not started");
+      const back = await followAuthorize(started.url);
+      const cookie = `${browser.get("cookie")}; ${SSO_STATE_COOKIE}=${started.cookie.value}`;
+      return () =>
+        completeSsoSignIn(new Request(back.href, { headers: { cookie } }), "google", app, {
+          limiter,
+        });
+    };
+    const finish = await Promise.all([start("alice@acme.com"), start("bob@acme.com")]);
+    const answers = await Promise.all(finish.map((run) => run()));
+    const where = answers.map((r) => r.headers.get("location") ?? "").sort();
+    expect(where.filter((l) => l.includes("linked=google"))).toHaveLength(1);
+    expect(where.filter((l) => l.includes("error=linked_to_another"))).toHaveLength(1);
+    const rows = await t.db
+      .selectFrom("account")
+      .select("user_id")
+      .where("provider_id", "=", "google")
+      .execute();
+    expect(rows).toHaveLength(1);
+  });
+
+  it("spends no code on a provider that isn't on, or isn't there", async () => {
+    await createTestUser(app, { email: "alice@acme.com", password: PASSWORD });
+    const browser = await signedIn("alice@acme.com");
+    expect(
+      (await startProviderLink(browser, { provider: "nope", password: "wrong", code: "" }, app)).ok,
+    ).toBe(false);
+    expect(
+      await startProviderLink(browser, { provider: "nope", password: "wrong", code: "" }, app),
+    ).toMatchObject({ error: "unavailable" });
   });
 
   it("finishes only in the browser of the account that started it", async () => {
@@ -278,6 +323,29 @@ describe("unlinking a provider (192)", () => {
       ok: false,
       error: "not_linked",
     });
+  });
+
+  it("keeps a way in when two unlinks run at the same moment", async () => {
+    await addProvider("linkedin", "linkedin");
+    await createTestUser(app, { email: "alice@acme.com", password: PASSWORD });
+    const browser = await signedIn("alice@acme.com");
+    fake.user = { sub: "sub-alice", email: "alice@acme.com", emailVerified: true };
+    await link(browser);
+    fake.switches.secretPost = true;
+    fake.user = { sub: "sub-alice-li", email: "alice@acme.com", emailVerified: true };
+    await link(browser, { provider: "linkedin" });
+    await t.db
+      .updateTable("account")
+      .set({ password: null })
+      .where("provider_id", "=", "credential")
+      .execute();
+    const results = await Promise.all([
+      unlinkFromAccount(browser, "google", app),
+      unlinkFromAccount(browser, "linkedin", app),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok)).toMatchObject([{ error: "last_way" }]);
+    expect((await links("alice@acme.com")).filter((p) => p !== "credential")).toHaveLength(1);
   });
 
   it("refuses to unlink the last way in", async () => {

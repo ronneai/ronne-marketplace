@@ -245,3 +245,54 @@ Witnessed: 2026-11-29 21:45 EST, by a fresh agent (adversarial). Commit: de1e200
 | 11 | Extending the session later without `dont_remember` (#337) | no | confirmed | out of this task by the owner's decision of 2026-11-29; SPEC.md:109-113 records the inherited limit and links #337 |
 
 **Overall:** met. Remarks: SPEC's "since the first step" reworded to "while root has the provider off" (checked when the code arrives); no committed test for LinkedIn's second step, the backup-code path under the cap, or a deleted provider (probes cover them); the provider-on check runs before the verify, the same window Root only has.
+
+## Task 5 — Account › Sign-in methods
+
+Witnessed: 2026-11-29 22:05 EST, by a fresh agent (blind). Commit: e99bd286. Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The db tests pass on SQLite | no | confirmed | `pnpm exec vitest run sign-in-methods.db.test.ts account.test.tsx templates.test.ts password-writers.test.ts` → 4 files, 93 passed |
+| 2 | The same db test passes on PostgreSQL, MySQL and MariaDB | no | confirmed | `pnpm test:db:postgres\|mysql\|mariadb -- src/server/domains/identity/actions/sign-in-methods.db.test.ts` → 11 passed on each |
+| 3 | Linking after the password attaches the subject whatever its email, signs nobody in, audited `auth.provider_linked` `{via: "account", provider}` | no | confirmed | sign-in-methods.db.test.ts:132 (provider email `someone-else@yahoo.com`, sessions unchanged, audit matched) |
+| 4 | A subject already linked to another account is refused (`linked_to_another`), changing nothing | no | partly | one after the other: test :179, and removing the guard fails it; at the same time: probe `probe-link-race.db.test.ts` on PostgreSQL, two accounts linking one subject together → 10/10 rounds both `{ok:true}`, 2 rows; `linkProvider` locks only the user's row and `account(provider_id, account_id)` has no unique index |
+| 5 | Link mode finishes only in the browser of the account that started it | no | confirmed | test :189 (no session, or Bob's → `error=expired`, no rows); `sso-link.ts` compares `current.userId` with the state's |
+| 6 | Re-authentication is refused with a wrong password | no | confirmed | test :149 → `wrong_password`; `reauthenticate` counts it toward the limit |
+| 7 | Re-authentication is refused with a wrong or empty code, and a used TOTP code is spent | no | confirmed | test :157; removing the code check fails it |
+| 8 | With no password, linking needs a sign-in through a linked provider within 10 minutes | no | confirmed | test :202 (an hour back → `not_fresh`; now → `linked=linkedin`) |
+| 9 | Unlinking works while the password remains, audited `auth.provider_unlinked`, and the credential row is never unlinked | no | confirmed | test :261; `unlink` returns false for `credential` |
+| 10 | Unlinking the last way in is refused, with a password Root only keeps out and a provider that's off not counted | no | confirmed | tests :283, :302, :322; removing the check fails 3 |
+| 11 | Unlinks are one at a time per account (the user's row held) | no | confirmed | `unlinkProvider` runs `trx.lockUser` before counting; not raced here |
+| 12 | `provider_linked` and `provider_unlinked` are queued in 189's outbox, naming the provider | no | confirmed | test :351 → `mail_outbox` rows, body "with Google."; removing the link's notice fails it |
+| 13 | Google's link by its own address at sign-in sends `provider_linked`; a company provider keeps `sso_linked` | no | partly | `sso-sign-in.ts:221-223` picks by `kind`; no test covers the social branch |
+| 14 | `account.test.tsx` renders the section | no | confirmed | account.test.tsx:265-302 |
+| 15 | The callback's refusals name the provider on the page | no | not met | `sso-link.ts` refusals carry no `provider`; the page reads "That  account is linked to someone else's account here…"; the render test passes `provider` itself |
+| 16 | All screen text is in the three languages | no | confirmed | `account.methods` 30 keys in en/pt/fr; both mails in all three; `messages.parity.test.ts` → 55 passed |
+| 17 | The audit events are registered and summarised | no | confirmed | `audit-event.ts:38-39`; `summary.ts:250-251`; the sentences fixture |
+
+**Overall:** not met: two accounts linking one subject at once both succeed (row 4); the callback's refusals show a blank provider name (row 15); Google's `provider_linked` at sign-in has no test (row 13). Minor: `?linked=` or `?unlinked=` echoed any text from the address.
+
+## Task 5 — Account › Sign-in methods (adversarial)
+
+Witnessed: 2026-11-29 22:05 EST, by a fresh agent (adversarial). Commit: e99bd286. Machine: macOS (Darwin 27.2), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The db tests cover link, a subject linked elsewhere, unlink, the last way in, wrong password or code, on all four databases | no | confirmed | `pnpm exec vitest run …/sign-in-methods.db.test.ts src/features/account/account.test.tsx` → 35 passed; `pnpm test:db:{postgres,mysql,mariadb} -- …/sign-in-methods.db.test.ts` → 11 passed each |
+| 2 | Those tests fail without the checks | no | confirmed | removing the session check and `linked_to_another`, or making a wrong password or code pass, or the `last_way` guard → 5 tests fail |
+| 3 | Link mode finishes only in the browser and account that started it | no | confirmed | the state is server-side, used once (`takeState`); `finishLink` compares the session's user (`sso-link.ts:37`); the `link` field is never in the address |
+| 4 | A replayed state does nothing | no | confirmed | P2: the same callback twice at once → one link, one audit row, all 4 databases |
+| 5 | A provider turned off between start and callback links nothing | no | confirmed | P1 → `error=unavailable`, all 4 databases |
+| 6 | Re-authentication can't be skipped | no | confirmed | P8 backup code once only, the enabling TOTP refused; P6 12 wrong → `rate_limited`, then right refused; P7 11-minute-old no-password session → `not_fresh`; `hasPassword` read on the server |
+| 7 | A second subject of one provider for one account is `already_linked` | no | confirmed | P3, all 4 databases |
+| 8 | A subject linked to another account is refused, also when two links finish at once | no | not met | P5: Alice and Bob link one subject together → SQLite one row; PostgreSQL, MySQL, MariaDB **2 rows**; locks only on each user's row, no unique index |
+| 9 | Two unlinks at once can't remove both ways in | no | confirmed | P4 on PostgreSQL → one ok, one refused; without `lockUser` both ok; no repository test covers it |
+| 10 | Unlink counts the password under Root only only for root, not a provider that's off, never the password row | no | confirmed | tests and P9 |
+| 11 | No open redirect through the page's address; the forms resist CSRF | no | can't check here | no redirect from the query (read); server actions check Origin, cookies SameSite (no server run); `?provider=` text shown raw in errors (escaped) |
+| 12 | `account.test.tsx` renders the section | no | confirmed | account.test.tsx:250-336 |
+| 13 | The notices reach 189's outbox; screen and mail text in pt and fr | no | confirmed | db test; 30 keys each, none English; `pnpm exec vitest run src/i18n` → 420 passed |
+| 14 | Without a password, linking only within 10 minutes of a linked provider's sign-in | no | partly | P7 holds; sessions are only made by the SSO and change-password endpoints; Better Auth's own endpoints not checked |
+
+**Overall:** not met: one subject linked to two accounts in a race on the three servers (row 8); rows 11 and 14 left open. Also: no test for two unlinks at once; the code spent before checking the provider is on.
+
+Fixed after these passes: `linkProvider` holds the provider's row (the lock a sign-in through it takes) before the user's, with a db test of two links at once that fails without it on PostgreSQL; the callback's answers carry `provider`, and the page names only the instance's own providers (`names`), else "the provider"; linking checks the provider is on and not linked before re-authenticating; db tests for two unlinks at once and Google's `provider_linked` at sign-in; a render test for text from the address.

@@ -154,6 +154,7 @@
     "signInAgainWith": "Sign in again with {name}",
     "linked": "{name} is linked: you can sign in with it.",
     "unlinked": "{name} is unlinked.",
+    "theProvider": "the provider",
     "errors": {
       "wrong_password": "That isn’t your password.",
       "wrong_code": "That two-factor code isn’t right.",

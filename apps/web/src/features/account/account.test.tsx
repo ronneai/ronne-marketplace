@@ -258,6 +258,7 @@ describe("Account › Sign-in methods (192)", () => {
       { ...google, enabled: true, linkedAt: new Date("2026-11-20T10:00:00Z"), canUnlink: true },
     ],
     linkable: [{ providerId: "linkedin", name: "LinkedIn", preset: "linkedin" }],
+    names: { google: "Google", linkedin: "LinkedIn" },
     ...overrides,
   });
   const none = { linked: null, unlinked: null, error: null, provider: null };
@@ -300,6 +301,18 @@ describe("Account › Sign-in methods (192)", () => {
       />,
     );
     expect(html).toContain("That LinkedIn account is linked to someone else’s account here");
+  });
+
+  it("names only the instance's own providers, never text from the address", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsSection
+        methods={methods()}
+        outcome={{ linked: "Evil Corp", unlinked: null, error: "already_linked", provider: "<b>x" }}
+      />,
+    );
+    expect(html).not.toContain("Evil Corp");
+    expect(html).not.toContain("&lt;b&gt;x");
+    expect(html).toContain("the provider is linked already.");
   });
 
   it("starts the link and sends the browser to the provider with its state cookie", async () => {

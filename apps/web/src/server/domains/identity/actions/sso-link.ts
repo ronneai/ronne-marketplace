@@ -30,8 +30,10 @@ export const finishLink = async (input: {
 }): Promise<string> => {
   const { app, provider } = input;
   if (!provider) return back({ error: "unavailable" });
+  // Every answer names the provider, so the page can say which.
+  const answer = (query: Record<string, string>) => back({ ...query, provider: provider.id });
   const current = await betterAuthSessionStore(app.auth).currentSession(input.headers);
-  if (!current || current.userId !== input.userId) return back({ error: "expired" });
+  if (!current || current.userId !== input.userId) return answer({ error: "expired" });
   let identity: VerifiedIdentity;
   try {
     identity = await input.run();
@@ -39,11 +41,11 @@ export const finishLink = async (input: {
     const providers = kyselyIdentityProviderRepository(app.db, app.dialect);
     if (error instanceof ProviderSecretUnreadableError) {
       await providers.recordFailure(provider.id, "secret_unreadable", input.now);
-      return back({ error: "provider_error" });
+      return answer({ error: "provider_error" });
     }
     if (!(error instanceof ProviderFlowError)) throw error;
     await providers.recordFailure(provider.id, error.reason, input.now);
-    return back({ error: "provider_error" });
+    return answer({ error: "provider_error" });
   }
   const result = await linkProvider(
     kyselySignInMethodsRepository(app.db, app.dialect),
@@ -52,5 +54,5 @@ export const finishLink = async (input: {
     identity.subject,
     { ip: input.ip, now: input.now },
   );
-  return result.ok ? back({ linked: provider.id }) : back({ error: result.error });
+  return result.ok ? back({ linked: provider.id }) : answer({ error: result.error });
 };

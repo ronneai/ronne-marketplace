@@ -30,6 +30,13 @@ export interface SignInMethodsRepository {
   unlink(userId: string, providerId: string): Promise<boolean>;
   /** When the session started, or null when it's gone. */
   sessionStartedAt(sessionId: string): Promise<Date | null>;
+  /** Every provider's name by id, on or off: the names the page may show. */
+  providerNames(): Promise<Record<string, string>>;
+  /**
+   * Holds the provider's row until the transaction ends: the lock a sign-in through it takes, so a
+   * link and a sign-in (or two links) never attach one subject twice.
+   */
+  lockProvider(providerId: string): Promise<void>;
   /** Holds the user's row until the transaction ends, so its links change one at a time. */
   lockUser(userId: string): Promise<void>;
   queueSecurityNotice(userId: string, kind: MailNotice, at: Date, provider?: string): Promise<void>;

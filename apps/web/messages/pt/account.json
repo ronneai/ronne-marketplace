@@ -154,6 +154,7 @@
     "signInAgainWith": "Entrar de novo com {name}",
     "linked": "{name} foi vinculado: você pode entrar com ele.",
     "unlinked": "{name} foi desvinculado.",
+    "theProvider": "o provedor",
     "errors": {
       "wrong_password": "Essa não é a sua senha.",
       "wrong_code": "Esse código de dois fatores não está certo.",

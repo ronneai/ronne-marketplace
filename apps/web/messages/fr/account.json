@@ -154,6 +154,7 @@
     "signInAgainWith": "Se reconnecter avec {name}",
     "linked": "{name} est lié : vous pouvez vous connecter avec lui.",
     "unlinked": "{name} est retiré.",
+    "theProvider": "le fournisseur",
     "errors": {
       "wrong_password": "Ce n’est pas votre mot de passe.",
       "wrong_code": "Ce code à deux facteurs n’est pas le bon.",

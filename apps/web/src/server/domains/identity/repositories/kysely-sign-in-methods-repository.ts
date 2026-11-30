@@ -114,6 +114,18 @@ export const kyselySignInMethodsRepository = (
     return row ? fromDbDate(row.created_at) : null;
   },
 
+  async providerNames() {
+    const rows = await db.selectFrom("identity_providers").select(["id", "name"]).execute();
+    return Object.fromEntries(rows.map((r) => [r.id, r.name]));
+  },
+
+  async lockProvider(providerId) {
+    await forUpdate(
+      db.selectFrom("identity_providers").select("id").where("id", "=", providerId),
+      dialect,
+    ).execute();
+  },
+
   async lockUser(userId) {
     await forUpdate(db.selectFrom("user").select("id").where("id", "=", userId), dialect).execute();
   },

@@ -25,6 +25,8 @@ export type SignInMethods = {
   linkable: LinkableProvider[];
   /** Without a password: whether this session is recent enough to link without signing in again. */
   fresh: boolean;
+  /** Every provider's name by id, so the page names one only from the instance's own list. */
+  names: Record<string, string>;
 };
 
 /** The ways in an account has now: its password, if it signs in, and each linked provider that's on. */
@@ -54,6 +56,7 @@ export const listSignInMethods = async (
     linked: linked.map((p) => ({ ...p, canUnlink: ways - (p.enabled ? 1 : 0) >= 1 })),
     linkable: (await repo.enabledProviders()).filter((p) => !linkedIds.has(p.providerId)),
     fresh: started !== null && now.getTime() - started.getTime() <= FRESH_SIGN_IN_MS,
+    names: await repo.providerNames(),
   };
 };
 
@@ -110,6 +113,8 @@ export const linkProvider = (
   context: { ip: string | null; now: Date },
 ): Promise<LinkResult> =>
   repo.transaction(async (trx): Promise<LinkResult> => {
+    // The provider first, as a sign-in through it locks it (106): one subject, one account.
+    await trx.lockProvider(provider.id);
     await trx.lockUser(userId);
     const owner = await trx.findLinkedUser(provider.id, subject);
     if (owner === userId) return { ok: true };

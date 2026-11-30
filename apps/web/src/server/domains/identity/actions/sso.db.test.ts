@@ -1264,6 +1264,34 @@ describe("a social provider links by email only as the address's authority (192)
     expect(await audit("user.sso_linked")).toHaveLength(1);
   });
 
+  it("tells the person in a sign-in method's words when Google links them by their address", async () => {
+    vi.stubEnv("AUTH_SECRET", MAIL_SECRET);
+    try {
+      await saveMailSetup(
+        { repo: kyselySettingsRepository(t.db, t.dialect) },
+        { user: root, ip: null },
+        {
+          transport: "resend",
+          fromAddress: "marketplace@acme.com",
+          replyTo: "it-help@acme.com",
+          contact: "it-help@acme.com",
+          secret: "re_test_key",
+        },
+        { authSecret: MAIL_SECRET, allowedHosts: new Set() },
+      );
+      const id = await createTestUser(app, {
+        email: "bob@gmail.com",
+        password: "correct horse battery",
+      });
+      as("sub-bob", "bob@gmail.com");
+      await signIn({ provider: "google", presets });
+      const rows = await t.db.selectFrom("mail_outbox").selectAll().execute();
+      expect(rows.map((r) => [r.template, r.user_id])).toEqual([["provider_linked", id]]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("links a Workspace account only when hd is its domain", async () => {
     await createTestUser(app, { email: "alice@acme.com", password: "correct horse battery" });
     await createTestUser(app, { email: "carol@acme.com", password: "correct horse battery" });

@@ -56,6 +56,7 @@ export type StartLinkResult =
         | "used"
         | "not_fresh"
         | "already_linked"
+        | "unavailable"
         | "rate_limited";
     };
 
@@ -74,6 +75,9 @@ export const startProviderLink = async (
   if (!methods || !me) return { ok: false, error: "not_signed_in" };
   if (methods.linked.some((p) => p.providerId === input.provider))
     return { ok: false, error: "already_linked" };
+  // A provider that's on and not linked yet, before any code is spent on it.
+  if (!methods.linkable.some((p) => p.providerId === input.provider))
+    return { ok: false, error: "unavailable" };
   if (methods.password) {
     const proof = await reauthenticate(headers, input, app);
     if (!proof.ok)
