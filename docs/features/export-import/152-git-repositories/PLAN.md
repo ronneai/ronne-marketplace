@@ -29,7 +29,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     references, clone, commit and push against the local server, refuse a cross-origin redirect, and
     never send the token to another origin.
 
-- [ ] **3. URL checks, shared.** [risky]
+- [x] **3. URL checks, shared.** [risky]
   - Move 136's endpoint check out of `scans/models` to a shared module (scans keep using it), with a
     host list parameter: `RONNE_SKILL_SCANNER_HTTP_HOSTS` for the scanner, `RONNE_GIT_HOSTS` for git.
   - Git URLs: `https://`, no userinfo, query or fragment, normalised.
@@ -68,3 +68,11 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 Things learned while building that the next person should know. Anything that changes behaviour
 goes into `SPEC.md` instead.
+
+- **Task 3, for task 4 (2026-11-30):** `checkGitUrl` strips one trailing dot from the host, so
+  `https://github.com../a/b.git` is stored as `https://github.com./a/b.git`: the name it resolved,
+  but another spelling of the repository. Task 4 stores and compares the URL: refuse an empty label
+  in the host there (or strip every trailing dot in both `normalHost` and `checkGitUrl`), with a test.
+- `docs/features/security-ai/147-ai-providers/SPEC.md`, `operations/189-outgoing-email/` and this
+  spec still name `scans/models/endpoint.ts`, as history: the check is in `server/net/endpoint.ts`
+  since task 3.

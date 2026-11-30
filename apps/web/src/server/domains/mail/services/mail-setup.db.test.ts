@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
+import type { Resolver } from "../../../net/endpoint";
 import { listAuditEvents } from "../../audit/actions/audit";
 import { endSessionsForNewSecret } from "../../identity/actions/instance-access";
 import { createRoot } from "../../identity/actions/root-account";
 import { ForbiddenError } from "../../identity/exceptions/errors";
 import type { CurrentUser } from "../../identity/models/user";
-import type { Resolver } from "../../scans/models/endpoint";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
 import {
   InvalidMailSetupError,

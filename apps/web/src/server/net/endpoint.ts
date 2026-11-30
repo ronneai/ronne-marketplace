@@ -1,11 +1,12 @@
 import { BlockList, isIP, isIPv4, isIPv6 } from "node:net";
 
 /**
- * The checks on an LLM endpoint root sets in the web (136), so the field can't be used to reach
- * the server's own network: `https://` only, no user name or password in it, and every address the
- * host resolves to public. A host in the operator's `RONNE_SKILL_SCANNER_HTTP_HOSTS` skips them
- * (a local Ollama, say) and may use `http://`. Checked on save and again when a scan starts, as DNS
- * can change.
+ * The checks on an address root types in the web, so the field can't be used to reach the
+ * server's own network: `https://` only, no user name or password in it, and every address the
+ * host resolves to public. Shared (152): an LLM endpoint (136), whose operator's hosts are
+ * `RONNE_SKILL_SCANNER_HTTP_HOSTS` (a local Ollama, say), and a git repository (152), whose are
+ * `RONNE_GIT_HOSTS` (a self-hosted GitLab on the company network). An operator's host skips them
+ * and may use `http://`. Checked on save and again before each connection, as DNS can change.
  */
 export type EndpointProblem =
   | "not a url"
@@ -182,4 +183,36 @@ export const checkEndpoint = async (
   return addresses.some(isInternalAddress)
     ? { ok: false, problem: "internal address" }
     : { ok: true, url, addresses };
+};
+
+/** Why a git repository's URL is refused (152): the endpoint's reasons, and two of its own. */
+export type GitUrlProblem = EndpointProblem | "query or fragment" | "no repository path";
+
+export type GitUrlCheck =
+  | { ok: true; url: URL; addresses: readonly string[] | null }
+  | { ok: false; problem: GitUrlProblem };
+
+/**
+ * Checks a git repository's URL (152), as an endpoint (above), with the operator's
+ * `RONNE_GIT_HOSTS`, and also: no query or fragment, which git's smart HTTP never needs and other
+ * parsers could read differently, and a path naming the repository. The URL comes back normalised
+ * (lower-case host without a trailing dot, no default port, no trailing slash), which is what is stored and connected to.
+ */
+export const checkGitUrl = async (
+  value: string,
+  options: { allowedHosts: ReadonlySet<string>; resolve: Resolver },
+): Promise<GitUrlCheck> => {
+  const typed = value.trim();
+  // Before parsing: `new URL` drops an empty `?` or `#` without a trace.
+  if (/[?#]/.test(typed) && !AMBIGUOUS.test(typed))
+    return { ok: false, problem: "query or fragment" };
+  const checked = await checkEndpoint(typed, options);
+  if (!checked.ok) return checked;
+  const url = new URL(checked.url.href);
+  url.pathname = url.pathname.replace(/\/+$/, "");
+  // The host as compared and resolved: `github.com.` and `github.com` are one repository.
+  url.hostname = url.hostname.replace(/\.$/, "");
+  if (url.pathname === "" || url.pathname === "/")
+    return { ok: false, problem: "no repository path" };
+  return { ok: true, url, addresses: checked.addresses };
 };
