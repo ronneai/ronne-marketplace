@@ -3,7 +3,10 @@ import { getTranslations } from "next-intl/server";
 import type { SearchParams } from "@/components/ui/data-table/list-query";
 import { PageHeader, Panel } from "@/components/ui/Panel";
 import { TabLinks } from "@/components/ui/TabLinks";
-import { AuthenticationTab } from "@/features/admin-settings/authentication/AuthenticationTab";
+import {
+  AuthenticationTab,
+  authSectionTabs,
+} from "@/features/admin-settings/authentication/AuthenticationTab";
 import { ProviderPage } from "@/features/admin-settings/authentication/providers/ProviderPage";
 import { EmailTab } from "@/features/admin-settings/email/EmailTab";
 import { PluginFeedsPanel } from "@/features/admin-settings/feeds/PluginFeedsPanel";
@@ -49,8 +52,14 @@ const AdminSettings = async ({ searchParams }: { searchParams: Promise<SearchPar
         </Panel>
       );
     // A provider's page (106): `&provider=<id>`, or `new`.
+    // Under the Providers sub-tab (192), which stays in view.
     if (tab === "authentication" && provider)
-      return await ProviderPage({ id: provider, test: one(query.test), preset: one(query.preset) });
+      return (
+        <>
+          {await authSectionTabs("providers")}
+          {await ProviderPage({ id: provider, test: one(query.test), preset: one(query.preset) })}
+        </>
+      );
     if (tab === "authentication") return await AuthenticationTab({ section: one(query.section) });
     if (tab === "email") return await EmailTab();
     if (tab === "privacy") return await PrivacyTab();

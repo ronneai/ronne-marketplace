@@ -280,6 +280,11 @@ describe("Admin › Settings' tabs (122)", () => {
       }),
     );
     expect(html).toContain('href="/admin/settings?tab=authentication&amp;section=providers"');
+    // The sub-tabs stay in view, Providers current (192).
+    expect(html.match(/data-variant="pills"/g)).toHaveLength(6);
+    expect(html).toMatch(
+      /aria-current="page"[^>]*data-variant="pills"[^>]*>(?:<span aria-hidden="true"[^>]*><\/span>)?<span[^>]*>Providers</,
+    );
   });
 
   it("is a 404 on every tab for anyone but root", async () => {

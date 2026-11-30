@@ -38,7 +38,7 @@ import { IdentityProvidersPanel } from "./providers/IdentityProvidersPanel";
 import { SectionFromAnchor } from "./SectionFromAnchor";
 import { type SignInMethod, SignInMethodsPanel } from "./SignInMethodsPanel";
 import { SignUpForm } from "./SignUpForm";
-import { AUTH_SECTIONS, authHref, authSection } from "./sections";
+import { AUTH_SECTIONS, type AuthSection, authHref, authSection } from "./sections";
 import { TokenPolicyForm } from "./TokenPolicyForm";
 import { TwoFactorPolicyForm } from "./TwoFactorPolicyForm";
 
@@ -170,6 +170,23 @@ const PANELS: readonly {
 ];
 
 /**
+ * Authentication's sub-tabs (192): pills, the current one marked. Also above a provider's page
+ * (Add provider, Edit provider), with Providers current, so the way back stays in view.
+ */
+export const authSectionTabs = async (current: AuthSection) => {
+  const t = await getTranslations("admin.settings.authSections");
+  return (
+    <TabLinks
+      label={t("label")}
+      tabs={AUTH_SECTIONS.map((s) => ({ id: s.id, label: t(s.id), href: authHref(s.id) }))}
+      current={current}
+      variant="pills"
+      className="mb-0"
+    />
+  );
+};
+
+/**
  * Admin › Settings › Authentication: how people sign in, decided by root. The page calls it for
  * its panels (root only: the page already refused anyone else).
  */
@@ -216,20 +233,9 @@ export const AuthenticationTab = async ({ section: asked }: { section?: string }
   };
   const section = authSection(asked);
   const shown = AUTH_SECTIONS.find((s) => s.id === section)?.panels ?? [];
-  const tSections = await getTranslations("admin.settings.authSections");
   return (
     <>
-      <TabLinks
-        label={tSections("label")}
-        tabs={AUTH_SECTIONS.map((s) => ({
-          id: s.id,
-          label: tSections(s.id),
-          href: authHref(s.id),
-        }))}
-        current={section}
-        variant="pills"
-        className="mb-0"
-      />
+      {await authSectionTabs(section)}
       {section === "overview" ? <SectionFromAnchor /> : null}
       {PANELS.filter((panel) => (shown as readonly string[]).includes(panel.id)).map((panel) => (
         // The id is the panel's anchor: the overview links to #self-registration (191).

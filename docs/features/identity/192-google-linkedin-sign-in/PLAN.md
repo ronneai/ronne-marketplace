@@ -151,7 +151,8 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     (owner, 2026-11-30). Still links: their own addresses, no JavaScript needed, 44px on a coarse
     pointer, sideways scrolling on a phone. The current pill's highlight slides to the next one
     (React's `<ViewTransition>`, the View Transitions API; owner, 2026-11-30), with no animation
-    under reduced motion, and simply moves in a browser without the API.
+    under reduced motion, and simply moves in a browser without the API. A provider's page (Add
+    provider, Edit provider) shows them too, with *Providers* current (owner, 2026-11-30).
   - *Done when:* the admin settings test finds the six sub-tabs as pills and Settings' tabs
     underlined; the phone sweep passes; a sub-tab click in Chromium starts a view transition.
 
