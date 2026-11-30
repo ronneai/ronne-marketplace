@@ -40,10 +40,29 @@ const tokenPolicy = vi.hoisted(() => ({
   shortenTokens: vi.fn(),
 }));
 vi.mock("@/server/domains/identity/actions/token-policy", () => tokenPolicy);
-vi.mock("@/server/domains/identity/actions/identity-providers", () => ({
-  providerRows: async () => [],
-  providerMailReady: async () => false,
-}));
+vi.mock("@/server/domains/identity/actions/identity-providers", async () => {
+  const { OIDC_PRESETS } = await import("@/server/domains/identity/models/oidc-presets");
+  return {
+    providerRows: async () => [],
+    providerMailReady: async () => false,
+    // Add provider's page (192's Back link): no provider yet, the presets as cards.
+    providerPage: async () => ({
+      provider: null,
+      status: null,
+      mappings: [],
+      workspaces: [],
+      presets: OIDC_PRESETS,
+      fields: [],
+      redirectUri: null,
+      callbackBase: "https://ronne.example/api/auth/sso/callback/",
+      steps: {},
+      canEnable: false,
+      lastTest: null,
+      mailReady: false,
+      blockedDomains: [],
+    }),
+  };
+});
 vi.mock("@/server/domains/settings/actions/account-rules", async () => {
   const { DEFAULT_ACCOUNT_RULES } = await import("@/server/domains/settings/models/account-rules");
   return { adminAccountRules: vi.fn(async () => DEFAULT_ACCOUNT_RULES) };
@@ -245,6 +264,16 @@ describe("Admin › Settings' tabs (122)", () => {
     const unknown = renderToStaticMarkup(await AdminSettings("authentication", "nope"));
     expect(unknown).toContain('id="sign-in-methods"');
     expect(unknown).not.toContain('id="identity-providers"');
+  });
+
+  it("sends a provider page's Back to the Providers sub-tab (192)", async () => {
+    root();
+    const html = renderToStaticMarkup(
+      await AdminSettingsPage({
+        searchParams: Promise.resolve({ tab: "authentication", provider: "new" }),
+      }),
+    );
+    expect(html).toContain('href="/admin/settings?tab=authentication&amp;section=providers"');
   });
 
   it("is a 404 on every tab for anyone but root", async () => {

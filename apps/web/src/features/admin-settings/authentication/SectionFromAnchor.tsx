@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { authHref, sectionOfPanel } from "./sections";
+import { anchorTarget } from "./sections";
 
 /**
  * An address from before the sub-tabs (192) that points at a panel by its anchor
@@ -11,9 +11,8 @@ import { authHref, sectionOfPanel } from "./sections";
  */
 export const SectionFromAnchor = () => {
   useEffect(() => {
-    const panel = window.location.hash.slice(1);
-    const section = panel ? sectionOfPanel(panel) : null;
-    if (section && section !== "overview") window.location.replace(authHref(section, panel));
+    const target = anchorTarget(window.location.hash);
+    if (target) window.location.replace(target);
   }, []);
   return null;
 };

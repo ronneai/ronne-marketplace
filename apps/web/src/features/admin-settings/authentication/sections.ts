@@ -24,3 +24,13 @@ export const authHref = (section: AuthSection, panel?: string) =>
 /** The sub-tab that holds a panel, for an old link's anchor (`#self-registration`). */
 export const sectionOfPanel = (panel: string): AuthSection | null =>
   AUTH_SECTIONS.find((s) => (s.panels as readonly string[]).includes(panel))?.id ?? null;
+
+/**
+ * Where an Overview address with an old anchor goes (`#self-registration` → Accounts' panel), or
+ * null when the anchor is Overview's own, or no panel's.
+ */
+export const anchorTarget = (hash: string): string | null => {
+  const panel = hash.replace(/^#/, "");
+  const section = panel ? sectionOfPanel(panel) : null;
+  return section && section !== "overview" ? authHref(section, panel) : null;
+};
