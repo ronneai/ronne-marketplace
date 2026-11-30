@@ -270,6 +270,9 @@ the approval gate (owner, 2026-10-03; M11, contract in [plugin feeds](../spec/pl
   entries, read with a personal access token through `headersHelper` ([077](../features/plugin-feeds/077-claude-code-marketplace/SPEC.md)).
 - **Codex, Cursor and Copilot** only add git repositories (Cursor: a team admin imports it), so `rmk feed
   build` writes the feed as a repository tree that a scheduled CI job keeps current ([078](../features/plugin-feeds/078-plugin-feed-mirror/SPEC.md), [028](../features/renderers/028-copilot-renderer/SPEC.md)).
+  The instance can also push that tree itself, on every catalogue change, to a git repository root
+  links in Admin › Settings with an encrypted token ([152](../features/export-import/152-git-repositories/SPEC.md), [153](../features/plugin-feeds/153-git-push-feeds/SPEC.md), planned);
+  `rmk feed build` stays for a mirror built outside the instance.
 - **Antigravity and Gemini CLI** have no marketplace a third party can serve, so the same mirror
   carries their plugins and extensions as folders, installed from a clone ([029](../features/renderers/029-gemini-antigravity-renderers/SPEC.md)).
 

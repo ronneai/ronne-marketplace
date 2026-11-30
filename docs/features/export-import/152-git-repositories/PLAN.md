@@ -9,7 +9,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 ## Tasks
 
-- [ ] **1. Decision.**
+- [x] **1. Decision.**
   - MVP.md §15's "Git export" row points at 152 and 153, and §3.3 says the instance can push the git
     mirror itself (153), with `rmk feed build` (078) kept for mirrors built outside it.
   - `docs/features/README.md` lists 152 in M25.
