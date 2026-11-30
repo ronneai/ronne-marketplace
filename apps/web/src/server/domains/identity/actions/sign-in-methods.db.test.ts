@@ -544,11 +544,22 @@ describe("a first password for an account a provider made (192)", () => {
     // Google still signs him in.
     const again = await danViaGoogle();
     expect((await signInMethods(again, app))?.linked.map((p) => p.providerId)).toEqual(["google"]);
-    // And two-factor's setup takes the new password.
+    // And two-factor's setup takes the new password, and turns on.
     const begun = await startTwoFactor(dan, { password: NEW }, app);
-    expect("uri" in begun).toBe(true);
-    // Only once: the account has a password now.
-    expect(await setPasswordFromAccount(dan, { password: NEW, confirm: NEW }, app)).toEqual({
+    if (!("uri" in begun)) throw new Error("not started");
+    const uri = begun.uri as string;
+    const on = await confirmTwoFactor(dan, { code: totpCode(uri), uri }, app);
+    expect(on.ok).toBe(true);
+    const user = await t.db
+      .selectFrom("user")
+      .select("two_factor_enabled")
+      .where("email", "=", "dan@yahoo.com")
+      .executeTakeFirst();
+    expect(Boolean(user?.two_factor_enabled)).toBe(true);
+    // Only once: the account has a password now (in the session turning two-factor on gave back).
+    if (!on.ok) throw new Error("not on");
+    const later = cookieHeaders(on.headers.get("set-cookie"));
+    expect(await setPasswordFromAccount(later, { password: NEW, confirm: NEW }, app)).toEqual({
       ok: false,
       error: "has_password",
     });
@@ -605,6 +616,31 @@ describe("a first password for an account a provider made (192)", () => {
         { ip: null, now: new Date() },
       ),
     ).toEqual({ ok: false, error: "managed" });
+  });
+
+  it("sets one password when two sets run at the same moment", async () => {
+    const one = await danViaGoogle();
+    const two = await danViaGoogle();
+    const results = await Promise.all([
+      setPasswordFromAccount(one, { password: NEW, confirm: NEW }, app),
+      setPasswordFromAccount(two, { password: `${NEW}!`, confirm: `${NEW}!` }, app),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok)).toMatchObject([{ error: "has_password" }]);
+    expect(await audit("user.password_set")).toHaveLength(1);
+  });
+
+  it("counts only a live row of a provider with SCIM on as managed", async () => {
+    const dan = await danViaGoogle();
+    await manage("dan@yahoo.com");
+    expect((await signInMethods(dan, app))?.managed).toBe(true);
+    // A tombstone (the provider deleted the user at SCIM) manages nothing.
+    await t.db.updateTable("scim_users").set({ user_name: null }).execute();
+    expect((await signInMethods(dan, app))?.managed).toBe(false);
+    // Nor a provider whose SCIM root turned off.
+    await t.db.updateTable("scim_users").set({ user_name: "dan@yahoo.com" }).execute();
+    await t.db.updateTable("identity_providers").set({ scim_enabled_at: null }).execute();
+    expect((await signInMethods(dan, app))?.managed).toBe(false);
   });
 
   it("emails the account when a password is set (189)", async () => {

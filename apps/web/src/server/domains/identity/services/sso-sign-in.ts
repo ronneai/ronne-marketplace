@@ -54,7 +54,8 @@ export type SsoNotAllowed =
   | "domain_not_listed"
   | "linked_to_another"
   | "not_authority"
-  | "root_not_linked";
+  | "root_not_linked"
+  | "scim_managed";
 
 export type SsoPlan =
   | { action: "sign_in"; user: UserSummary }
@@ -136,6 +137,8 @@ export const planSsoSignIn = async (
     if (preset.kind === "social") {
       // A consumer account is outside the instance's control: root links one on purpose (192).
       if (existing.role === "root") return notAllowed("root_not_linked", existing);
+      // A company's managed account signs in as the company decides: no social link (192).
+      if (await repo.scimManaged(existing.id)) return notAllowed("scim_managed", existing);
       // Only the address's own provider may claim it (192): Google for gmail.com, not yahoo.com.
       if (!isAuthorityFor(preset, provider.config.issuer, email, identity.hostedDomain))
         return notAllowed("not_authority", existing);

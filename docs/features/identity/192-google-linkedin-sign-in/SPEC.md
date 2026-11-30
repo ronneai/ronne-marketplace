@@ -139,8 +139,11 @@ safety first, and the standards followed.
   provider created has no password, and two-factor's setup asks for one. On Account › Sign-in
   methods it may set a password within 10 minutes of a sign-in through a linked provider (the
   linking proof), then turn two-factor on as anyone does. Its links keep signing in. An account a
-  SCIM-enabled provider manages may neither set a password nor link a social provider: the company
-  decides how it signs in, and a password or a Google link would outlive its removal there. The
+  SCIM-enabled provider manages may neither set a password nor link a social provider, on the Account
+  page or by email at sign-in (`scim_managed`): the company decides how it signs in, and a password
+  or a Google link would outlive its removal there. A password's 128 at most counts UTF-16 units
+  too, as Better Auth does at sign-in, so a password of emoji is never stored that can't sign in
+  (every place a password is set shares the rule). The
   Two-factor page tells an account without a password to set one first, rather than that it signs in
   through its company, unless the company manages it.
 - **The sign-in page** (owner, 2026-11-29): a refusal because the provider isn't the address's

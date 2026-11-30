@@ -76,7 +76,7 @@
       "companyTitle": "Your company's sign-in protects your account",
       "company": "You sign in through your company's identity provider, which asks for its own second step. There's nothing to set up here.",
       "noPasswordTitle": "Set a password first",
-      "noPassword": "Two-factor asks for your password when you turn it on, and your account has none: Google or LinkedIn made it. Set one, then come back here.",
+      "noPassword": "Two-factor asks for your password when you turn it on, and your account has none: it was made when you first signed in with a provider. Set one, then come back here.",
       "noPasswordLink": "Set a password on Sign-in methods",
       "offIntro": "Signing in will also ask for a 6-digit code from an app on your phone, so a stolen password isn't enough.",
       "onIntro": "Signing in with your password also asks for a code from your authenticator app, or one of your backup codes.",

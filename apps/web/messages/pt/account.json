@@ -76,7 +76,7 @@
       "companyTitle": "O login da sua empresa protege a sua conta",
       "company": "Você entra pelo provedor de identidade da sua empresa, que pede a própria segunda etapa. Não há nada para configurar aqui.",
       "noPasswordTitle": "Defina uma senha antes",
-      "noPassword": "Ativar os dois fatores pede a sua senha, e a sua conta não tem uma: o Google ou o LinkedIn a criou. Defina uma e volte aqui.",
+      "noPassword": "Ativar os dois fatores pede a sua senha, e a sua conta não tem uma: ela foi criada quando você entrou pela primeira vez com um provedor. Defina uma e volte aqui.",
       "noPasswordLink": "Definir uma senha em Métodos de login",
       "offIntro": "Ao entrar, também será pedido um código de 6 dígitos de um aplicativo no seu celular, então uma senha roubada não basta.",
       "onIntro": "Ao entrar com a sua senha, também é pedido um código do seu aplicativo autenticador, ou um dos seus códigos de backup.",

@@ -310,6 +310,80 @@ describe("Account › Sign-in methods (192)", () => {
     expect(html).not.toContain("Sign in again with");
   });
 
+  it.each([
+    [
+      "en",
+      "Set a password",
+      "Set the password",
+      "Your password is set.",
+      "organization manages this account",
+      "The two passwords don't match.",
+    ],
+    [
+      "pt",
+      "Definir uma senha",
+      "Definir a senha",
+      "A sua senha foi definida.",
+      "organização gerencia esta conta",
+      "As duas senhas não são iguais.",
+    ],
+    [
+      "fr",
+      "Définir un mot de passe",
+      "Définir le mot de passe",
+      "Votre mot de passe est défini.",
+      "organisation gère ce compte",
+      "Les deux mots de passe ne correspondent pas.",
+    ],
+  ] as const)(
+    "offers a first password, and says how it went, in %s (192)",
+    async (locale, title, button, done, managed, mismatch) => {
+      const { inLocale } = await import("@/test/intl");
+      const fresh = methods({ password: false, passwordSignsIn: false, fresh: true });
+      const form = inLocale(locale, () =>
+        renderToStaticMarkup(
+          <SignInMethodsSection methods={fresh} outcome={{ ...none, passwordSet: true }} />,
+        ),
+      );
+      expect(form).toContain(title);
+      expect(form).toContain(button);
+      expect(form).toContain('name="confirm"');
+      expect(form).toContain(done);
+      const refused = inLocale(locale, () =>
+        renderToStaticMarkup(
+          <SignInMethodsSection methods={fresh} outcome={{ ...none, error: "mismatch" }} />,
+        ),
+      );
+      expect(refused.replaceAll("&#x27;", "'")).toContain(mismatch);
+      const company = inLocale(locale, () =>
+        renderToStaticMarkup(
+          <SignInMethodsSection
+            methods={methods({
+              password: false,
+              passwordSignsIn: false,
+              fresh: true,
+              managed: true,
+            })}
+            outcome={none}
+          />,
+        ),
+      );
+      expect(company).toContain(managed);
+      expect(company).not.toContain('name="confirm"');
+    },
+  );
+
+  it("asks for a fresh sign-in before a first password", () => {
+    const html = renderToStaticMarkup(
+      <SignInMethodsSection
+        methods={methods({ password: false, passwordSignsIn: false })}
+        outcome={none}
+      />,
+    );
+    expect(html).toContain("Sign in again with Google");
+    expect(html).not.toContain('name="confirm"');
+  });
+
   it("says what the last link did", () => {
     const html = renderToStaticMarkup(
       <SignInMethodsSection

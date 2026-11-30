@@ -57,7 +57,7 @@ const user = (email: string, role: UserSummary["role"] = "user"): UserSummary =>
  */
 const repo = (
   users: UserSummary[],
-  { fold = false, linked = "", rules = DEFAULT_ACCOUNT_RULES as AccountRules } = {},
+  { fold = false, linked = "", managed = "", rules = DEFAULT_ACCOUNT_RULES as AccountRules } = {},
 ) =>
   ({
     accountRules: async () => rules,
@@ -68,6 +68,7 @@ const repo = (
         fold ? u.email.normalize("NFD").replace(/\p{M}/gu, "") === email : u.email === email,
       ) ?? null,
     linkedSubjects: async (userId: string) => (userId === `id-${linked}` ? ["sub-old"] : []),
+    scimManaged: async (userId: string) => userId === `id-${managed}`,
   }) as unknown as SsoRepository;
 
 describe("why a provider sign-in isn't allowed (106, task 11)", () => {
@@ -397,6 +398,15 @@ describe("a social provider links by email only as the address's authority (192)
     expect(isAuthorityFor(strict, base.issuer, "alice@acme.com", "acme.com")).toBe(false);
     expect(isAuthorityFor(strict, base.issuer, "bob@gmail.com", null)).toBe(true);
     expect(isAuthorityFor(base, base.issuer, "alice@acme.com", "acme.com")).toBe(true);
+  });
+
+  it("never links an account a SCIM-enabled provider manages, even as the authority (scim_managed)", async () => {
+    const plan = await planSsoSignIn(
+      repo([user("bob@gmail.com")], { managed: "bob@gmail.com" }),
+      google(),
+      as("bob@gmail.com"),
+    );
+    expect(plan).toMatchObject({ action: "refuse", reason: "not_allowed", why: "scim_managed" });
   });
 
   it("still refuses an account linked to another subject of the provider", async () => {

@@ -1292,6 +1292,41 @@ describe("a social provider links by email only as the address's authority (192)
     }
   });
 
+  it("never links an account a SCIM-enabled provider manages (192)", async () => {
+    const id = await createTestUser(app, {
+      email: "bob@gmail.com",
+      password: "correct horse battery",
+    });
+    await t.db
+      .updateTable("identity_providers")
+      .set({ scim_enabled_at: toDbDate(new Date(), t.dialect) })
+      .where("id", "=", "acme")
+      .execute();
+    await t.db
+      .insertInto("scim_users")
+      .values({
+        id: "scim-bob",
+        provider_id: "acme",
+        user_id: id,
+        external_id: null,
+        user_name: "bob@gmail.com",
+        given_name: null,
+        family_name: null,
+        display_name: null,
+        active: toDbBoolean(true, t.dialect),
+        created_at: toDbDate(new Date(), t.dialect),
+        updated_at: toDbDate(new Date(), t.dialect),
+        deleted_at: null,
+      } as never)
+      .execute();
+    as("sub-bob", "bob@gmail.com");
+    expect(location((await signIn({ provider: "google", presets })).response)).toContain(
+      "error=not_allowed",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "scim_managed" });
+    expect(await links("bob@gmail.com")).toEqual(["credential"]);
+  });
+
   it("links a Workspace account only when hd is its domain", async () => {
     await createTestUser(app, { email: "alice@acme.com", password: "correct horse battery" });
     await createTestUser(app, { email: "carol@acme.com", password: "correct horse battery" });

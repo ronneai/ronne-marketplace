@@ -76,7 +76,7 @@
       "companyTitle": "La connexion de votre entreprise protège votre compte",
       "company": "Vous vous connectez par le fournisseur d’identité de votre entreprise, qui demande sa propre deuxième étape. Il n’y a rien à configurer ici.",
       "noPasswordTitle": "Définissez d’abord un mot de passe",
-      "noPassword": "Activer les deux facteurs demande votre mot de passe, et votre compte n’en a pas : Google ou LinkedIn l’a créé. Définissez-en un, puis revenez ici.",
+      "noPassword": "Activer les deux facteurs demande votre mot de passe, et votre compte n’en a pas : il a été créé à votre première connexion avec un fournisseur. Définissez-en un, puis revenez ici.",
       "noPasswordLink": "Définir un mot de passe dans Méthodes de connexion",
       "offIntro": "La connexion demandera aussi un code à 6 chiffres d’une application sur votre téléphone, de sorte qu’un mot de passe volé ne suffise pas.",
       "onIntro": "La connexion avec votre mot de passe demande aussi un code de votre application d’authentification, ou l’un de vos codes de secours.",

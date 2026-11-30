@@ -535,3 +535,52 @@ Witnessed: 2026-11-30 00:21 EST, by a fresh agent (blind). Commit: 861ae923. Mac
 | 12 | The e2e files that open the tab pass | no | confirmed | token-policy, two-factor-hold, audit, scim, sso, social on chromium → 8 passed |
 
 **Overall:** met. Remark: no unit test fails when `SectionFromAnchor` is dropped from the tab (the probe checks the wiring; the Done when asks no test).
+
+## Task 9 — A password for accounts without one, then two-factor
+
+Witnessed: 2026-11-30 09:06 EST, by a fresh agent (blind). Commit: 86d6bb7. Machine: macOS (Darwin 27.2), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Within 10 minutes of a provider sign-in, an account without a password can set one | no | confirmed | `vitest run sign-in-methods.db.test.ts` → 18 passed; `pnpm test:db:{postgres,mysql,mariadb}` → 18 each |
+| 2 | A stale session is refused and nothing written | no | confirmed | `> FRESH_SIGN_IN_MS` → `not_fresh`; freshness off fails its test |
+| 3 | The password rules apply, a refusal writes nothing | no | confirmed | `too_short` and `mismatch` tested; `too_long` from the shared rule, untested here |
+| 4 | Written holding the account's row; 200's writers test lists it | no | confirmed | `trx.lockUser` then the identity repository's `setPassword`; `password-writers.test.ts` passes; a second call → `has_password` |
+| 5 | Audited `user.password_set`, `via: "account"` | no | confirmed | its test; renaming the action fails 2; the sentence in 3 languages |
+| 6 | 189's notice `password_set` queued, with a template | no | confirmed | its test; removing it fails; en, pt, fr |
+| 7 | The links and the sessions stay | no | confirmed | the same cookies work after; Google signs in again |
+| 8 | db tests cover turning two-factor on with the new password | no | partly | works (probe confirms), but the test stops at `startTwoFactor` |
+| 9 | Refused for an account a SCIM-enabled provider manages | no | confirmed | its test; removing the check fails it |
+| 10 | "Managed" means a live `scim_users` row of a provider with SCIM on | no | confirmed | `scimManaged`; no test of a tombstone or SCIM off |
+| 11 | A SCIM-managed account may not link a social provider | no | not met | refused on the Account page, but Google signing in by email still links it: managed `alice@acme.com`, `hd=acme.com` → signed in, links `["credential","google"]`; `planSsoSignIn` has no `scimManaged` check |
+| 12 | Two-factor page: set a password first, with the link; SCIM-managed keeps the company's words | no | confirmed | `TwoFactorPanel.tsx`; `account-security.test.tsx` covers both |
+| 13 | Render tests cover the two pages' new words in three languages | no | not met | Two-factor covered; Sign-in methods' new words (the form, `managedNote`, `passwordSetDone`, the five errors) untested |
+| 14 | All screen text in the three languages | no | confirmed | key comparison en against pt, fr; parity tests pass |
+
+**Overall:** not met: a SCIM-managed account still gets a social link by email at sign-in (row 11); no render tests for Sign-in methods' new words (row 13); the two-factor test never turns it on (row 8); no test of the `scimManaged` limits.
+
+## Task 9 — A password for accounts without one, then two-factor (adversarial)
+
+Witnessed: 2026-11-30 09:20 EST, by a fresh agent (adversarial). Commit: 86d6bb70. Machine: macOS 27 (Darwin 27.2), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | An account with no password can set one within 10 minutes of a linked provider's sign-in | no | confirmed | 127 passed; P2 → `{ok:true}`, then a password sign-in → `{ok:true, twoFactor:true}` |
+| 2 | A session over 10 minutes old is refused | no | confirmed | its test; M2 fails it; other session makers need a password first (P6) |
+| 3 | The rules: 12 to 128 characters, both fields matching | no | partly | `too_short`, `too_long`, `mismatch` work; but 100 emoji (200 UTF-16 units) → `{ok:true}`, then `startTwoFactor` throws "Password too long" and sign-in → `invalid_credentials` (P4, all four dialects) |
+| 4 | Written holding the row; the writers test lists it | no | confirmed | P3: two sets at once → one `ok`, one `has_password`, one row, one audit, all four dialects; M5 (no `lockUser`) fails no test |
+| 5 | Audited `user.password_set`, `via: "account"` | no | confirmed | its test; P3 one row |
+| 6 | 189's notice queued | no | confirmed | its test; M4 fails it |
+| 7 | The links and sessions stay | no | confirmed | P2: two browsers both signed in after |
+| 8 | Two-factor can then be turned on | no | confirmed | P2: start then confirm → `ok:true`, all four dialects (the repository test never confirms) |
+| 9 | Refused (`managed`) for a SCIM-managed account | no | confirmed | its test; M1 fails it; P5: tombstone → false, inactive live → true, SCIM off → false |
+| 10 | A SCIM-managed account can't link a social provider | no | not met | P1 (managed `carol@gmail.com`) and P1b (`erin@acme.com`, `hd=acme.com`) → signed in and linked, all four dialects; `sso-sign-in.ts:134-145` lacks the check |
+| 11 | No session, disabled, or an account with a password is refused | no | confirmed | P5, P6 |
+| 12 | The Two-factor page's words in three languages; SCIM-managed keeps the company's | no | confirmed | `account-security.test.tsx` |
+| 13 | Those words are true for every account without a password | no | partly | "Google or LinkedIn made it" also shows for a company provider's account without SCIM |
+| 14 | Render tests of Sign-in methods' new words | no | not met | none |
+| 15 | The task's tests pass on the servers | no | confirmed | 18 passed on each |
+
+**Overall:** not met: a SCIM-managed account still gets a Google link and a session by email (row 10); no render tests for Sign-in methods' new words (row 14); a long emoji password is accepted here but sign-in and two-factor refuse it (row 3). For the owner: root's Reset password gives a SCIM-managed account a password with no SCIM check.
+
+Fixed after these passes: `planSsoSignIn` refuses a social provider's link to a SCIM-managed account (`scim_managed`, with *Test sign-in*'s and the audit's words), unit and db tests; `validatePassword` refuses over 128 UTF-16 units too, tested; render tests of Sign-in methods' new words in en, pt, fr, and of the fresh sign-in it needs first; the two-factor test turns it on; tests of a tombstone and of SCIM off, and of two sets at once; the Two-factor notice says the account "was made when you first signed in with a provider".

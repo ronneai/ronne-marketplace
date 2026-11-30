@@ -62,6 +62,7 @@ const decisionText = (plan: Awaited<ReturnType<typeof planSsoSignIn>>, emailOf: 
           linked_to_another: `Refuse: the account ${email} is already linked to another person at this provider.`,
           not_authority: `Refuse: the account ${email} exists, and this provider isn't the authority for its address, so it isn't linked by email; link it from the Account page.`,
           root_not_linked: `Refuse: the account ${email} exists and is a root; link it from your Account page.`,
+          scim_managed: `Refuse: the account ${email} exists and a provider manages it through SCIM, so no social provider links it.`,
         }[plan.why];
       }
       return {

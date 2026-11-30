@@ -36,6 +36,8 @@ export interface SsoRepository {
   lockProvider(providerId: string): Promise<void>;
   /** Whether SCIM is on for the provider (108): its groups are then SCIM's, not the sign-in's. */
   scimEnabled(providerId: string): Promise<boolean>;
+  /** Whether a SCIM-enabled provider manages the account (192): a social provider may not link it. */
+  scimManaged(userId: string): Promise<boolean>;
   /** The user linked to this provider's subject, compared exactly (MySQL's text isn't). */
   findLinkedUser(providerId: string, subject: string): Promise<string | null>;
   /** The subjects of this provider already linked to the user. */
