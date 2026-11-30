@@ -771,3 +771,72 @@ Witnessed: 2026-11-30 11:20 EST, by a fresh agent (blind). Commit: c61288d8. Mac
 **Overall:** not met: row 9's Edit page was confirmed only from the code.
 
 No bugs found.
+
+## Task 11 — A first password for social accounts only (re-check 1)
+
+Witnessed: 2026-11-30 11:26 EST, by a fresh agent (blind). Commit: f08d1fe8 (fixes 8d1b5e94 and ed160648). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Social-only needs every link social, at least one, and no deleted provider's leftover link; any company link is refused with `company`, SCIM or not | no | confirmed | `services/sign-in-methods.ts:47-48` (`orphans === 0`); checked inside the transaction (`:205`). `orphanLinks` left-joins `identity_providers`, leaves out `credential`. The real delete path removes only the provider row |
+| 2 | A db test covers a social-only account allowed | no | confirmed | `sign-in-methods.db.test.ts:684-689` |
+| 3 | A db test covers a company link, no SCIM, refused | no | confirmed | `:647-668` |
+| 4 | A db test covers company plus Google refused, also after the company provider is deleted | no | confirmed | `:670-683`. Mutation (`orphans === 0 &&` removed) → 1 failed |
+| 5 | The db tests pass on SQLite and the three servers | no | confirmed | 59 passed on SQLite; 21 on each server |
+| 6 | The Two-factor page keeps the company's words | no | confirmed | `security/page.tsx:31`; a leftover link gets the company's words too |
+| 7 | No password form for an account that isn't social-only | no | confirmed | `SignInMethodsSection.tsx:68` `mayChoosePassword`, the form at `:167` |
+| 8 | Says why, in three languages, and never also tells a company account to set a password | no | confirmed | `:144-151` `signInAgainToLink` (en/pt/fr, no password mentioned); `account.test.tsx:403-418`. Mutation (forced true) → 1 failed |
+
+**Overall:** met.
+
+No bugs found. Remarks: a leftover link isn't listed, so the person can't unlink it (root acts); `askRoot` still shows when no linked provider is on, consistent with root's reset.
+
+## Task 11 — A first password for social accounts only (re-check 1, adversarial)
+
+Witnessed: 2026-11-30 11:29 EST, by a fresh agent (adversarial). Commit: f08d1fe8. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 5 | A deleted provider's leftover link counts as a company's; a re-added provider finds no password next to it | no | confirmed | `onlySocial` needs `orphans === 0`; the server's check under `lockUser`. db test `:676-683`. Mutations (orphans dropped; 0 passed to the server only) → each fails. Probe on SQLite, PostgreSQL, MySQL and MariaDB, 3/3 each: real disable+delete leaves the link → `company`; an orphan-only account → `socialOnly` false, `company`; a credential row with a null password plus Google → allowed; a case-variant link id → listing and server agree |
+| 9 | Sign-in methods and the server agree in every state | no | confirmed | `mayChoosePassword` gates the form and the wording; mutation → 1 failed. Matrix probe (fresh × socialOnly × managed × linkable × enabled, en/pt/fr, 96 renders): the form and "set a password" only for social-only, unmanaged accounts, except `askRoot` (root sets it) |
+| 7 | The tests pass on the three servers | no | confirmed | 21 on each; SQLite 64 passed across 4 files |
+| 6 | Nothing else decides `socialOnly` or the rule | no | confirmed | grep → only `listSignInMethods` and `setFirstPassword`, both through `onlySocial`; one repository implementation; `password-writers.test.ts` counts the new read |
+| 10 | The Two-factor page keeps the company's words with a leftover link | no | confirmed | `security/page.tsx:31`; probe b on four dialects |
+
+**Overall:** met.
+
+No bugs found. Remarks: `linkedProviders` and `orphanLinks` are two reads, so root re-adding a deleted provider in the microseconds between them could slip past (not reproduced); `askRoot` next to the company note; "social" still comes from root's preset.
+
+## Task 12 — Root's Reset password on a SCIM-managed account (re-check 1, adversarial)
+
+Witnessed: 2026-11-30 11:35 EST, by a fresh agent (adversarial). Commit: f08d1fe8 (fix 563e8693). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Without the box the server refuses, and a link SCIM adds meanwhile is seen | no | confirmed | `kysely-identity-repository.ts:738-753` locks the user row, then reads, inside READ COMMITTED. Probe I1 (real `createScimUser`, link held 400 ms): on PostgreSQL, MySQL and MariaDB the reset waited 314–503 ms and was refused. I3: 20 concurrent pairs each → all refused, no errors. Mutation (lock removed): PostgreSQL fails the race test and I1; I3 lets 18 of 20 through. On MySQL `lockRoots`' scan already waits, so only PostgreSQL catches a lost lock |
+| 2 | No deadlock against SCIM's transactions | no | confirmed | SCIM: provider then user; reset: roots then user. I2 and I3 → 0 deadlocks on all three servers |
+| 3 | With the box, audited `scimManaged: true` | no | confirmed | probe P1; db test on four dialects |
+| 4 | Admin › Users and the server agree: SCIM off, tombstone, deleted provider | no | confirmed | SCIM off: both managed, box required (db test `:680-687`; mutation restoring the `scim_enabled_at` join fails it). Tombstone: both unmanaged (mutation dropping `deleted_at` fails it). Deleted provider: the FK cascade removes the link on SQLite, PostgreSQL, MariaDB |
+| 5 | An unmanaged account resets as before, no `scimManaged` | no | confirmed | P3; tombstone case |
+| 6 | The same on the servers, the race test included | no | confirmed | 56 passed on each; SQLite 54 + 2 skipped |
+| 7 | The dialog's warning, box and translations still pass | no | confirmed | the fix touches no UI file; 165 passed across 12 files |
+
+**Overall:** met.
+
+No bugs found. Remarks: the race test catches a lost lock only on PostgreSQL; a comment in `user-admin.db.test.ts:715-717` sits above the wrong test.
+
+## Task 13 — Authentication's sub-tabs as a segmented control (re-check 1)
+
+Witnessed: 2026-11-30 11:29 EST, by a fresh agent (blind). Commit: f08d1fe8. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 9 | A provider's page (Add, Edit) shows the sub-tabs with *Providers* current | no | confirmed | probe on chromium, phone, phone-webkit: a created provider's Edit page, fresh load → 6 pills, only Providers current; same without JavaScript |
+| 9a | `social.e2e.ts` checks the Edit page's sub-tabs | no | confirmed | `e2e/social.ts:79-84`; `--project chromium` → 1 passed |
+| 4 | The strip scrolls sideways on a phone, the page doesn't | no | not met | phone-webkit (iPhone 15, 393px): the strip is 566px wide in a 361px grid, page 189px too wide on every Authentication URL; Pixel 7 fine |
+| 5 | The phone sweep passes | no | not met | `mobile-sweep.mobile.e2e.ts --project phone-webkit` → "no page scrolls sideways" fails, 21 entries, all `tab=authentication…` |
+
+**Overall:** not met: on WebKit phones the pill strip widens the page instead of scrolling.
+
+Bugs found:
+- On WebKit, `w-fit max-w-full` on the pills strip (`TabLinks.tsx`) takes its full content width inside the grid, so every Authentication page scrolls sideways.

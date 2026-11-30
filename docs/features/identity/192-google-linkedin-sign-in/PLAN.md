@@ -129,7 +129,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests give `link_first` for both refusals and `not_allowed` for the others; render
     tests show both groups and the message in the three languages.
 
-- [ ] **11. A first password for social accounts only.** [risky]
+- [x] **11. A first password for social accounts only.** [risky]
   - Setting a first password (task 9) only for an account whose every linked provider is social
     (Google, LinkedIn), with at least one: an account with any company provider's link keeps the
     company's protection, SCIM or not (owner, 2026-11-30). A link a deleted provider left behind
@@ -138,7 +138,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests cover a social-only account allowed, an account with a company provider's
     link refused (no SCIM), and one with both refused; render tests cover the two pages' words.
 
-- [ ] **12. Root's Reset password on a SCIM-managed account.** [risky]
+- [x] **12. Root's Reset password on a SCIM-managed account.** [risky]
   - Admin › Users › Reset password, for an account a provider's SCIM manages (a live link, SCIM on
     or off, as Admin › Users shows it): a warning (the password outlives its removal at the
     company) and a box root must tick; without it the server refuses, checking under the user
