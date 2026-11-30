@@ -9,6 +9,7 @@ import { listAuditEvents } from "../../audit/actions/audit";
 import { openBody } from "../../mail/models/outbox";
 import { saveMailSetup } from "../../mail/services/mail-setup";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
+import { oidcPreset } from "../models/oidc-presets";
 import { COOKIE_PREFIX } from "../models/session-cookie";
 import type { CurrentUser } from "../models/user";
 import type { AppAuth } from "../repositories/auth-instance";
@@ -44,6 +45,7 @@ import {
   SSO_LIMIT,
   SSO_SHARED_LIMIT,
   SSO_STATE_COOKIE,
+  type SsoOptions,
   startSsoSignIn,
 } from "./sso";
 import {
@@ -105,7 +107,12 @@ afterEach(async () => {
 
 /** The whole round trip a browser makes: start, the provider, the callback. */
 const signIn = async (
-  options: { next?: string; cookie?: (value: string) => string | null; provider?: string } = {},
+  options: {
+    next?: string;
+    cookie?: (value: string) => string | null;
+    provider?: string;
+    presets?: SsoOptions["presets"];
+  } = {},
 ) => {
   const started = await startSsoSignIn(
     new Headers(),
@@ -119,7 +126,10 @@ const signIn = async (
     ? options.cookie(started.cookie.value)
     : `${SSO_STATE_COOKIE}=${started.cookie.value}`;
   const request = new Request(back.href, { headers: cookie ? { cookie } : {} });
-  const response = await completeSsoSignIn(request, options.provider ?? "acme", app, { limiter });
+  const response = await completeSsoSignIn(request, options.provider ?? "acme", app, {
+    limiter,
+    ...(options.presets ? { presets: options.presets } : {}),
+  });
   return { started, response, back, cookie };
 };
 
@@ -1216,6 +1226,22 @@ describe("a social provider links by email only as the address's authority (192)
     return rows.map((r) => r.provider_id).sort();
   };
 
+  /** The presets, with the fake provider's issuer as Google's and LinkedIn's own. */
+  const presets = (id: string) =>
+    ["google-account", "linkedin"].includes(id)
+      ? { ...oidcPreset(id), issuer: fake.issuer }
+      : oidcPreset(id);
+
+  it("vouches for nothing when the issuer isn't the preset's own", async () => {
+    await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
+    as("sub-bob", "bob@gmail.com");
+    expect(location((await signIn({ provider: "google" })).response)).toContain(
+      "error=not_allowed",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    expect(await links("bob@gmail.com")).toEqual(["credential"]);
+  });
+
   beforeEach(async () => {
     await addSocial("google", "google-account");
     await addSocial("linkedin", "linkedin");
@@ -1224,7 +1250,7 @@ describe("a social provider links by email only as the address's authority (192)
   it("links a gmail.com account by email, then signs in by the link", async () => {
     await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
     as("sub-bob", "bob@gmail.com");
-    expect(await sessionUser((await signIn({ provider: "google" })).response)).toBe(
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
       "bob@gmail.com",
     );
     expect(await links("bob@gmail.com")).toEqual(["credential", "google"]);
@@ -1232,7 +1258,7 @@ describe("a social provider links by email only as the address's authority (192)
       { metadata: { provider: "google", email: "bob@gmail.com" } },
     ]);
     // The notice goes as for a company link, once email is set up (189's test above).
-    expect(await sessionUser((await signIn({ provider: "google" })).response)).toBe(
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
       "bob@gmail.com",
     );
     expect(await audit("user.sso_linked")).toHaveLength(1);
@@ -1242,16 +1268,16 @@ describe("a social provider links by email only as the address's authority (192)
     await createTestUser(app, { email: "alice@acme.com", password: "correct horse battery" });
     await createTestUser(app, { email: "carol@acme.com", password: "correct horse battery" });
     as("sub-alice", "alice@acme.com", "acme.com");
-    expect(await sessionUser((await signIn({ provider: "google" })).response)).toBe(
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
       "alice@acme.com",
     );
     as("sub-carol", "carol@acme.com");
-    expect(location((await signIn({ provider: "google" })).response)).toContain(
+    expect(location((await signIn({ provider: "google", presets })).response)).toContain(
       "error=not_allowed",
     );
     expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
     as("sub-carol", "carol@acme.com", "other.com");
-    expect(location((await signIn({ provider: "google" })).response)).toContain(
+    expect(location((await signIn({ provider: "google", presets })).response)).toContain(
       "error=not_allowed",
     );
     expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
@@ -1261,14 +1287,14 @@ describe("a social provider links by email only as the address's authority (192)
   it("never links a Google account with a yahoo.com address to the existing account", async () => {
     await createTestUser(app, { email: "bob@yahoo.com", password: "correct horse battery" });
     as("sub-bob", "bob@yahoo.com");
-    expect(location((await signIn({ provider: "google" })).response)).toContain(
+    expect(location((await signIn({ provider: "google", presets })).response)).toContain(
       "error=not_allowed",
     );
     expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
     expect(await links("bob@yahoo.com")).toEqual(["credential"]);
     // A new yahoo.com address is another matter: 191's rules for this way in create it.
     as("sub-dan", "dan@yahoo.com");
-    expect(await sessionUser((await signIn({ provider: "google" })).response)).toBe(
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
       "dan@yahoo.com",
     );
   });
@@ -1277,7 +1303,7 @@ describe("a social provider links by email only as the address's authority (192)
     fake.switches.secretPost = true;
     await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
     as("sub-bob", "bob@gmail.com", "gmail.com");
-    expect(location((await signIn({ provider: "linkedin" })).response)).toContain(
+    expect(location((await signIn({ provider: "linkedin", presets })).response)).toContain(
       "error=not_allowed",
     );
     expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
@@ -1286,7 +1312,7 @@ describe("a social provider links by email only as the address's authority (192)
 
   it("never links or signs in as a root account it wasn't linked to", async () => {
     as("sub-root", "root@acme.com", "acme.com");
-    const { response } = await signIn({ provider: "google" });
+    const { response } = await signIn({ provider: "google", presets });
     expect(location(response)).toContain("error=not_allowed");
     expect(await sessionUser(response)).toBeNull();
     expect(await refusedWhy()).toMatchObject({ why: "root_not_linked" });

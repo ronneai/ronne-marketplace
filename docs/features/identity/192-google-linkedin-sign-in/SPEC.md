@@ -50,16 +50,22 @@ safety first, and the standards followed.
   - disabled and erased accounts refused;
   - a known link signs in.
 
-  The authority alone decides, whatever the provider's *link by email* and allowed domains say
+  The authority counts only while the provider's issuer is exactly the preset's own
+  (`https://accounts.google.com`): a provider saved with the Google preset but another issuer
+  vouches for no address, so it links nobody by email. The authority alone decides, whatever the
+  provider's *link by email* and allowed domains say
   (191's settings for company providers): the provider form shows *link by email* off and disabled
   for a social preset, with why, and 191's overview says *Its own addresses* for Google and *No*
   for LinkedIn. The `hd` claim counts only when it is exactly the address's domain
   (`alice@eu.acme.com` with `hd = acme.com` is refused), and only for a preset that allows it.
 
   A new account is created only when 191's rules for this way in allow it, approval included.
-- **Root accounts and social providers:** a social provider never links to, or signs in as, a root
-  account on its own. Root can link one on their own Account page, like anyone else. A company
-  provider (106) keeps its decision 9.
+- **Root accounts and social providers:** a social provider never links a root account by email
+  (`root_not_linked`), even for an address it is the authority for. Root links one on their own
+  Account page, like anyone else. A link that already exists signs in, root or not, including one
+  made by email before the account became root (owner, 2026-11-29): that person proved the
+  provider's account then, and Ronne's two-factor is asked after it. A company provider (106) keeps
+  its decision 9.
 - **Two-factor after a social provider:** 106 doesn't ask for Ronne's two-factor after a company
   provider, which has its own MFA, and company providers keep skipping it. After Google or LinkedIn,
   Ronne asks for the person's own two-factor code whenever their account has two-factor on (105's
@@ -164,8 +170,9 @@ email, only from the Account page.
   (106's *Failing* badge). The preset is data, so a patch release fixes it.
 - **A disabled account, or one awaiting approval (190):** refused as in 106, with the same
   messages.
-- **Root's own account:** never linked or signed in by a social provider unless root linked it
-  from Account.
+- **Root's own account:** never linked by email through a social provider; root links it from
+  Account. Someone linked by email as a user and later made root keeps signing in through that link
+  (owner, 2026-11-29), with two-factor after it when they have it on.
 - **A dark theme:** the dark variant of each brand's button. When the theme changes, the buttons
   change with it.
 - **No JavaScript:** the buttons are forms that post to the start action, as 106's are.
@@ -180,7 +187,7 @@ email, only from the Account page.
 - **Audit:**
   - New events `auth.provider_linked` and `auth.provider_unlinked` (`via: "account"`, the
     provider).
-  - New refusal reasons for `auth.sso_refused` and *Test sign-in*: `not_authority` and
+  - New refusal reasons for `auth.sso_failed` and *Test sign-in*: `not_authority` and
     `root_not_linked`.
 
 ## Documentation
@@ -203,8 +210,9 @@ email, only from the Account page.
 - [ ] A social provider links by email only for its authority's domains: Google with `gmail.com`,
   and a Workspace domain only with a matching `hd`. Otherwise it refuses `not_authority`; LinkedIn
   never links by email.
-- [ ] A social provider never links to, or signs in as, a root account it wasn't linked to from
-  Account. Company providers are unchanged.
+- [ ] A social provider never links a root account by email; a link that already exists signs
+  in. Company providers are unchanged.
+- [ ] A provider with a social preset but another issuer than the preset's links nobody by email.
 - [ ] After a social provider, two-factor is asked whenever the account has it on, before any
   session; company providers still skip it.
 - [ ] Account › Sign-in methods lists, links (after the password and two-factor) and unlinks. It
@@ -223,7 +231,9 @@ email, only from the Account page.
    a provider that once verified someone's address could take over that account.
 3. **Social providers never claim a root account by themselves** (owner, 2026-11-20). A consumer
    account is outside the company's control. Root links one on purpose, after their password and
-   two-factor.
+   two-factor. A link made by email while the account was a user's still signs in after it becomes
+   root (owner, 2026-11-29): dropping it, or recording how each link was made, would lock out a root
+   whose only way in is that provider, and Ronne's two-factor still follows it.
 4. **Two-factor is asked after a social provider** (owner, 2026-11-20). A company provider applies
    the company's MFA; a consumer account's protection is unknown, so Ronne's own applies.
 5. **Brand buttons as static assets** (owner, 2026-11-20, "their standard buttons with their

@@ -5,6 +5,7 @@ import { ProviderFlowError, ProviderSecretUnreadableError } from "../exceptions/
 import type { ProviderWithSecret } from "../models/auth-provider-type";
 import { clientIp } from "../models/client-ip";
 import { type IdentityProvider, redirectUriFor } from "../models/identity-provider";
+import type { OidcPreset } from "../models/oidc-presets";
 import type { ProviderTypeRegistry } from "../models/provider-types";
 import { safeNextPath } from "../models/route-guard";
 import { COOKIE_PREFIX } from "../models/session-cookie";
@@ -60,6 +61,8 @@ export type SsoOptions = {
   /** The instance's bucket for requests whose client address isn't known. */
   sharedLimiter?: RateLimiter;
   now?: () => Date;
+  /** The preset for a provider's preset id; tests make the fake provider a social preset's issuer. */
+  presets?: (id: string) => OidcPreset;
 };
 
 /** Whether this start or callback may go on: per client IP, or the shared bucket without one. */
@@ -309,7 +312,13 @@ export const completeSsoSignIn = async (
     return fail(error.reason, { detail: error.detail });
   }
 
-  const outcome = await signInWithProvider(sso, stored.provider, identity, { ip, now });
+  const outcome = await signInWithProvider(
+    sso,
+    stored.provider,
+    identity,
+    { ip, now },
+    options.presets,
+  );
   // Created and waiting for a root's approval (191): said, as sign-up says it, with no session.
   if (!outcome.ok && outcome.reason === "awaiting_approval") {
     await providers.recordSignIn(providerId, now);

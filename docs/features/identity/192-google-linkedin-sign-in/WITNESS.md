@@ -71,3 +71,49 @@ Witnessed: 2026-11-29 18:35 EST, by a fresh agent (blind). Commit: e0fa6164 + wo
 | 11 | `pnpm docs:check` passes | no | confirmed | exit 0 |
 
 **Overall:** met.
+
+## Task 3 — The linking rule for social providers
+
+Witnessed: 2026-11-29 19:20 EST, by a fresh agent (blind). Commit: 506bc630. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | A social provider links an existing `gmail.com` / `googlemail.com` account by email (Google is the authority), then signs in through the link | no | confirmed | `vitest run sso-sign-in.test.ts sso.db.test.ts test-sign-in.db.test.ts oidc-provider-type.test.ts src/features/admin-settings/authentication` → 11 files, 242 passed; the db test "links a gmail.com account by email" leaves links `["credential","google"]` and one `user.sso_linked`; probe: `Bob@GMAIL.COM` links `bob@gmail.com` |
+| 2 | `hd` counts only when it equals the address's domain, and only for a preset that allows it | no | confirmed | `oidc-presets.ts:318` exact `hostedDomain === domain`; tests cover no `hd`, another `hd` and a parent `hd`, all `not_authority`; a suffix-match mutation fails 1 unit test, ignoring `hd` fails 2 (unit, db); probes `hd = acme.com.`, `hd = gmail.com` on `bob@yahoo.com`, `bob@x.gmail.com` → not_authority; `hd` read only from the validated ID token (`oidc-provider-type.ts:299`) |
+| 3 | A Google account with a `yahoo.com` address never links by email; a new `yahoo.com` address is created under 191's rules | no | confirmed | db test: `error=not_allowed`, `why: not_authority`, links stay `["credential"]`; new `dan@yahoo.com` gets a session; unit test: `domain_not_allowed` and `creating_off` still apply (`sso-sign-in.ts:150-158`) |
+| 4 | LinkedIn never links by email, whatever the domain or `hd` | no | confirmed | `authority: null` (`oidc-presets.ts:258`), `isAuthorityFor` false (`:315`); unit test gmail.com, acme.com with `hd`, linkedin.com → `not_authority`; db test links stay `["credential"]` |
+| 5 | A root account is never linked or signed in by a social provider unless already linked | no | confirmed | `sso-sign-in.ts:136` checks root before authority; removing it fails 4 tests; db test: no session, `why: root_not_linked`; probes: LinkedIn and root → root_not_linked; a known link to root → `sign_in`, as the spec allows |
+| 6 | For a social preset the authority alone decides, whatever `linkByEmail` and the allowed domains say | no | confirmed | `sso-sign-in.ts:133-145` splits on `preset.kind`; the unit test covers two settings combinations; sending social presets down the company path fails 12 tests |
+| 7 | Company providers are unchanged: a listed domain links (root's included), an unlisted one is `domain_not_listed`, Workspace ignores `hd` | no | confirmed | unit test "leaves company providers as they were"; db test: the company provider still signs in `root@acme.com`; 106 and 191 suites pass within the 242 |
+| 8 | `not_authority` and `root_not_linked` are in `SsoNotAllowed` | no | confirmed | `sso-sign-in.ts:56-57` |
+| 9 | *Test sign-in* shows the new reasons in words, the root sentence as the spec's Behaviour step 3 | no | confirmed | `test-sign-in.ts:63-64`; `test-sign-in.db.test.ts` asserts both sentences exactly and fails under the root mutation |
+| 10 | The audit log records the reasons and words them in all three languages | no | partly | `sso.ts:320` passes `why` to the failure audit; `summary.ts:250-256` words it from `ssoNotAllowed`, both keys in en, fr and pt; but SPEC.md:183 names the event `auth.sso_refused`, which doesn't exist (`git grep sso_refused` → only SPEC.md; the code audits `auth.sso_failed`) |
+| 11 | The provider form shows *link by email* off and disabled for a social preset, with why; 191's overview says *Its own addresses* for Google and *No* for LinkedIn | no | confirmed | `ProviderForm.tsx`: `checked={!social && …}`, `disabled={social \|\| …}`, hint `linkByEmailSocial`; `overview.ts`: `"authority"` for Google, `false` for LinkedIn; providers, account-rules and translations tests pass |
+
+**Overall:** not met: the rule holds and its tests fail under mutation, but SPEC.md's Data section names a non-existent audit event (`auth.sso_refused`; the code uses `auth.sso_failed`).
+
+## Task 3 — The linking rule for social providers (adversarial)
+
+Witnessed: 2026-11-29 19:17 EST, by a fresh agent (adversarial). Commit: 506bc630. Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's tests pass on SQLite | no | confirmed | `pnpm exec vitest run services/sso-sign-in.test.ts actions/sso.db.test.ts actions/test-sign-in.db.test.ts repositories/oidc-provider-type.test.ts` → 4 files, 168 passed |
+| 2 | The same database tests pass on PostgreSQL, MySQL and MariaDB | no | can't check here | no servers started; the commit adds no query (planner logic only, repositories unchanged); left to CI's `database.yml` |
+| 3 | Google links an existing `gmail.com` / `googlemail.com` account by email, whatever *link by email* and the domains say | no | confirmed | unit `links %s` and `decides by authority…`; db `links a gmail.com account by email`; probe `Bob@GMAIL.COM` → link; mutation M3 (social branch off) → 17 failures |
+| 4 | Lookalike and odd addresses can't claim a Google account | no | confirmed | probe: `bob@gmail.com.` → `invalid_email`; Cyrillic `gmаil`, fullwidth `＠` → `non_ascii_email`; `"bob@gmail.com"@evil.com` → `invalid_email`; `bob@xn--gmil-6na.com`, `bob@x.gmail.com`, `bob@gmail.com.evil.com`, `bob%gmail.com@evil.com` → `not_authority` |
+| 5 | `hd` counts only when it is exactly the address's domain | no | confirmed | unit no `hd`, another, parent → `not_authority`; db matching and missing; probe `acme.com.`, `eu.acme.com`, `""` → `not_authority`; mutation M2 (parent accepted) → 1 failure |
+| 6 | `hd` is read only as a non-empty string, lowercased | no | confirmed | `oidc-provider-type.ts:299-300`; its test: `" Acme.COM "` → `acme.com`, an array → null, `""` → null |
+| 7 | `hd` counts only for a preset that allows it | no | partly | `oidc-presets.ts:318` checks `preset.authority.hostedDomain`, but mutation M4 (drop it) → 93 passed: no preset has `hostedDomain: false`, so no test catches it |
+| 8 | Only Google can be the authority, so `hd` is trusted only from Google | no | not met | `isAuthorityFor` and `planSsoSignIn` never look at the issuer; `type.parse` keeps any issuer under `google-account`, and a preset change needs no retest; probe: `google-account`, issuer `https://idp.attacker.example`, `ceo@victim.com` with `hd=victim.com` → `link` |
+| 9 | A Google account with a `yahoo.com` address never links; a new one is created by 191's rules | no | confirmed | unit → `not_authority`; db: existing refused, links `["credential"]`, new `dan@yahoo.com` signs in; `domain_not_allowed` and `creating_off` apply |
+| 10 | LinkedIn never links by email, whatever the domain or `hd` | no | confirmed | `authority: null`; unit gmail, acme with `hd`, linkedin.com → `not_authority`; db refuses with `why: not_authority` |
+| 11 | A social provider never links an existing root account by email, even as the authority | no | confirmed | `sso-sign-in.ts:136`, before authority; unit and db cover it; probe LinkedIn root → `root_not_linked`; mutation M1 → 3 failures |
+| 12 | A root is signed in by a social provider only through a link root made from Account (SPEC Edge cases, Decision 3) | no | partly | any known link signs root in (`sso-sign-in.ts:99-104`); a link made by email while a user still signs in after promotion: matches PLAN ("unless already linked"), not the spec's Edge case and Decision 3; the owner decides |
+| 13 | `not_authority` and `root_not_linked` are in `SsoNotAllowed`, *Test sign-in*'s words and the audit log | no | confirmed | `sso-sign-in.ts:56-57`; `test-sign-in.ts:63-64` asserted exactly; `sso.ts:253` writes `why` to `auth.sso_failed`; both keys in en, fr, pt |
+| 14 | Company providers are unchanged, root linking included (106's decision 9) | no | confirmed | `git show 506bc630 -- services/sso-sign-in.ts`: the `else` branch keeps the old lines; unit and db confirm; earlier tests pass |
+| 15 | A malformed preset id can't turn a provider social, or social back to company | no | confirmed | `checkPreset` (`services/identity-providers.ts:121-124`) stores anything outside `[a-z0-9-]` as `other`; probe `Google-Account`, `google_account` → company rules, failing safe |
+
+**Overall:** not met: the authority doesn't depend on the issuer being Google's (row 8), a root signs in through a link it didn't make on purpose (row 12, owner's decision), and the `hostedDomain` flag has no test (row 7).
+
+Owner, 2026-11-29, on row 12: **keep the link** (a link that already exists signs in, root or not); SPEC Scope, Edge cases, Decision 3 and MVP §9.5 and §15 reworded. Row 8: the authority now counts only while the provider's issuer is exactly the preset's (`isAuthorityFor`), with unit and db tests. Row 7: a unit test of a preset whose authority ignores `hd`.

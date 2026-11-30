@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type AccountRules, DEFAULT_ACCOUNT_RULES } from "../../settings/models/account-rules";
 import type { VerifiedIdentity } from "../models/auth-provider-type";
 import type { IdentityProvider } from "../models/identity-provider";
+import { isAuthorityFor, oidcPreset } from "../models/oidc-presets";
 import type { UserSummary } from "../models/user";
 import type { SsoRepository } from "../repositories/sso-repository";
 import { planSsoSignIn } from "./sso-sign-in";
@@ -278,6 +279,7 @@ describe("a social provider links by email only as the address's authority (192)
     provider({
       id: "google",
       preset: "google-account",
+      config: { issuer: "https://accounts.google.com" },
       domains: [],
       anyDomain: true,
       linkByEmail: false,
@@ -348,6 +350,37 @@ describe("a social provider links by email only as the address's authority (192)
         await planSsoSignIn(repo([user("bob@gmail.com")]), google(settings), as("bob@gmail.com")),
       ).toMatchObject({ action: "link" });
     }
+  });
+
+  it("vouches for nothing under another issuer, though the preset is Google's", async () => {
+    for (const issuer of [
+      "https://idp.attacker.example",
+      "https://accounts.google.com/",
+      "https://ACCOUNTS.google.com",
+      undefined,
+    ]) {
+      const foreign = google({ config: issuer === undefined ? {} : { issuer } });
+      expect(
+        await planSsoSignIn(repo([user("bob@gmail.com")]), foreign, as("bob@gmail.com")),
+        String(issuer),
+      ).toMatchObject({ why: "not_authority" });
+      expect(
+        await planSsoSignIn(
+          repo([user("ceo@victim.com")]),
+          foreign,
+          as("ceo@victim.com", "victim.com"),
+        ),
+        String(issuer),
+      ).toMatchObject({ why: "not_authority" });
+    }
+  });
+
+  it("reads hd only for a preset whose authority allows it", () => {
+    const base = oidcPreset("google-account");
+    const strict = { ...base, authority: { domains: ["gmail.com"], hostedDomain: false } };
+    expect(isAuthorityFor(strict, base.issuer, "alice@acme.com", "acme.com")).toBe(false);
+    expect(isAuthorityFor(strict, base.issuer, "bob@gmail.com", null)).toBe(true);
+    expect(isAuthorityFor(base, base.issuer, "alice@acme.com", "acme.com")).toBe(true);
   });
 
   it("still refuses an account linked to another subject of the provider", async () => {

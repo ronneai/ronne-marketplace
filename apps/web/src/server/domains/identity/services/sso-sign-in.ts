@@ -3,7 +3,7 @@ import { emailDomain, isDomainBlocked } from "../../settings/models/account-rule
 import { InvalidEmailError, InvalidNameError } from "../exceptions/errors";
 import type { VerifiedIdentity } from "../models/auth-provider-type";
 import { emailInDomains, type IdentityProvider } from "../models/identity-provider";
-import { isAuthorityFor, oidcPreset } from "../models/oidc-presets";
+import { isAuthorityFor, type OidcPreset, oidcPreset } from "../models/oidc-presets";
 import { isThrowawayDomain } from "../models/sign-up-guard";
 import { normalizeEmail, normalizeName, type UserSummary } from "../models/user";
 import type { SsoRepository } from "../repositories/sso-repository";
@@ -88,6 +88,8 @@ export const planSsoSignIn = async (
   repo: SsoRepository,
   provider: IdentityProvider,
   identity: VerifiedIdentity,
+  /** The preset for a provider's preset id; tests make the fake provider's issuer a preset's. */
+  presetOf: (id: string) => OidcPreset = oidcPreset,
 ): Promise<SsoPlan> => {
   if (!identity.emailVerified) return { action: "refuse", reason: "unverified_email" };
 
@@ -130,12 +132,12 @@ export const planSsoSignIn = async (
     // Waiting for a root's approval (190): no way in through a provider either.
     if (existing.disabledAt || existing.erasedAt || existing.approvalPendingAt)
       return { action: "refuse", reason: "disabled", user: existing };
-    const preset = oidcPreset(provider.preset);
+    const preset = presetOf(provider.preset);
     if (preset.kind === "social") {
       // A consumer account is outside the instance's control: root links one on purpose (192).
       if (existing.role === "root") return notAllowed("root_not_linked", existing);
       // Only the address's own provider may claim it (192): Google for gmail.com, not yahoo.com.
-      if (!isAuthorityFor(preset, email, identity.hostedDomain))
+      if (!isAuthorityFor(preset, provider.config.issuer, email, identity.hostedDomain))
         return notAllowed("not_authority", existing);
     } else {
       // Linking by email trusts the provider for its listed domains only, never any domain (191).
@@ -178,6 +180,7 @@ export const signInWithProvider = async (
   provider: IdentityProvider,
   identity: VerifiedIdentity,
   context: { ip: string | null; now: Date },
+  presetOf: (id: string) => OidcPreset = oidcPreset,
 ): Promise<SsoOutcome> => {
   const attempt = () =>
     repo.transaction(async (trx): Promise<SsoOutcome> => {
@@ -196,7 +199,7 @@ export const signInWithProvider = async (
     });
   const decide = async (trx: SsoRepository): Promise<SsoOutcome> => {
     await trx.lockProvider(provider.id);
-    const plan = await planSsoSignIn(trx, provider, identity);
+    const plan = await planSsoSignIn(trx, provider, identity, presetOf);
     if (plan.action === "refuse")
       return {
         ok: false,
