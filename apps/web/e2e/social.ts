@@ -76,6 +76,12 @@ export const socialFlow = async ({
     await expect(page.getByRole("checkbox", { name: /Link existing accounts/ })).toBeDisabled();
     await page.getByRole("button", { name: "Add provider" }).click();
     await expect(page).toHaveURL(new RegExp(`provider=${ID}$`));
+    // Its Edit page keeps Authentication's sub-tabs, Providers current (192).
+    await expect(
+      page
+        .getByRole("navigation", { name: "Authentication", exact: true })
+        .getByRole("link", { name: "Providers", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
     await page.getByRole("button", { name: "Test connection" }).click();
     await expect(page.getByText("The connection works.")).toBeVisible();
     const [popup] = await Promise.all([
