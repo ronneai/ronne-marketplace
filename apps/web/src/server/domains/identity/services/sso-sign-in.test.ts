@@ -375,6 +375,22 @@ describe("a social provider links by email only as the address's authority (192)
     }
   });
 
+  it("signs a root in through a link that already exists, made before they were root (owner, 2026-11-29)", async () => {
+    const root = user("bob@gmail.com", "root");
+    const linkedRepo = {
+      ...repo([root]),
+      findLinkedUser: async () => root.id,
+      findUser: async () => root,
+    } as unknown as SsoRepository;
+    expect(await planSsoSignIn(linkedRepo, google(), as("bob@gmail.com"))).toMatchObject({
+      action: "sign_in",
+      user: { email: "bob@gmail.com" },
+    });
+    expect(await planSsoSignIn(linkedRepo, linkedin(), as("bob@gmail.com"))).toMatchObject({
+      action: "sign_in",
+    });
+  });
+
   it("reads hd only for a preset whose authority allows it", () => {
     const base = oidcPreset("google-account");
     const strict = { ...base, authority: { domains: ["gmail.com"], hostedDomain: false } };

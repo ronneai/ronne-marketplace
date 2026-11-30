@@ -77,7 +77,20 @@ describe("the ways in (191)", () => {
     const ways = waysIn({
       signUp: DEFAULT_SIGN_UP_POLICY,
       providers: [
-        provider({ id: "g", name: "Google", preset: "google-account", linkByEmail: true }),
+        provider({
+          id: "g",
+          name: "Google",
+          preset: "google-account",
+          issuer: "https://accounts.google.com",
+          linkByEmail: true,
+        }),
+        provider({
+          id: "g2",
+          name: "Google elsewhere",
+          preset: "google-account",
+          issuer: "https://Accounts.Google.com",
+          linkByEmail: true,
+        }),
         provider({ id: "li", name: "LinkedIn", preset: "linkedin", linkByEmail: true }),
         provider({ id: "w", name: "Workspace", preset: "google", linkByEmail: true }),
       ],
@@ -86,6 +99,7 @@ describe("the ways in (191)", () => {
     });
     expect(ways.slice(1).map((w) => [w.name, w.linkByEmail])).toEqual([
       ["Google", "authority"],
+      ["Google elsewhere", false],
       ["LinkedIn", false],
       ["Workspace", true],
     ]);

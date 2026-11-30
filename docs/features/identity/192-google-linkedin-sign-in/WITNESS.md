@@ -117,3 +117,29 @@ Witnessed: 2026-11-29 19:17 EST, by a fresh agent (adversarial). Commit: 506bc63
 **Overall:** not met: the authority doesn't depend on the issuer being Google's (row 8), a root signs in through a link it didn't make on purpose (row 12, owner's decision), and the `hostedDomain` flag has no test (row 7).
 
 Owner, 2026-11-29, on row 12: **keep the link** (a link that already exists signs in, root or not); SPEC Scope, Edge cases, Decision 3 and MVP §9.5 and §15 reworded. Row 8: the authority now counts only while the provider's issuer is exactly the preset's (`isAuthorityFor`), with unit and db tests. Row 7: a unit test of a preset whose authority ignores `hd`.
+
+## Task 3 — The linking rule for social providers (re-check 1, adversarial)
+
+Witnessed: 2026-11-29 20:49 EST, by a fresh agent (adversarial). Commit: daa3e1fc. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's tests pass on SQLite | no | confirmed | `pnpm exec vitest run services/sso-sign-in.test.ts actions/sso.db.test.ts actions/test-sign-in.db.test.ts repositories/oidc-provider-type.test.ts` → 4 files, 171 passed |
+| 2 | The same database tests pass on PostgreSQL, MySQL and MariaDB | no | can't check here | no servers started; no query added (planner and preset logic only); left to CI's `database.yml` |
+| 3 | Google links an existing `gmail.com` / `googlemail.com` account by email, then signs in through the link | no | confirmed | unit `links %s`, db `links a gmail.com account by email, then signs in by the link`; probe `bob@googlemail.com`, `bob@GoogleMail.Com` → `link` |
+| 4 | The authority counts only while the issuer is exactly `https://accounts.google.com` | no | confirmed | `oidc-presets.ts:319` strict `issuer !== preset.issuer`; 20 issuer variants (spaces, `\n`, trailing `/`, case, `:443`, trailing dot, `http:`, `/.`, `#`, `?`, zero-width space, array, `new String`, path, `""`, null, undefined, 0) → `not_authority`; only the exact string links |
+| 5 | Mutation: the issuer check is tested | no | confirmed | M5 (drop the line) → 2 fail (unit, db); M6 (URL-normalised, case-folded) → 1 unit fails |
+| 6 | A token can't claim Google's issuer without being Google's | no | confirmed | discovery at `https://accounts.google.com/.well-known/openid-configuration` (no `discoveryUrl`); `oauth4webapi` checks the document's issuer and the token's `iss` exactly; `parse` trims what root types |
+| 7 | Changing a provider's preset after it's created doesn't grant the authority | no | confirmed | planner reads `preset` and `config.issuer` from the same stored row the token was verified against (`sso.ts:278`, `:315`); a provider moved to `google-account` keeps its issuer → `not_authority` |
+| 8 | *Test sign-in* applies the same rule | no | confirmed | `test-sign-in.ts:116` calls `planSsoSignIn` with the default presets; db test passes and fails under M1 |
+| 9 | `hd` counts only when it is exactly the address's domain | no | confirmed | `acme.com` → `link`; `acme.com.`, `acme.com `, `eu.acme.com`, parent, `gmail.com` on `bob@yahoo.com` → `not_authority` |
+| 10 | `hd` counts only for a preset that allows it | no | confirmed | new unit test; M4 (drop `preset.authority.hostedDomain`) → 1 failure |
+| 11 | A Google account with a `yahoo.com` address never links; a new one is created by 191's rules | no | confirmed | db: `not_authority`, links `["credential"]`, new `dan@yahoo.com` signs in; probe `bob@gmail.co` → `not_authority`, `bob@gmail.com@evil.com` → `invalid_email` |
+| 12 | LinkedIn never links by email, even under its own issuer | no | confirmed | `linkedin` with `https://www.linkedin.com/oauth`, `bob@gmail.com` / `bob@linkedin.com` with `hd=linkedin.com` → `not_authority` |
+| 13 | A social provider never links a root account by email, even as the authority | no | confirmed | `sso-sign-in.ts:138` before authority; probes → `root_not_linked`; M1 → 4 failures |
+| 14 | A link that already exists signs in, root or not (owner, 2026-11-29) | no | partly | behaviour holds (linked root → `sign_in`; disabled → `refuse/disabled`), but refusing every linked root leaves all 112 tests of the three files passing: no test pins it |
+| 15 | `not_authority` and `root_not_linked` in `SsoNotAllowed`, *Test sign-in*'s words and the audit log | no | confirmed | `sso-sign-in.ts:56-57`; `test-sign-in.ts:63-64`; `why` on `auth.sso_failed`; `messages/{en,fr,pt}/admin.json:696-697`; SPEC Data names `auth.sso_failed` |
+| 16 | Company providers unchanged, root linking included, and no issuer rule for them | no | confirmed | unit "leaves company providers as they were"; probe Workspace preset, foreign issuer, root `root@acme.com` → `link` |
+| 17 | SPEC, MVP §9.5 and §15 "Web sign-in" agree | no | confirmed | SPEC Scope, Edge cases, Acceptance, Decision 3 and MVP.md:1006 agree; MVP.md:647 says "never a root account" (the issuer rule isn't named there, an omission) |
+
+**Overall:** not met: no test pins the owner's rule that an existing link signs in a root (row 14). Also noted: 191's overview showed *Its own addresses* for a Google-preset provider under another issuer (fails safe; fixed to say *No*), and *Test sign-in* reads the provider twice (on-screen only, nothing written).

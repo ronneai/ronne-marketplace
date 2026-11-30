@@ -55,8 +55,8 @@ safety first, and the standards followed.
   vouches for no address, so it links nobody by email. The authority alone decides, whatever the
   provider's *link by email* and allowed domains say
   (191's settings for company providers): the provider form shows *link by email* off and disabled
-  for a social preset, with why, and 191's overview says *Its own addresses* for Google and *No*
-  for LinkedIn. The `hd` claim counts only when it is exactly the address's domain
+  for a social preset, with why, and 191's overview says *Its own addresses* for Google under
+  Google's issuer, and *No* for LinkedIn or any other issuer. The `hd` claim counts only when it is exactly the address's domain
   (`alice@eu.acme.com` with `hd = acme.com` is refused), and only for a preset that allows it.
 
   A new account is created only when 191's rules for this way in allow it, approval included.

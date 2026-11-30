@@ -68,7 +68,8 @@ export const waysIn = (input: {
           approval: p.needsApproval,
           linkByEmail:
             oidcPreset(p.preset).kind === "social"
-              ? oidcPreset(p.preset).authority
+              ? // Its own issuer only: under another, it vouches for no address (192).
+                oidcPreset(p.preset).authority && p.issuer === oidcPreset(p.preset).issuer
                 ? "authority"
                 : false
               : p.linkByEmail,

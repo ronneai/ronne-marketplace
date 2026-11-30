@@ -1321,6 +1321,23 @@ describe("a social provider links by email only as the address's authority (192)
     expect(await sessionUser((await signIn()).response)).toBe("root@acme.com");
   });
 
+  it("keeps signing in through its link someone made root after Google linked them", async () => {
+    await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
+    as("sub-bob", "bob@gmail.com");
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "bob@gmail.com",
+    );
+    await t.db
+      .updateTable("user")
+      .set({ role: "root" })
+      .where("email", "=", "bob@gmail.com")
+      .execute();
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "bob@gmail.com",
+    );
+    expect((await userByEmail("bob@gmail.com"))?.role).toBe("root");
+  });
+
   it("plans the same refusal for a Test sign-in, which writes nothing", async () => {
     const google = (await deps.repo.find("google"))?.provider;
     if (!google) throw new Error("no provider");
