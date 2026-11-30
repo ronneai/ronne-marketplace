@@ -89,7 +89,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     - linking from Account, then signing in through the link with two-factor.
   - *Done when:* the e2e file passes in both shards' projects.
 
-- [ ] **8. Authentication sub-tabs.**
+- [x] **8. Authentication sub-tabs.**
   - Admin › Settings › Authentication in six sub-tabs, each its own address
     (`?tab=authentication&section=<id>`), working without JavaScript (`TabLinks`, as the Account
     pages): *Overview* (the sign-in methods summary), *Providers* (identity providers), *Accounts*

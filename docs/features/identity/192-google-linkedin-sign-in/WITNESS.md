@@ -514,3 +514,24 @@ Witnessed: 2026-11-30 00:25 EST, by a fresh agent (blind). Commit: 48a27ae. Mach
 **Overall:** not met: no test checks the provider page's Back link (row 8). Remarks: nothing tests `SectionFromAnchor` or `test-sign-in.ts:114`'s fallback; an anchor on a non-Overview sub-tab for another sub-tab's panel isn't moved (no link builds one).
 
 Fixed after this pass: `admin-settings.test.tsx` renders Add provider's page and checks Back's `section=providers` link; the old-anchor rule is `anchorTarget` in `sections.ts`, tested, and `SectionFromAnchor` uses it.
+
+## Task 8 — Authentication sub-tabs (re-check 1)
+
+Witnessed: 2026-11-30 00:21 EST, by a fresh agent (blind). Commit: 861ae923. Machine: macOS 27 (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Six sub-tabs, each at its own address (Overview at the bare tab address) | no | confirmed | `sections.ts:5-12`, `authHref` `:21-22`; `page.tsx:54`; `AuthenticationTab.tsx:217-240`; probe → each address shows its panel with one `aria-current` |
+| 2 | Each sub-tab renders only its own panels | no | confirmed | `pnpm exec vitest run admin-settings.test.tsx sections.test.ts account-rules.test.tsx sign-up-form.test.tsx src/i18n` → 480 passed; rendering every panel fails its test |
+| 3 | An unknown `section` falls back to Overview | no | confirmed | `sections.ts:18`; fallback `"providers"` → 4 tests fail; probe `section=nope` → Overview |
+| 4 | Works without JavaScript | no | confirmed | probe with `javaScriptEnabled: false`: all six links load their panels |
+| 5 | An old address with an anchor lands on the sub-tab that holds it | no | confirmed | `anchorTarget` `sections.ts:31-36` used by `SectionFromAnchor.tsx:14-16` on Overview; `sections.test.ts` (`return null` fails it); probe: each panel anchor → its sub-tab; without JS stays on Overview, as documented |
+| 6 | The account rules' `#self-registration` row reaches its panel | no | confirmed | `overview.ts:48`; mutation to `"overview"` → 2 tests fail; probe |
+| 7 | The overview's links point to the right place | no | confirmed | provider rows → provider pages; Sign-in methods has no links; `SignUpForm.tsx:149`'s anchor is on the same sub-tab |
+| 8 | Provider pages' Back reaches the Providers sub-tab | no | confirmed | `ProviderPage.tsx:66`; `admin-settings.test.tsx:269-277`; mutation → it fails; probe |
+| 9 | Every other link or redirect into the tab lands on the right sub-tab | no | confirmed | `grep -rn "tab=authentication\|authHref(" src e2e`: each lands as listed; Help links leave the app |
+| 10 | All screen text in the three languages | no | confirmed | `settings.authSections` in en, pt, fr; `src/i18n` tests pass |
+| 11 | The phone sweep's page list has the sub-tabs, and the sweep passes | no | confirmed | `e2e/pages.ts:237-243`; `mobile-sweep.mobile.e2e.ts identity-providers.mobile.e2e.ts --project phone` → 16 passed (a first try hit EADDRINUSE starting a server; the retry passed) |
+| 12 | The e2e files that open the tab pass | no | confirmed | token-policy, two-factor-hold, audit, scim, sso, social on chromium → 8 passed |
+
+**Overall:** met. Remark: no unit test fails when `SectionFromAnchor` is dropped from the tab (the probe checks the wiring; the Done when asks no test).
