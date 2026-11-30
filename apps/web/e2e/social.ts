@@ -120,7 +120,9 @@ export const socialFlow = async ({
     await own.page.getByLabel("Your password").fill(E2E_PASSWORD);
     await own.page.getByRole("button", { name: "Set up two-factor" }).click();
     const key = (await own.page.locator("code").first().innerText()).replace(/\s+/g, "");
-    await own.page.getByLabel("Code from the app").fill(code(key, 0));
+    // Each code is accepted once: the sign-in below takes one neither of these used.
+    const spent = [code(key, 0)];
+    await own.page.getByLabel("Code from the app").fill(spent[0] ?? "");
     await own.page.getByRole("button", { name: "Turn on" }).click();
     await own.page.getByRole("button", { name: "I've saved them" }).click();
     // On, and the page done with it, before going on (WebKit would race its navigation).
@@ -128,7 +130,8 @@ export const socialFlow = async ({
     await own.page.goto("/account/sign-in-methods");
     const linkForm = own.page.locator(`form:has(input[name="provider"][value="${ID}"])`);
     await linkForm.getByLabel("Your password").fill(E2E_PASSWORD);
-    await linkForm.getByLabel("Two-factor code").fill(code(key, 1));
+    spent.push(code(key, 1));
+    await linkForm.getByLabel("Two-factor code").fill(spent[1] ?? "");
     // Whatever email it uses at the provider.
     fake.user = {
       sub: `sub-member-${suffix}`,
@@ -145,7 +148,10 @@ export const socialFlow = async ({
     await back.page.goto("/sign-in");
     await googleButton(back.page, ID).click();
     await expect(back.page).toHaveURL(/\/sign-in\/two-factor/);
-    await back.page.getByLabel("Code from your authenticator app").first().fill(code(key, -1));
+    await back.page
+      .getByLabel("Code from your authenticator app")
+      .first()
+      .fill([-1, 0, 1].map((step) => code(key, step)).find((c) => !spent.includes(c)) ?? "");
     await expect(back.page).not.toHaveURL(/\/sign-in/);
     await back.page.goto("/account/sign-in-methods");
     await expect(back.page.getByText(NAME, { exact: true })).toBeVisible();
