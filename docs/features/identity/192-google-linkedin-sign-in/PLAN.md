@@ -80,7 +80,9 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     - the end-to-end sign-in test with the fake provider passes on a phone and a desktop project.
 
 - [ ] **7. End to end with the fake provider.**
-  - The fake provider (106's decision 13) plays a social preset with and without `hd`.
+  - The fake provider (106's decision 13) plays the Google preset. Under the fake's issuer the
+    authority never applies (task 3's issuer rule), so linking by `hd` stays with the db and unit
+    tests; end to end, an existing address is refused whatever it is.
   - Playwright covers:
     - a new account through a social button;
     - a refusal for an existing account;
@@ -130,3 +132,8 @@ goes into `SPEC.md` instead.
   not a dependency. LinkedIn's button follows its published blue (`#0A66C2`) and white "in" mark,
   English text; **still owed: the owner's hand check of LinkedIn's brand resources** (official
   button images, translations), to switch if they differ. The CSP is unchanged: no vendor script.
+- **End to end** (task 7, 2026-11-29): `e2e/social.ts`, run by `social.e2e.ts` (chromium) and
+  `social.mobile.e2e.ts` (phone, phone-webkit, tablet), each project with its own root and member
+  (`e2e/users.ts`). While a Google provider is on, its button "Sign in with Google" also matches a
+  plain `getByRole("button", { name: "Sign in" })`: the flow's own helper says `exact: true`, and
+  it turns its provider off before it ends, so the other tests (one worker, in order) never meet it.
