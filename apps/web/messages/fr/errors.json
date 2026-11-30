@@ -116,6 +116,7 @@
   "UserErasedError": "Ce compte a été effacé. Il ne peut plus être modifié, utilisé pour se connecter ni provisionné de nouveau.",
   "EraseConfirmationError": "Saisissez le courriel du compte exactement comme affiché pour l’effacer.",
   "EmailTakenError": "Un utilisateur avec le courriel {email} existe déjà.",
+  "ScimResetNeedsConfirmError": "Un fournisseur gère ce compte au moyen de SCIM : cochez la case pour confirmer la réinitialisation, car le mot de passe survivra à son retrait là-bas.",
   "CannotModifySelfError": "Vous ne pouvez pas modifier votre propre rôle ou compte ici. Changez votre mot de passe dans Compte; un autre root peut changer le reste.",
   "LastRootError": "Cela laisserait l’instance sans root actif. Nommez d’abord quelqu’un d’autre root.",
   "InvalidRoleError": "« {role} » n’est pas un rôle. Utilisez utilisateur ou root; modérateur est un rôle dans un espace de travail.",

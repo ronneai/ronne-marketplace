@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toDbDate } from "../../../db/dates";
+import { toDbBoolean, toDbDate } from "../../../db/dates";
 import { newId } from "../../../db/ids";
 import { GLOBAL_WORKSPACE_ID } from "../../../db/migrations/0019_workspaces";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
@@ -15,6 +15,7 @@ import {
   InvalidRoleError,
   LastRootError,
   NoPasswordError,
+  ScimResetNeedsConfirmError,
   UserNotFoundError,
 } from "../exceptions/errors";
 import { GENERATED_PASSWORD_LENGTH } from "../models/generated-password";
@@ -626,6 +627,59 @@ describe("resetPassword", () => {
       targetId: id,
       metadata: { via: "web", sessionsEnded: 1, tokensRevoked: 1 },
     });
+  });
+
+  it("asks root to confirm before resetting an account a SCIM-enabled provider manages (192)", async () => {
+    const id = await createTestUser(app, { email: "scim@example.com", password: rootPassword });
+    const provider = "scim-co";
+    await t.db
+      .insertInto("identity_providers")
+      .values({
+        id: provider,
+        type: "oidc",
+        preset: "okta",
+        name: "SCIM Co",
+        enabled: toDbBoolean(true, t.dialect),
+        config: "{}",
+        secret_enc: null,
+        domains: "[]",
+        link_by_email: toDbBoolean(false, t.dialect),
+        groups_claim: null,
+        created_at: toDbDate(new Date(), t.dialect),
+        updated_at: toDbDate(new Date(), t.dialect),
+        scim_enabled_at: toDbDate(new Date(), t.dialect),
+      } as never)
+      .execute();
+    await t.db
+      .insertInto("scim_users")
+      .values({
+        id: "scim-row",
+        provider_id: provider,
+        user_id: id,
+        external_id: null,
+        user_name: "scim@example.com",
+        given_name: null,
+        family_name: null,
+        display_name: null,
+        active: toDbBoolean(true, t.dialect),
+        created_at: toDbDate(new Date(), t.dialect),
+        updated_at: toDbDate(new Date(), t.dialect),
+        deleted_at: null,
+      } as never)
+      .execute();
+    await expect(adminResetPassword(asRoot, id, "a typed passphrase", app)).rejects.toThrowError(
+      ScimResetNeedsConfirmError,
+    );
+    expect(await canSignIn("scim@example.com", "a typed passphrase")).toBe(false);
+    expect(await events("user.password_reset")).toEqual([]);
+    await adminResetPassword(asRoot, id, "a typed passphrase", app, true, true);
+    expect(await canSignIn("scim@example.com", "a typed passphrase")).toBe(true);
+    const [event] = await events("user.password_reset");
+    expect(event).toMatchObject({ targetId: id, metadata: { via: "web", scimManaged: true } });
+    // A tombstone manages nothing: reset as before, no box.
+    await t.db.updateTable("scim_users").set({ user_name: null }).execute();
+    await adminResetPassword(asRoot, id, "another typed passphrase", app);
+    expect(await canSignIn("scim@example.com", "another typed passphrase")).toBe(true);
   });
 
   it("gives a password to an account that has none, made by a provider's sign-in or SCIM (108)", async () => {
