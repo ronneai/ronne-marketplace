@@ -53,7 +53,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests cover each case: with two-factor on, without it, and a
     company provider. A session exists only after the second step.
 
-- [ ] **5. Account › Sign-in methods.** [risky]
+- [x] **5. Account › Sign-in methods.** [risky]
   - The section, the link action with re-authentication (password and two-factor, or a linked
     provider), link mode through the callback, unlink with the last-way-in guard, the audit events
     and 189's security notices.

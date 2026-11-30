@@ -376,3 +376,27 @@ Witnessed: 2026-11-29 22:47 EST, by a fresh agent (blind). Commit: 7418a80b. Mac
 **Overall:** not met: the render test doesn't pin the disabled Unlink button (row 14). Remark: with no password and no linked provider on, the page pointed to sign-in buttons that weren't there.
 
 Fixed after this pass: the render test matches the `disabled=""` attribute (removing `disabled={!p.canUnlink}` now fails it); with no linked provider on, the page asks the person to have their administrator set a password (`askRoot`, three languages), with a render test.
+
+## Task 5 — Account › Sign-in methods (re-check 4)
+
+Witnessed: 2026-11-29 22:53 EST, by a fresh agent (blind). Commit: 74371033. Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's tests pass on SQLite | no | confirmed | `pnpm exec vitest run …/sign-in-methods.db.test.ts src/features/account/account.test.tsx …/sso.db.test.ts` → 106 passed |
+| 2 | The db tests pass on PostgreSQL, MySQL and MariaDB | no | confirmed | `pnpm test:db:{postgres,mysql,mariadb} -- src/server/domains/identity/actions/sign-in-methods.db.test.ts` → 14 passed each |
+| 3 | Linking attaches the subject, is audited `auth.provider_linked`, and signs nobody in | no | confirmed | test `sign-in-methods.db.test.ts:132-147`; `services/sign-in-methods.ts:121-134` |
+| 4 | A subject linked to another account is refused, also when two links finish at once | no | confirmed | tests `:179`, `:191`; removing the `linked_to_another` check → both fail |
+| 5 | Re-authentication refuses a wrong password or a wrong code | no | confirmed | tests `:149`, `:157`; replacing `reauthenticate(…)` with `{ ok: true }` → both fail |
+| 6 | Link mode finishes only in the starting browser and account | no | confirmed | `sso-link.ts:36`; removing the check → test `:234` fails |
+| 7 | Without a password, linking only within 10 minutes of a sign-in through a linked provider | no | confirmed | `actions/sign-in-methods.ts:87`; removing the `!methods.fresh` refusal → test `:247` fails |
+| 8 | Unlink works and is audited `auth.provider_unlinked` | no | confirmed | test `:306-326`; `services/sign-in-methods.ts:84-95` |
+| 9 | The last way in is refused (Root only, a provider that's off, two unlinks at once) | no | confirmed | tests `:328-416`; removing the guard → 4 fail |
+| 10 | The notices are queued in 189's outbox | no | confirmed | test `:419`; removing the `provider_linked` notice → it fails |
+| 11 | `account.test.tsx` renders the section | no | confirmed | 27 passed |
+| 12 | The Unlink button is disabled on the last way in | no | confirmed | `account.test.tsx:290` matches `\sdisabled=""`; removing `disabled={!p.canUnlink}` → its test fails |
+| 13 | With no password and no linked provider on, the page asks for the administrator's help | no | confirmed | `SignInMethodsSection.tsx:57,128`; always `signInAgain` → "asks root for help…" fails |
+| 14 | All screen text in the three languages, the mails and audit sentences too | no | confirmed | `askRoot` in `messages/{en,pt,fr}/account.json:155`; `methods` 43 leaf keys each; `provider_unlinked` in all three `mail.json` and `admin.json`; `pnpm exec vitest run src/i18n` → 420 passed |
+| 15 | The audit events are registered | no | confirmed | `audit-event.ts:38-39` |
+
+**Overall:** met.
