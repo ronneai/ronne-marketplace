@@ -858,3 +858,30 @@ Witnessed: 2026-11-30 11:44 EST, by a fresh agent (blind). Commit: e50202a8 (fix
 **Overall:** met.
 
 No bugs found.
+
+## Task 14 — Documentation
+
+Witnessed: 2026-11-30 11:47 EST, by a fresh agent (blind). Commit: 0be13b38 (marketplace), bbf0b90 (ronne-web-192, branch docs/marketplace-192-social-sign-in). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | `pnpm docs:links` finds no difference | no | confirmed | `RONNE_WEB_DIR=../ronne-web-192 pnpm docs:links` → "Compared 41 topics with the website's.", exit 0 |
+| 2 | `topics.ts` in both repositories has the new sections | no | confirmed | `apps/web/src/components/help/topics.ts:167,285,286`; ronne-web adds the same three, plus `docsUpcoming` 0.8.0 entries |
+| 3 | The inline helpers | no | confirmed | `SignInMethodsSection.tsx:76` → `Help.tsx:295-296`; `ProviderForm.tsx:70-71,95`; 64 passed |
+| 4 | The docs build and their tests pass | no | confirmed | `docs:check` exit 0; `tsc` exit 0; `vitest run src/content/docs` → 16 passed |
+| 5 | The Google guide matches the app | no | confirmed | `oidc-presets.ts:224-252`, `isAuthorityFor` `:312-323`, `sso-sign-in.ts:136-145`; labels in `admin.json` |
+| 6 | The LinkedIn guide matches the app | no | confirmed | `oidc-presets.ts:254-282`; the caveat matches PLAN Notes (task 2 open) |
+| 7 | Signing in: buttons, grouping, sign-up words, link first | no | partly | words and `link_first` match; but the docs say the buttons are under *Or continue with*, and with password sign-in *Root only* and only social providers the page shows no heading (`ProviderButtons.tsx:31,44`) |
+| 8 | Two-factor after a social sign-in; company providers skip it | no | partly | `account.tsx`, `provider-guides.tsx` and the new paragraph are right; `en/authentication.tsx:200` (pt `:208`, fr `:219`) still says, unqualified, "Two-factor sign-in isn't asked: the provider asks for its own second step." |
+| 9 | Sign-in methods: list, Link, refusals, Unlink, last-way guard, emails | no | confirmed | `SignInMethodsSection.tsx:92-232`, `sign-in-methods.ts:57-120`, `sso.ts:28,36`, `two-factor.ts:496-523`; quotes in `account.json`, `mail.json` |
+| 10 | A first password only for social-only accounts | no | confirmed | `sign-in-methods.ts:47-48`, `:15,79`; `SignInMethodsSection.tsx:68,137-141`; `TwoFactorPanel.tsx:83-97` |
+| 11 | SCIM-managed accounts | no | confirmed | `sso-sign-in.ts:141`, `sign-in-methods.ts:75-77`, `managedNote`. Remark: a root account SCIM manages gets `root_not_linked` first; not covered by the docs |
+| 12 | Root's Reset password on a SCIM-managed account | no | confirmed | `admin.json:248-250` match `en/admin.tsx` word for word |
+| 13 | Authentication's sub-tabs | no | confirmed | `sections.ts:5-12`; labels `admin.json:1705-1710` |
+| 14 | pt and fr say the same and quote the app's messages | no | confirmed | tag counts match; every quoted `<strong>` found in the app's messages except lead-ins, breadcrumbs, vendor labels |
+
+**Overall:** not met: two sentences contradict the app (rows 7 and 8).
+
+Bugs found:
+- "Or continue with" isn't always shown (row 7).
+- The Authentication page still says two-factor is never asked after a provider (row 8).
