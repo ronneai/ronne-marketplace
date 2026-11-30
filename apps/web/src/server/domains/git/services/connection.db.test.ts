@@ -98,6 +98,8 @@ describe("Test connection (152)", () => {
       result: "found",
       host: "github.com",
       branch: "main",
+      use: "push",
+      withToken: true,
       visibility: { visibility: "private", outcome: "read" },
     });
     expect(targets[0]).toMatchObject({
@@ -107,6 +109,22 @@ describe("Test connection (152)", () => {
     });
     // Nothing saved by a test of an unsaved form.
     expect(await listGitRepositories(deps, actor())).toEqual([]);
+  });
+
+  it("finds the branch by its exact name, never by a part of another", async () => {
+    refs = [{ ref: "refs/heads/main", oid: "a".repeat(40) }];
+    for (const branch of ["ain", "mai", "heads/main"])
+      expect((await testGitConnection(deps, actor(), input({ branch }), null)).result, branch).toBe(
+        "no branch",
+      );
+  });
+
+  it("says whether a token went with the test", async () => {
+    refs = new GitRemoteError("refused", "HTTP 401");
+    expect((await testGitConnection(deps, actor(), input({ token: "" }), null)).withToken).toBe(
+      false,
+    );
+    expect((await testGitConnection(deps, actor(), input(), null)).withToken).toBe(true);
   });
 
   it("says when there's no such branch yet", async () => {
@@ -128,6 +146,8 @@ describe("Test connection (152)", () => {
       result,
       host: "github.com",
       branch: "main",
+      use: "push",
+      withToken: true,
       visibility: null,
     });
   });

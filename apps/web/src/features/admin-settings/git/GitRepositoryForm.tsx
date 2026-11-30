@@ -38,9 +38,9 @@ export const TestAnswer = ({ test }: { test: NonNullable<GitFormState["test"]> }
     test.result === "found"
       ? t("found", { host: test.host, branch: test.branch })
       : test.result === "no branch"
-        ? t("noBranch", { host: test.host, branch: test.branch })
+        ? `${t("noBranch", { host: test.host, branch: test.branch })}${test.use === "read" ? "" : ` ${t("noBranchPush")}`}`
         : test.result === "refused"
-          ? t("refused")
+          ? t(test.withToken ? "refused" : "refusedNoToken")
           : test.result === "not found"
             ? t("notFound")
             : t("unreachable", { host: test.host });

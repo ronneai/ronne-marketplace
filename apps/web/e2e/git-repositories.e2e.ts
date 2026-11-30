@@ -61,6 +61,17 @@ test("root adds a git repository, tests it against a git server, and saves it", 
     dialog.getByText("Ronne couldn't read whether this repository is private."),
   ).toBeVisible();
 
+  // A repository that isn't there, and a host that doesn't answer.
+  await dialog.getByLabel("Address", { exact: true }).fill(`${SERVER}/ronne/${name}-missing.git`);
+  await dialog.getByRole("button", { name: "Test connection" }).click();
+  await expect(
+    dialog.getByText("The repository wasn't found, or the token can't see it."),
+  ).toBeVisible();
+  await dialog.getByLabel("Address", { exact: true }).fill("http://127.0.0.1:1/ronne/x.git");
+  await dialog.getByRole("button", { name: "Test connection" }).click();
+  await expect(dialog.getByText("Couldn't reach 127.0.0.1:1.")).toBeVisible();
+  await dialog.getByLabel("Address", { exact: true }).fill(url);
+
   // A branch that isn't there yet.
   await dialog.getByLabel("Branch", { exact: true }).fill("plugins");
   await dialog.getByRole("button", { name: "Test connection" }).click();

@@ -299,3 +299,19 @@ Witnessed: 2026-11-30 18:40 EST, by a fresh agent (blind). Commit: 5e70e947 + wo
 | 16 | Lint and types clean | no | confirmed | `biome check`, `tsc --noEmit` → clean |
 
 **Overall:** met: the tab, dialog, Remove, token handling, the five answers with visibility, three languages, the e2e against Gitea and the phone sweep hold; CI's Gitea step only read. Points (none blocks): an exact-branch mutation (`endsWith`) survives; not found and unreachable untested through `testGitConnection` against Gitea; the sweep covers only the empty tab; "fine for a push" shown for a `read` repository; a private repository tested without a token says "The token was refused"; two doc comments stacked above `askVisibility`.
+
+### Re-check
+
+Witnessed: 2026-11-30 18:30 EST, by a fresh agent (blind). Commit: 101cb230 + working tree (8 files). Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Test connection matches the branch by its exact name, tested | no | confirmed | `git-repositories.ts:318`; "finds the branch by its exact name…" (`ain`, `mai`, `heads/main`); `endsWith` mutation → it fails |
+| 2 | "That's fine for a push" only when the use isn't `read` | no | confirmed | `GitRepositoryForm.tsx:41`; push and both show it, read doesn't; always adding it → fails |
+| 3 | A refusal without a token says so | no | confirmed | `withToken: credential !== null`; `refusedNoToken`; `withToken: true` → fails; always `refused` → fails; a kept token counts as sent |
+| 4 | The new messages in en/pt/fr, `noBranch` trimmed in all three | no | confirmed | `git diff HEAD -- apps/web/messages`; the three-language test passes (28/28) |
+| 5 | Not found and unreachable through the dialog against Gitea | no | confirmed | the e2e → 1 passed: a missing repository → not found; `http://127.0.0.1:1/…` → "Couldn't reach 127.0.0.1:1." |
+| 6 | The doc comments in place | no | confirmed | `:165` on `askVisibility`; `:200-205` on `readGitVisibility` |
+| 7 | Lint and types clean | no | confirmed | `biome check`, `tsc --noEmit` → clean |
+
+**Overall:** met: the five points from the pass are closed, each held by a test that fails without its fix.

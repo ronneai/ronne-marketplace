@@ -162,12 +162,6 @@ const described = (fields: { name: string; url: string; branch: string; use: Git
   use: fields.use,
 });
 
-/**
- * Reads the repository's visibility from its host's API (152, 4b), with its own token, and records
- * it with when it was read: on save, on Test connection and before every push (153). The token goes
- * only to the repository's origin or its host's known API origin, and the API host passes the same
- * URL checks. No answer at all keeps the last value read.
- */
 /** Asks the host for a checked URL's visibility, with this token; stores nothing. */
 const askVisibility = async (
   deps: GitDeps,
@@ -203,6 +197,12 @@ const askVisibility = async (
   return read;
 };
 
+/**
+ * Reads the repository's visibility from its host's API (152, 4b), with its own token, and records
+ * it with when it was read: on save, on Test connection and before every push (153). The token goes
+ * only to the repository's origin or its host's known API origin, and the API host passes the same
+ * URL checks. No answer at all keeps the last value read.
+ */
 export const readGitVisibility = async (deps: GitDeps, id: string): Promise<VisibilityRead> => {
   const row = await deps.repo.byId(id);
   if (!row) throw new GitRepositoryNotFoundError();
@@ -234,6 +234,10 @@ export type ConnectionTest = {
   result: "found" | "no branch" | "refused" | "not found" | "unreachable";
   host: string;
   branch: string;
+  /** What the repository is for: a branch not there yet is fine only for a push. */
+  use: GitUse;
+  /** Whether a token went with the test: a refusal without one means the repository needs one. */
+  withToken: boolean;
   /** When the host was reached: what it says of the repository's visibility. */
   visibility: VisibilityRead | null;
 };
@@ -272,10 +276,15 @@ export const testGitConnection = async (
     ? { username: fields.username ?? defaultUsername(fields.hostKind), token }
     : null;
   const host = checked.url.host;
-  const answer = (result: ConnectionTest["result"], visibility: VisibilityRead | null = null) => ({
+  const answer = (
+    result: ConnectionTest["result"],
+    visibility: VisibilityRead | null = null,
+  ): ConnectionTest => ({
     result,
     host,
     branch: fields.branch,
+    use: fields.use,
+    withToken: credential !== null,
     visibility,
   });
   let refs: { ref: string }[];

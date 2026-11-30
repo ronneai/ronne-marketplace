@@ -1791,8 +1791,10 @@
       },
       "test": {
         "found": "{host} alcançado, branch {branch} encontrada.",
-        "noBranch": "{host} alcançado; ainda não há a branch {branch}. Tudo bem para um envio: o Ronne a cria.",
+        "noBranch": "{host} alcançado; ainda não há a branch {branch}.",
+        "noBranchPush": "Tudo bem para um envio: o Ronne a cria.",
         "refused": "O token foi recusado.",
+        "refusedNoToken": "O host recusou sem token: este repositório precisa de um.",
         "notFound": "O repositório não foi encontrado, ou o token não consegue vê-lo.",
         "unreachable": "Não foi possível alcançar {host}.",
         "visibility": {

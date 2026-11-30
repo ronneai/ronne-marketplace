@@ -1791,8 +1791,10 @@
       },
       "test": {
         "found": "Reached {host}, branch {branch} found.",
-        "noBranch": "Reached {host}; there's no branch {branch} yet. That's fine for a push: Ronne creates it.",
+        "noBranch": "Reached {host}; there's no branch {branch} yet.",
+        "noBranchPush": "That's fine for a push: Ronne creates it.",
         "refused": "The token was refused.",
+        "refusedNoToken": "The host refused without a token: this repository needs one.",
         "notFound": "The repository wasn't found, or the token can't see it.",
         "unreachable": "Couldn't reach {host}.",
         "visibility": {

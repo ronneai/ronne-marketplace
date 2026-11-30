@@ -177,7 +177,13 @@ describe("the repository form (152)", () => {
 
 describe("Test connection's answers (152)", () => {
   const answer = (test: ConnectionTest) => text(html(<TestAnswer test={test} />));
-  const base = { host: "github.com", branch: "main", visibility: null };
+  const base = {
+    host: "github.com",
+    branch: "main",
+    use: "push" as const,
+    withToken: true,
+    visibility: null,
+  };
 
   it("says each of the five lines", () => {
     expect(answer({ ...base, result: "found" })).toContain(
@@ -191,6 +197,20 @@ describe("Test connection's answers (152)", () => {
       "The repository wasn't found, or the token can't see it.",
     );
     expect(answer({ ...base, result: "unreachable" })).toContain("Couldn't reach github.com.");
+  });
+
+  it("says a missing branch is fine only for a push, and a refusal without a token as such", () => {
+    expect(answer({ ...base, result: "no branch" })).toContain(
+      "That's fine for a push: Ronne creates it.",
+    );
+    expect(answer({ ...base, use: "both", result: "no branch" })).toContain("fine for a push");
+    expect(answer({ ...base, use: "read", result: "no branch" })).not.toContain("fine for a push");
+    expect(answer({ ...base, withToken: false, result: "refused" })).toContain(
+      "The host refused without a token: this repository needs one.",
+    );
+    expect(answer({ ...base, withToken: false, result: "refused" })).not.toContain(
+      "The token was refused.",
+    );
   });
 
   it("adds the visibility once the host was reached", () => {
@@ -210,7 +230,10 @@ describe("Test connection's answers (152)", () => {
 describe("the form's actions (152)", () => {
   it("tests the form as typed, saving nothing", async () => {
     const test: ConnectionTest = {
-      ...{ host: "github.com", branch: "main" },
+      host: "github.com",
+      branch: "main",
+      use: "push",
+      withToken: true,
       result: "found",
       visibility: null,
     };
@@ -280,6 +303,8 @@ describe("the Git repositories tab in three languages (152)", () => {
                 result: "no branch",
                 host: "github.com",
                 branch: "main",
+                use: "push",
+                withToken: false,
                 visibility: { visibility: "internal", outcome: "read" },
               }}
             />
