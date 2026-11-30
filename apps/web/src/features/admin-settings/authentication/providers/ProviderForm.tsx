@@ -11,6 +11,7 @@ import { CopyableCommand } from "@/components/ui/CopyableCommand";
 import { FieldError, inputClasses, Label } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
+import { ProviderIcon } from "@/features/sign-in/ProviderIcon";
 import type { InstructionStep } from "@/server/domains/identity/models/auth-provider-type";
 import type {
   IdentityProvider,
@@ -66,6 +67,8 @@ const PRESET_GUIDES: Record<string, SectionOf<"provider-guides">> = {
   keycloak: "keycloak",
   authentik: "authentik",
   auth0: "auth0",
+  "google-account": "google-account",
+  linkedin: "linkedin",
   other: "other-oidc",
 };
 
@@ -136,6 +139,8 @@ export const ProviderForm = ({
   const isNew = provider === null;
   const presetId = provider?.preset ?? initialPreset ?? "";
   const preset = presets.find((p) => p.id === presetId) ?? null;
+  // A social provider links by email only as the address's authority (192), whatever this box says.
+  const social = preset?.kind === "social";
   const [pieces, setPieces] = useState<Record<string, string>>({});
   const [issuer, setIssuer] = useState(
     provider
@@ -200,7 +205,10 @@ export const ProviderForm = ({
                 href={`/admin/settings?tab=authentication&provider=new&preset=${p.id}`}
                 className="grid min-h-11 w-full gap-1 rounded-control border border-strong bg-surface p-3 text-left text-sm hover:border-accent focus-visible:outline-2 focus-visible:outline-focus"
               >
-                <span className="font-semibold text-fg">{p.label}</span>
+                <span className="flex items-center gap-2 font-semibold text-fg">
+                  <ProviderIcon preset={p.id} />
+                  {p.label}
+                </span>
                 <span className="text-xs break-all text-muted">{p.issuer || t("anyProvider")}</span>
               </Link>
             </li>
@@ -429,15 +437,19 @@ export const ProviderForm = ({
             <input
               type="checkbox"
               name="linkByEmail"
-              checked={domainsMode === "list" && linkByEmail}
+              checked={!social && domainsMode === "list" && linkByEmail}
               onChange={(event) => setLinkByEmail(event.target.checked)}
-              disabled={domainsMode === "any"}
+              disabled={social || domainsMode === "any"}
               aria-describedby="provider-link-hint"
               className="mt-0.5 size-4 accent-(--accent)"
             />
             <span className="grid gap-0.5">
               <span>{t("linkByEmail")}</span>
-              {domainsMode === "any" ? (
+              {social ? (
+                <span id="provider-link-hint" className="text-xs text-muted">
+                  {t("linkByEmailSocial")}
+                </span>
+              ) : domainsMode === "any" ? (
                 <span id="provider-link-hint" className="text-xs text-muted">
                   {t("linkByEmailAny")}
                 </span>

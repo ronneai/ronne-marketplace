@@ -16,6 +16,11 @@ export const MAIL_NOTICES = [
   "backup_codes_regenerated",
   "two_factor_reset",
   "sso_linked",
+  // A provider linked or unlinked on Account › Sign-in methods, or Google by its own address (192).
+  "provider_linked",
+  "provider_unlinked",
+  // A first password, set on Account › Sign-in methods by an account a provider made (192).
+  "password_set",
 ] as const;
 export type MailNotice = (typeof MAIL_NOTICES)[number];
 
@@ -118,8 +123,13 @@ export const renderMail = async (
   messages?: Pick<Messages, "mail">,
 ): Promise<RenderedMail> => {
   // A company sign-in's notice names it: never "with ." for a name left out.
-  if (template === "sso_linked" && !values.provider?.trim())
-    throw new Error("The sso_linked email needs the provider's name");
+  if (
+    (template === "sso_linked" ||
+      template === "provider_linked" ||
+      template === "provider_unlinked") &&
+    !values.provider?.trim()
+  )
+    throw new Error(`The ${template} email needs the provider's name`);
   if (
     (template === "sign_up_code" || template === "reset_code") &&
     !/^\d{6}$/.test(values.code ?? "")

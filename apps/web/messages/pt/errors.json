@@ -116,6 +116,7 @@
   "UserErasedError": "Essa conta foi apagada. Ela não pode ser alterada, usada para entrar nem provisionada de novo.",
   "EraseConfirmationError": "Digite o e-mail da conta exatamente como aparece para apagá-la.",
   "EmailTakenError": "Já existe um usuário com o e-mail {email}.",
+  "ScimResetNeedsConfirmError": "Um provedor gerencia esta conta via SCIM: marque a caixa para confirmar a redefinição, pois a senha continuará valendo depois que ele a remover.",
   "CannotModifySelfError": "Você não pode alterar o seu próprio papel ou conta aqui. Altere a sua senha em Conta; outro root pode alterar o resto.",
   "LastRootError": "Isto deixaria a instância sem um root ativo. Torne outra pessoa root antes.",
   "InvalidRoleError": "\"{role}\" não é um papel. Use usuário ou root; moderador é um papel em um espaço de trabalho.",

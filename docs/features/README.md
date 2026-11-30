@@ -318,7 +318,7 @@ was planned:
 | [189](operations/189-outgoing-email/SPEC.md) | Outgoing email | operations | M32 | done |
 | [190](identity/190-self-registration/SPEC.md) | Self-registration | identity | M32 | done |
 | [191](identity/191-account-creation-rules/SPEC.md) | Who may create accounts | identity | M32 | done |
-| [192](identity/192-google-linkedin-sign-in/SPEC.md) | Google and LinkedIn sign-in | identity | M32 | specified |
+| [192](identity/192-google-linkedin-sign-in/SPEC.md) | Google and LinkedIn sign-in | identity | M32 | in progress |
 | [193](identity/193-sign-in-with-apple/SPEC.md) | Sign in with Apple | identity | M32 | specified |
 | [194](identity/194-forgot-password-email/SPEC.md) | Forgot password by email | identity | M32 | done |
 | [195](platform/195-fork-friendly-ci/SPEC.md) | Fork-friendly CI and contributing from a private copy | platform | Repository | specified |

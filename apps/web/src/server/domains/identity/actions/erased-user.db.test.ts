@@ -251,6 +251,7 @@ describe("signing in to an erased account (103)", () => {
       emailVerified: true,
       name: "N",
       groups: null,
+      hostedDomain: null,
     };
     expect(await planSsoSignIn(sso, provider, identity)).toMatchObject({
       action: "refuse",

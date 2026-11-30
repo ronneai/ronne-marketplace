@@ -37,6 +37,10 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
     kinds: ["selectFrom", "updateTable"],
     what: "Change password's read and its update (holds the user row, only over the hash it checked)",
   },
+  "src/server/domains/identity/repositories/kysely-sign-in-methods-repository.ts": {
+    kinds: ["selectFrom", "selectFrom", "selectFrom", "selectFrom", "insertInto", "deleteFrom"],
+    what: "four reads (orphanLinks counts a deleted provider's links); linkAccount's insert (a provider's account, password always null); unlink's delete (never the credential row) (192)",
+  },
   "src/server/domains/identity/repositories/kysely-sso-repository.ts": {
     kinds: ["selectFrom", "selectFrom", "insertInto"],
     what: "two reads; linkAccount's insert (a provider's account, password always null)",
@@ -73,6 +77,10 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
     kinds: ["text"],
     what: "a comment",
   },
+  "src/server/domains/identity/services/sign-in-methods.ts": {
+    kinds: ["text", "text", "text"],
+    what: "the audit's `via` value (192): link, unlink, a first password (written by setPassword)",
+  },
   "src/server/domains/identity/services/identity-providers.ts": {
     kinds: ["text"],
     what: "a comment",
@@ -88,6 +96,10 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
     kinds: ["getTranslations"],
     what: "the Account help topic",
   },
+  "src/app/(app)/account/sign-in-methods/page.tsx": {
+    kinds: ["getTranslations"],
+    what: "the Account help topic",
+  },
   "src/app/(app)/account/password/page.tsx": {
     kinds: ["getTranslations"],
     what: "the Account help topic",
@@ -95,7 +107,7 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
   "src/components/app-shell/MenuList.tsx": { kinds: ["t"], what: "the Account menu entry" },
   "src/components/app-shell/Sidebar.tsx": { kinds: ["t"], what: "the Account menu entry" },
   "src/components/help/Help.tsx": {
-    kinds: ["docsHref", "docsHref", "docsHref", "docsHref", "docsHref"],
+    kinds: ["docsHref", "docsHref", "docsHref", "docsHref", "docsHref", "docsHref"],
     what: "the Account help topic",
   },
   "src/components/help/topics.ts": { kinds: ["text", "text"], what: "the Account help topic" },

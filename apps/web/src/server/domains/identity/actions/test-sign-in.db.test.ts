@@ -3,6 +3,7 @@ import { toDbDate } from "../../../db/dates";
 import { newId } from "../../../db/ids";
 import { GLOBAL_WORKSPACE_ID } from "../../../db/migrations/0019_workspaces";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
+import { setLoggerForTests } from "../../../log";
 import { memoryRateLimiter } from "../../../rate-limit/memory-store";
 import { listAuditEvents } from "../../audit/actions/audit";
 import type { AppAuth } from "../repositories/auth-instance";
@@ -156,6 +157,25 @@ describe("Test sign-in", () => {
     );
   });
 
+  it("says why a social provider wouldn't link: a root's account, or no authority (192)", async () => {
+    await t.db
+      .updateTable("identity_providers")
+      .set({ preset: "google-account" })
+      .where("id", "=", "acme")
+      .execute();
+    fake.user = { ...fake.user, email: "root@acme.com", claims: { hd: "acme.com" } };
+    await testSignIn(rootHeaders);
+    expect((await providerPage(rootHeaders, "acme", app)).lastTest?.decision).toBe(
+      "Refuse: the account root@acme.com exists and is a root; link it from your Account page.",
+    );
+    await createTestUser(app, { email: "ana@yahoo.com", password: PASSWORD });
+    fake.user = { ...fake.user, sub: "sub-ana", email: "ana@yahoo.com", claims: {} };
+    await testSignIn(rootHeaders);
+    expect((await providerPage(rootHeaders, "acme", app)).lastTest?.decision).toBe(
+      "Refuse: the account ana@yahoo.com exists, and this provider isn't the authority for its address, so it isn't linked by email; link it from the Account page.",
+    );
+  });
+
   it("says when the address can't be used (not plain ASCII), though its domain is listed", async () => {
     fake.user = { ...fake.user, email: "\u212Aate@acme.com" };
     await testSignIn(rootHeaders);
@@ -226,8 +246,19 @@ describe("Test sign-in", () => {
   });
 
   it("fails on a bad answer, marks the provider Failing, and records no test", async () => {
+    // The provider's own words go to the log, so root can find why (192).
+    const lines: Record<string, unknown>[] = [];
+    setLoggerForTests({ level: "debug", format: "json", write: (l) => lines.push(JSON.parse(l)) });
     fake.switches.badSignature = true;
     await testSignIn(rootHeaders);
+    setLoggerForTests();
+    expect(lines).toContainEqual(
+      expect.objectContaining({
+        event: "auth.sso_failed",
+        provider: "acme",
+        detail: expect.stringMatching(/^Test sign-in: /),
+      }),
+    );
     const page = await providerPage(rootHeaders, "acme", app);
     expect(page.lastTest).toMatchObject({ ok: false, claims: null });
     expect(page.status).toBe("failing");

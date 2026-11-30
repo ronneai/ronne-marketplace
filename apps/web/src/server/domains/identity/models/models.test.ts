@@ -19,6 +19,12 @@ describe("validatePassword", () => {
   it("counts characters, not bytes", () => {
     expect(() => validatePassword("🔑".repeat(12))).not.toThrow();
   });
+
+  it("refuses what sign-in can't take: over 128 UTF-16 units, as Better Auth counts (192)", () => {
+    expect(() => validatePassword("🔑".repeat(64))).not.toThrow();
+    expect(() => validatePassword("🔑".repeat(65))).toThrowError(/at most 128/);
+    expect(() => validatePassword("😀".repeat(100))).toThrowError(/at most 128/);
+  });
 });
 
 describe("normalizeEmail", () => {

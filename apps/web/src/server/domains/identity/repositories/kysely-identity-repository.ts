@@ -735,6 +735,23 @@ export const kyselyIdentityRepository = (
       return Number(records.numDeletedRows);
     },
 
+    async scimManaged(userId) {
+      // Under the user row's lock, which SCIM's adoption takes before it adds a link: a link
+      // committed after this read waits for the reset (192).
+      await forUpdate(
+        db.selectFrom("user").select("id").where("id", "=", userId),
+        dialect,
+      ).execute();
+      // A live link, SCIM on or off: what Admin › Users shows as managed (accountStates).
+      const row = await db
+        .selectFrom("scim_users")
+        .select("id")
+        .where("user_id", "=", userId)
+        .where("deleted_at", "is", null)
+        .executeTakeFirst();
+      return row !== undefined;
+    },
+
     async deleteSessions(userId) {
       const result = await db
         .deleteFrom("session")

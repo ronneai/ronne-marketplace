@@ -11,6 +11,7 @@ import {
   InvalidRoleError,
   LastRootError,
   NoPasswordError,
+  ScimResetNeedsConfirmError,
   UserErasedError,
   UserNotFoundError,
 } from "../exceptions/errors";
@@ -337,6 +338,8 @@ export const resetPassword = async (
   userId: string,
   typed?: string,
   requireChange = true,
+  /** Root ticked the box: the account is SCIM-managed, and they reset it anyway (192). */
+  scimConfirmed = false,
 ): Promise<{ email: string; password: string }> => {
   requirePermission(actor.user, "users.manage");
   const password = choosePassword(typed);
@@ -345,6 +348,10 @@ export const resetPassword = async (
   const email = await deps.repo.transaction(async (repo) => {
     await lockAndRecheckActor(repo, actor);
     const target = await loadTarget(repo, actor, userId);
+    // A company's managed account: the password would outlive its removal there (192), so root
+    // confirms it on purpose, and the audit says so.
+    const scimManaged = await repo.scimManaged(userId);
+    if (scimManaged && !scimConfirmed) throw new ScimResetNeedsConfirmError();
     await repo.setPassword(userId, passwordHash, at);
     // Always set or cleared: a reset without the box replaces an earlier request (128).
     await repo.setPasswordChangeRequired(userId, requireChange, at);
@@ -356,7 +363,13 @@ export const resetPassword = async (
         actorId: actor.user?.id ?? null,
         action: "user.password_reset",
         target: { type: "user", id: userId },
-        metadata: { via: "web", sessionsEnded, tokensRevoked, changeRequired: requireChange },
+        metadata: {
+          via: "web",
+          sessionsEnded,
+          tokensRevoked,
+          changeRequired: requireChange,
+          ...(scimManaged ? { scimManaged: true } : {}),
+        },
         ipAddress: actor.ip,
       },
       at,

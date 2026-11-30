@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { inLocale } from "@/test/intl";
 
 // The server action module reads request headers; the form only needs a reference to it.
 vi.mock("./actions", () => ({ signInFromForm: vi.fn(), ssoFromForm: vi.fn() }));
@@ -9,6 +11,7 @@ const { hostCommand } = await import("@/server/runtime");
 
 const CLONE = hostCommand("reset-root-password", {});
 const { SignInPage } = await import("./SignInPage");
+const { ProviderButtons } = await import("./ProviderButtons");
 
 describe("SignInPage", () => {
   it("renders the card, the form and the CLI panel from the mock", () => {
@@ -216,5 +219,164 @@ describe("signing in with an identity provider (106)", () => {
     // Only known codes: nothing from Object's prototype either.
     for (const odd of ["<script>", "constructor", "__proto__", "toString", "DISABLED"])
       expect(say(odd), odd).not.toContain("ERR:");
+  });
+});
+
+describe("the social providers' brand buttons (192)", () => {
+  const providers = [
+    { id: "acme", name: "Acme SSO", preset: "okta" },
+    { id: "google", name: "Google", preset: "google-account" },
+    { id: "linkedin", name: "LinkedIn", preset: "linkedin" },
+  ];
+  const page = (locale: "en" | "pt" | "fr" = "en") =>
+    inLocale(locale, () =>
+      renderToStaticMarkup(<SignInPage resetCommand={CLONE} next="/" providers={providers} />),
+    );
+  const button = (html: string, brand: string) =>
+    new RegExp(`<button[^>]*data-brand="${brand}"[^>]*>`).exec(html)?.[0] ?? "";
+
+  it("shows Google's and LinkedIn's own buttons together under Or continue with", () => {
+    const html = page();
+    expect(html).toContain("Or continue with");
+    expect(html).toContain("Sign in with Google");
+    expect(html).toContain("Sign in with LinkedIn");
+    // The company provider keeps its 157 button and mark.
+    expect(html).toContain("Continue with Acme SSO");
+    expect(html.indexOf("Acme SSO")).toBeLessThan(html.indexOf("Sign in with Google"));
+  });
+
+  it("gives both buttons the same size, 44px on a coarse pointer, and loads no vendor script", () => {
+    const html = page();
+    for (const brand of ["google", "linkedin"]) {
+      const tag = button(html, brand);
+      expect(tag, brand).toContain("h-10");
+      expect(tag, brand).toContain("pointer-coarse:h-11");
+      expect(tag, brand).toContain("w-full");
+    }
+    // No script from a vendor (React's own inline form script is the only one).
+    expect(html).not.toMatch(
+      /<script[^>]*\ssrc=|accounts\.google\.com\/gsi|platform\.linkedin\.com/,
+    );
+  });
+
+  it("draws each brand from its own tokens, defined for the light and the dark theme", () => {
+    const html = page();
+    expect(button(html, "google")).toContain("bg-(--brand-google-fill)");
+    expect(button(html, "google")).toContain("border-(--brand-google-stroke)");
+    expect(button(html, "google")).toContain("font-[family-name:var(--font-google-sans)]");
+    expect(button(html, "linkedin")).toContain("bg-(--brand-linkedin-fill)");
+    const tokens = readFileSync(new URL("../../app/tokens.css", import.meta.url), "utf8");
+    const light = tokens.slice(0, tokens.indexOf('[data-theme="dark"]'));
+    const dark = tokens.slice(tokens.indexOf('[data-theme="dark"]'));
+    // Google's own values for each theme (its branding guidelines).
+    expect(light).toMatch(
+      /--brand-google-fill: #ffffff;[\s\S]*--brand-google-stroke: #747775;[\s\S]*--brand-google-text: #1f1f1f;/,
+    );
+    expect(dark).toMatch(
+      /--brand-google-fill: #131314;[\s\S]*--brand-google-stroke: #8e918f;[\s\S]*--brand-google-text: #e3e3e3;/,
+    );
+    expect(light).toContain("--brand-linkedin-fill: #0a66c2;");
+    expect(dark).toContain("--brand-linkedin-fill: #0a66c2;");
+  });
+
+  it.each([
+    ["en", "Sign in with Google", "Sign in with LinkedIn", "Or continue with"],
+    [
+      "pt",
+      "Fazer login com o Google",
+      "Sign in with LinkedIn (entrar com o LinkedIn)",
+      "Ou continue com",
+    ],
+    [
+      "fr",
+      "Se connecter avec Google",
+      "Sign in with LinkedIn (se connecter avec LinkedIn)",
+      "Ou continuer avec",
+    ],
+  ] as const)("names both buttons in %s", (locale, google, linkedin, or) => {
+    const html = page(locale);
+    expect(html).toContain(google);
+    expect(button(html, "linkedin")).toContain(`aria-label="${linkedin}"`);
+    expect(html).toContain(or);
+    // LinkedIn's visible words stay its own, in English.
+    expect(html).toContain('<span lang="en">Sign in with LinkedIn</span>');
+  });
+
+  it.each([
+    ["en", "Sign up with Google", "Sign up with LinkedIn"],
+    ["pt", "Inscrever-se com o Google", "Sign up with LinkedIn (criar conta com o LinkedIn)"],
+    ["fr", "S’inscrire avec Google", "Sign up with LinkedIn (s’inscrire avec LinkedIn)"],
+  ] as const)(
+    "words them Sign up with … on the sign-up page, in %s",
+    (locale, google, linkedin) => {
+      const html = inLocale(locale, () =>
+        renderToStaticMarkup(
+          <ProviderButtons providers={providers.slice(1)} next="/" mode="sign_up" />,
+        ),
+      );
+      expect(html).toContain(google);
+      expect(html).toContain(`aria-label="${linkedin}"`);
+      expect(html).toContain('<span lang="en">Sign up with LinkedIn</span>');
+      // The same brand buttons as on the sign-in page, so the same tokens in both themes.
+      expect(html).toContain("bg-(--brand-google-fill)");
+      expect(html).toContain("bg-(--brand-linkedin-fill)");
+    },
+  );
+
+  it("keeps the spoken name holding the visible words in every language (WCAG 2.5.3)", () => {
+    for (const locale of ["en", "pt", "fr"] as const) {
+      const html = page(locale);
+      expect(button(html, "linkedin"), locale).toMatch(/aria-label="Sign in with LinkedIn/);
+    }
+  });
+});
+
+describe("the sign-in page's two kinds of provider (192)", () => {
+  const both = [
+    { id: "acme", name: "Acme SSO", preset: "okta" },
+    { id: "google", name: "Google", preset: "google-account" },
+  ];
+  it.each([
+    ["en", "With your organization", "Or continue with"],
+    ["pt", "Com a sua organização", "Ou continue com"],
+    ["fr", "Avec votre organisation", "Ou continuer avec"],
+  ] as const)(
+    "heads the organization's and the social ones, in %s",
+    (locale, organization, social) => {
+      const html = inLocale(locale, () =>
+        renderToStaticMarkup(<SignInPage resetCommand={CLONE} next="/" providers={both} />),
+      );
+      expect(html).toContain(organization);
+      expect(html.indexOf(organization)).toBeLessThan(html.indexOf("Acme SSO"));
+      expect(html.indexOf("Acme SSO")).toBeLessThan(html.lastIndexOf(social));
+      // Once, over the social group only: never over the organization's too.
+      expect(html.split(social).length - 1).toBe(1);
+    },
+  );
+
+  it("heads nothing with only one kind", () => {
+    const company = renderToStaticMarkup(
+      <SignInPage resetCommand={CLONE} next="/" providers={both.slice(0, 1)} />,
+    );
+    expect(company).not.toContain("With your organization");
+    expect(company).not.toContain("Or continue with");
+    const social = renderToStaticMarkup(
+      <SignInPage resetCommand={CLONE} next="/" providers={both.slice(1)} />,
+    );
+    expect(social).not.toContain("With your organization");
+    expect(social).toContain("Or continue with");
+  });
+
+  it.each([
+    ["en", "An account already uses this address."],
+    ["pt", "Uma conta já usa este endereço."],
+    ["fr", "Un compte utilise déjà cette adresse."],
+  ] as const)("says to link first, in %s", (locale, text) => {
+    const html = inLocale(locale, () =>
+      renderToStaticMarkup(
+        <SignInPage resetCommand={CLONE} next="/" providers={both} ssoError="link_first" />,
+      ),
+    );
+    expect(html).toContain(text);
   });
 });

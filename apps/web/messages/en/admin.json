@@ -245,6 +245,9 @@
     "isRoot": "{email} is a root.",
     "enableBody": "They can sign in again. Their revoked access tokens stay revoked.",
     "resetBody": "This signs them out everywhere and revokes their access tokens.",
+    "resetScimTitle": "{provider} manages this account through SCIM",
+    "resetScimBody": "A password lets this person sign in even after {provider} removes them, until you disable the account here.",
+    "resetScimConfirm": "I understand: reset the password anyway",
     "twoFactorBody": "For a lost phone and lost backup codes. This turns off their two-factor sign-in and signs them out everywhere and revokes their access tokens; they sign in with their password alone, and set it up again if it’s required of them.",
     "scimTitle": "{provider} manages this account through SCIM.",
     "scimBody": "Its next sync sets the account back to what the provider says: change it there too.",
@@ -692,7 +695,10 @@
           "lookalike_email": "the database compares it as equal to an account’s address (accents, letter forms or invisible characters)",
           "link_off": "the account exists, and the provider doesn’t link by email",
           "domain_not_listed": "the account exists, but its domain isn’t on the provider’s list",
-          "linked_to_another": "the account is linked to another person at the provider"
+          "linked_to_another": "the account is linked to another person at the provider",
+          "not_authority": "the account exists, and the provider isn’t the authority for its address",
+          "root_not_linked": "the account is a root’s, and it isn’t linked to this provider",
+          "scim_managed": "the account is one a provider manages through SCIM"
         },
         "twoFactorPolicies": {
           "optional": "nobody (optional)",
@@ -858,6 +864,7 @@
           "password_change_requested": "{required, select, false {Stopped asking for a new password at the next sign-in of <name>{who}</name>{via}} other {Asked for a new password at the next sign-in of <name>{who}</name>{via}}}",
           "two_factor_reset": "Turned off the two-factor sign-in of <name>{who}</name>{ended}{via}",
           "password_changed": "{required, select, true {Chose their own password, as root asked} other {Changed their password}}{ended}",
+          "password_set": "Set a password for their account, which had none, on their Account page",
           "created": "Created <name>{email}</name> as {role}{change, select, true {, asking for a new password at their first sign-in} other {}}{sso, select, true { at their first sign-in with <code>{provider}</code>} other {}}",
           "sso_linked": "Linked <name>{email}</name> to the identity provider <code>{provider}</code> (matched by verified email)",
           "role_changed": "Changed <name>{who}</name> from {from} to {to}",
@@ -873,6 +880,8 @@
         "auth": {
           "signed_in": "{sso, select, true {Signed in with <code>{provider}</code>} other {{remember, select, true {Signed in (remembered for 30 days)} other {Signed in}}}}",
           "sso_signed_in": "Signed in with the identity provider <code>{provider}</code>",
+          "provider_linked": "Linked the sign-in provider <code>{provider}</code> on their Account page",
+          "provider_unlinked": "Unlinked the sign-in provider <code>{provider}</code> on their Account page",
           "sso_failed": "Failed sign-in with <code>{provider}</code>{hasEmail, select, true { for <name>{email}</name>} other {}}: {why}",
           "device_started": "Asked for a sign-in code for <name>{label}</name> ({clientId} login --web)",
           "device_approved": "Approved the sign-in code for <name>{label}</name>{hasIp, select, true {, asked from {ip}} other {}}",
@@ -1157,6 +1166,7 @@
       "needsApprovalNoMail": "Set up email with the instance contact first: a waiting account's owner hears a root's answer by email.",
       "linkByEmail": "Link existing accounts by verified email, in the allowed domains only",
       "linkByEmailAny": "Off with Any domain: a provider trusted for every domain could claim any account, root's included.",
+      "linkByEmailSocial": "Off for a social provider: it links an existing account by email only for the addresses it owns (Google: gmail.com, googlemail.com and Workspace domains it vouches for; LinkedIn: none), never a root’s. Others link it from their Account page.",
       "groupsLegend": "Groups",
       "groupsClaim": "Groups claim",
       "warnTitle": "A group’s workspace was deleted.",
@@ -1622,7 +1632,8 @@
       "warnings": {
         "blocked": "{domain} is blocked, so {way} can't create accounts for it.",
         "approvalWithoutMail": "{way} makes new accounts wait for approval, but email isn't set up: nobody will hear a root's answer."
-      }
+      },
+      "byAuthority": "Its own addresses"
     },
     "signUp": {
       "title": "Self-registration",
@@ -1688,6 +1699,15 @@
         "saved": "Forgot password by email saved.",
         "unchanged": "Nothing changed."
       }
+    },
+    "authSections": {
+      "label": "Authentication",
+      "overview": "Overview",
+      "providers": "Providers",
+      "accounts": "Accounts",
+      "passwords": "Passwords",
+      "two-factor": "Two-factor",
+      "tokens": "Tokens"
     }
   },
   "setup": {

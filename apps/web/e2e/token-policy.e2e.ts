@@ -20,7 +20,7 @@ const signInAs = async (browser: Browser, who: keyof typeof E2E_USERS): Promise<
 const panel = (page: Page) => page.getByRole("form", { name: "Access tokens" });
 
 const setCaps = async (page: Page, everyone: string, reviewers: string) => {
-  await page.goto("/admin/settings?tab=authentication");
+  await page.goto("/admin/settings?tab=authentication&section=tokens");
   await panel(page).getByLabel("Longest lifetime").selectOption({ label: everyone });
   await panel(page).getByLabel("For reviewers and root").selectOption({ label: reviewers });
   const save = panel(page).getByRole("button", { name: "Save" });

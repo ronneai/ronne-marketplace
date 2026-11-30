@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Panel } from "@/components/ui/Panel";
+import { TabLinks } from "@/components/ui/TabLinks";
 import {
   type ProviderRow,
   providerMailReady,
@@ -34,8 +35,10 @@ import { waysIn } from "./account-rules/overview";
 import { PasswordPolicyForm } from "./PasswordPolicyForm";
 import { PasswordResetForm } from "./PasswordResetForm";
 import { IdentityProvidersPanel } from "./providers/IdentityProvidersPanel";
+import { SectionFromAnchor } from "./SectionFromAnchor";
 import { type SignInMethod, SignInMethodsPanel } from "./SignInMethodsPanel";
 import { SignUpForm } from "./SignUpForm";
+import { AUTH_SECTIONS, type AuthSection, authHref, authSection } from "./sections";
 import { TokenPolicyForm } from "./TokenPolicyForm";
 import { TwoFactorPolicyForm } from "./TwoFactorPolicyForm";
 
@@ -167,10 +170,27 @@ const PANELS: readonly {
 ];
 
 /**
+ * Authentication's sub-tabs (192): pills, the current one marked. Also above a provider's page
+ * (Add provider, Edit provider), with Providers current, so the way back stays in view.
+ */
+export const authSectionTabs = async (current: AuthSection) => {
+  const t = await getTranslations("admin.settings.authSections");
+  return (
+    <TabLinks
+      label={t("label")}
+      tabs={AUTH_SECTIONS.map((s) => ({ id: s.id, label: t(s.id), href: authHref(s.id) }))}
+      current={current}
+      variant="pills"
+      className="mb-0"
+    />
+  );
+};
+
+/**
  * Admin › Settings › Authentication: how people sign in, decided by root. The page calls it for
  * its panels (root only: the page already refused anyone else).
  */
-export const AuthenticationTab = async () => {
+export const AuthenticationTab = async ({ section: asked }: { section?: string } = {}) => {
   const request = await requestHeaders();
   const t = await getTranslations("admin.settings.methods");
   const app = getAppAuth();
@@ -211,10 +231,18 @@ export const AuthenticationTab = async () => {
     mailReady,
     passwordReset,
   };
-  return PANELS.map((panel) => (
-    // The id is the panel's anchor: the overview links to #self-registration (191).
-    <Panel key={panel.id} id={panel.id} padding="lg">
-      {panel.render(data, t)}
-    </Panel>
-  ));
+  const section = authSection(asked);
+  const shown = AUTH_SECTIONS.find((s) => s.id === section)?.panels ?? [];
+  return (
+    <>
+      {await authSectionTabs(section)}
+      {section === "overview" ? <SectionFromAnchor /> : null}
+      {PANELS.filter((panel) => (shown as readonly string[]).includes(panel.id)).map((panel) => (
+        // The id is the panel's anchor: the overview links to #self-registration (191).
+        <Panel key={panel.id} id={panel.id} padding="lg">
+          {panel.render(data, t)}
+        </Panel>
+      ))}
+    </>
+  );
 };

@@ -327,6 +327,10 @@
     "question": "What is in the file?",
     "answer": "Your account (never your password hash or two-factor secret), your sessions, token names, workspaces, requests, scopes, your favorites, the feedback you sent, your notifications, your Getting started choices, items you published, your submissions and comments, and the audit events you took part in. Other people’s emails are replaced. It isn’t a backup: files and other people’s data aren’t in it. You can download it once every 10 minutes."
   },
+  "sign-in-methods": {
+    "question": "How do sign-in methods work?",
+    "answer": "A linked provider signs you in to this account, whatever email it uses there. Linking asks for your password and two-factor code first (with no password, a sign-in through a provider you’ve linked in the last 10 minutes), and an email tells you of every link and unlink. Your last way to sign in can’t be unlinked. With two-factor on, Google and LinkedIn ask for your code too."
+  },
   "download-user-data": {
     "question": "When do I download someone’s data?",
     "answer": "When they asked what the instance holds about them and can’t sign in to get it themselves (disabled, or two-factor lost), and before erasing them: an erased account has nothing left to give. It’s the same file they would get, it counts against their one download every 10 minutes, and it’s recorded in the audit log with you as who."

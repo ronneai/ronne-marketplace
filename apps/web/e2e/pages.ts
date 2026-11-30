@@ -200,6 +200,11 @@ export const SWEEP_PAGES: readonly SweepPage[] = [
   { route: "/account/password", roles: EVERYONE, urls: () => ["/account/password"] },
   { route: "/account/security", roles: EVERYONE, urls: () => ["/account/security"] },
   {
+    route: "/account/sign-in-methods",
+    roles: EVERYONE,
+    urls: () => ["/account/sign-in-methods"],
+  },
+  {
     route: "/account/terms",
     roles: EVERYONE,
     urls: () => ["/account/terms"],
@@ -230,6 +235,12 @@ export const SWEEP_PAGES: readonly SweepPage[] = [
       "/admin/settings",
       "/admin/settings?tab=feeds",
       "/admin/settings?tab=authentication",
+      // Its sub-tabs (192).
+      "/admin/settings?tab=authentication&section=providers",
+      "/admin/settings?tab=authentication&section=accounts",
+      "/admin/settings?tab=authentication&section=passwords",
+      "/admin/settings?tab=authentication&section=two-factor",
+      "/admin/settings?tab=authentication&section=tokens",
       // The Email tab (189), not set up: the status and the form.
       "/admin/settings?tab=email",
       "/admin/settings?tab=privacy",

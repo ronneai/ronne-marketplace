@@ -164,6 +164,7 @@ export const TOPICS = [
       { id: "signing-up", title: "Signing up" },
       { id: "forgot", title: "Forgot your password" },
       { id: "two-factor", title: "Two-factor sign-in" },
+      { id: "sign-in-methods", title: "Sign-in methods" },
       { id: "language", title: "Language" },
     ],
   },
@@ -273,7 +274,7 @@ export const TOPICS = [
     slug: "provider-guides",
     title: "Provider guides",
     summary:
-      "The steps at each identity provider the presets cover: Google Workspace, Microsoft Entra ID, Okta, Keycloak, authentik, Auth0, and any other OpenID Connect provider.",
+      "The steps at each identity provider the presets cover: Google Workspace, Microsoft Entra ID, Okta, Keycloak, authentik, Auth0, Google and LinkedIn, and any other OpenID Connect provider.",
     sections: [
       { id: "google", title: "Google Workspace" },
       { id: "entra", title: "Microsoft Entra ID" },
@@ -281,6 +282,8 @@ export const TOPICS = [
       { id: "keycloak", title: "Keycloak" },
       { id: "authentik", title: "authentik" },
       { id: "auth0", title: "Auth0" },
+      { id: "google-account", title: "Google" },
+      { id: "linkedin", title: "LinkedIn" },
       { id: "other-oidc", title: "Other OpenID Connect" },
     ],
   },

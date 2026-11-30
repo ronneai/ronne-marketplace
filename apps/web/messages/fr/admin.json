@@ -245,6 +245,9 @@
     "isRoot": "{email} est un root.",
     "enableBody": "La personne peut se reconnecter. Ses jetons d’accès révoqués le restent.",
     "resetBody": "Cela déconnecte la personne partout et révoque ses jetons d’accès.",
+    "resetScimTitle": "{provider} gère ce compte au moyen de SCIM",
+    "resetScimBody": "Un mot de passe permet à cette personne de se connecter même après que {provider} l’a retirée, jusqu’à ce que vous désactiviez le compte ici.",
+    "resetScimConfirm": "Je comprends : réinitialiser le mot de passe quand même",
     "twoFactorBody": "En cas de téléphone perdu et de codes de secours perdus. Cela désactive la double authentification et déconnecte la personne partout et révoque ses jetons d’accès; elle se connecte avec son seul mot de passe et la configure de nouveau si on l’exige d’elle.",
     "scimTitle": "{provider} gère ce compte par SCIM.",
     "scimBody": "Sa prochaine synchronisation remet le compte comme le dit le fournisseur : modifiez-le là aussi.",
@@ -692,7 +695,10 @@
           "lookalike_email": "la base de données la juge égale à l’adresse d’un compte (accents, formes de lettres ou caractères invisibles)",
           "link_off": "le compte existe, et le fournisseur ne lie pas par courriel",
           "domain_not_listed": "le compte existe, mais son domaine n’est pas dans la liste du fournisseur",
-          "linked_to_another": "le compte est lié à une autre personne chez le fournisseur"
+          "linked_to_another": "le compte est lié à une autre personne chez le fournisseur",
+          "not_authority": "le compte existe, et le fournisseur n’est pas l’autorité de son adresse",
+          "root_not_linked": "le compte est celui d’un root et n’est pas lié à ce fournisseur",
+          "scim_managed": "le compte est géré par un fournisseur au moyen de SCIM"
         },
         "twoFactorPolicies": {
           "optional": "personne (facultatif)",
@@ -858,6 +864,7 @@
           "password_change_requested": "{required, select, false {A cessé de demander un nouveau mot de passe à la prochaine connexion de <name>{who}</name>{via}} other {A demandé un nouveau mot de passe à la prochaine connexion de <name>{who}</name>{via}}}",
           "two_factor_reset": "A désactivé la double authentification de <name>{who}</name>{ended}{via}",
           "password_changed": "{required, select, true {A choisi son propre mot de passe, comme root l’a demandé} other {A changé son mot de passe}}{ended}",
+          "password_set": "A défini un mot de passe pour son compte, qui n’en avait pas, sur sa page Compte",
           "created": "A créé <name>{email}</name> comme {role}{change, select, true {, en demandant un nouveau mot de passe à sa première connexion} other {}}{sso, select, true { à sa première connexion avec <code>{provider}</code>} other {}}",
           "sso_linked": "A lié <name>{email}</name> au fournisseur d’identité <code>{provider}</code> (par courriel vérifié)",
           "role_changed": "A fait passer <name>{who}</name> du rôle {from} au rôle {to}",
@@ -873,6 +880,8 @@
         "auth": {
           "signed_in": "{sso, select, true {Connexion avec <code>{provider}</code>} other {{remember, select, true {Connexion (mémorisée pendant 30 jours)} other {Connexion}}}}",
           "sso_signed_in": "Connexion avec le fournisseur d’identité <code>{provider}</code>",
+          "provider_linked": "A lié le fournisseur de connexion <code>{provider}</code> sur sa page Compte",
+          "provider_unlinked": "A retiré le fournisseur de connexion <code>{provider}</code> sur sa page Compte",
           "sso_failed": "Échec de connexion avec <code>{provider}</code>{hasEmail, select, true { pour <name>{email}</name>} other {}} : {why}",
           "device_started": "A demandé un code de connexion pour <name>{label}</name> ({clientId} login --web)",
           "device_approved": "A approuvé le code de connexion de <name>{label}</name>{hasIp, select, true {, demandé depuis {ip}} other {}}",
@@ -1157,6 +1166,7 @@
       "needsApprovalNoMail": "Configurez d’abord le courriel avec le contact de l’instance : le titulaire d’un compte en attente reçoit la réponse d’un root par courriel.",
       "linkByEmail": "Lier les comptes existants par courriel vérifié, dans les domaines permis seulement",
       "linkByEmailAny": "Désactivé avec N’importe quel domaine : un fournisseur auquel on se fie pour tous les domaines pourrait s’approprier n’importe quel compte, y compris celui du root.",
+      "linkByEmailSocial": "Désactivé pour un fournisseur social : il ne lie un compte existant par courriel que pour les adresses qui lui appartiennent (Google : gmail.com, googlemail.com et les domaines Workspace qu’il confirme; LinkedIn : aucune), jamais celui d’un root. Les autres le lient depuis leur page Compte.",
       "groupsLegend": "Groupes",
       "groupsClaim": "Claim des groupes",
       "warnTitle": "L’espace de travail d’un groupe a été supprimé.",
@@ -1622,7 +1632,8 @@
       "warnings": {
         "blocked": "{domain} est bloqué, donc {way} ne peut pas y créer de comptes.",
         "approvalWithoutMail": "Avec {way}, les nouveaux comptes attendent l’approbation, mais le courriel n’est pas configuré : personne ne recevra la réponse d’un root."
-      }
+      },
+      "byAuthority": "Ses propres adresses"
     },
     "signUp": {
       "title": "Inscription",
@@ -1688,6 +1699,15 @@
         "saved": "Mot de passe oublié par courriel enregistré.",
         "unchanged": "Rien n’a changé."
       }
+    },
+    "authSections": {
+      "label": "Authentification",
+      "overview": "Aperçu",
+      "providers": "Fournisseurs",
+      "accounts": "Comptes",
+      "passwords": "Mots de passe",
+      "two-factor": "Deux facteurs",
+      "tokens": "Jetons"
     }
   },
   "setup": {

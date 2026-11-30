@@ -3,6 +3,7 @@ import type { TwoFactorRequirement } from "../models/two-factor-coverage";
 import { type AppAuth, getAppAuth } from "../repositories/auth-instance";
 import { betterAuthSessionStore } from "../repositories/better-auth-session-store";
 import { betterAuthTwoFactorStore } from "../repositories/better-auth-two-factor-store";
+import { kyselyIdentityProviderRepository } from "../repositories/kysely-identity-provider-repository";
 import { kyselyIdentityRepository } from "../repositories/kysely-identity-repository";
 import * as service from "../services/two-factor";
 import { effectivePasswordPolicy } from "./password-policy";
@@ -28,6 +29,8 @@ const deps = (app: AppAuth): service.TwoFactorDeps => {
     limiter,
     backupCodes: backupCodesLimiter,
     passwordPolicy: () => effectivePasswordPolicy(app),
+    providerEnabled: async (id) =>
+      Boolean((await kyselyIdentityProviderRepository(db, dialect).find(id))?.provider.enabled),
   };
 };
 
@@ -69,6 +72,13 @@ export const completeTwoFactorSignIn = (
   input: { code: string; method: "totp" | "backup_code" },
   app: AppAuth = getAppAuth(),
 ) => service.completeTwoFactorSignIn(deps(app), context(headers, app), input);
+
+/** The password and, with two-factor on, a code, before linking a provider (192). */
+export const reauthenticate = (
+  headers: Headers,
+  input: { password: string; code: string },
+  app: AppAuth = getAppAuth(),
+) => service.reauthenticate(deps(app), context(headers, app), input);
 
 /** Whether the signed-in person must enrol before using the app (105), under root's requirement. */
 export const mustEnrol = (
