@@ -349,6 +349,8 @@ describe("the sign-in page's two kinds of provider (192)", () => {
       expect(html).toContain(organization);
       expect(html.indexOf(organization)).toBeLessThan(html.indexOf("Acme SSO"));
       expect(html.indexOf("Acme SSO")).toBeLessThan(html.lastIndexOf(social));
+      // Once, over the social group only: never over the organization's too.
+      expect(html.split(social).length - 1).toBe(1);
     },
   );
 

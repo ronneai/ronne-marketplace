@@ -633,3 +633,25 @@ Witnessed: 2026-11-30 09:27 EST, by a fresh agent (adversarial). Commit: d573926
 | 15 | All screen text in three languages | no | confirmed | parity tests pass |
 
 **Overall:** met. Notes: a Google link made before SCIM took the account over still signs in (SCIM's DELETE disables the account); Change password's "at most 128 characters" message also covers 65 emoji (outside this task).
+
+## Task 10 — The sign-in page: link first, and the organization's providers
+
+Witnessed: 2026-11-30 09:43 EST, by a fresh agent (blind). Commit: 099b6720. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | A `not_authority` refusal goes to `error=link_first` | no | confirmed | `sso.ts:354-363`, `fail` uses `extra.shown ?? reason` (`:272`); `vitest run sso.db.test.ts` → 66 passed; `error: reason` fails 5 tests |
+| 2 | A `root_not_linked` refusal gives `link_first`, no session, no link | no | confirmed | `sso.db.test.ts:1374-1383`; fails under the same mutation |
+| 3 | The audit keeps the reason (`not_allowed`) and the why | no | confirmed | `sso.ts:262-265`; putting `shown` in the audit fails the root test (only it checks `reason`) |
+| 4 | Every other refusal keeps `not_allowed` | no | confirmed | domain_blocked, creating_off, domain_throwaway, link_off, scim_managed, linked_to_another…; mapping all to `link_first` fails 15 tests |
+| 5 | The same on PostgreSQL, MySQL and MariaDB | no | confirmed | `pnpm test:db:{postgres,mysql,mariadb} -- …/sso.db.test.ts` → 66 passed each |
+| 6 | `link_first` is its own code, accepted by the page | no | confirmed | `sso.ts:44-46`, `types.ts:36`, `SignInPage.tsx:65`; removing it fails 3 tests; `link_firstX` shows nothing |
+| 7 | The message in the three languages, with the app's own page names | no | confirmed | `auth.json:39` in en, pt, fr; render tests |
+| 8 | Both kinds on: *With your organization* over the company providers, *Or continue with* over the social ones | no | confirmed | probe renders `or │ With your organization │ … │ Or continue with │ …`; dropping either heading fails 3 or 7 tests |
+| 9 | One kind only: no group heading (social only: just *Or continue with*) | no | partly | the code holds and its test passes, but reverting `every` to `some` at `SignInPage.tsx:118` passes all 33: with both kinds it would show *Or continue with* twice, which `lastIndexOf` doesn't see |
+| 10 | The headings in three languages | no | confirmed | `brand.withOrganization` in en, pt, fr; `it.each` passes |
+| 11 | The end-to-end refusal shows link first | no | confirmed | after the builds, `e2e/social.e2e.ts --project chromium` → 1 passed (`social.ts:106-107`) |
+
+**Overall:** not met: no test stops the top separator from saying *Or continue with* when both kinds are on (row 9).
+
+Fixed after this pass: the both-kinds render test counts *Or continue with* exactly once; `some` instead of `every` now fails it (3 tests).
