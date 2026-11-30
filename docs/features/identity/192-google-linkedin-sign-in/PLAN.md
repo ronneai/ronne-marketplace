@@ -118,7 +118,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     with it, and a social link refused for a SCIM-managed account; render tests cover the two pages'
     words in the three languages.
 
-- [ ] **10. The sign-in page: link first, and the organization's providers.**
+- [x] **10. The sign-in page: link first, and the organization's providers.**
   - A refusal because the provider isn't the address's authority (`not_authority`), or because the
     account is a root's (`root_not_linked`), says so: an account already uses this address; sign in
     to it another way, then link the provider on Account › Sign-in methods. Its own error code

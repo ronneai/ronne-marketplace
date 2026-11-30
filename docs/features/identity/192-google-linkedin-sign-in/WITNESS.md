@@ -655,3 +655,18 @@ Witnessed: 2026-11-30 09:43 EST, by a fresh agent (blind). Commit: 099b6720. Mac
 **Overall:** not met: no test stops the top separator from saying *Or continue with* when both kinds are on (row 9).
 
 Fixed after this pass: the both-kinds render test counts *Or continue with* exactly once; `some` instead of `every` now fails it (3 tests).
+
+## Task 10 — The sign-in page: link first, and the organization's providers (re-check 1)
+
+Witnessed: 2026-11-30 11:02 EST, by a fresh agent (blind). Commit: c61288d8. Machine: macOS 27.2.1, Node v24.0.0.
+
+Scope: row 9 of the last pass (the only one not `confirmed`), and any claim the diff since f8e99d25 touches. `git diff --stat f8e99d25 HEAD` on `sso.ts`, `sso.db.test.ts`, `features/sign-in/` and `messages/` shows changes only to `account.json`, `admin.json` and `errors.json` (later tasks), not `auth.json` or this task's code, so rows 1–8, 10 and 11 stand; `sso.db.test.ts` was rerun on SQLite as a check.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 9 | With both kinds on, *Or continue with* appears only once, over the social group, never as the top separator. One kind only: no group heading (social only: just *Or continue with*) | no | confirmed | `SignInPage.tsx:118` uses `providers.every(...)`. `sign-in.test.tsx:353` counts the social heading exactly once. `vitest run sign-in.test.tsx` → 33 passed. Mutation in a scratch copy, `every` → `some` at `:118` → 3 failed ("heads the organization's and the social ones, in en/pt/fr"); restored, `cmp` identical. |
+| 1–4 | Link-first refusals and the `not_allowed` refusals (rows 1–4 of the last pass) | no | confirmed | `sso.ts` and `sso.db.test.ts` unchanged since f8e99d25. `vitest run sso.db.test.ts` (SQLite) → 66 passed |
+
+**Overall:** met: the top separator can no longer say *Or continue with* when both kinds are on without the render test failing; the other rows are unchanged since the last pass.
+
+No bugs found.
