@@ -296,3 +296,30 @@ Witnessed: 2026-11-29 22:05 EST, by a fresh agent (adversarial). Commit: e99bd28
 **Overall:** not met: one subject linked to two accounts in a race on the three servers (row 8); rows 11 and 14 left open. Also: no test for two unlinks at once; the code spent before checking the provider is on.
 
 Fixed after these passes: `linkProvider` holds the provider's row (the lock a sign-in through it takes) before the user's, with a db test of two links at once that fails without it on PostgreSQL; the callback's answers carry `provider`, and the page names only the instance's own providers (`names`), else "the provider"; linking checks the provider is on and not linked before re-authenticating; db tests for two unlinks at once and Google's `provider_linked` at sign-in; a render test for text from the address.
+
+## Task 5 — Account › Sign-in methods (re-check 1, adversarial)
+
+Witnessed: 2026-11-29 22:30 EST, by a fresh agent (adversarial). Commit: c5dca81f. Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The db tests cover link, a subject linked elsewhere, unlink, the last way in, a wrong password or code, on all four databases | no | confirmed | `pnpm exec vitest run …/sign-in-methods.db.test.ts src/features/account/account.test.tsx …/sso.db.test.ts` → 37 passed; `pnpm test:db:{postgres,mysql,mariadb} -- …/sign-in-methods.db.test.ts` → 14 passed each |
+| 2 | Two links of one subject to two accounts at once leave one row | no | confirmed | the db test passes on all 4; removing `trx.lockProvider` (scratch, PostgreSQL) → it fails, probe Q1 `rows 2` |
+| 3 | A page link racing a sign-in's link by email (same subject) leaves one row | no | confirmed | Q1, 6 rounds × 4 databases, both orders → `rows 1`; the loser gets `error=linked_to_another&provider=google` |
+| 4 | A page link racing a sign-in that creates by email (same subject) leaves one row | no | confirmed | Q2, 6 rounds × 4 → `rows 1`; without the lock, PostgreSQL → `rows 2` |
+| 5 | One account gets no second subject of a provider, page link racing a sign-in by its own address | no | confirmed | Q4 → `not_allowed`, one row; Q4b, 4 rounds × 4 → one row, the page link `already_linked` |
+| 6 | No deadlock between link (provider, then user), unlink (user) and sign-ins (provider) | no | confirmed | Q3: link, unlink, two sign-ins at once, 5 rounds × 4 databases → all fulfilled |
+| 7 | Two unlinks at once can't remove both ways in | no | confirmed | db test on all 4; commenting out `lockUser` → it fails on PostgreSQL and MySQL |
+| 8 | Linking checks the provider is on and not linked before re-authenticating | no | confirmed | `sign-in-methods.ts:79-80`; removing it → "spends no code…" fails |
+| 9 | Re-authentication can't be skipped | no | confirmed | db tests on 4 databases; Q6: a passwordless account's `enableTwoFactor`/`disableTwoFactor`/`verifyTOTP` → refused, sessions unchanged |
+| 10 | Without a password, linking only within 10 minutes; no Better Auth endpoint makes a fresh session | no | confirmed | Q5: a refreshed 11-minute-old session keeps `created_at` → `not_fresh`; the refresh writes only `expiresAt`/`updatedAt` (`session.mjs:201`); only `/get-session` and `/ok` over HTTP (`better-auth.ts:90`); the other session makers need a password |
+| 11 | The Link and Unlink forms resist CSRF | no | confirmed | by reading: Next's action handler aborts when Origin ≠ Host (`action-handler.js:434-456`), no `serverActions.allowedOrigins`; the session cookie is SameSite=Lax; a cross-site POST has no session → `not_signed_in` |
+| 12 | The page names only the instance's own providers | no | confirmed | `account.test.tsx` "names only the instance's own providers" |
+| 13 | Text from the address can't change what the notices say | no | not met | `linked`/`unlinked`/`provider` = `constructor`, `toString`, `__proto__`, `hasOwnProperty` → `methods.names[id]` returns an `Object.prototype` member, and the notice shows the raw key `account.methods.linked` |
+| 14 | The callback's answers name the provider | no | confirmed | db test `?error=linked_to_another&provider=google`; Q1 on all 4 |
+| 15 | Google's link by its own address at sign-in sends `provider_linked` | no | confirmed | `sso.db.test.ts` test; reverting to `sso_linked` fails it |
+| 16 | All screen text in the three languages | no | confirmed | `methods.theProvider` in en/pt/fr; `pnpm exec vitest run src/i18n` → 420 passed |
+
+**Overall:** not met: an address value that names an `Object.prototype` member shows a broken notice (row 13). Also: the fallback "the provider" broke sentences ("That the provider account…").
+
+Fixed after this pass: the page looks names up with `Object.hasOwn`, with a render test of the four built-in names; an unknown provider gets its own messages without a name (`errorsUnnamed`), in the three languages.

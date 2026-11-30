@@ -154,7 +154,6 @@
     "signInAgainWith": "Entrar de novo com {name}",
     "linked": "{name} foi vinculado: você pode entrar com ele.",
     "unlinked": "{name} foi desvinculado.",
-    "theProvider": "o provedor",
     "errors": {
       "wrong_password": "Essa não é a sua senha.",
       "wrong_code": "Esse código de dois fatores não está certo.",
@@ -168,6 +167,20 @@
       "provider_error": "{name} não respondeu, ou respondeu com um erro. Tente mais tarde.",
       "expired": "A vinculação demorou demais ou foi concluída em outro navegador. Tente de novo.",
       "unavailable": "{name} não está disponível agora."
+    },
+    "errorsUnnamed": {
+      "wrong_password": "Essa não é a sua senha.",
+      "wrong_code": "Esse código de dois fatores não está certo.",
+      "used": "Esse código já foi usado. Espere o próximo.",
+      "rate_limited": "Tentativas demais. Tente de novo em alguns minutos.",
+      "not_fresh": "Entre de novo com um provedor que já vinculou e vincule em até 10 minutos.",
+      "already_linked": "Esse provedor já está vinculado.",
+      "linked_to_another": "Essa conta no provedor está vinculada à conta de outra pessoa aqui, então não foi vinculada à sua.",
+      "last_way": "Essa é a sua única forma de entrar, então não foi desvinculada.",
+      "not_linked": "Esse provedor não está vinculado.",
+      "provider_error": "O provedor não respondeu, ou respondeu com um erro. Tente mais tarde.",
+      "expired": "A vinculação demorou demais ou foi concluída em outro navegador. Tente de novo.",
+      "unavailable": "Esse provedor não está disponível agora."
     }
   },
   "tokens": {

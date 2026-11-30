@@ -154,7 +154,6 @@
     "signInAgainWith": "Se reconnecter avec {name}",
     "linked": "{name} est lié : vous pouvez vous connecter avec lui.",
     "unlinked": "{name} est retiré.",
-    "theProvider": "le fournisseur",
     "errors": {
       "wrong_password": "Ce n’est pas votre mot de passe.",
       "wrong_code": "Ce code à deux facteurs n’est pas le bon.",
@@ -168,6 +167,20 @@
       "provider_error": "{name} n’a pas répondu ou a répondu par une erreur. Réessayez plus tard.",
       "expired": "La liaison a pris trop de temps ou s’est terminée dans un autre navigateur. Réessayez.",
       "unavailable": "{name} n’est pas disponible en ce moment."
+    },
+    "errorsUnnamed": {
+      "wrong_password": "Ce n’est pas votre mot de passe.",
+      "wrong_code": "Ce code à deux facteurs n’est pas le bon.",
+      "used": "Ce code a déjà servi. Attendez le suivant.",
+      "rate_limited": "Trop de tentatives. Réessayez dans quelques minutes.",
+      "not_fresh": "Reconnectez-vous d’abord avec un fournisseur déjà lié, puis liez dans les 10 minutes.",
+      "already_linked": "Ce fournisseur est déjà lié.",
+      "linked_to_another": "Ce compte chez le fournisseur est lié au compte de quelqu’un d’autre ici, il n’a donc pas été lié au vôtre.",
+      "last_way": "C’est votre seule façon de vous connecter, elle n’a donc pas été retirée.",
+      "not_linked": "Ce fournisseur n’est pas lié.",
+      "provider_error": "Le fournisseur n’a pas répondu ou a répondu par une erreur. Réessayez plus tard.",
+      "expired": "La liaison a pris trop de temps ou s’est terminée dans un autre navigateur. Réessayez.",
+      "unavailable": "Ce fournisseur n’est pas disponible en ce moment."
     }
   },
   "tokens": {

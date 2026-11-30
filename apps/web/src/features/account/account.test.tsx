@@ -312,7 +312,21 @@ describe("Account › Sign-in methods (192)", () => {
     );
     expect(html).not.toContain("Evil Corp");
     expect(html).not.toContain("&lt;b&gt;x");
-    expect(html).toContain("the provider is linked already.");
+    expect(html).toContain("That provider is linked already.");
+  });
+
+  it("names nothing for an address value that's a built-in name", () => {
+    for (const key of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+      const html = renderToStaticMarkup(
+        <SignInMethodsSection
+          methods={methods()}
+          outcome={{ linked: key, unlinked: key, error: "linked_to_another", provider: key }}
+        />,
+      );
+      expect(html, key).not.toContain("account.methods");
+      expect(html, key).not.toContain("is linked: you can sign in");
+      expect(html, key).toContain("That account at the provider is linked to someone else");
+    }
   });
 
   it("starts the link and sends the browser to the provider with its state cookie", async () => {

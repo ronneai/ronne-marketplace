@@ -50,7 +50,8 @@ export const SignInMethodsSection = ({
 }) => {
   const t = useTranslations("account.methods");
   // Only the instance's own providers are named: never text from the page's address.
-  const nameOf = (id: string | null) => (id ? (methods.names[id] ?? null) : null);
+  const nameOf = (id: string | null) =>
+    id && Object.hasOwn(methods.names, id) ? (methods.names[id] ?? null) : null;
   const linkedName = nameOf(outcome.linked);
   const unlinkedName = nameOf(outcome.unlinked);
   const reLinkable = methods.linked.filter((p) => p.enabled);
@@ -70,7 +71,9 @@ export const SignInMethodsSection = ({
       {unlinkedName ? <Notice kind="info">{t("unlinked", { name: unlinkedName })}</Notice> : null}
       {isError(outcome.error) ? (
         <Notice kind="error">
-          {t(`errors.${outcome.error}`, { name: nameOf(outcome.provider) ?? t("theProvider") })}
+          {nameOf(outcome.provider)
+            ? t(`errors.${outcome.error}`, { name: nameOf(outcome.provider) ?? "" })
+            : t(`errorsUnnamed.${outcome.error}`)}
         </Notice>
       ) : null}
 
