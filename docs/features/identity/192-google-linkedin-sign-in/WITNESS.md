@@ -323,3 +323,30 @@ Witnessed: 2026-11-29 22:30 EST, by a fresh agent (adversarial). Commit: c5dca81
 **Overall:** not met: an address value that names an `Object.prototype` member shows a broken notice (row 13). Also: the fallback "the provider" broke sentences ("That the provider account…").
 
 Fixed after this pass: the page looks names up with `Object.hasOwn`, with a render test of the four built-in names; an unknown provider gets its own messages without a name (`errorsUnnamed`), in the three languages.
+
+## Task 5 — Account › Sign-in methods (re-check 2, adversarial)
+
+Witnessed: 2026-11-29 22:45 EST, by a fresh agent (adversarial). Commit: ab0e2844. Machine: macOS 27.2.1 (Darwin 27.2), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The db tests cover link, a subject linked elsewhere, unlink, the last way in, a wrong password or code, on all four databases | no | confirmed | `pnpm exec vitest run …/sign-in-methods.db.test.ts src/features/account/account.test.tsx …/sso.db.test.ts` → 105 passed; `pnpm test:db:{postgres,mysql,mariadb} -- …/sign-in-methods.db.test.ts` → 14 passed each |
+| 2 | Those tests fail without the checks | no | confirmed | dropping `linked_to_another` → 2 fail; the `last_way` guard → 4 fail; an always-true password check → "refuses a wrong password" fails; no `provider_linked` notice → the email test fails |
+| 3 | A subject is linked to one account only, also when two links finish at once | no | confirmed | db test on all 4; without `trx.lockProvider` on PostgreSQL → it fails |
+| 4 | A page link racing a sign-in through the same provider (link or create by email) leaves one row | no | confirmed | Q1 and Q2, 6 rounds, both orders, all 4 → `rows 1`; the loser `error=linked_to_another&provider=google` |
+| 5 | An account gets no second subject of a provider, also racing a sign-in by its own address | no | confirmed | Q4 → `not_allowed`, one row; Q4b, 4 rounds × 4 → one row, `already_linked` |
+| 6 | No deadlock between link, unlink and sign-ins at once | no | confirmed | Q3: 5 rounds × 4 databases → all fulfilled |
+| 7 | Link mode finishes only in the starting browser and account, and signs nobody in | no | confirmed | R2: no state cookie → `/sign-in?error=expired`; Alice's state with Bob's session → `error=expired`, 0 rows; R1: only `ronne.sso_state` set, session count 1 → 1; all 4 |
+| 8 | Subjects differing only in case stay separate | no | confirmed | R3: `Sub-Case` to Alice, `sub-case` to Bob, both linked, all 4 |
+| 9 | Unlink keeps the last way in: Root only counts only root's password, a provider that's off doesn't count, the password row can't be unlinked | no | confirmed | R7 on all 4; db tests pass |
+| 10 | Two unlinks at once can't remove both ways in | no | confirmed | db test on all 4; without `lockUser` on PostgreSQL → it fails |
+| 11 | Re-authentication refuses a wrong password or code, a spent code, and keeps the limit | no | confirmed | R5 on all 4: 4× `wrong_password` then `rate_limited`, the right password too; 20 wrong at once → 4 `wrong_password`, 16 `rate_limited`; R6: one TOTP code for two starts at once → `["ok","used"]`; a backup code once only |
+| 12 | Linking checks the provider is on and not linked before spending a code | no | confirmed | `sign-in-methods.ts:74-79`; db test "spends no code…" |
+| 13 | Without a password, linking only within 10 minutes; no endpoint makes a fresh session | no | confirmed | R4 on all 4: 9:50 → `ok`, 10:10 → `not_fresh`; Q5 refresh keeps `created_at`; Q6 passwordless two-factor calls refused; `HTTP_ENDPOINTS` only `/get-session` and `/ok` |
+| 14 | The notices go to 189's outbox naming the provider; a refused link queues none | no | confirmed | R8 on all 4: outbox `["provider_linked","provider_unlinked"]`, both "with Google." |
+| 15 | The Link and Unlink forms resist CSRF and need a session that isn't held | no | confirmed | by reading: Next rejects a mismatched Origin (`action-handler.js:446-456`), no `serverActions.allowedOrigins`; SameSite=Lax; `serverAction` redirects held sessions (`server-action.ts:47-50`) |
+| 16 | Text from the page's address can't change what the page says, built-in names included | no | confirmed | the two render tests pass; `id in methods.names` instead of `Object.hasOwn` → the built-in-names test fails; `error` checked against a fixed list |
+| 17 | `account.test.tsx` renders the section | no | confirmed | `account.test.tsx:250-330`, 26 passed |
+| 18 | All screen text in the three languages, the unnamed errors reading correctly | no | confirmed | `methods.errors` and `methods.errorsUnnamed` 12 keys each in en, pt, fr, the unnamed without `{name}`; `pnpm exec vitest run src/i18n` → 420 passed |
+
+**Overall:** met. Remarks: a spent backup code answers `wrong_code` (a spent TOTP code `used`), still refused; root turning off a person's other provider, or switching to Root only, while they unlink can leave them with no way in, as root doing it one after the other would (within the spec).
