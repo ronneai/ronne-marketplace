@@ -670,3 +670,104 @@ Scope: row 9 of the last pass (the only one not `confirmed`), and any claim the 
 **Overall:** met: the top separator can no longer say *Or continue with* when both kinds are on without the render test failing; the other rows are unchanged since the last pass.
 
 No bugs found.
+
+## Task 11 — A first password for social accounts only
+
+Witnessed: 2026-11-30 11:05 EST, by a fresh agent (blind). Commit: dc55a022 (checked at HEAD c61288d8, which doesn't touch the task's files). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Only an account whose every linked provider is social, with at least one, may set a first password; any company link is refused with `company`, SCIM or not | no | confirmed | `services/sign-in-methods.ts:44-45` `onlySocial`; `:202` refuses with `company` after `has_password` and `managed`, inside the transaction under `lockUser`. `linkedProviders` includes disabled providers; an unknown preset falls back to `other` (company) |
+| 2 | A db test covers a social-only account allowed | no | confirmed | `sign-in-methods.db.test.ts:676-681` (Dan, Google only) → `socialOnly` true, `{ok:true}`; 77 passed on the three task files |
+| 3 | A db test covers a company link, no SCIM, refused | no | confirmed | `:647-668` (Carol, `acme` okta) → `company`. Mutation (the `onlySocial` line at `:202` deleted) → 1 failed |
+| 4 | A db test covers company plus Google refused | no | confirmed | `:670-675`. Mutation `every` → `some` → 1 failed |
+| 5 | The db tests pass on the three servers | no | confirmed | `pnpm test:db:{postgres,mysql,mariadb}` → 21 passed on each |
+| 6 | The Two-factor page keeps the company's words, and tells a social-only account to set a password first | no | confirmed | `security/page.tsx:30-31`; `account-security.test.tsx:311-330`. Mutation back to `methods?.managed ?? true` → 1 failed |
+| 7 | Sign-in methods offers no password form to a non-social-only account | no | confirmed | `SignInMethodsSection.tsx:161`; `account.test.tsx:377-401` (en/pt/fr). Mutation dropping `methods.socialOnly &&` → 3 failed |
+| 8 | Sign-in methods says why, in three languages | no | partly | `companyNote` shown and tested in en/pt/fr. But with a session older than 10 minutes the page also shows `signInAgain` ("…then set a password or link another within 10 minutes."): the block at `SignInMethodsSection.tsx:142` isn't gated on `socialOnly` |
+
+**Overall:** not met: the server refuses correctly, but a company account whose session isn't fresh is told both that it sets no password here and to sign in again to set one (row 8).
+
+Bugs found:
+- Two contradicting messages on Sign-in methods (row 8).
+- Remark: "social" comes only from the preset's label, which root chooses; root's configuration, so a remark only.
+
+## Task 11 — A first password for social accounts only (adversarial)
+
+Witnessed: 2026-11-30 11:08 EST, by a fresh agent (adversarial). Commit: c61288d8 (task commit dc55a022). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | A social-only account (Google, LinkedIn, or both) may set a first password | no | confirmed | db test (Dan via Google). Probe on SQLite and PostgreSQL: LinkedIn only → ok; Google + LinkedIn → ok |
+| 2 | A company link, no SCIM, is refused | no | confirmed | db test (Carol, `acme`). Mutation (the `onlySocial` check removed) → fails |
+| 3 | Company plus social is refused | no | confirmed | same test, `hasPassword` false |
+| 4 | Edge cases refused: no links, a disabled company provider, an unknown preset, the Workspace `google` preset | no | confirmed | probe on SQLite and PostgreSQL → `company` for each |
+| 5 | A deleted company provider's link still counts as the company's | no | partly | `deleteProvider` leaves the `account` row; `linkedProviders` inner-joins `identity_providers`, so the leftover link stops counting → `{ok:true}`. Re-adding a provider with id `acme` brings the link back next to the password |
+| 6 | No other path gives a company-linked account a first password | no | confirmed | every `setPassword` caller checked; reset by email refuses accounts without a password; Better Auth routes allow-listed; two-factor needs a password; link and set both hold the user row; PostgreSQL race probe (set + company link together) → `company` |
+| 7 | The tests pass on the three servers | no | confirmed | 21/21 on each; SQLite 77 passed |
+| 8 | No password form for a company account, and why, in three languages | no | confirmed | `account.test.tsx` en/pt/fr. Mutation (the `socialOnly` gates removed) → 3 failed |
+| 9 | Sign-in methods and the server agree in every state | no | partly | company account, `fresh: false` → both `companyNote` and `signInAgain` ("…set a password…") |
+| 10 | The Two-factor page keeps the company's words | no | confirmed | `security/page.tsx:31`; test fails under mutation |
+
+**Overall:** not met: the server's rule holds on all three databases, but the page still tells a company account with an old session to set a password (row 9), and a deleted company provider's leftover link stops counting (row 5).
+
+Bugs found:
+- Wording contradicts the server (row 9).
+- Leftover link after a provider is deleted (row 5).
+
+## Task 12 — Root's Reset password on a SCIM-managed account
+
+Witnessed: 2026-11-30 11:06 EST, by a fresh agent (blind). Commit: 0e13e86f (HEAD c61288d8 doesn't change the task's files). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Without the box, the server refuses; password unchanged, nothing audited | no | confirmed | `services/user-admin.ts:353-354`; db test. Mutation (guard `if (false)`) → fails |
+| 2 | With the box, the reset goes through, audited `scimManaged: true` | no | confirmed | `:366-372`; db test. Mutation (spread removed) → fails |
+| 3 | An account SCIM doesn't manage resets as before | no | confirmed | tombstone case in the db test. Mutation (always require the box) → 4 tests fail |
+| 4 | The same on the database servers | no | confirmed | `pnpm test:db:{postgres,mysql,mariadb}` → 55 passed on each |
+| 5 | The dialog shows the warning and a required box only for a managed account, and passes it on | no | confirmed | `UserActionDialogs.tsx:231-245`, `actions.ts:184`. Mutations: `required` removed → 3 locale tests fail; box always shown → fails; box never passed → fails |
+| 6 | All screen text in en, pt, fr, render tests in all three | no | confirmed | `admin.json` and `errors.json` keys; `admin-errors.test.ts`; `it.each` over en/pt/fr |
+
+**Overall:** met.
+
+Remarks: the dialog's "managed" (a live link) and the server's (also `scim_enabled_at`) differ when SCIM is turned off; the new error class sat under `CannotModifySelfError`'s doc comment.
+
+## Task 12 — Root's Reset password on a SCIM-managed account (adversarial)
+
+Witnessed: 2026-11-30 11:01 EST, by a fresh agent (adversarial). Commit: 0e13e86f (HEAD c61288d8). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Without the box, the server refuses, password and audit unchanged | no | partly | Tests pass on all four dialects and fail under mutation. But `scimManaged` is read before the user row is locked (the lock is in `setPassword`); SCIM adoption locks the row then adds the link. PostgreSQL probe P4 commits a link between the check and the write → the reset succeeds without the box |
+| 2 | With the box, audited `scimManaged: true` | no | confirmed | db test on all four dialects; mutation fails it |
+| 3 | An unmanaged account resets as before, no `scimManaged` in the audit | no | confirmed | tombstone case; probe P3 |
+| 4 | The UI's "managed" and the server's agree | no | partly | Tombstone and deleted provider agree. SCIM turned off with a live link: the UI shows the warning and box, the server doesn't count it, and the audit drops `scimManaged` |
+| 5 | The warning and required box in en, pt, fr, only for a managed account | no | confirmed | render tests; mutation (`required` removed) → 3 fail |
+| 6 | The refusal is translated | no | confirmed | `errors.json` ×3, `admin-errors.test.ts` |
+| 7 | No other path sets a password on a SCIM-managed account without a confirmation | no | confirmed | every `setPassword` caller checked; `reset-root-password` reaches only roots, which SCIM refuses |
+
+**Overall:** not met: a SCIM adoption committing between the check and the write gets past the box (row 1); the UI and the server disagree when SCIM is off (row 4).
+
+Bugs found:
+- Race between the SCIM check and the password write (row 1).
+- The UI says managed when SCIM is off (row 4).
+
+## Task 13 — Authentication's sub-tabs as a segmented control
+
+Witnessed: 2026-11-30 11:20 EST, by a fresh agent (blind). Commit: c61288d8. Machine: macOS 27 (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Six sub-tabs as pills, Settings' tabs underlined | no | confirmed | `TabLinks.tsx`; Chromium probe: 9 `underline`, 6 `pills` |
+| 2 | The admin settings test checks it | no | confirmed | `admin-settings.test.tsx` → 39 passed |
+| 3 | Still links, without JavaScript | no | confirmed | JavaScript off: *Accounts* → `section=accounts`, current |
+| 4 | 44px on a coarse pointer, sideways scrolling on a phone | no | confirmed | Pixel 7: heights 44 ×6; strip scrollWidth 564 > clientWidth 378, no page overflow |
+| 5 | The phone sweep passes | no | confirmed | `mobile-sweep.mobile.e2e.ts --project phone` → 15 passed |
+| 6 | A sub-tab click in Chromium starts a view transition, the highlight slides | no | confirmed | `auth-sub-tabs.e2e.ts` → 1 passed; Settings' *Email* tab → 0 transitions, a pill → 1, with `Authentication-tab-pill` animations 250ms |
+| 7 | No animation under reduced motion | no | confirmed | reduced motion → no pill group animation |
+| 8 | Without the API the highlight simply moves | no | confirmed | `startViewTransition` undefined → navigation and highlight fine, no errors |
+| 9 | A provider's page (Add, Edit) shows them with *Providers* current | no | partly | code covers both; only `provider=new` opened in a browser |
+
+**Overall:** not met: row 9's Edit page was confirmed only from the code.
+
+No bugs found.
