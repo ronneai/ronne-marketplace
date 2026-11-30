@@ -47,7 +47,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     - root refused;
     - company providers unchanged.
 
-- [ ] **4. Two-factor after a social provider.** [risky]
+- [x] **4. Two-factor after a social provider.** [risky]
   - The callback (`actions/sso.ts`) hands a social sign-in to 105's second step (the existing
     two-factor hold) whenever the account has two-factor on. Company providers skip it as before.
   - *Done when:* db tests cover each case: with two-factor on, without it, and a

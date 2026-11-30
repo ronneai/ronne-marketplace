@@ -225,3 +225,23 @@ Witnessed: 2026-11-29 21:45 EST, by a fresh agent (adversarial). Commit: 1c45a29
 **Overall:** not met: the session's 24 hours rest on a cookie the browser sends back (row 10); "never extended" too, inherited from 106 (row 11). Also observed: the second step still finished after root turned the provider off between the steps.
 
 Fixed after this pass: `session.create.before` caps a provider's second-step session at 24 hours on the server; a provider turned off since the first step refuses the second; both with db tests. Row 11 is 106's (every provider session), raised with the owner.
+
+## Task 4 — Two-factor after a social provider (re-check 1, adversarial)
+
+Witnessed: 2026-11-29 21:45 EST, by a fresh agent (adversarial). Commit: de1e200a (checks 1c45a294 and 8c99d4c4). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | With two-factor on, a Google sign-in goes to the second step and no session exists before it | no | confirmed | probe S → `/sign-in/two-factor`, 0 sessions (SQLite, PostgreSQL, MySQL); `pnpm exec vitest run sso.db.test.ts two-factor-sign-in.db.test.ts` → 94 passed; `pnpm test:db:{postgres,mysql,mariadb} -- …/sso.db.test.ts` → 64 passed each |
+| 2 | LinkedIn gets the same second step and the same cap | no | confirmed | probe AL (LinkedIn, `secretPost`, linked account, `dont_remember` dropped) → no session before the code, then one of 24.0 h, audit `{via:"sso",provider:"linkedin",twoFactor:"totp"}`; no committed LinkedIn test |
+| 3 | Without two-factor, a social sign-in opens its session straight away; a company provider skips two-factor | no | confirmed | committed tests pass; probe S: company provider with two-factor on → `/`, 1 session of 24.0 h |
+| 4 | The second step's session is at most 24 hours when created, whatever the cookies | no | confirmed | probes: `dont_remember` dropped (TOTP and backup code) → 24.0 h (720 h at 1c45a294); forged unsigned `dont_remember` → 24.0 h; a Remember-me password challenge then a social one in the same browser → 24.0 h; same on PostgreSQL and MySQL; disabling the cap at `better-auth.ts:207` → its test fails |
+| 5 | The cap leaves password sign-ins alone: Remember me stays 30 days | no | confirmed | probe P: Remember me with two-factor → 720 h; P2 without → 24 h; G: abandoned social step then a Remember-me password challenge → 720 h, no `via`; capping every `/two-factor/verify-*` → 2 tests fail |
+| 6 | A password challenge can't pass as a provider's, or the reverse | no | confirmed | X2: social challenge replaced by a password one, Root only → `refused`; the `2fa-provider-` row is keyed by the signed cookie's identifier only the SSO plugin writes (`better-auth-sso-session.ts:76`); `/two-factor/verify-*` isn't served over HTTP (`HTTP_ENDPOINTS` = `/get-session`, `/ok`) |
+| 7 | Under Root only, a provider's second step still finishes | no | confirmed | committed test; a password challenge still refused under Root only |
+| 8 | A provider turned off or deleted between the steps refuses the second step | no | confirmed | committed test on all four databases; probes: off → `refused`; deleted → `refused`; off, root, Root only → `refused`; `two-factor.ts:411` → `if (false)` → its test fails; checked when the code arrives (off then on again → `ok`), as Root only is |
+| 9 | An account disabled between the steps gets no session | no | confirmed | probe B → `refused`, 0 sessions (3 dialects) |
+| 10 | Attempts and replay hold for a provider's challenge | no | confirmed | probe C: 5 wrong → `wrong_code`×5, then right → `too_many`, 0 sessions; D: replay after success → `expired` |
+| 11 | Extending the session later without `dont_remember` (#337) | no | confirmed | out of this task by the owner's decision of 2026-11-29; SPEC.md:109-113 records the inherited limit and links #337 |
+
+**Overall:** met. Remarks: SPEC's "since the first step" reworded to "while root has the provider off" (checked when the code arrives); no committed test for LinkedIn's second step, the backup-code path under the cap, or a deleted provider (probes cover them); the provider-on check runs before the verify, the same window Root only has.
