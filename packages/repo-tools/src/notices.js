@@ -131,6 +131,24 @@ worldwide under copyright law, including all related and neighboring rights, to 
 by law. You can copy, modify, distribute and perform the work, even for commercial purposes, all
 without asking permission. Details: https://creativecommons.org/publicdomain/zero/1.0/legalcode`,
   },
+  {
+    name: "Google Sans (font)",
+    version: "Medium 500, Latin subset, through @fontsource/google-sans@5.3.2",
+    license: "OFL-1.1",
+    text: `https://github.com/googlefonts/googlesans. Only for the text of the Sign in with Google
+button (192). Copyright 2025 The Google Sans Project Authors. SIL Open Font License, Version 1.1:
+the full text ships next to the font, apps/web/src/app/fonts/google-sans/OFL.txt.`,
+  },
+  {
+    name: "Google and LinkedIn sign-in marks",
+    version: "(the buttons and marks in apps/web/src/features/sign-in)",
+    license: "Trademarks, not MIT",
+    text: `The Google "G" and "Sign in with Google" are trademarks of Google LLC, used on the sign-in
+buttons under Google's branding guidelines: https://developers.google.com/identity/branding-guidelines.
+The LinkedIn "in" mark and "Sign in with LinkedIn" are trademarks of LinkedIn Corporation, used
+under LinkedIn's brand guidelines: https://brand.linkedin.com/policies. They aren't covered by
+Ronne's MIT licence; anyone redistributing Ronne keeps to those guidelines.`,
+  },
 ];
 
 export const RULE = "-".repeat(78);

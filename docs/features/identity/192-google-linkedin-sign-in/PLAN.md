@@ -120,3 +120,11 @@ goes into `SPEC.md` instead.
   test), so `google-account` and `linkedin` are sections there, in `topics.ts` here and in the
   ronne-web worktree `../ronne-web-192` (`docs/marketplace-192-social-sign-in`). Run the checks with
   `RONNE_WEB_DIR=../ronne-web-192` until that branch is released; the sections' words are task 9's (the Documentation).
+- **Brand buttons** (task 6, 2026-11-29): Google's rules read from
+  `developers.google.com/identity/branding-guidelines` (light: fill `#FFFFFF`, 1px inside stroke
+  `#747775`, text `#1F1F1F`; dark: `#131314`, `#8E918F`, `#E3E3E3`; Google Sans Medium 14/20; 12px
+  before the "G", 10px after it, 12px after the text; the "G" unchanged, on white; the text may be
+  translated). Google Sans comes from `@fontsource/google-sans@5.3.2` (OFL-1.1), copied in like Inter,
+  not a dependency. LinkedIn's button follows its published blue (`#0A66C2`) and white "in" mark,
+  English text; **still owed: the owner's hand check of LinkedIn's brand resources** (official
+  button images, translations), to switch if they differ. The CSP is unchanged: no vendor script.

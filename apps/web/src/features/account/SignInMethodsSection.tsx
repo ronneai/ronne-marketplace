@@ -6,6 +6,7 @@ import { LocalTime } from "@/components/ui/LocalTime";
 import { Notice } from "@/components/ui/Notice";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ssoFromForm } from "@/features/sign-in/actions";
+import { ProviderIcon } from "@/features/sign-in/ProviderIcon";
 import type { SignInMethods } from "@/server/domains/identity/services/sign-in-methods";
 import { linkProviderFromForm, unlinkProviderFromForm } from "./actions";
 
@@ -93,7 +94,10 @@ export const SignInMethodsSection = ({
             className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
           >
             <span className="grid gap-0.5">
-              <span className="text-sm font-semibold text-fg">{p.name}</span>
+              <span className="flex items-center gap-2 text-sm font-semibold text-fg">
+                <ProviderIcon preset={p.preset} />
+                {p.name}
+              </span>
               <span className="text-sm text-muted">
                 {t("linkedOn")} <LocalTime value={p.linkedAt} precision="day" />
                 {p.enabled ? "" : ` ${t("providerOff")}`}

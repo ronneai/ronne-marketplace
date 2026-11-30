@@ -4,6 +4,7 @@ import type { DatabaseDialect } from "../../../db/url";
 import type { PasswordSignInPolicy } from "../../settings/models/password-sign-in-policy";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
 import { passwordSignInPolicy } from "../../settings/services/settings";
+import { oidcPreset } from "../models/oidc-presets";
 import type { AppAuth } from "../repositories/auth-instance";
 
 /**
@@ -53,6 +54,23 @@ export const signInProviders = async (
     .where("enabled", "=", toDbBoolean(true, app.dialect))
     .orderBy("name")
     .execute();
+
+/**
+ * The social providers that may create accounts (192), for the sign-up page's buttons: on, and
+ * creating accounts by 191's rules for that way in. Company providers keep the sign-in page.
+ */
+export const signUpProviders = async (
+  app: AppAuth,
+): Promise<{ id: string; name: string; preset: string }[]> =>
+  (
+    await app.db
+      .selectFrom("identity_providers")
+      .select(["id", "name", "preset"])
+      .where("enabled", "=", toDbBoolean(true, app.dialect))
+      .where("creates_accounts", "=", toDbBoolean(true, app.dialect))
+      .orderBy("name")
+      .execute()
+  ).filter((p) => oidcPreset(p.preset).kind === "social");
 
 /** How many people would lose their password sign-in under *Root only*: active, with a password, not root. */
 export const passwordUsersAffected = async (app: AppAuth): Promise<number> => {

@@ -11,6 +11,7 @@ import { CopyableCommand } from "@/components/ui/CopyableCommand";
 import { FieldError, inputClasses, Label } from "@/components/ui/Field";
 import { IconButton } from "@/components/ui/IconButton";
 import { Notice } from "@/components/ui/Notice";
+import { ProviderIcon } from "@/features/sign-in/ProviderIcon";
 import type { InstructionStep } from "@/server/domains/identity/models/auth-provider-type";
 import type {
   IdentityProvider,
@@ -204,7 +205,10 @@ export const ProviderForm = ({
                 href={`/admin/settings?tab=authentication&provider=new&preset=${p.id}`}
                 className="grid min-h-11 w-full gap-1 rounded-control border border-strong bg-surface p-3 text-left text-sm hover:border-accent focus-visible:outline-2 focus-visible:outline-focus"
               >
-                <span className="font-semibold text-fg">{p.label}</span>
+                <span className="flex items-center gap-2 font-semibold text-fg">
+                  <ProviderIcon preset={p.id} />
+                  {p.label}
+                </span>
                 <span className="text-xs break-all text-muted">{p.issuer || t("anyProvider")}</span>
               </Link>
             </li>

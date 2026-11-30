@@ -4,6 +4,7 @@ import { CliAuthPanel } from "@/components/cli-auth/CliAuthPanel";
 import { Notice } from "@/components/ui/Notice";
 import { Tabs } from "@/components/ui/Tabs";
 import type { Locale } from "@/server/domains/identity/models/locale";
+import { isBrandPreset } from "./BrandButton";
 import { ProviderButtons } from "./ProviderButtons";
 import { SignInForm } from "./SignInForm";
 import { SIGN_IN_AGAIN, SIGNED_UP, SSO_ERROR_CODES } from "./types";
@@ -59,6 +60,7 @@ export const SignInPage = ({
   languages?: readonly Locale[];
 }) => {
   const t = useTranslations("auth.signIn");
+  const tBrand = useTranslations("auth.brand");
   const againCode = SIGN_IN_AGAIN.find((code) => code === again);
   const ssoCode = SSO_ERROR_CODES.find((code) => code === ssoError);
   const signedUpCode = SIGNED_UP.find((code) => code === signedUp);
@@ -111,7 +113,11 @@ export const SignInPage = ({
           {form}
           {providers.length > 0 ? (
             <>
-              <p className="text-center text-xs text-muted">{t("or")}</p>
+              <p className="text-center text-xs text-muted">
+                {providers.some((p) => isBrandPreset(p.preset))
+                  ? tBrand("orContinueWith")
+                  : t("or")}
+              </p>
               <ProviderButtons providers={providers} next={next} />
             </>
           ) : null}

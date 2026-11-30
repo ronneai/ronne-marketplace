@@ -103,9 +103,15 @@ safety first, and the standards followed.
       built to Google's rules (the standard colour "G" unchanged, its colours, Google Sans Medium
       14/20, its padding), with *Sign in with Google*, *Sign up with Google* or *Continue with
       Google* translated in Ronne's messages for Brazilian Portuguese and Canadian French.
+    - **The font:** Google Sans Medium, self-hosted (owner, 2026-11-29): OFL-1.1 on Google Fonts
+      (`googlefonts/googlesans`), only weight 500 and the Latin subset, only on this button, listed
+      in the dependency policy's fonts and the third-party notices. Google's colours for each theme
+      are tokens (`--brand-google-*`); the "G" sits on white in the dark theme, as Google asks.
     - **LinkedIn:** no translated official buttons were found, and LinkedIn's brand site refuses
-      automated reading. The button stays in English for now (owner, 2026-11-20); task 6 checks
-      the brand resources by hand and switches if LinkedIn offers translations.
+      automated reading. The button stays in English for now (owner, 2026-11-20), built to
+      LinkedIn's published colours: its blue with the white "in" mark (owner, 2026-11-29, rather
+      than wait for the hand check); the check of the brand resources by hand is still owed, and
+      switches to translated buttons if LinkedIn offers them.
     - Ronne's messages hold the accessible name in all three languages.
   - **The layout:** social buttons sit together under "Or continue with". All are the same size, as
     each brand's guidelines ask, 44px tall on a coarse pointer. 157's marks stay on company provider

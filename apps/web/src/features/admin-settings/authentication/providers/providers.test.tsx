@@ -150,6 +150,29 @@ describe("Add provider", () => {
   });
 });
 
+describe("the brands' marks in the settings (192)", () => {
+  it("shows Google's G and LinkedIn's in on their preset cards", () => {
+    const html = renderToStaticMarkup(
+      <ProviderForm
+        provider={null}
+        presets={OIDC_PRESETS}
+        workspaces={[]}
+        mappings={[]}
+        callbackBase={CALLBACK}
+        steps={{}}
+      />,
+    );
+    const card = (preset: string) =>
+      html.slice(
+        html.indexOf(`preset=${preset}"`),
+        html.indexOf("</a>", html.indexOf(`preset=${preset}"`)),
+      );
+    expect(card("google-account")).toContain("fill-(--mark-g-blue)");
+    expect(card("linkedin")).toContain("fill-(--mark-linkedin)");
+    expect(card("okta")).toContain("lucide-key-round");
+  });
+});
+
 describe("Add provider, with a preset chosen", () => {
   const html = (preset: string) =>
     renderToStaticMarkup(
