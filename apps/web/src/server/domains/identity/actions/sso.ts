@@ -5,7 +5,7 @@ import { ProviderFlowError, ProviderSecretUnreadableError } from "../exceptions/
 import type { ProviderWithSecret } from "../models/auth-provider-type";
 import { clientIp } from "../models/client-ip";
 import { type IdentityProvider, redirectUriFor } from "../models/identity-provider";
-import type { OidcPreset } from "../models/oidc-presets";
+import { type OidcPreset, oidcPreset } from "../models/oidc-presets";
 import type { ProviderTypeRegistry } from "../models/provider-types";
 import { safeNextPath } from "../models/route-guard";
 import { COOKIE_PREFIX } from "../models/session-cookie";
@@ -328,9 +328,21 @@ export const completeSsoSignIn = async (
   }
   if (!outcome.ok) return fail(outcome.reason, { email: identity.email, why: outcome.why });
 
-  const session = await betterAuthSessionStore(app.auth).startSession(headers, outcome.userId);
+  // After a social provider, Ronne's own two-factor when the account has it on (192): a consumer
+  // account's protection is unknown. A company provider applies the company's (106).
+  const social = (options.presets ?? oidcPreset)(stored.provider.preset).kind === "social";
+  const session = await betterAuthSessionStore(app.auth).startSession(headers, outcome.userId, {
+    twoFactor: social,
+    provider: providerId,
+  });
   // Disabled between the decision and the session: the same answer as a disabled account.
   if (!session) return fail("disabled", { email: identity.email });
+  // The second step, as after a password: no session until the code is right.
+  if ("challenge" in session) {
+    await providers.recordSignIn(providerId, now);
+    const step = next === "/" ? "" : `?${new URLSearchParams({ next })}`;
+    return redirect(`${baseURL}/sign-in/two-factor${step}`, session.headers.getSetCookie());
+  }
   await sso.recordAudit(
     {
       actorId: outcome.userId,

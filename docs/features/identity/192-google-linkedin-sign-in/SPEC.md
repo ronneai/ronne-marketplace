@@ -179,7 +179,14 @@ email, only from the Account page.
 
 ## Data
 
-- **No new table.**
+- **No new table.** Two-factor after a social provider adds one `verification` row per pending
+  second step, `2fa-provider-<identifier>`, beside Better Auth's own `2fa-<identifier>` and its
+  attempts counter: the provider's id, nothing personal, expiring with the challenge (10 minutes)
+  and used up by the session it opens. The session check (200) reads it in place of the password
+  fingerprint row; a second step with neither row is refused. Under *Root only* password sign-in
+  (106), a provider's second step still finishes: the policy is for passwords. Its `auth.signed_in`
+  row says `via: "sso"` and the provider, and `auth.sso_signed_in` follows it, as without
+  two-factor.
   - A link is a Better Auth `account` row (`provider_id` = the provider's id, `account_id` = the
     subject), as in 106 (`kysely-sso-repository.ts`). *Linked on* is that row's `created_at`.
   - The `kind`, `authority`, `discoveryUrl` and the token authentication method are preset data, not

@@ -1352,3 +1352,150 @@ describe("a social provider links by email only as the address's authority (192)
     expect(plan).toMatchObject({ action: "refuse", why: "root_not_linked" });
   });
 });
+
+describe("two-factor after a social provider (192)", () => {
+  const PASSWORD = "correct horse battery";
+  const presets = (id: string) =>
+    ["google-account", "linkedin"].includes(id)
+      ? { ...oidcPreset(id), issuer: fake.issuer }
+      : oidcPreset(id);
+
+  /** An account with two-factor on, signed out again; returns its authenticator's URI. */
+  const withTwoFactor = async (email: string) => {
+    await createTestUser(app, { email, password: PASSWORD });
+    const first = await passwordSignIn(
+      new Headers(),
+      { email, password: PASSWORD, rememberMe: false },
+      app,
+    );
+    if (!first.ok) throw new Error("no sign-in");
+    const browser = mergeCookies(new Headers(), first.headers);
+    const started = await startTwoFactor(browser, { password: PASSWORD }, app);
+    if (!("uri" in started)) throw new Error(`not started: ${JSON.stringify(started)}`);
+    const uri = started.uri as string;
+    const on = await confirmTwoFactor(browser, { code: totpCode(uri), uri }, app);
+    if (!on.ok) throw new Error(`not on: ${JSON.stringify(on)}`);
+    await t.db.deleteFrom("session").execute();
+    return uri;
+  };
+  const sessions = async () => (await t.db.selectFrom("session").select("id").execute()).length;
+
+  beforeEach(async () => {
+    const created = await createProvider(deps, { user: root, ip: null }, "google", {
+      type: "oidc",
+      preset: "google-account",
+      name: "Google",
+      config: {
+        issuer: fake.issuer,
+        clientId: fake.clientId,
+        clientSecret: fake.clientSecret,
+        scopes: "openid email profile",
+      },
+      domains: "",
+      linkByEmail: false,
+      groupsClaim: "",
+    });
+    await markProviderTested(deps, { user: root, ip: null }, "google", created.updatedAt);
+    await enableProvider(deps, { user: root, ip: null }, "google");
+    await t.db
+      .updateTable("identity_providers")
+      .set({
+        any_domain: toDbBoolean(true, t.dialect),
+        creates_accounts: toDbBoolean(true, t.dialect),
+      })
+      .where("id", "=", "google")
+      .execute();
+  });
+
+  it("asks for the code before any session, then opens a provider's 24 hours", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets, next: "/items" });
+    expect(location(response)).toBe(`${TEST_BASE_URL}/sign-in/two-factor?next=%2Fitems`);
+    expect(await sessionUser(response)).toBeNull();
+    expect(await sessions()).toBe(0);
+    // Linked by email already: the link is the first step's decision, kept.
+    expect(await audit("user.sso_linked")).toHaveLength(1);
+    expect(await audit("auth.sso_signed_in")).toHaveLength(0);
+
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(
+      browser,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    if (!second.ok) throw new Error(`refused: ${JSON.stringify(second)}`);
+    const row = await t.db.selectFrom("session").selectAll().executeTakeFirst();
+    const lasts = (fromDbDate(row?.expires_at ?? null) as Date).getTime() - Date.now();
+    expect(lasts).toBeLessThanOrEqual(24 * 3600_000 + 60_000);
+    // The setup's own password sign-in is the first; this one is the provider's.
+    expect((await audit("auth.signed_in")).slice(1)).toMatchObject([
+      { metadata: { remember: false, twoFactor: "totp", via: "sso", provider: "google" } },
+    ]);
+    expect(await audit("auth.sso_signed_in")).toMatchObject([{ metadata: { provider: "google" } }]);
+  });
+
+  it("refuses a wrong code and opens nothing", async () => {
+    await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(browser, { code: "000000", method: "totp" }, app);
+    expect(second.ok).toBe(false);
+    expect(await sessions()).toBe(0);
+  });
+
+  it("signs in straight away without two-factor on", async () => {
+    await createTestUser(app, { email: "bob@gmail.com", password: PASSWORD });
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "bob@gmail.com",
+    );
+  });
+
+  it("still skips two-factor after a company provider", async () => {
+    await withTwoFactor("ana@acme.com");
+    fake.user = { sub: "sub-ana", email: "ana@acme.com", emailVerified: true, name: "Ana" };
+    const { response } = await signIn();
+    expect(await sessionUser(response)).toBe("ana@acme.com");
+  });
+
+  it("finishes a provider's second step under Root only, which is for passwords", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    await t.db
+      .insertInto("instance_settings")
+      .values({
+        key: "password_sign_in",
+        value: "root_only",
+        updated_by: null,
+        updated_at: toDbDate(new Date(), t.dialect),
+      })
+      .execute();
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(
+      browser,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    expect(second.ok).toBe(true);
+  });
+
+  it("can't be finished by a password challenge's rules: a pending step needs its own row", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    // Without the provider's row (lost, or never there), refused like a password challenge
+    // without its fingerprint (200).
+    await t.db.deleteFrom("verification").where("identifier", "like", "2fa-provider-%").execute();
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(
+      browser,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    expect(second.ok).toBe(false);
+    expect(await sessions()).toBe(0);
+  });
+});

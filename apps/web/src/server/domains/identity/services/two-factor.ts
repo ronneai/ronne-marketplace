@@ -369,6 +369,8 @@ export const completeTwoFactorSignIn = async (
   input: { code: string; method: "totp" | "backup_code" },
 ): Promise<CompleteTwoFactorResult> => {
   const challenged = await deps.twoFactor.challengeUser(context.headers);
+  // Opened by a social provider's sign-in (192): read now, as the session check uses its row up.
+  const viaProvider = challenged ? await deps.twoFactor.challengeProvider(context.headers) : null;
   const refuse = async (
     error: Exclude<CompleteTwoFactorResult, { ok: true }>["error"],
   ): Promise<CompleteTwoFactorResult> => {
@@ -400,8 +402,9 @@ export const completeTwoFactorSignIn = async (
     return { ok: false, error: "wrong_code" };
   }
   // The second step of a password sign-in: under Root only (106), a challenge someone else got
-  // before the switch can't finish (refused like a disabled account, before any session).
-  if ((await deps.passwordPolicy?.()) === "root_only") {
+  // before the switch can't finish (refused like a disabled account, before any session). A
+  // provider's (192) isn't a password sign-in, so the policy doesn't apply.
+  if (!viaProvider && (await deps.passwordPolicy?.()) === "root_only") {
     const user = await deps.repo.findUser(challenged);
     if (user?.role !== "root") return refuse("refused");
   }
@@ -419,11 +422,27 @@ export const completeTwoFactorSignIn = async (
         actorId: result.userId,
         action: "auth.signed_in",
         target: { type: "session", id: result.sessionId },
-        metadata: { remember: result.remember, twoFactor: input.method },
+        metadata: {
+          remember: result.remember,
+          twoFactor: input.method,
+          ...(viaProvider ? { via: "sso", provider: viaProvider } : {}),
+        },
         ipAddress: context.ip,
       },
       now(deps),
     );
+    // As a provider's sign-in without two-factor records it (106).
+    if (viaProvider)
+      await deps.repo.recordAudit(
+        {
+          actorId: result.userId,
+          action: "auth.sso_signed_in",
+          target: { type: "user", id: result.userId },
+          metadata: { provider: viaProvider },
+          ipAddress: context.ip,
+        },
+        now(deps),
+      );
     log.event("auth.signed_in", { userId: result.userId });
     return { ok: true, headers: result.headers };
   });
