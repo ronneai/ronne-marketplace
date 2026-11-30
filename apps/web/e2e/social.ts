@@ -148,9 +148,10 @@ export const socialFlow = async ({
     await back.page.goto("/sign-in");
     await googleButton(back.page, ID).click();
     await expect(back.page).toHaveURL(/\/sign-in\/two-factor/);
+    // The first of the six boxes, which exist only once the page is live: before that a plain field
+    // has the same label, and a code typed there is lost when the boxes replace it (slow WebKit).
     await back.page
-      .getByLabel("Code from your authenticator app")
-      .first()
+      .getByLabel("Code from your authenticator app: digit 1 of 6")
       .fill([-1, 0, 1].map((step) => code(key, step)).find((c) => !spent.includes(c)) ?? "");
     await expect(back.page).not.toHaveURL(/\/sign-in/);
     await back.page.goto("/account/sign-in-methods");
