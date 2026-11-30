@@ -64,7 +64,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     - `account.test.tsx` renders the section;
     - the notices are queued in 189's outbox.
 
-- [ ] **6. Brand buttons.**
+- [x] **6. Brand buttons.**
   - Pass the [dependency policy](../../../policies/dependencies.md) checklist for the vendors' button
     assets (trademarks under guidelines, not a package), and add them to the third-party notices.
   - The assets in light and dark. Google: built to its rules with the text translated in Ronne's

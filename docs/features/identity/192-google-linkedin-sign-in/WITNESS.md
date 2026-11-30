@@ -449,3 +449,26 @@ Witnessed: 2026-11-29 23:28 EST, by a fresh agent (blind). Commit: 84c793a5. Mac
 **Overall:** not met: no test renders the sign-up page's buttons (row 12); the servers weren't run (row 9).
 
 Fixed after this pass: the sign-up page's buttons are `features/sign-up/SignUpProviders.tsx` (its wording fixed there), rendered in en, pt and fr in `sign-up.test.tsx` (both brands, "Or continue with", their tokens; nothing without providers); `mode="sign_in"` there fails 3 tests.
+
+## Task 6 — Brand buttons (re-check 2)
+
+Witnessed: 2026-11-29 23:44 EST, by a fresh agent (blind). Commit: 794ce9a2 (the uncommitted task 7 e2e files left out). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The vendors' assets pass the dependency policy checklist: trademarks under guidelines, no package, Google Sans an allowed OFL font file | no | confirmed | `git diff --stat 8870d37d 794ce9a2 -- '*package.json' pnpm-lock.yaml` → empty; `dependencies.md:18`; the woff2's sha256 `7ee2b232…7fa` matches `fonts/README.md:10`; `vitest run src/app/fonts.test.ts` passes |
+| 2 | The third-party notices name the font and both marks as trademarks, with each guideline's address | no | confirmed | `notices.js:134-151`; `vitest run src/notices.test.js` → 6 passed |
+| 3 | The Google button is built to Google's rules in light and dark | no | confirmed | curl of the guidelines matches `tokens.css:81-83,180-182`; `BrandButton.tsx:45-50`; `fonts.ts:30-37` weight 500, not preloaded; pt and fr texts |
+| 4 | The LinkedIn button is English, LinkedIn's blue with the white "in", the owed hand check in Notes | no | confirmed | `BrandButton.tsx:57-62`, `tokens.css:84-85,183-184`; PLAN.md:130-132 Notes |
+| 5 | LinkedIn's accessible name starts with the visible English words in every language | no | confirmed | pt and fr names start with the English words; changing pt's → 2 failed; dropping `lang="en"` → 6 failed |
+| 6 | Sign-in page: the social buttons together under "Or continue with", after the company providers | no | confirmed | `SignInPage.tsx:113-121`; `ProviderButtons.tsx:29-41`; `sign-in.test.tsx` passes |
+| 7 | Equal sizes, 44px on a coarse pointer | no | confirmed | `SHAPE` (`BrandButton.tsx:11-12`); the built CSS has `pointer-coarse\:h-11` under `pointer:coarse`; dropping it → 1 failed |
+| 8 | Sign-up page: the same buttons, *Sign up with …*, under "Or continue with", nothing without providers | no | confirmed | `sign-up/page.tsx:33,53` → `SignUpProviders.tsx:13-20`; `mode="sign_in"` → 3 failed, no "Or continue with" → 3 failed, no empty guard → 1 failed; the page's line itself checked by reading |
+| 9 | `signUpProviders` lists only social providers on and creating accounts, on SQLite, PostgreSQL, MySQL and MariaDB | no | confirmed | SQLite passes; `pnpm test:db:{postgres,mysql,mariadb} -- src/server/domains/identity/actions/password-policy.db.test.ts` → 14 passed each |
+| 10 | `sign-in.test.tsx` renders both brands in both themes, with names in en, pt and fr | no | confirmed | 4 files, 57 passed; both `[data-theme]` blocks checked; the dark Google fill → `#ffffff` fails 1 |
+| 11 | The sign-up page's tests render both brands, both themes' tokens, names in en, pt and fr | no | confirmed | `sign-up.test.tsx:126-160`; the mutations in rows 5 and 8 fail it |
+| 12 | The CSP is unchanged and no vendor script loads | no | confirmed | no `Content-Security-Policy` outside tests; no `accounts.google.com/gsi`, `platform.linkedin.com` or `<Script` in `apps/web/src` |
+| 13 | Settings and Account show the brand marks | no | confirmed | `IdentityProvidersPanel.tsx:65`, `ProviderForm.tsx:209`, `SignInMethodsSection.tsx:98`; `providers.test.tsx` → 35 passed |
+| 14 | The end-to-end sign-in test with the fake provider passes on desktop and phone | no | confirmed | after the builds: `e2e/sso.e2e.ts --project chromium` → 1 passed; `e2e/sso.mobile.e2e.ts --project phone` → 1 passed |
+
+**Overall:** met. Remarks: no unit test covers `sign-up/page.tsx:53` placing the buttons (task 7's e2e may); SPEC's "The assets" still said "static assets from the vendors' downloads" (reworded: built to each brand's rules).

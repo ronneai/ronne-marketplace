@@ -94,9 +94,10 @@ safety first, and the standards followed.
     `provider_linked` too; a company provider's keeps 106's `sso_linked`.
 - **Brand buttons:**
   - **The assets:** each brand's standard button (Google's *Sign in with Google*, light in the light
-    theme and dark in the dark one; LinkedIn's *Sign in with LinkedIn*). They are static assets from
-    the vendors' official downloads, kept in `apps/web`, the logos unchanged. No vendor script loads
-    and the content security policy doesn't change.
+    theme and dark in the dark one; LinkedIn's *Sign in with LinkedIn*), built in `apps/web` to each
+    brand's rules (`features/sign-in/BrandButton.tsx`) with the logos unchanged as inline marks, so
+    the words can be translated. No vendor script loads and the content security policy doesn't
+    change.
   - **The words** (checked 2026-11-20):
     - **Google:** its download (`signin-assets.zip`) has the buttons in English only, and its
       guidelines say translating the text "is permitted and encouraged". So the Google button is
