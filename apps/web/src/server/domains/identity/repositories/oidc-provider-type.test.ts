@@ -321,6 +321,11 @@ describe("completing a sign-in", () => {
     await refusedWith("provider_error", signIn(provider({ secret: "wrong" })));
   });
 
+  it("keeps the provider's own error code in the detail, for the log (192)", async () => {
+    const error = await signIn(provider({ secret: "wrong" })).catch((e: unknown) => e);
+    expect((error as ProviderFlowError).detail).toMatch(/ResponseBodyError: .*\(invalid_grant\)$/);
+  });
+
   it("gives up on a slow provider", async () => {
     fake.switches.delayMs = 400;
     await refusedWith(

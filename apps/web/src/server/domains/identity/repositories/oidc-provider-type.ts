@@ -81,7 +81,13 @@ const flowError = (error: unknown, stage: string): ProviderFlowError => {
       error.cause.status >= 500) ||
     (error instanceof Error &&
       (error.name === "TimeoutError" || error.name === "AbortError" || error.name === "TypeError"));
-  const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  // The provider's own error code and description (invalid_client, invalid_grant…), when it
+  // sent them: the message alone only says it answered with an error.
+  const said =
+    error instanceof oauth.ResponseBodyError || error instanceof oauth.AuthorizationResponseError
+      ? ` (${[error.error, error.error_description].filter(Boolean).join(": ")})`
+      : "";
+  const detail = error instanceof Error ? `${error.name}: ${error.message}${said}` : String(error);
   return new ProviderFlowError(
     providerSide ? "provider_error" : "invalid_response",
     `${stage}: ${detail}`,
