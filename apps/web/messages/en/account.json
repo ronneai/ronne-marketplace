@@ -175,7 +175,8 @@
       "has_password": "Your account has a password already.",
       "too_short": "The password is too short.",
       "too_long": "The password is too long.",
-      "mismatch": "The two passwords don't match."
+      "mismatch": "The two passwords don't match.",
+      "company": "This account signs in through your organization, so it sets no password here."
     },
     "errorsUnnamed": {
       "wrong_password": "That isn’t your password.",
@@ -194,7 +195,8 @@
       "has_password": "Your account has a password already.",
       "too_short": "The password is too short.",
       "too_long": "The password is too long.",
-      "mismatch": "The two passwords don't match."
+      "mismatch": "The two passwords don't match.",
+      "company": "This account signs in through your organization, so it sets no password here."
     },
     "managedNote": "Your organization manages this account, so it signs in the way your organization decides: no password, and no Google or LinkedIn.",
     "setPasswordTitle": "Set a password",
@@ -202,7 +204,8 @@
     "newPassword": "New password",
     "confirmPassword": "Confirm the password",
     "passwordSetDone": "Your password is set. You can turn two-factor sign-in on now.",
-    "setPasswordButton": "Set the password"
+    "setPasswordButton": "Set the password",
+    "companyNote": "Your organization's sign-in protects this account, so it sets no password here."
   },
   "tokens": {
     "title": "Access tokens",

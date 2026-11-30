@@ -32,7 +32,17 @@ export type SignInMethods = {
   names: Record<string, string>;
   /** Whether a SCIM-enabled provider manages the account: no password, no social link (192). */
   managed: boolean;
+  /**
+   * Whether every provider linked to the account is social (Google, LinkedIn), with at least one:
+   * only such an account may set a first password (owner, 2026-11-30); a company's keeps its
+   * protection, SCIM or not.
+   */
+  socialOnly: boolean;
 };
+
+/** Every linked provider social, and at least one (192). */
+const onlySocial = (linked: readonly LinkedProvider[]) =>
+  linked.length > 0 && linked.every((p) => oidcPreset(p.preset).kind === "social");
 
 /** The ways in an account has now: its password, if it signs in, and each linked provider that's on. */
 const waysIn = (password: boolean, linked: LinkedProvider[]) =>
@@ -66,6 +76,7 @@ export const listSignInMethods = async (
     fresh: started !== null && now.getTime() - started.getTime() <= FRESH_SIGN_IN_MS,
     names: await repo.providerNames(),
     managed,
+    socialOnly: onlySocial(linked),
   };
 };
 
@@ -152,7 +163,14 @@ export type SetPasswordResult =
   | { ok: true }
   | {
       ok: false;
-      error: "has_password" | "managed" | "not_fresh" | "too_short" | "too_long" | "mismatch";
+      error:
+        | "has_password"
+        | "managed"
+        | "company"
+        | "not_fresh"
+        | "too_short"
+        | "too_long"
+        | "mismatch";
     };
 
 /**
@@ -180,6 +198,8 @@ export const setFirstPassword = async (
     await trx.lockUser(user.id);
     if (await trx.hasPassword(user.id)) return { ok: false, error: "has_password" };
     if (await trx.scimManaged(user.id)) return { ok: false, error: "managed" };
+    // A company provider's account keeps the company's protection, SCIM or not (owner, 2026-11-30).
+    if (!onlySocial(await trx.linkedProviders(user.id))) return { ok: false, error: "company" };
     const started = await trx.sessionStartedAt(sessionId);
     if (!started || deps.now.getTime() - started.getTime() > FRESH_SIGN_IN_MS)
       return { ok: false, error: "not_fresh" };

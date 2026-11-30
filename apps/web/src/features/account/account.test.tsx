@@ -260,6 +260,7 @@ describe("Account › Sign-in methods (192)", () => {
     linkable: [{ providerId: "linkedin", name: "LinkedIn", preset: "linkedin" }],
     names: { google: "Google", linkedin: "LinkedIn" },
     managed: false,
+    socialOnly: true,
     ...overrides,
   });
   const none = { linked: null, unlinked: null, error: null, provider: null };
@@ -370,6 +371,32 @@ describe("Account › Sign-in methods (192)", () => {
       );
       expect(company).toContain(managed);
       expect(company).not.toContain('name="confirm"');
+    },
+  );
+
+  it.each([
+    ["en", "Your organization's sign-in protects this account"],
+    ["pt", "O login da sua organização protege esta conta"],
+    ["fr", "La connexion de votre organisation protège ce compte"],
+  ] as const)(
+    "offers no first password to a company's account, and says why, in %s (192)",
+    async (locale, note) => {
+      const { inLocale } = await import("@/test/intl");
+      const html = inLocale(locale, () =>
+        renderToStaticMarkup(
+          <SignInMethodsSection
+            methods={methods({
+              password: false,
+              passwordSignsIn: false,
+              fresh: true,
+              socialOnly: false,
+            })}
+            outcome={none}
+          />,
+        ),
+      );
+      expect(html.replaceAll("&#x27;", "'")).toContain(note);
+      expect(html).not.toContain('name="confirm"');
     },
   );
 

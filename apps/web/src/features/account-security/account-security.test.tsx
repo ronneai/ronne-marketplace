@@ -12,9 +12,10 @@ const twoFactor = vi.hoisted(() => ({
 }));
 vi.mock("@/server/domains/identity/actions/two-factor", () => twoFactor);
 // Whether a company manages the account (192): not, here.
-vi.mock("@/server/domains/identity/actions/sign-in-methods", () => ({
-  signInMethods: async () => ({ managed: false }),
+const methods = vi.hoisted(() => ({
+  signInMethods: vi.fn(async () => ({ managed: false, socialOnly: true })),
 }));
+vi.mock("@/server/domains/identity/actions/sign-in-methods", () => methods);
 const userData = vi.hoisted(() => ({
   myLastExport: vi.fn(async (): Promise<Date | null> => null),
 }));
@@ -304,5 +305,27 @@ describe("secretGroups", () => {
   it("is empty for a URI that isn't one", () => {
     expect(secretGroups("nope")).toBe("");
     expect(secretGroups("otpauth://totp/x")).toBe("");
+  });
+});
+
+describe("whose sign-in protects an account without a password (192)", () => {
+  it("tells a social-only account to set a password, and a company's account that its sign-in does", async () => {
+    const twoFactorMock = twoFactor as unknown as { twoFactorStatus: ReturnType<typeof vi.fn> };
+    twoFactorMock.twoFactorStatus.mockResolvedValue({
+      enabled: false,
+      backupCodesLeft: 0,
+      hasPassword: false,
+    });
+    methods.signInMethods.mockResolvedValueOnce({ managed: false, socialOnly: true });
+    const social = renderToStaticMarkup(
+      await AccountSecurityPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(social).toContain("Set a password first");
+    methods.signInMethods.mockResolvedValueOnce({ managed: false, socialOnly: false });
+    const company = renderToStaticMarkup(
+      await AccountSecurityPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(company).toContain("Your company&#x27;s sign-in protects your account");
+    expect(company).not.toContain("Set a password first");
   });
 });

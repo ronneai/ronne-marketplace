@@ -175,7 +175,8 @@
       "has_password": "Votre compte a déjà un mot de passe.",
       "too_short": "Le mot de passe est trop court.",
       "too_long": "Le mot de passe est trop long.",
-      "mismatch": "Les deux mots de passe ne correspondent pas."
+      "mismatch": "Les deux mots de passe ne correspondent pas.",
+      "company": "Ce compte se connecte par votre organisation : il ne définit donc pas de mot de passe ici."
     },
     "errorsUnnamed": {
       "wrong_password": "Ce n’est pas votre mot de passe.",
@@ -194,7 +195,8 @@
       "has_password": "Votre compte a déjà un mot de passe.",
       "too_short": "Le mot de passe est trop court.",
       "too_long": "Le mot de passe est trop long.",
-      "mismatch": "Les deux mots de passe ne correspondent pas."
+      "mismatch": "Les deux mots de passe ne correspondent pas.",
+      "company": "Ce compte se connecte par votre organisation : il ne définit donc pas de mot de passe ici."
     },
     "managedNote": "Votre organisation gère ce compte : il se connecte comme elle le décide, sans mot de passe, ni Google ni LinkedIn.",
     "setPasswordTitle": "Définir un mot de passe",
@@ -202,7 +204,8 @@
     "newPassword": "Nouveau mot de passe",
     "confirmPassword": "Confirmez le mot de passe",
     "passwordSetDone": "Votre mot de passe est défini. Vous pouvez maintenant activer la connexion à deux facteurs.",
-    "setPasswordButton": "Définir le mot de passe"
+    "setPasswordButton": "Définir le mot de passe",
+    "companyNote": "La connexion de votre organisation protège ce compte : il ne définit donc pas de mot de passe ici."
   },
   "tokens": {
     "title": "Jetons d’accès",

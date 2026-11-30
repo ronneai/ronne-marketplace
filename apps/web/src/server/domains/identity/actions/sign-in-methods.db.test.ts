@@ -643,6 +643,44 @@ describe("a first password for an account a provider made (192)", () => {
     expect((await signInMethods(dan, app))?.managed).toBe(false);
   });
 
+  it("lets only an account whose every link is social set a first password (owner, 2026-11-30)", async () => {
+    // Carol signs in through her company (no SCIM): a company provider's link, no password.
+    await addProvider("acme", "okta");
+    await createTestUser(app, { email: "carol@acme.com", password: PASSWORD });
+    const carol = await signedIn("carol@acme.com");
+    const user = await t.db
+      .selectFrom("user")
+      .select("id")
+      .where("email", "=", "carol@acme.com")
+      .executeTakeFirst();
+    const repo = kyselySignInMethodsRepository(t.db, t.dialect);
+    await repo.linkAccount(user?.id ?? "", "acme", "sub-carol", new Date());
+    await t.db
+      .updateTable("account")
+      .set({ password: null })
+      .where("provider_id", "=", "credential")
+      .where("user_id", "=", user?.id ?? "")
+      .execute();
+    expect(await setPasswordFromAccount(carol, { password: NEW, confirm: NEW }, app)).toEqual({
+      ok: false,
+      error: "company",
+    });
+    expect((await signInMethods(carol, app))?.socialOnly).toBe(false);
+    // With Google linked too, still the company's.
+    await repo.linkAccount(user?.id ?? "", "google", "sub-carol-g", new Date());
+    expect(await setPasswordFromAccount(carol, { password: NEW, confirm: NEW }, app)).toEqual({
+      ok: false,
+      error: "company",
+    });
+    expect(await hasPassword("carol@acme.com")).toBe(false);
+    // Dan, Google only, may.
+    const dan = await danViaGoogle();
+    expect((await signInMethods(dan, app))?.socialOnly).toBe(true);
+    expect(await setPasswordFromAccount(dan, { password: NEW, confirm: NEW }, app)).toEqual({
+      ok: true,
+    });
+  });
+
   it("emails the account when a password is set (189)", async () => {
     vi.stubEnv("AUTH_SECRET", AUTH_SECRET);
     try {

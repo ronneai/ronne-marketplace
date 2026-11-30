@@ -175,7 +175,8 @@
       "has_password": "A sua conta já tem uma senha.",
       "too_short": "A senha é curta demais.",
       "too_long": "A senha é longa demais.",
-      "mismatch": "As duas senhas não são iguais."
+      "mismatch": "As duas senhas não são iguais.",
+      "company": "Esta conta entra pela sua organização, então não define senha aqui."
     },
     "errorsUnnamed": {
       "wrong_password": "Essa não é a sua senha.",
@@ -194,7 +195,8 @@
       "has_password": "A sua conta já tem uma senha.",
       "too_short": "A senha é curta demais.",
       "too_long": "A senha é longa demais.",
-      "mismatch": "As duas senhas não são iguais."
+      "mismatch": "As duas senhas não são iguais.",
+      "company": "Esta conta entra pela sua organização, então não define senha aqui."
     },
     "managedNote": "A sua organização gerencia esta conta, então ela entra do jeito que a organização decide: sem senha, e sem Google ou LinkedIn.",
     "setPasswordTitle": "Definir uma senha",
@@ -202,7 +204,8 @@
     "newPassword": "Nova senha",
     "confirmPassword": "Confirme a senha",
     "passwordSetDone": "A sua senha foi definida. Agora você pode ativar o login em dois fatores.",
-    "setPasswordButton": "Definir a senha"
+    "setPasswordButton": "Definir a senha",
+    "companyNote": "O login da sua organização protege esta conta, então ela não define senha aqui."
   },
   "tokens": {
     "title": "Tokens de acesso",

@@ -34,6 +34,7 @@ const ERRORS = [
   "expired",
   "unavailable",
   "managed",
+  "company",
   "has_password",
   "too_short",
   "too_long",
@@ -133,6 +134,8 @@ export const SignInMethodsSection = ({
 
       {!methods.password && methods.managed ? (
         <Notice kind="info">{t("managedNote")}</Notice>
+      ) : !methods.password && !methods.socialOnly ? (
+        <Notice kind="info">{t("companyNote")}</Notice>
       ) : null}
 
       {/* Without a password, both setting one and linking need a sign-in in the last 10 minutes. */}
@@ -155,7 +158,7 @@ export const SignInMethodsSection = ({
         </div>
       ) : null}
 
-      {!methods.password && !methods.managed && methods.fresh ? (
+      {!methods.password && !methods.managed && methods.socialOnly && methods.fresh ? (
         <form
           action={setPasswordFromForm}
           className="grid gap-3 rounded-panel border border-hairline px-4 py-3"

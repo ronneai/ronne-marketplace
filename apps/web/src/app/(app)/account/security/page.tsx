@@ -25,8 +25,10 @@ const AccountSecurityPage = async ({
   const continueTo = typeof next === "string" ? safeNextPath(next) : "/";
   const status = await twoFactorStatus(request);
   if (!status) redirect(SIGN_IN_PATH);
-  // Whether a company manages the account (192): only then does its sign-in stand in for two-factor.
-  const managed = (await signInMethods(request))?.managed ?? true;
+  // Whether a company's sign-in protects the account (192): any account but one whose every linked
+  // provider is social, which sets a password first to turn two-factor on.
+  const methods = await signInMethods(request);
+  const managed = !(methods?.socialOnly ?? false) || (methods?.managed ?? true);
   // Root requires it of them and they haven't set it up (105): say why they're here.
   return (
     <SecurityPage
