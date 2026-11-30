@@ -125,7 +125,7 @@ test("root requires it of reviewers, a moderator is held until enrolled, root re
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"));
   try {
-    await page.goto("/admin/settings?tab=authentication");
+    await page.goto("/admin/settings?tab=authentication&section=two-factor");
     await page.getByRole("radio", { name: /Reviewers and root/ }).check();
     // The save's own request, answered, before anything else is opened.
     await Promise.all([
@@ -167,8 +167,10 @@ test("root requires it of reviewers, a moderator is held until enrolled, root re
     // Root, marked enrolled, sees the requirement, and resets someone who has it on.
     await markEnrolled(E2E_USERS.twoFactorRoot, "e2e-root-enrolled");
     await markEnrolled(E2E_USERS.twoFactorResettable, "e2e-resettable-enrolled");
+    // The overview lists the requirement; its own sub-tab (192) has the choice.
     await page.goto("/admin/settings?tab=authentication");
     await expect(page.getByText("Required for reviewers and root.")).toBeVisible();
+    await page.goto("/admin/settings?tab=authentication&section=two-factor");
     await expect(page.getByRole("radio", { name: /Reviewers and root/ })).toBeChecked();
     await openUser(page, E2E_USERS.twoFactorResettable);
     await page.getByRole("button", { name: "Reset two-factor" }).click();

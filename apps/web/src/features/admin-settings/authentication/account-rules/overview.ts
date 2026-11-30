@@ -1,6 +1,7 @@
 import type { ProviderRow } from "@/server/domains/identity/actions/identity-providers";
 import { oidcPreset } from "@/server/domains/identity/models/oidc-presets";
 import type { SignUpPolicy } from "@/server/domains/settings/models/sign-up-policy";
+import { authHref } from "../sections";
 
 /** One way in, as the *Who may create accounts* overview shows it (191). */
 export type WayIn = {
@@ -44,7 +45,7 @@ export const waysIn = (input: {
       kind: "sign_up",
       id: "sign-up",
       name: "",
-      href: "#self-registration",
+      href: authHref("accounts", "self-registration"),
       on: input.signUp.enabled,
       createsAccounts: input.signUp.enabled,
       domains: input.signUp.domains,

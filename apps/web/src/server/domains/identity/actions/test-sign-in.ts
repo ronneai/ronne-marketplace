@@ -111,7 +111,7 @@ export const finishTestSignIn = async (input: {
         : `Groups claim found: ${identity.groups.length} ${identity.groups.length === 1 ? "value" : "values"}.`,
     );
     const stored = await d.repo.find(providerId);
-    if (!stored) return "/admin/settings?tab=authentication";
+    if (!stored) return "/admin/settings?tab=authentication&section=providers";
     const sso = kyselySsoRepository(app.db, app.dialect);
     const plan = await planSsoSignIn(sso, stored.provider, identity);
     let groupChanges: GroupChange[] = [];

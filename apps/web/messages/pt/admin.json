@@ -1694,6 +1694,15 @@
         "saved": "Redefinição por e-mail salva.",
         "unchanged": "Nada mudou."
       }
+    },
+    "authSections": {
+      "label": "Autenticação",
+      "overview": "Visão geral",
+      "providers": "Provedores",
+      "accounts": "Contas",
+      "passwords": "Senhas",
+      "two-factor": "Dois fatores",
+      "tokens": "Tokens de acesso"
     }
   },
   "setup": {

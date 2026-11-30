@@ -69,7 +69,10 @@ describe("the ways in (191)", () => {
       ["provider", "Google", true, true, "any", false],
       ["provider", "Okta", false, false, ["acme.com"], false],
     ]);
-    expect(ways[0]).toMatchObject({ href: "#self-registration", linkByEmail: null });
+    expect(ways[0]).toMatchObject({
+      href: "/admin/settings?tab=authentication&section=accounts#self-registration",
+      linkByEmail: null,
+    });
     expect(ways[1]?.href).toBe("/admin/settings?tab=authentication&provider=entra");
   });
 
@@ -171,7 +174,7 @@ describe("the Who may create accounts panel (191)", () => {
       ["Entra", "Yes", "Yes", "acme.com, acme.org", "Yes", "Yes"],
     ]);
     expect([...host.querySelectorAll("tbody a")].map((a) => a.getAttribute("href"))).toEqual([
-      "#self-registration",
+      "/admin/settings?tab=authentication&section=accounts#self-registration",
       "/admin/settings?tab=authentication&provider=entra",
     ]);
     const text = host.textContent ?? "";

@@ -51,7 +51,7 @@ const AdminSettings = async ({ searchParams }: { searchParams: Promise<SearchPar
     // A provider's page (106): `&provider=<id>`, or `new`.
     if (tab === "authentication" && provider)
       return await ProviderPage({ id: provider, test: one(query.test), preset: one(query.preset) });
-    if (tab === "authentication") return await AuthenticationTab();
+    if (tab === "authentication") return await AuthenticationTab({ section: one(query.section) });
     if (tab === "email") return await EmailTab();
     if (tab === "privacy") return await PrivacyTab();
     if (tab === "notice") return await NoticeTab();

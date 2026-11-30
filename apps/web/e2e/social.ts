@@ -60,7 +60,7 @@ export const socialFlow = async ({
     await signInWithPassword(page, root);
 
     // From Google's card: its mark, its steps; the issuer pointed at the fake provider.
-    await page.goto("/admin/settings?tab=authentication");
+    await page.goto("/admin/settings?tab=authentication&section=providers");
     await page.getByRole("link", { name: "Add provider" }).click();
     const card = page.locator('a[href*="preset=google-account"]');
     await expect(card.locator("svg")).toBeVisible();

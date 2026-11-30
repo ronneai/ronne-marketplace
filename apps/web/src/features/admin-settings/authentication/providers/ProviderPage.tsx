@@ -8,6 +8,7 @@ import { providerPage } from "@/server/domains/identity/actions/identity-provide
 import { scimPanel } from "@/server/domains/identity/actions/scim-settings";
 import { ProviderNotFoundError } from "@/server/domains/identity/exceptions/errors";
 import { requestHeaders } from "@/server/http/request-headers";
+import { authHref } from "../sections";
 import { ProviderControls } from "./ProviderControls";
 import { ProviderForm } from "./ProviderForm";
 import { ScimSection } from "./ScimSection";
@@ -62,10 +63,7 @@ export const ProviderPage = async ({
   return (
     <>
       <div>
-        <Link
-          href="/admin/settings?tab=authentication"
-          className="text-sm text-link hover:underline"
-        >
+        <Link href={authHref("providers")} className="text-sm text-link hover:underline">
           {t("back")}
         </Link>
       </div>

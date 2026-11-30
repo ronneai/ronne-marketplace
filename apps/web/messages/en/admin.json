@@ -1694,6 +1694,15 @@
         "saved": "Forgot password by email saved.",
         "unchanged": "Nothing changed."
       }
+    },
+    "authSections": {
+      "label": "Authentication",
+      "overview": "Overview",
+      "providers": "Providers",
+      "accounts": "Accounts",
+      "passwords": "Passwords",
+      "two-factor": "Two-factor",
+      "tokens": "Tokens"
     }
   },
   "setup": {

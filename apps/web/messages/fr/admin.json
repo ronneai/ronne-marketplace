@@ -1694,6 +1694,15 @@
         "saved": "Mot de passe oublié par courriel enregistré.",
         "unchanged": "Rien n’a changé."
       }
+    },
+    "authSections": {
+      "label": "Authentification",
+      "overview": "Aperçu",
+      "providers": "Fournisseurs",
+      "accounts": "Comptes",
+      "passwords": "Mots de passe",
+      "two-factor": "Deux facteurs",
+      "tokens": "Jetons"
     }
   },
   "setup": {

@@ -106,9 +106,14 @@ const { PendingErasures } = await import("./privacy/PendingErasures");
 const { InvalidRetentionError } = await import("@/server/domains/settings/exceptions/errors");
 const { default: AdminSettingsPage } = await import("@/app/(app)/admin/settings/page");
 
-/** The page as Next.js renders it, for `?tab=` (none: the bare address). */
-const AdminSettings = (tab?: string) =>
-  AdminSettingsPage({ searchParams: Promise.resolve(tab === undefined ? {} : { tab }) });
+/** The page as Next.js renders it, for `?tab=` (none: the bare address) and `&section=` (192). */
+const AdminSettings = (tab?: string, section?: string) =>
+  AdminSettingsPage({
+    searchParams: Promise.resolve({
+      ...(tab === undefined ? {} : { tab }),
+      ...(section === undefined ? {} : { section }),
+    }),
+  });
 
 const form = (policy: string) => {
   const data = new FormData();
@@ -217,6 +222,29 @@ describe("Admin › Settings' tabs (122)", () => {
     expect(html).not.toContain("Usage reporting");
     expect(html).not.toContain(">Plugin feeds</h2>");
     expect(feeds.pluginFeedStats).not.toHaveBeenCalled();
+  });
+
+  it("splits Authentication into sub-tabs, each with only its panels (192)", async () => {
+    const { AUTH_SECTIONS } = await import("./authentication/sections");
+    const all = AUTH_SECTIONS.flatMap((s) => [...s.panels]);
+    for (const section of AUTH_SECTIONS) {
+      root();
+      const html = renderToStaticMarkup(await AdminSettings("authentication", section.id));
+      for (const panel of all)
+        if ((section.panels as readonly string[]).includes(panel))
+          expect(html, `${section.id}: ${panel}`).toContain(`id="${panel}"`);
+        else expect(html, `${section.id}: ${panel}`).not.toContain(`id="${panel}"`);
+      // The sub-tabs, this one current.
+      expect(html).toMatch(
+        new RegExp(
+          `aria-current="page"[^>]*>${{ overview: "Overview", providers: "Providers", accounts: "Accounts", passwords: "Passwords", "two-factor": "Two-factor", tokens: "Tokens" }[section.id]}<`,
+        ),
+      );
+    }
+    root();
+    const unknown = renderToStaticMarkup(await AdminSettings("authentication", "nope"));
+    expect(unknown).toContain('id="sign-in-methods"');
+    expect(unknown).not.toContain('id="identity-providers"');
   });
 
   it("is a 404 on every tab for anyone but root", async () => {
@@ -400,7 +428,7 @@ describe("Admin › Settings › Authentication › Two-factor sign-in (105)", (
     expect(html.match(/checked=""/g)).toHaveLength(1);
   });
 
-  it("is on the Authentication tab with the requirement listed under Sign-in methods", async () => {
+  it("is on the Authentication tab's Two-factor sub-tab, the requirement listed under Sign-in methods", async () => {
     session.getCurrentUser.mockResolvedValue({ id: "r", role: "root" });
     settings.instanceSettings.mockResolvedValueOnce({
       usagePolicy: "off",
@@ -409,10 +437,19 @@ describe("Admin › Settings › Authentication › Two-factor sign-in (105)", (
       twoFactorPolicy: "reviewers",
       tokenPolicy: { maxDays: 365, reviewersMaxDays: 90 },
     });
-    const html = renderToStaticMarkup(await AdminSettings("authentication"));
+    const html = renderToStaticMarkup(await AdminSettings("authentication", "two-factor"));
     expect(html).toContain('aria-label="Two-factor sign-in"');
-    expect(html).toContain("Required for reviewers and root.");
     expect(html).toMatch(/checked="" value="reviewers"/);
+    settings.instanceSettings.mockResolvedValueOnce({
+      usagePolicy: "off",
+      usagePolicyChangedAt: null,
+      usageMinimum: 0,
+      twoFactorPolicy: "reviewers",
+      tokenPolicy: { maxDays: 365, reviewersMaxDays: 90 },
+    });
+    expect(renderToStaticMarkup(await AdminSettings("authentication"))).toContain(
+      "Required for reviewers and root.",
+    );
   });
 
   it("saves the requirement, and shows a domain error", async () => {

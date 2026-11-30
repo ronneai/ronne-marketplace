@@ -78,7 +78,7 @@ export const ssoFlow = async ({
     await expect(page).not.toHaveURL(/\/sign-in/);
 
     // Add it from a preset: the card fills the form, the steps start with the redirect URI.
-    await page.goto("/admin/settings?tab=authentication");
+    await page.goto("/admin/settings?tab=authentication&section=providers");
     await page.getByRole("link", { name: "Add provider" }).click();
     await page.getByRole("link", { name: /^Other OpenID Connect/ }).click();
     await page.getByLabel("Provider id").fill(ID);
@@ -150,7 +150,7 @@ export const ssoFlow = async ({
     await expect(annRow.getByText(/moderator/)).toBeVisible();
 
     // Root only: everyone else signs in with the provider; root keeps the password.
-    await page.goto("/admin/settings?tab=authentication");
+    await page.goto("/admin/settings?tab=authentication&section=passwords");
     await page.getByRole("radio", { name: /Root only/ }).check();
     await page
       .getByRole("checkbox", { name: /lose their password sign-in|loses their password sign-in/ })

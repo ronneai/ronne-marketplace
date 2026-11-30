@@ -11,6 +11,7 @@ import { useToastWhen } from "@/components/ui/toast";
 import type { SignUpBlocker } from "@/server/domains/settings/exceptions/errors";
 import type { SignUpPolicy } from "@/server/domains/settings/models/sign-up-policy";
 import type { SignUpReadiness } from "@/server/domains/settings/services/sign-up";
+import { authHref } from "./sections";
 import { saveSignUp } from "./sign-up-actions";
 import type { SignUpFormState } from "./sign-up-types";
 
@@ -25,7 +26,7 @@ export const blockersOf = (readiness: SignUpReadiness): SignUpBlocker[] => [
 const FIX: Record<SignUpBlocker, string> = {
   mail: "/admin/settings?tab=email",
   contact: "/admin/settings?tab=email",
-  password: "/admin/settings?tab=authentication",
+  password: authHref("passwords", "password-sign-in"),
 };
 
 /** Whether *Ask everyone to accept again* applies: a link, and a version other than the saved one. */

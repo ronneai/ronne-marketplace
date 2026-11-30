@@ -209,6 +209,6 @@ export const scimFlow = async ({
   await page.goto(`/admin/settings?tab=authentication&provider=${ID}`);
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Delete provider" }).click();
-  await expect(page).toHaveURL(/tab=authentication$/);
+  await expect(page).toHaveURL(/tab=authentication&section=providers$/);
   expect((await scim("GET", "/Users")).status).toBe(401);
 };
