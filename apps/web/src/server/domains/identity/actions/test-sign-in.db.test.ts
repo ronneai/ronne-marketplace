@@ -3,6 +3,7 @@ import { toDbDate } from "../../../db/dates";
 import { newId } from "../../../db/ids";
 import { GLOBAL_WORKSPACE_ID } from "../../../db/migrations/0019_workspaces";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
+import { setLoggerForTests } from "../../../log";
 import { memoryRateLimiter } from "../../../rate-limit/memory-store";
 import { listAuditEvents } from "../../audit/actions/audit";
 import type { AppAuth } from "../repositories/auth-instance";
@@ -245,8 +246,19 @@ describe("Test sign-in", () => {
   });
 
   it("fails on a bad answer, marks the provider Failing, and records no test", async () => {
+    // The provider's own words go to the log, so root can find why (192).
+    const lines: Record<string, unknown>[] = [];
+    setLoggerForTests({ level: "debug", format: "json", write: (l) => lines.push(JSON.parse(l)) });
     fake.switches.badSignature = true;
     await testSignIn(rootHeaders);
+    setLoggerForTests();
+    expect(lines).toContainEqual(
+      expect.objectContaining({
+        event: "auth.sso_failed",
+        provider: "acme",
+        detail: expect.stringMatching(/^Test sign-in: /),
+      }),
+    );
     const page = await providerPage(rootHeaders, "acme", app);
     expect(page.lastTest).toMatchObject({ ok: false, claims: null });
     expect(page.status).toBe("failing");

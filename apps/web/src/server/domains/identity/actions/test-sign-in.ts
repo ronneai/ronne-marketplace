@@ -1,6 +1,7 @@
 import { toDbDate } from "../../../db/dates";
 import { newId } from "../../../db/ids";
 import { encodeJson } from "../../../db/json";
+import { logger } from "../../../log";
 import { emailDomain } from "../../settings/models/account-rules";
 import { GLOBAL_WORKSPACE_ID } from "../../workspaces/models/workspace";
 import { ProviderFlowError, ProviderSecretUnreadableError } from "../exceptions/errors";
@@ -14,6 +15,8 @@ import { type GroupChange, planGroupChanges } from "../services/group-sync";
 import { markProviderTested } from "../services/identity-providers";
 import { planSsoSignIn } from "../services/sso-sign-in";
 import { getCurrentUser } from "./session";
+
+const log = logger.child({ domain: "identity" });
 
 /** A *Test sign-in*'s result, kept for the form (an hour) under the provider and the root. */
 export type TestSignInResult = {
@@ -154,13 +157,19 @@ export const finishTestSignIn = async (input: {
     }
   } catch (error) {
     if (error instanceof ProviderSecretUnreadableError) lines.push(error.message);
-    else if (error instanceof ProviderFlowError)
+    else if (error instanceof ProviderFlowError) {
+      // The provider's own words go to the log, as a sign-in's do: the page keeps it general.
+      log.event("auth.sso_failed", {
+        provider: providerId,
+        reason: error.reason,
+        detail: `Test sign-in: ${error.detail}`,
+      });
       lines.push(
         error.reason === "provider_error"
           ? "The provider refused or didn't answer."
           : "The provider's answer didn't check out (signature, issuer, audience, expiry or nonce).",
       );
-    else throw error;
+    } else throw error;
     await d.repo.recordFailure(providerId, "test_failed", now);
     result = {
       at: now.toISOString(),
