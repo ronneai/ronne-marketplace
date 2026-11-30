@@ -1435,6 +1435,48 @@ describe("two-factor after a social provider (192)", () => {
     expect(await audit("auth.sso_signed_in")).toMatchObject([{ metadata: { provider: "google" } }]);
   });
 
+  it("keeps the session to 24 hours though the browser drops the dont_remember mark", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    const all = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const onlyChallenge = new Headers({
+      cookie: (all.get("cookie") ?? "")
+        .split("; ")
+        .filter((c) => !c.startsWith(`${COOKIE_PREFIX}.dont_remember=`))
+        .join("; "),
+    });
+    expect(onlyChallenge.get("cookie")).toContain(`${COOKIE_PREFIX}.two_factor=`);
+    const second = await completeTwoFactorSignIn(
+      onlyChallenge,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    if (!second.ok) throw new Error(`refused: ${JSON.stringify(second)}`);
+    const row = await t.db.selectFrom("session").selectAll().executeTakeFirst();
+    const lasts = (fromDbDate(row?.expires_at ?? null) as Date).getTime() - Date.now();
+    expect(lasts).toBeLessThanOrEqual(24 * 3600_000 + 60_000);
+  });
+
+  it("refuses the second step once root turned the provider off", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    await t.db
+      .updateTable("identity_providers")
+      .set({ enabled: toDbBoolean(false, t.dialect) })
+      .where("id", "=", "google")
+      .execute();
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(
+      browser,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    expect(second).toMatchObject({ ok: false, error: "refused" });
+    expect(await sessions()).toBe(0);
+  });
+
   it("refuses a wrong code and opens nothing", async () => {
     await withTwoFactor("bob@gmail.com");
     fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };

@@ -184,3 +184,44 @@ Witnessed: 2026-11-29 21:06 EST, by a fresh agent (blind). Commit: 8376352b + wo
 | 7 | `sso-sign-in.test.ts` needs no database | no | confirmed | imports vitest, models, the `SsoRepository` type and `planSsoSignIn`, no `createTestDb`; `pnpm exec vitest run src/server/domains/identity/services/sso-sign-in.test.ts` → "Tests 42 passed (42)" |
 
 **Overall:** met. With re-check 2's rows, every claim of task 3 is confirmed.
+
+## Task 4 — Two-factor after a social provider
+
+Witnessed: 2026-11-29 21:24 EST, by a fresh agent (blind). Commit: 1c45a294. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | After a social provider, the callback opens 105's second step (no session) when the account has two-factor on | no | confirmed | `sso.ts:333-345` `startSession(…, { twoFactor: social })`, a `challenge` redirects to `/sign-in/two-factor`; `better-auth-sso-session.ts:59-90` writes the `2fa-` and `2fa-attempts-` rows and the signed `two_factor` cookie, no session; test "asks for the code before any session…" (`sessions()` = 0); mutation `twoFactor: social` → `false` → 4 of 6 fail |
+| 2 | A session exists only after a right code; a wrong code opens nothing | no | confirmed | after the right TOTP one session, audit `auth.signed_in` {via "sso", provider "google", twoFactor "totp"} and `auth.sso_signed_in`; "refuses a wrong code" → 0 sessions; probes: disabled between the steps → refused, 0 sessions; cookie replayed → refused |
+| 3 | Without two-factor on, a social sign-in opens a session straight away | no | confirmed | test "signs in straight away without two-factor on"; the plugin branches only on `twoFactorEnabled` (`better-auth-sso-session.ts:59`) |
+| 4 | A company provider still skips two-factor | no | confirmed | only two presets are `social` (`oidc-presets.ts:227,257`); test "still skips two-factor after a company provider"; mutation `twoFactor: true` → it fails |
+| 5 | The second step's session is a provider's: 24 hours, never extended (106) | no | confirmed | the plugin sets the signed `dont_remember` cookie; Better Auth's `verify-two-factor.mjs:33` `createSession(…, !!dontRememberMe)`, `session.mjs:172` skips the refresh; the test checks ≤ 24 h + 1 min; dropping the cookie in the plugin → it fails |
+| 6 | 200's check accepts a provider's second step by the `2fa-provider-` row, and refuses one with neither row | no | confirmed | `better-auth.ts:211-228`; `isTwoFactorChallenge` excludes the prefix; ignoring `viaProvider` → 2 fail; accepting with neither row → "a pending step needs its own row" fails |
+| 7 | Under *Root only*, a provider's second step still finishes; the `2fa-provider-` row holds the provider id and expires with the challenge | no | confirmed | `two-factor.ts:405-410`; its test passes and fails under mutation; row written with the challenge's `expiresAt`, consumed at `better-auth.ts:221` |
+| 8 | db tests pass on all three dialects | no | confirmed | `sso.db.test.ts` → 62 passed on SQLite, PostgreSQL, MySQL and MariaDB |
+
+**Overall:** met. Remarks: with two-factor, someone disabled between the decision and the session reaches the code page and is refused there (the comment at `sso.ts:339` described only the other path); the provider's last sign-in is recorded when the challenge opens.
+
+## Task 4 — Two-factor after a social provider (adversarial)
+
+Witnessed: 2026-11-29 21:45 EST, by a fresh agent (adversarial). Commit: 1c45a294. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | With two-factor on, a Google sign-in goes to the second step and opens no session before it | no | confirmed | `sso.db.test.ts` → 62 passed on SQLite, PostgreSQL, MySQL, MariaDB; redirect `/sign-in/two-factor?next=%2Fitems`, no session; mutation `twoFactor: false` → 4 of 6 fail |
+| 2 | LinkedIn gets the same second step | no | confirmed | probe F (LinkedIn, `secretPost`, a linked 2FA account) → `/sign-in/two-factor`, 0 sessions, SQLite and PostgreSQL; no committed LinkedIn test (same `kind === "social"` line) |
+| 3 | Without two-factor on, a social sign-in signs in straight away | no | confirmed | its test; dropping the `twoFactorEnabled` condition → it fails |
+| 4 | A company provider still skips two-factor | no | confirmed | its test; `twoFactor: true` always → it fails; an unknown preset falls back to `other` (company) |
+| 5 | A session exists only after a right code: wrong code, replay, or no `2fa-provider-` row opens nothing | no | confirmed | tests pass; probe D replay → `expired`, 0 sessions; ignoring the row in the hook → 2 fail; the cookie is signed and the `2fa-` row holds the user id |
+| 6 | A password challenge still gets 200's password check | no | confirmed | probe I: a password first step writes no `2fa-provider-` row, so the fingerprint check runs; probe H: password challenge under Root only → refused; the prefix exclusion in `isTwoFactorChallenge` has no test (no password is known in the callback) |
+| 7 | Attempts and lockout hold for a provider's challenge | no | confirmed | probe C: 5 wrong → `wrong_code`×5, then the right code → `too_many`, 0 sessions |
+| 8 | An account disabled between the steps gets no session | no | confirmed | probe B → `refused`, 0 sessions |
+| 9 | Under Root only a provider's second step finishes; the audit says `via: "sso"` and the provider, then `auth.sso_signed_in` | no | confirmed | its test; removing `!viaProvider &&` → it fails |
+| 10 | The session the second step opens lasts 24 hours | no | not met | probe A: the browser drops `ronne.dont_remember` before the second step → `expires_at` = 720 h; Better Auth reads the lifetime from the request's cookie |
+| 11 | That session is never extended | no | partly | probe A2: with the mark, not extended; without it, extended to 720 h; probe A3: a company provider's session (106) does the same, so inherited from 106 |
+| 12 | No `dont_remember` mark left behind spoils a later password sign-in | no | confirmed | probe G: an abandoned social first step, then a password sign-in with Remember me → the mark cleared, 720 h, no `via: "sso"` |
+| 13 | The second-step page works for a provider's challenge in the browser | no | can't check here | no end-to-end run (task 7 covers it) |
+
+**Overall:** not met: the session's 24 hours rest on a cookie the browser sends back (row 10); "never extended" too, inherited from 106 (row 11). Also observed: the second step still finished after root turned the provider off between the steps.
+
+Fixed after this pass: `session.create.before` caps a provider's second-step session at 24 hours on the server; a provider turned off since the first step refuses the second; both with db tests. Row 11 is 106's (every provider session), raised with the owner.

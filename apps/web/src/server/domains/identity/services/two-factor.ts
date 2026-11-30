@@ -25,6 +25,8 @@ export type TwoFactorDeps = {
   backupCodes: RateLimiter;
   /** Who may sign in with a password now (106); everyone when left out. */
   passwordPolicy?: () => Promise<"everyone" | "root_only">;
+  /** Whether an identity provider is on (192: a provider's second step needs it still on). */
+  providerEnabled?: (id: string) => Promise<boolean>;
   now?: () => Date;
 };
 
@@ -404,6 +406,10 @@ export const completeTwoFactorSignIn = async (
   // The second step of a password sign-in: under Root only (106), a challenge someone else got
   // before the switch can't finish (refused like a disabled account, before any session). A
   // provider's (192) isn't a password sign-in, so the policy doesn't apply.
+  // Root turned the provider off since its first step (192): refused, as the policy refuses a
+  // password challenge from before a switch.
+  if (viaProvider && deps.providerEnabled && !(await deps.providerEnabled(viaProvider)))
+    return refuse("refused");
   if (!viaProvider && (await deps.passwordPolicy?.()) === "root_only") {
     const user = await deps.repo.findUser(challenged);
     if (user?.role !== "root") return refuse("refused");

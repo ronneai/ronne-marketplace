@@ -190,6 +190,23 @@ export const createAuth = ({
               const current = context?.context.session?.session;
               if (current && session.expiresAt > current.expiresAt)
                 return { data: { ...session, expiresAt: current.expiresAt } };
+              // A social provider's second step (192) opens a provider's session: 24 hours at most,
+              // whatever the request's cookies say (Better Auth reads "Remember me" from one).
+              if (!current && context?.path?.startsWith("/two-factor/verify-")) {
+                const cookie = context.context.createAuthCookie(TWO_FACTOR_COOKIE);
+                const identifier = await context.getSignedCookie(
+                  cookie.name,
+                  context.context.secret,
+                );
+                const viaProvider = identifier
+                  ? await context.context.internalAdapter.findVerificationValue(
+                      `${PENDING_PROVIDER_PREFIX}${identifier}`,
+                    )
+                  : null;
+                const cap = new Date(Date.now() + DAY * 1000);
+                if (viaProvider && session.expiresAt > cap)
+                  return { data: { ...session, expiresAt: cap } };
+              }
             },
             // Kept only while what opened it still holds (200), checked once it's written, holding
             // the account's row: the password the request checked (or two-factor's first step did,

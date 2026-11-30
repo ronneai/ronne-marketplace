@@ -184,7 +184,10 @@ email, only from the Account page.
   attempts counter: the provider's id, nothing personal, expiring with the challenge (10 minutes)
   and used up by the session it opens. The session check (200) reads it in place of the password
   fingerprint row; a second step with neither row is refused. Under *Root only* password sign-in
-  (106), a provider's second step still finishes: the policy is for passwords. Its `auth.signed_in`
+  (106), a provider's second step still finishes: the policy is for passwords. If root turned the
+  provider off since the first step, the second step is refused (as *Root only* refuses a password
+  challenge from before the switch). The session it opens is capped at 24 hours on the server,
+  whatever cookies the browser sends back. Its `auth.signed_in`
   row says `via: "sso"` and the provider, and `auth.sso_signed_in` follows it, as without
   two-factor.
   - A link is a Better Auth `account` row (`provider_id` = the provider's id, `account_id` = the

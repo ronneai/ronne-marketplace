@@ -335,9 +335,11 @@ export const completeSsoSignIn = async (
     twoFactor: social,
     provider: providerId,
   });
-  // Disabled between the decision and the session: the same answer as a disabled account.
+  // Disabled between the decision and the session: the same answer as a disabled account (with
+  // two-factor, the second step refuses it instead, before any session).
   if (!session) return fail("disabled", { email: identity.email });
-  // The second step, as after a password: no session until the code is right.
+  // The second step, as after a password: no session until the code is right. The provider
+  // answered, so its last sign-in is now, whether or not the code follows.
   if ("challenge" in session) {
     await providers.recordSignIn(providerId, now);
     const step = next === "/" ? "" : `?${new URLSearchParams({ next })}`;
