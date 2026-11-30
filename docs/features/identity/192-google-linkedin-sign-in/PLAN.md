@@ -159,7 +159,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* the admin settings test finds the six sub-tabs as pills and Settings' tabs
     underlined; the phone sweep passes; a sub-tab click in Chromium starts a view transition.
 
-- [ ] **14. Documentation.**
+- [x] **14. Documentation.**
   - The topics and helpers listed in the spec, in ronne-web's branch for the release, and
     `topics.ts` in both repositories.
   - *Done when:* `pnpm docs:links` finds no difference, and the words match how the app behaves.

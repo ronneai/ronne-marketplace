@@ -885,3 +885,19 @@ Witnessed: 2026-11-30 11:47 EST, by a fresh agent (blind). Commit: 0be13b38 (mar
 Bugs found:
 - "Or continue with" isn't always shown (row 7).
 - The Authentication page still says two-factor is never asked after a provider (row 8).
+
+## Task 14 — Documentation (re-check 1)
+
+Witnessed: 2026-11-30 11:57 EST, by a fresh agent (blind). Commit: fe937d4d (marketplace), ec6895d (ronne-web-192, branch docs/marketplace-192-social-sign-in). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | `pnpm docs:links` finds no difference | no | confirmed | `RONNE_WEB_DIR=../ronne-web-192 pnpm docs:links` → "Compared 41 topics with the website's.", exit 0 |
+| 4 | The docs build and their tests pass | no | confirmed | `docs:check` exit 0; `tsc` exit 0; `vitest run src/content/docs` → 16 passed |
+| 7 | Social buttons sit under *Or continue with* only when the password form is there too; company buttons first under *With your organization* | no | confirmed | `en/account.tsx:46-49`; app: `SignInPage.tsx:116-121`, `ProviderButtons.tsx:31-33,44-46`; *Root only* with only social providers shows no heading, and the docs no longer claim one. Labels match `auth.json:250-251` in en/pt/fr |
+| 8 | Two-factor is asked after a social provider; company providers skip it | no | confirmed | `en/authentication.tsx:200-203` (pt `:207-210`, fr `:218-221`); app: `actions/sso.ts:365-380`, `better-auth-sso-session.ts:59`. No other unqualified sentence in en/pt/fr |
+| 14 | pt and fr say the same in the changed paragraphs | no | confirmed | `git show ec6895d`: the same condition and terms in all three |
+
+**Overall:** met.
+
+No bugs found. Remark: with *Root only* and both kinds on, the headings still show above the hidden form; the docs don't contradict it.
