@@ -472,3 +472,22 @@ Witnessed: 2026-11-29 23:44 EST, by a fresh agent (blind). Commit: 794ce9a2 (the
 | 14 | The end-to-end sign-in test with the fake provider passes on desktop and phone | no | confirmed | after the builds: `e2e/sso.e2e.ts --project chromium` → 1 passed; `e2e/sso.mobile.e2e.ts --project phone` → 1 passed |
 
 **Overall:** met. Remarks: no unit test covers `sign-up/page.tsx:53` placing the buttons (task 7's e2e may); SPEC's "The assets" still said "static assets from the vendors' downloads" (reworded: built to each brand's rules).
+
+## Task 7 — End to end with the fake provider
+
+Witnessed: 2026-11-29 23:54 EST, by a fresh agent (blind). Commit: f191abb9. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | "Both shards' projects" means chromium, phone, phone-webkit and tablet, and the flow is wired to each | no | confirmed | `.github/workflows/e2e.yml:88` runs `pnpm test:e2e --shard=N/2` over every project; `playwright.config.ts`: chromium ignores `*.mobile.e2e.ts`, the three others match only them; both files call `socialFlow` |
+| 2 | The fake provider plays the Google preset: from its card, with its mark and steps, the fake's issuer, turned on | no | confirmed | `social.ts:63-90`; passes in every run below |
+| 3 | A new account is created through the Google brand button and signed in | no | confirmed | `social.ts:93-98`; `pnpm exec playwright test e2e/social.e2e.ts e2e/your-data.e2e.ts e2e/sso.e2e.ts --project chromium` → 3 passed |
+| 4 | An existing account is refused, and the link-by-email box is off | no | confirmed | `social.ts:73`, `:101-106` → `/sign-in?error=not_allowed` and its message, in all four projects |
+| 5 | The person links Google on Account › Sign-in methods with password and code, whatever email it uses there | no | confirmed | `social.ts:109-133`: two-factor on, the link form, the fake's email changed first, `?linked=<id>` and its notice |
+| 6 | Later sign-ins go through the link and ask for the two-factor code | no | confirmed | `social.ts:136-144`: `/sign-in/two-factor`, then signed in, the provider listed; by reading for the skipped-two-factor case |
+| 7 | The e2e file passes on chromium | no | confirmed | after the builds → 3 passed (17.5s) |
+| 8 | The mobile file passes on phone, phone-webkit and tablet | no | confirmed | `pnpm exec playwright test e2e/social.mobile.e2e.ts e2e/sso.mobile.e2e.ts e2e/two-factor.mobile.e2e.ts --project phone --project phone-webkit --project tablet` → 9 passed |
+| 9 | The flow leaves no provider on for later tests, by its clean-up | no | confirmed | later files with a plain `name: "Sign in"` passed after it; with the clean-up off (scratch copy), two-factor and your-data failed with "strict mode violation … resolved to 2 elements" |
+| 10 | Each project has its own root and member, the roots made root | no | confirmed | `e2e/users.ts` (users, names, `E2E_ROOTS`), `e2e/mobile.ts` maps; every run signed in as root |
+
+**Overall:** met. Remark: a CI retry after a failure late in the flow probably can't pass (the member's two-factor is on from the first attempt); recorded in PLAN Notes.

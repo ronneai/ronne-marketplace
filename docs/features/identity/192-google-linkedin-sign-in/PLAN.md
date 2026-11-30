@@ -79,7 +79,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
       accessible names in all three languages;
     - the end-to-end sign-in test with the fake provider passes on a phone and a desktop project.
 
-- [ ] **7. End to end with the fake provider.**
+- [x] **7. End to end with the fake provider.**
   - The fake provider (106's decision 13) plays the Google preset. Under the fake's issuer the
     authority never applies (task 3's issuer rule), so linking by `hd` stays with the db and unit
     tests; end to end, an existing address is refused whatever it is.
@@ -137,3 +137,5 @@ goes into `SPEC.md` instead.
   (`e2e/users.ts`). While a Google provider is on, its button "Sign in with Google" also matches a
   plain `getByRole("button", { name: "Sign in" })`: the flow's own helper says `exact: true`, and
   it turns its provider off before it ends, so the other tests (one worker, in order) never meet it.
+  A retry (`retries: 1` in CI) after a failure late in the flow can't pass: the member's two-factor
+  is on from the first attempt; the first failure is the one to read.
