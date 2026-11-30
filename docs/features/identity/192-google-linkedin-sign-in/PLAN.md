@@ -147,7 +147,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests cover the reset refused without the box and done with it, audited, and an
     account SCIM doesn't manage reset as before; render tests cover the warning in three languages.
 
-- [ ] **13. Authentication's sub-tabs as a segmented control.**
+- [x] **13. Authentication's sub-tabs as a segmented control.**
   - The six sub-tabs (task 8) drawn as pills in a track (`TabLinks`' `pills` variant, the look of
     `Tabs`), not a second row of Settings' underlined tabs, so the two levels never look alike
     (owner, 2026-11-30). Still links: their own addresses, no JavaScript needed, 44px on a coarse

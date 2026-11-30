@@ -840,3 +840,21 @@ Witnessed: 2026-11-30 11:29 EST, by a fresh agent (blind). Commit: f08d1fe8. Mac
 
 Bugs found:
 - On WebKit, `w-fit max-w-full` on the pills strip (`TabLinks.tsx`) takes its full content width inside the grid, so every Authentication page scrolls sideways.
+
+## Task 13 — Authentication's sub-tabs as a segmented control (re-check 2)
+
+Witnessed: 2026-11-30 11:44 EST, by a fresh agent (blind). Commit: e50202a8 (fix in ff65d8c5). Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 4 | The strip scrolls sideways on a phone, the page doesn't | no | confirmed | `TabLinks.tsx:37` `justify-self-start` for `w-fit`. Probe on Overview, Accounts, `provider=new`: phone-webkit (393px) nav 361 = grid 361, strip 564/359, scrolls to 205, page overflow 0; phone (412px) strip 564/378, page overflow 0 |
+| 4a | 44px on a coarse pointer | no | confirmed | six pills 44 on phone, phone-webkit and tablet; 32 on desktop |
+| 5 | The phone sweep passes | no | confirmed | after `next build`: `mobile-sweep.mobile.e2e.ts --project phone-webkit` → 15 passed; `--project phone` → 15 passed. At f08d1fe8 the same test failed on phone-webkit |
+| 1 | The pills still look like a track on desktop | no | confirmed | chromium 1280px: nav 566 in a 976 grid, 1px border, `rgb(247,249,250)`, radius 6px; tablet 566 in 720; underlined tabs unchanged |
+| 1a | The admin settings test still finds pills and underlined tabs | no | confirmed | 39 passed |
+| 6 | One pill current, its highlight on it | no | confirmed | on all four projects `aria-current` and the highlight span on the same single pill |
+| 6a | A sub-tab click in Chromium starts a view transition | no | confirmed | `auth-sub-tabs.e2e.ts --project chromium` → 1 passed |
+
+**Overall:** met.
+
+No bugs found.
