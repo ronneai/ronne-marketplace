@@ -692,7 +692,9 @@
           "lookalike_email": "la base de données la juge égale à l’adresse d’un compte (accents, formes de lettres ou caractères invisibles)",
           "link_off": "le compte existe, et le fournisseur ne lie pas par courriel",
           "domain_not_listed": "le compte existe, mais son domaine n’est pas dans la liste du fournisseur",
-          "linked_to_another": "le compte est lié à une autre personne chez le fournisseur"
+          "linked_to_another": "le compte est lié à une autre personne chez le fournisseur",
+          "not_authority": "le compte existe, et le fournisseur n’est pas l’autorité de son adresse",
+          "root_not_linked": "le compte est celui d’un root et n’a pas été lié depuis le Compte"
         },
         "twoFactorPolicies": {
           "optional": "personne (facultatif)",
@@ -1157,6 +1159,7 @@
       "needsApprovalNoMail": "Configurez d’abord le courriel avec le contact de l’instance : le titulaire d’un compte en attente reçoit la réponse d’un root par courriel.",
       "linkByEmail": "Lier les comptes existants par courriel vérifié, dans les domaines permis seulement",
       "linkByEmailAny": "Désactivé avec N’importe quel domaine : un fournisseur auquel on se fie pour tous les domaines pourrait s’approprier n’importe quel compte, y compris celui du root.",
+      "linkByEmailSocial": "Désactivé pour un fournisseur social : il ne lie un compte existant par courriel que pour les adresses qui lui appartiennent (Google : gmail.com, googlemail.com et les domaines Workspace qu’il confirme; LinkedIn : aucune), jamais celui d’un root. Les autres le lient depuis leur page Compte.",
       "groupsLegend": "Groupes",
       "groupsClaim": "Claim des groupes",
       "warnTitle": "L’espace de travail d’un groupe a été supprimé.",
@@ -1622,7 +1625,8 @@
       "warnings": {
         "blocked": "{domain} est bloqué, donc {way} ne peut pas y créer de comptes.",
         "approvalWithoutMail": "Avec {way}, les nouveaux comptes attendent l’approbation, mais le courriel n’est pas configuré : personne ne recevra la réponse d’un root."
-      }
+      },
+      "byAuthority": "Ses propres adresses"
     },
     "signUp": {
       "title": "Inscription",

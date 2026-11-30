@@ -37,6 +37,7 @@ const identity = (email: string): VerifiedIdentity => ({
   emailVerified: true,
   name: null,
   groups: null,
+  hostedDomain: null,
 });
 
 const user = (email: string, role: UserSummary["role"] = "user"): UserSummary => ({
@@ -269,5 +270,134 @@ describe("addresses whose domain isn't spelled as delivery reads it (191)", () =
       reason: "not_allowed",
       why: "invalid_email",
     });
+  });
+});
+
+describe("a social provider links by email only as the address's authority (192)", () => {
+  const google = (overrides: Partial<IdentityProvider> = {}) =>
+    provider({
+      id: "google",
+      preset: "google-account",
+      domains: [],
+      anyDomain: true,
+      linkByEmail: false,
+      ...overrides,
+    });
+  const linkedin = () =>
+    provider({ id: "li", preset: "linkedin", domains: [], anyDomain: true, linkByEmail: false });
+  const as = (email: string, hostedDomain: string | null = null): VerifiedIdentity => ({
+    ...identity(email),
+    hostedDomain,
+  });
+
+  it.each([
+    ["a gmail.com account", "bob@gmail.com", null],
+    ["a googlemail.com account", "bob@googlemail.com", null],
+    ["a Workspace account whose hd is its domain", "alice@acme.com", "acme.com"],
+  ])("links %s", async (_, email, hd) => {
+    const plan = await planSsoSignIn(repo([user(email)]), google(), as(email, hd));
+    expect(plan).toMatchObject({ action: "link", user: { email } });
+  });
+
+  it.each([
+    ["no hd", "alice@acme.com", null],
+    ["an hd of another domain", "alice@acme.com", "other.com"],
+    ["an hd of the parent domain", "alice@eu.acme.com", "acme.com"],
+    ["a Google account with a yahoo.com address", "bob@yahoo.com", null],
+  ])("refuses an existing account with %s (not_authority)", async (_, email, hd) => {
+    const plan = await planSsoSignIn(repo([user(email)]), google(), as(email, hd));
+    expect(plan).toMatchObject({
+      action: "refuse",
+      reason: "not_allowed",
+      why: "not_authority",
+      user: { email },
+    });
+  });
+
+  it("never links by email through LinkedIn, whatever the domain", async () => {
+    for (const email of ["bob@gmail.com", "alice@acme.com", "carol@linkedin.com"]) {
+      const plan = await planSsoSignIn(repo([user(email)]), linkedin(), as(email, "acme.com"));
+      expect(plan).toMatchObject({ action: "refuse", why: "not_authority" });
+    }
+  });
+
+  it("never links a root account, even for its authority (root_not_linked)", async () => {
+    const plan = await planSsoSignIn(
+      repo([user("root@gmail.com", "root")]),
+      google(),
+      as("root@gmail.com"),
+    );
+    expect(plan).toMatchObject({ action: "refuse", reason: "not_allowed", why: "root_not_linked" });
+    const hosted = await planSsoSignIn(
+      repo([user("root@acme.com", "root")]),
+      google(),
+      as("root@acme.com", "acme.com"),
+    );
+    expect(hosted).toMatchObject({ why: "root_not_linked" });
+  });
+
+  it("decides by authority, not by the company providers' link and domain settings", async () => {
+    for (const settings of [
+      { linkByEmail: true, anyDomain: false, domains: ["acme.com"] },
+      { linkByEmail: false, anyDomain: false, domains: ["gmail.com"] },
+    ]) {
+      expect(
+        await planSsoSignIn(repo([user("alice@acme.com")]), google(settings), as("alice@acme.com")),
+      ).toMatchObject({ why: "not_authority" });
+      expect(
+        await planSsoSignIn(repo([user("bob@gmail.com")]), google(settings), as("bob@gmail.com")),
+      ).toMatchObject({ action: "link" });
+    }
+  });
+
+  it("still refuses an account linked to another subject of the provider", async () => {
+    const plan = await planSsoSignIn(
+      repo([user("bob@gmail.com")], { linked: "bob@gmail.com" }),
+      google(),
+      as("bob@gmail.com"),
+    );
+    expect(plan).toMatchObject({ why: "linked_to_another" });
+  });
+
+  it("creates a new account by 191's rules for the way in, the address as Google sends it", async () => {
+    expect(await planSsoSignIn(repo([]), google(), as("b.ob+x@gmail.com"))).toMatchObject({
+      action: "create",
+      email: "b.ob+x@gmail.com",
+    });
+    // A dotted spelling isn't folded into an existing account: it's another address.
+    expect(
+      await planSsoSignIn(repo([user("bob@gmail.com")]), google(), as("b.ob@gmail.com")),
+    ).toMatchObject({ action: "create", email: "b.ob@gmail.com" });
+    expect(
+      await planSsoSignIn(
+        repo([]),
+        google({ anyDomain: false, domains: ["acme.com"] }),
+        as("bob@yahoo.com"),
+      ),
+    ).toMatchObject({ why: "domain_not_allowed" });
+    expect(
+      await planSsoSignIn(repo([]), google({ createsAccounts: false }), as("bob@yahoo.com")),
+    ).toMatchObject({
+      why: "creating_off",
+    });
+  });
+
+  it("leaves company providers as they were: a listed domain links, root's account included", async () => {
+    const okta = provider();
+    expect(
+      await planSsoSignIn(repo([user("root@acme.com", "root")]), okta, as("root@acme.com")),
+    ).toMatchObject({
+      action: "link",
+    });
+    expect(
+      await planSsoSignIn(repo([user("bob@gmail.com")]), okta, as("bob@gmail.com")),
+    ).toMatchObject({
+      why: "domain_not_listed",
+    });
+    // A Workspace preset (company) ignores hd: its listed domains decide.
+    const workspace = provider({ preset: "google", domains: ["acme.com"] });
+    expect(
+      await planSsoSignIn(repo([user("x@other.com")]), workspace, as("x@other.com", "other.com")),
+    ).toMatchObject({ why: "domain_not_listed" });
   });
 });

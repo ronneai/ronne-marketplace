@@ -138,6 +138,8 @@ export const ProviderForm = ({
   const isNew = provider === null;
   const presetId = provider?.preset ?? initialPreset ?? "";
   const preset = presets.find((p) => p.id === presetId) ?? null;
+  // A social provider links by email only as the address's authority (192), whatever this box says.
+  const social = preset?.kind === "social";
   const [pieces, setPieces] = useState<Record<string, string>>({});
   const [issuer, setIssuer] = useState(
     provider
@@ -431,15 +433,19 @@ export const ProviderForm = ({
             <input
               type="checkbox"
               name="linkByEmail"
-              checked={domainsMode === "list" && linkByEmail}
+              checked={!social && domainsMode === "list" && linkByEmail}
               onChange={(event) => setLinkByEmail(event.target.checked)}
-              disabled={domainsMode === "any"}
+              disabled={social || domainsMode === "any"}
               aria-describedby="provider-link-hint"
               className="mt-0.5 size-4 accent-(--accent)"
             />
             <span className="grid gap-0.5">
               <span>{t("linkByEmail")}</span>
-              {domainsMode === "any" ? (
+              {social ? (
+                <span id="provider-link-hint" className="text-xs text-muted">
+                  {t("linkByEmailSocial")}
+                </span>
+              ) : domainsMode === "any" ? (
                 <span id="provider-link-hint" className="text-xs text-muted">
                   {t("linkByEmailAny")}
                 </span>

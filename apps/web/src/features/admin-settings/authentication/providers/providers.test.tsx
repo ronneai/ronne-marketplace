@@ -100,6 +100,7 @@ describe("the panel", () => {
             name: "Acme SSO",
             type: "oidc",
             typeLabel: "OpenID Connect",
+            preset: "okta",
             presetLabel: "Okta",
             issuer: "https://acme.okta.com",
             domains: ["acme.com"],
@@ -188,6 +189,18 @@ describe("Add provider, with a preset chosen", () => {
     // The id starts as the preset's, and the redirect URI follows it.
     expect(form).toContain(`${CALLBACK}keycloak`);
     expect(form).not.toContain("&lt;id&gt;");
+  });
+
+  it("turns link by email off for a social preset, and says it links its own addresses only (192)", () => {
+    const linkBox = (form: string) => /<input[^>]*name="linkByEmail"[^>]*>/.exec(form)?.[0] ?? "";
+    for (const preset of ["google-account", "linkedin"]) {
+      const form = html(preset);
+      expect(linkBox(form)).toContain("disabled");
+      expect(linkBox(form)).not.toContain("checked");
+      expect(form).toContain("only for the addresses it owns");
+    }
+    expect(linkBox(html("keycloak"))).not.toContain("disabled");
+    expect(html("keycloak")).not.toContain("only for the addresses it owns");
   });
 
   it("shows <id> in the redirect URI until an id is typed", () => {
@@ -437,6 +450,7 @@ describe("test, then turn on", () => {
           emailVerified: true,
           name: "Ana",
           groups: ["engineering"],
+          hostedDomain: null,
         },
         decision:
           "Create the account ana@acme.com (a user in global, with a personal workspace), then sign in.",

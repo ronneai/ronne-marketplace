@@ -50,6 +50,12 @@ safety first, and the standards followed.
   - disabled and erased accounts refused;
   - a known link signs in.
 
+  The authority alone decides, whatever the provider's *link by email* and allowed domains say
+  (191's settings for company providers): the provider form shows *link by email* off and disabled
+  for a social preset, with why, and 191's overview says *Its own addresses* for Google and *No*
+  for LinkedIn. The `hd` claim counts only when it is exactly the address's domain
+  (`alice@eu.acme.com` with `hd = acme.com` is refused), and only for a preset that allows it.
+
   A new account is created only when 191's rules for this way in allow it, approval included.
 - **Root accounts and social providers:** a social provider never links to, or signs in as, a root
   account on its own. Root can link one on their own Account page, like anyone else. A company

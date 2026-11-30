@@ -302,6 +302,22 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
   },
 ];
 
+/**
+ * Whether a social preset is the authority for this address (192), so it may link an existing
+ * account by email: its domain is one the provider owns, or, where the preset allows it, exactly
+ * the hosted domain the ID token names. The address is already normalized (lowercase).
+ */
+export const isAuthorityFor = (
+  preset: OidcPreset,
+  email: string,
+  hostedDomain: string | null,
+): boolean => {
+  if (!preset.authority) return false;
+  const domain = email.slice(email.lastIndexOf("@") + 1);
+  if (preset.authority.domains.includes(domain)) return true;
+  return preset.authority.hostedDomain && hostedDomain !== null && hostedDomain === domain;
+};
+
 export const oidcPreset = (id: string): OidcPreset =>
   OIDC_PRESETS.find((p) => p.id === id) ?? (OIDC_PRESETS.at(-1) as OidcPreset);
 

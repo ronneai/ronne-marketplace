@@ -80,6 +80,7 @@ const row = (extra = {}) => ({
   name: "Acme SSO",
   type: "oidc" as const,
   typeLabel: "OpenID Connect",
+  preset: "okta",
   presetLabel: "Okta",
   issuer: "https://acme.okta.com",
   domains: ["acme.com"],

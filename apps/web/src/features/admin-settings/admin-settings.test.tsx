@@ -439,6 +439,7 @@ describe("Sign-in methods with identity providers (106)", () => {
     name,
     type: "oidc",
     typeLabel: "OpenID Connect",
+    preset: "okta",
     presetLabel: "Okta",
     issuer: "https://idp.example",
     domains: enabled ? ["acme.com"] : [],

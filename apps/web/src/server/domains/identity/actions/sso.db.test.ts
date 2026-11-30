@@ -631,6 +631,7 @@ describe("the decision list", () => {
       emailVerified: true,
       name: "Ana",
       groups: null,
+      hostedDomain: null,
     });
     expect(plan).toMatchObject({ action: "refuse", reason: "disabled" });
   });
@@ -1170,5 +1171,141 @@ describe("who may create an account through a provider (191)", () => {
     fake.user = { ...fake.user, sub: "sub-evil", email: "root@acme.com" };
     expect(location((await signIn()).response)).toContain("error=not_allowed");
     expect(await refusedWhy()).toMatchObject({ why: "link_off" });
+  });
+});
+
+describe("a social provider links by email only as the address's authority (192)", () => {
+  /** A social preset on the fake: any domain, creating accounts, as 192's Behaviour sets Google. */
+  const addSocial = async (id: string, preset: string) => {
+    const created = await createProvider(deps, { user: root, ip: null }, id, {
+      type: "oidc",
+      preset,
+      name: preset === "linkedin" ? "LinkedIn" : "Google",
+      config: {
+        issuer: fake.issuer,
+        clientId: fake.clientId,
+        clientSecret: fake.clientSecret,
+        scopes: "openid email profile",
+      },
+      domains: "",
+      linkByEmail: false,
+      groupsClaim: "",
+    });
+    await markProviderTested(deps, { user: root, ip: null }, id, created.updatedAt);
+    await enableProvider(deps, { user: root, ip: null }, id);
+    await t.db
+      .updateTable("identity_providers")
+      .set({
+        any_domain: toDbBoolean(true, t.dialect),
+        creates_accounts: toDbBoolean(true, t.dialect),
+      })
+      .where("id", "=", id)
+      .execute();
+  };
+  const as = (sub: string, email: string, hd?: string) => {
+    fake.user = { sub, email, emailVerified: true, name: "N", ...(hd ? { claims: { hd } } : {}) };
+  };
+  const refusedWhy = async () => (await audit("auth.sso_failed")).at(-1)?.metadata;
+  const links = async (email: string) => {
+    const user = await userByEmail(email);
+    const rows = await t.db
+      .selectFrom("account")
+      .select("provider_id")
+      .where("user_id", "=", user?.id ?? "")
+      .execute();
+    return rows.map((r) => r.provider_id).sort();
+  };
+
+  beforeEach(async () => {
+    await addSocial("google", "google-account");
+    await addSocial("linkedin", "linkedin");
+  });
+
+  it("links a gmail.com account by email, then signs in by the link", async () => {
+    await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
+    as("sub-bob", "bob@gmail.com");
+    expect(await sessionUser((await signIn({ provider: "google" })).response)).toBe(
+      "bob@gmail.com",
+    );
+    expect(await links("bob@gmail.com")).toEqual(["credential", "google"]);
+    expect(await audit("user.sso_linked")).toMatchObject([
+      { metadata: { provider: "google", email: "bob@gmail.com" } },
+    ]);
+    // The notice goes as for a company link, once email is set up (189's test above).
+    expect(await sessionUser((await signIn({ provider: "google" })).response)).toBe(
+      "bob@gmail.com",
+    );
+    expect(await audit("user.sso_linked")).toHaveLength(1);
+  });
+
+  it("links a Workspace account only when hd is its domain", async () => {
+    await createTestUser(app, { email: "alice@acme.com", password: "correct horse battery" });
+    await createTestUser(app, { email: "carol@acme.com", password: "correct horse battery" });
+    as("sub-alice", "alice@acme.com", "acme.com");
+    expect(await sessionUser((await signIn({ provider: "google" })).response)).toBe(
+      "alice@acme.com",
+    );
+    as("sub-carol", "carol@acme.com");
+    expect(location((await signIn({ provider: "google" })).response)).toContain(
+      "error=not_allowed",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    as("sub-carol", "carol@acme.com", "other.com");
+    expect(location((await signIn({ provider: "google" })).response)).toContain(
+      "error=not_allowed",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    expect(await links("carol@acme.com")).toEqual(["credential"]);
+  });
+
+  it("never links a Google account with a yahoo.com address to the existing account", async () => {
+    await createTestUser(app, { email: "bob@yahoo.com", password: "correct horse battery" });
+    as("sub-bob", "bob@yahoo.com");
+    expect(location((await signIn({ provider: "google" })).response)).toContain(
+      "error=not_allowed",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    expect(await links("bob@yahoo.com")).toEqual(["credential"]);
+    // A new yahoo.com address is another matter: 191's rules for this way in create it.
+    as("sub-dan", "dan@yahoo.com");
+    expect(await sessionUser((await signIn({ provider: "google" })).response)).toBe(
+      "dan@yahoo.com",
+    );
+  });
+
+  it("never links by email through LinkedIn", async () => {
+    fake.switches.secretPost = true;
+    await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
+    as("sub-bob", "bob@gmail.com", "gmail.com");
+    expect(location((await signIn({ provider: "linkedin" })).response)).toContain(
+      "error=not_allowed",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    expect(await links("bob@gmail.com")).toEqual(["credential"]);
+  });
+
+  it("never links or signs in as a root account it wasn't linked to", async () => {
+    as("sub-root", "root@acme.com", "acme.com");
+    const { response } = await signIn({ provider: "google" });
+    expect(location(response)).toContain("error=not_allowed");
+    expect(await sessionUser(response)).toBeNull();
+    expect(await refusedWhy()).toMatchObject({ why: "root_not_linked" });
+    expect(await links("root@acme.com")).toEqual(["credential"]);
+    // The company provider for acme.com still links root, as 106's decision 9 says.
+    expect(await sessionUser((await signIn()).response)).toBe("root@acme.com");
+  });
+
+  it("plans the same refusal for a Test sign-in, which writes nothing", async () => {
+    const google = (await deps.repo.find("google"))?.provider;
+    if (!google) throw new Error("no provider");
+    const plan = await planSsoSignIn(kyselySsoRepository(t.db, t.dialect), google, {
+      subject: "sub-root",
+      email: "root@acme.com",
+      emailVerified: true,
+      name: null,
+      groups: null,
+      hostedDomain: "acme.com",
+    });
+    expect(plan).toMatchObject({ action: "refuse", why: "root_not_linked" });
   });
 });

@@ -296,6 +296,8 @@ export const createOidcProviderType = ({
         emailVerified: verified,
         name: typeof claims.name === "string" && claims.name.trim() ? claims.name.trim() : null,
         groups: groupsFrom(claims, provider.groupsClaim),
+        hostedDomain:
+          typeof claims.hd === "string" && claims.hd.trim() ? claims.hd.trim().toLowerCase() : null,
       };
     },
 

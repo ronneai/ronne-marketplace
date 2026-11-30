@@ -692,7 +692,9 @@
           "lookalike_email": "the database compares it as equal to an account’s address (accents, letter forms or invisible characters)",
           "link_off": "the account exists, and the provider doesn’t link by email",
           "domain_not_listed": "the account exists, but its domain isn’t on the provider’s list",
-          "linked_to_another": "the account is linked to another person at the provider"
+          "linked_to_another": "the account is linked to another person at the provider",
+          "not_authority": "the account exists, and the provider isn’t the authority for its address",
+          "root_not_linked": "the account is a root’s, and it wasn’t linked from Account"
         },
         "twoFactorPolicies": {
           "optional": "nobody (optional)",
@@ -1157,6 +1159,7 @@
       "needsApprovalNoMail": "Set up email with the instance contact first: a waiting account's owner hears a root's answer by email.",
       "linkByEmail": "Link existing accounts by verified email, in the allowed domains only",
       "linkByEmailAny": "Off with Any domain: a provider trusted for every domain could claim any account, root's included.",
+      "linkByEmailSocial": "Off for a social provider: it links an existing account by email only for the addresses it owns (Google: gmail.com, googlemail.com and Workspace domains it vouches for; LinkedIn: none), never a root’s. Others link it from their Account page.",
       "groupsLegend": "Groups",
       "groupsClaim": "Groups claim",
       "warnTitle": "A group’s workspace was deleted.",
@@ -1622,7 +1625,8 @@
       "warnings": {
         "blocked": "{domain} is blocked, so {way} can't create accounts for it.",
         "approvalWithoutMail": "{way} makes new accounts wait for approval, but email isn't set up: nobody will hear a root's answer."
-      }
+      },
+      "byAuthority": "Its own addresses"
     },
     "signUp": {
       "title": "Self-registration",

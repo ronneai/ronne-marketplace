@@ -178,7 +178,17 @@ describe("completing a sign-in", () => {
       emailVerified: true,
       name: "Ana Acme",
       groups: ["engineering"],
+      hostedDomain: null,
     });
+  });
+
+  it("reads Google's hd, lowercased, and nothing that isn't a string (192)", async () => {
+    fake.user = { ...fake.user, claims: { hd: " Acme.COM " } };
+    expect((await signIn()).hostedDomain).toBe("acme.com");
+    fake.user = { ...fake.user, claims: { hd: ["acme.com"] } };
+    expect((await signIn()).hostedDomain).toBeNull();
+    fake.user = { ...fake.user, claims: { hd: "" } };
+    expect((await signIn()).hostedDomain).toBeNull();
   });
 
   it("says when the email isn't verified (Ronne then refuses)", async () => {

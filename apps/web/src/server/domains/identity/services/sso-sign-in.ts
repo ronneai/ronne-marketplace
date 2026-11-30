@@ -3,6 +3,7 @@ import { emailDomain, isDomainBlocked } from "../../settings/models/account-rule
 import { InvalidEmailError, InvalidNameError } from "../exceptions/errors";
 import type { VerifiedIdentity } from "../models/auth-provider-type";
 import { emailInDomains, type IdentityProvider } from "../models/identity-provider";
+import { isAuthorityFor, oidcPreset } from "../models/oidc-presets";
 import { isThrowawayDomain } from "../models/sign-up-guard";
 import { normalizeEmail, normalizeName, type UserSummary } from "../models/user";
 import type { SsoRepository } from "../repositories/sso-repository";
@@ -17,7 +18,9 @@ import { applyGroups } from "./group-sync";
  * 4. else an account with this email is linked, if the provider links by email, the email's domain
  *    is on the provider's list (a provider for `acme.com` can't claim a `gmail.com` account; root's
  *    account is linked like any other), and that account has no other subject of this provider (a
- *    new subject with a linked email is someone else);
+ *    new subject with a linked email is someone else). A social provider (192) instead never links
+ *    a root account (`root_not_linked`: root links it on the Account page), and links another only where
+ *    it is the address's authority (`not_authority`), whatever its link and domain settings;
  * 5. else a new account, by the rule every way in obeys (191), in this order:
  *    a. the email's domain is on the instance's block list → refused (`domain_blocked`); and so is
  *       a throwaway domain, when the provider takes any domain and root blocks those
@@ -49,7 +52,9 @@ export type SsoNotAllowed =
   | "lookalike_email"
   | "link_off"
   | "domain_not_listed"
-  | "linked_to_another";
+  | "linked_to_another"
+  | "not_authority"
+  | "root_not_linked";
 
 export type SsoPlan =
   | { action: "sign_in"; user: UserSummary }
@@ -125,9 +130,19 @@ export const planSsoSignIn = async (
     // Waiting for a root's approval (190): no way in through a provider either.
     if (existing.disabledAt || existing.erasedAt || existing.approvalPendingAt)
       return { action: "refuse", reason: "disabled", user: existing };
-    // Linking by email trusts the provider for its listed domains only, never for any domain (191).
-    if (!provider.linkByEmail || provider.anyDomain) return notAllowed("link_off", existing);
-    if (!emailInDomains(email, provider.domains)) return notAllowed("domain_not_listed", existing);
+    const preset = oidcPreset(provider.preset);
+    if (preset.kind === "social") {
+      // A consumer account is outside the instance's control: root links one on purpose (192).
+      if (existing.role === "root") return notAllowed("root_not_linked", existing);
+      // Only the address's own provider may claim it (192): Google for gmail.com, not yahoo.com.
+      if (!isAuthorityFor(preset, email, identity.hostedDomain))
+        return notAllowed("not_authority", existing);
+    } else {
+      // Linking by email trusts the provider for its listed domains only, never any domain (191).
+      if (!provider.linkByEmail || provider.anyDomain) return notAllowed("link_off", existing);
+      if (!emailInDomains(email, provider.domains))
+        return notAllowed("domain_not_listed", existing);
+    }
     // Linked already to another subject of this provider: this is someone else with that address.
     if ((await repo.linkedSubjects(existing.id, provider.id)).length > 0)
       return notAllowed("linked_to_another", existing);

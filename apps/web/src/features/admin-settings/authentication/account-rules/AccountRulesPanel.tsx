@@ -161,6 +161,8 @@ export const AccountRulesPanel = ({
                 <Td>
                   {way.linkByEmail === null ? (
                     "–"
+                  ) : way.linkByEmail === "authority" ? (
+                    t("byAuthority")
                   ) : (
                     <Flag on={way.linkByEmail} yes={t("yes")} no={t("no")} />
                   )}

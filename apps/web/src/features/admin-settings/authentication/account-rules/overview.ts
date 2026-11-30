@@ -1,4 +1,5 @@
 import type { ProviderRow } from "@/server/domains/identity/actions/identity-providers";
+import { oidcPreset } from "@/server/domains/identity/models/oidc-presets";
 import type { SignUpPolicy } from "@/server/domains/settings/models/sign-up-policy";
 
 /** One way in, as the *Who may create accounts* overview shows it (191). */
@@ -14,8 +15,11 @@ export type WayIn = {
   createsAccounts: boolean;
   domains: "any" | readonly string[];
   approval: boolean;
-  /** Whether it links existing accounts by email; null for sign-up, which links nothing. */
-  linkByEmail: boolean | null;
+  /**
+   * Whether it links existing accounts by email; `authority` for a social provider, which links only
+   * the addresses it owns (192); null for sign-up, which links nothing.
+   */
+  linkByEmail: boolean | "authority" | null;
   /** The domains it lists that the block list keeps out: it can't create accounts for them. */
   blockedListed: string[];
   /** Approval is on, but email isn't set up, so nobody hears a root's answer (Decision 8). */
@@ -62,7 +66,12 @@ export const waysIn = (input: {
           createsAccounts: p.createsAccounts,
           domains,
           approval: p.needsApproval,
-          linkByEmail: p.linkByEmail,
+          linkByEmail:
+            oidcPreset(p.preset).kind === "social"
+              ? oidcPreset(p.preset).authority
+                ? "authority"
+                : false
+              : p.linkByEmail,
           blockedListed: p.createsAccounts ? blocked(domains) : [],
           approvalWithoutMail: p.createsAccounts && p.needsApproval && !input.mailReady,
         };

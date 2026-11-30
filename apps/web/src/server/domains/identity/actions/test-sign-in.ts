@@ -60,6 +60,8 @@ const decisionText = (plan: Awaited<ReturnType<typeof planSsoSignIn>>, emailOf: 
           link_off: `Refuse: the account ${email} exists, and this provider doesn't link by email.`,
           domain_not_listed: `Refuse: the account ${email} exists, but its email's domain isn't on this provider's list, so it isn't linked.`,
           linked_to_another: `Refuse: the account ${email} is already linked to another person at this provider.`,
+          not_authority: `Refuse: the account ${email} exists, and this provider isn't the authority for its address, so it isn't linked by email; link it from the Account page.`,
+          root_not_linked: `Refuse: the account ${email} exists and is a root; link it from your Account page.`,
         }[plan.why];
       }
       return {
