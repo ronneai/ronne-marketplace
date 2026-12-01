@@ -22,7 +22,10 @@ When Trivy reports a Debian package whose fixed version is already in the `-secu
 1. Check the suite (`qa.debian.org/madison.php?package=<source>&s=trixie,trixie-security`).
 2. Move the base image to its newest digest that is past the 3-day cooldown (Dependabot's pull
    request for the base, or Docker Hub's `tag_last_pushed`). That changes the layer's parent, so
-   it's built again.
+   it's built again. When the only newer digest is still in its cooldown, move the date in
+   `ARG SECURITY_UPDATES` instead: the `RUN` line reads it, so a new date builds the layer again on
+   the same base (2026-12-01: `libzstd1`, CVE-2026-124851, fixed in `+deb13u1`, failed every image
+   scan from 2026-11-27 while the newest `node:26-trixie-slim` digest was a day old).
 3. Check locally before pushing: `docker build --target base -t check .`, then
    `docker run --rm --entrypoint sh check -c 'dpkg-query -W <package>'` and the same Trivy command
    as the job. The base stage of `Dockerfile` still has npm, whose bundled packages Trivy also
