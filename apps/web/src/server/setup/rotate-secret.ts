@@ -147,6 +147,8 @@ export const runRotateSecret = async (options: {
     let settingUnreadable: number;
     let mailResealed: number;
     let mailDropped: number;
+    let gitTokens: number;
+    let gitUnreadable: number;
     try {
       ({
         sessions,
@@ -157,6 +159,8 @@ export const runRotateSecret = async (options: {
         settingUnreadable,
         mailResealed,
         mailDropped,
+        gitTokens,
+        gitUnreadable,
       } = await endSessionsForNewSecret(
         db,
         dialect,
@@ -188,7 +192,7 @@ export const runRotateSecret = async (options: {
       // Written, then the database failed to commit: the new secret is in place, sessions aren't ended.
       if (written)
         throw new SetupFailedError(
-          `The new AUTH_SECRET was written, but ending the sessions failed. Run ${followUp("revoke-access", "--everyone --sessions-only", env)}${runtimeOf(env) === "node" ? `, then restart the server: ${restartHint(env)}` : ""}. Two-factor sign-in wasn't turned off either, and its secrets can't be read with the new AUTH_SECRET: run ${followUp("rotate-secret", "--yes", env)} again once the database answers, or ${followUp("reset-two-factor", "--email <email>", env)} for each person who has it. The identity providers' client secrets weren't re-encrypted either: enter each one again on its provider's page. Nor were the secrets in Admin › Settings, such as the security scan's API key: enter them again there.`,
+          `The new AUTH_SECRET was written, but ending the sessions failed. Run ${followUp("revoke-access", "--everyone --sessions-only", env)}${runtimeOf(env) === "node" ? `, then restart the server: ${restartHint(env)}` : ""}. Two-factor sign-in wasn't turned off either, and its secrets can't be read with the new AUTH_SECRET: run ${followUp("rotate-secret", "--yes", env)} again once the database answers, or ${followUp("reset-two-factor", "--email <email>", env)} for each person who has it. The identity providers' client secrets weren't re-encrypted either: enter each one again on its provider's page. Nor were the secrets in Admin › Settings, such as the security scan's API key and the git repositories' tokens: enter them again there.`,
         );
       throw error;
     }
@@ -228,6 +232,14 @@ export const runRotateSecret = async (options: {
     if (mailDropped > 0)
       prompts.log.warn(
         `${mailDropped} queued ${mailDropped === 1 ? "email was" : "emails were"} already unreadable (an older AUTH_SECRET) and won't be sent: ${mailDropped === 1 ? "it was" : "they were"} dropped.`,
+      );
+    if (gitTokens > 0)
+      prompts.log.info(
+        `Re-encrypted ${gitTokens} git repository ${gitTokens === 1 ? "token" : "tokens"}: pushes and imports keep working.`,
+      );
+    if (gitUnreadable > 0)
+      prompts.log.warn(
+        `${gitUnreadable} git repository ${gitUnreadable === 1 ? "token was" : "tokens were"} already unreadable (an older AUTH_SECRET): enter ${gitUnreadable === 1 ? "it" : "them"} again in Admin › Settings › Git repositories.`,
       );
     prompts.log.info("Access tokens keep working; to revoke them too, run revoke-access.");
     return { sessions, twoFactorCleared };

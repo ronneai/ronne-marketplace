@@ -600,6 +600,22 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     result: ["sent", "retry", "failed"].includes(text(m.result)) ? text(m.result) : "other",
     reason: h.word("mailReasons", text(m.reason)),
   }),
+  // `{ name, host, branch, use, tokenChange? }` (152): never the token, and of the URL only its host.
+  "git_repository.created": (m) => ({
+    repository: text(m.name),
+    host: text(m.host),
+    token: text(m.tokenChange) === "set" ? "set" : "other",
+  }),
+  "git_repository.updated": (m) => ({
+    repository: text(m.name),
+    token: ["set", "replaced", "removed"].includes(text(m.tokenChange))
+      ? text(m.tokenChange)
+      : "other",
+  }),
+  "git_repository.removed": (m) => ({
+    repository: text(m.name),
+    token: text(m.tokenChange) === "removed" ? "removed" : "other",
+  }),
   "settings.skill_scan": (m, _e, h) => {
     // `{ from: { enabled, types, analysis }, to: { … } }` (135): only what changed.
     const from = record(m.from);

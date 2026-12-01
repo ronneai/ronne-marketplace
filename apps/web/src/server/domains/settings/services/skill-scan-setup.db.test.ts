@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
+import type { Resolver } from "../../../net/endpoint";
 import { listAuditEvents } from "../../audit/actions/audit";
 import { createRoot } from "../../identity/actions/root-account";
 import { ForbiddenError } from "../../identity/exceptions/errors";
 import type { CurrentUser } from "../../identity/models/user";
-import type { Resolver } from "../../scans/models/endpoint";
 import type { ServiceCheck } from "../../scans/services/http-scanner";
 import type { ProbeTarget } from "../../scans/services/provider-probe";
 import { type ScannerConfig, scanSetup } from "../../scans/services/scan-setup";

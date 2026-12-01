@@ -280,7 +280,7 @@ was planned:
 | [149](security-ai/149-triage-overlap/SPEC.md) | Triage: overlap with existing items | security-ai | M24 | specified |
 | [150](security-ai/150-triage-guidance/SPEC.md) | Triage guidance, scanned before it's used | security-ai | M24 | specified |
 | [151](security-ai/151-triage-report/SPEC.md) | Triage report for a workspace and the instance | security-ai | M24 | specified |
-| [152](export-import/152-git-repositories/SPEC.md) | Git repositories and their credentials | export-import | M25 | specified |
+| [152](export-import/152-git-repositories/SPEC.md) | Git repositories and their credentials | export-import | M25 | done |
 | [153](plugin-feeds/153-git-push-feeds/SPEC.md) | Push the plugin marketplaces to git on every release | plugin-feeds | M25 | specified |
 | [154](export-import/154-import-from-marketplaces/SPEC.md) | Import items from other marketplaces | export-import | M26 | specified |
 | [155](export-import/155-follow-upstream/SPEC.md) | Following an imported item's source | export-import | M26 | specified |

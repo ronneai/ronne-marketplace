@@ -1,0 +1,31 @@
+# A local git server for the git client's tests (152): Gitea (MIT), from Gitea's own registry, not
+# Docker Hub, so it doesn't count against the pull budget (docs/knowledge/docker-hub-pulls.md).
+#
+#   pnpm test:git:up    start it and wait until it's ready, with its test user
+#   pnpm test:git       run the tests that need it (*.git.test.ts)
+#   pnpm test:git:down  stop it and delete its data
+#
+# The port listens on 127.0.0.1 only. The password is for local tests, never for a real instance.
+name: ronne-test-git-server
+
+services:
+  gitea:
+    image: docker.gitea.com/gitea:28.4.0-rootless@sha256:15ab7fadb44981a2b781f40c712cad07066197f395100ea1c6326e14e5bb073a
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__database__DB_TYPE: sqlite3
+      GITEA__server__ROOT_URL: http://127.0.0.1:53000/
+      GITEA__service__DISABLE_REGISTRATION: "true"
+    ports: ["127.0.0.1:53000:3000"]
+    healthcheck:
+      # Ready once it answers and has the tests' user, which the check itself creates the first time.
+      test:
+        - CMD-SHELL
+        - >-
+          wget -qO- http://127.0.0.1:3000/api/healthz >/dev/null &&
+          (gitea admin user list | grep -q ronne ||
+          gitea admin user create --admin --username ronne --password ronne-test-git
+          --email ronne@example.test --must-change-password=false)
+      interval: 2s
+      timeout: 10s
+      retries: 60

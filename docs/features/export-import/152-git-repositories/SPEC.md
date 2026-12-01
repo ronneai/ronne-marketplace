@@ -20,13 +20,14 @@ the bridge. This feature is the connection only: what is pushed, and when, is 15
   - **Add**, **Edit**, **Remove** (asks first), **Test connection**.
 - **A repository:**
   - a **name** (lowercase letters, digits and `-`, unique), shown in the list and the audit log;
-  - the **URL**, `https://` only (no `user:password@`, no query or fragment), normalised and stored
-    as checked, never as typed (136's rule);
+  - the **URL**, `https://` or `http://`, on any host, the company's own network included (no
+    `user:password@`, no query or fragment), normalised and stored as checked, never as typed;
   - the **host kind**, guessed from the URL and changeable: `github`, `gitlab`, `bitbucket`,
     `azure-devops` or `other`. It only chooses the help text and the user name sent with the token;
   - the **branch** (`main` by default);
   - the **use**: `push` (153), `read` (154) or both;
-  - the **credential**: a user name where the host needs one, and a **token**, write-only.
+  - the **credential**: a user name where the host needs one, and a **token**, write-only. Never a
+    password.
 - **The token, write-only, as 136's key:**
   - sealed at rest with `server/crypto/sealed.ts` (AES-256-GCM, HKDF from `AUTH_SECRET`, its own
     `info` string), bound to the repository's id and the URL's origin, so a token typed for one host
@@ -37,13 +38,14 @@ the bridge. This feature is the connection only: what is pushed, and when, is 15
   - re-encrypted by `rotate-secret` (098); one that no longer opens reads as "No token" with a notice.
   - Through 147's shared secrets store once it lands; until then, the same helper 136 uses.
 - **A token without one:** `read` repositories may have none (a public repository).
-- **URL checks, as 136's endpoint checks** (`scans/models/endpoint.ts`, moved to a shared place):
-  - every address the host resolves to is public; private, loopback, link-local and metadata
-    addresses are refused unless the host is in the operator's `RONNE_GIT_HOSTS` (a self-hosted
-    GitLab on the company network, say), which may also allow `http://`;
-  - checked on save and again before every connection, as DNS can change;
-  - Ronne's own git client connects only to the addresses it checked and follows no redirect to
-    another origin.
+- **Any git URL** (owner, 2026-11-30: "We should allow any GIT URL, while adding we can check if
+  it reachable"): a company's own git server on its network is expected, so no address is refused
+  for where it points.
+  - **Checked on save:** adding a repository, or changing its URL, host kind, user name or token,
+    connects first (Test connection's check) and saves only when the host was reached and took the
+    credentials: "found" or "no branch yet"; otherwise the save is refused with the answer.
+  - The token still goes only to the URL's origin (or the host's known API origin, below), and
+    Ronne's git client follows no redirect to another origin.
 - **Test connection:** lists the remote's references (git's smart HTTP `info/refs`), and says one of:
   "Reached <host>, branch main found", "Reached <host>; there's no branch main yet" (fine for
   `push`: 153 creates it), "The token was refused", "The repository wasn't found, or the token can't
@@ -58,16 +60,25 @@ the bridge. This feature is the connection only: what is pushed, and when, is 15
   holds a private workspace's items must be private, and git history can't take a push back, so
   Ronne asks the host instead of trusting a note in the Documentation.
   - Read through the host's API with the repository's own token, on save, on Test connection and
-    before every push (153): GitHub's repository `visibility`, GitLab's project `visibility`,
-    Bitbucket's `is_private`, Azure DevOps' project `visibility`. The exact call and the least token
-    permission it needs are checked against each host's current docs in the task, and listed in the
-    token help.
+    before every push (153). Checked against each host's docs on 2026-11-30 (task 4b):
+    - GitHub: `GET /repos/{owner}/{repo}` → `visibility` (`private` when it's missing), at
+      `api.github.com`, `api.<name>.ghe.com` or an Enterprise Server's `/api/v3`; "Metadata: read",
+      which every fine-grained token has;
+    - GitLab: `GET /api/v4/projects/<encoded path>` → `visibility`; `read_api`;
+    - Bitbucket Cloud: `GET api.bitbucket.org/2.0/repositories/{workspace}/{repo}` → `is_private`;
+      repository read. Bitbucket Data Center isn't asked: `unknown`;
+    - Azure DevOps: the repository's `project.visibility` (Code: read), or, when its answer leaves it
+      out, the project's `visibility` (Project and Team: read).
+    A refused token (401, 403, 404, or Azure DevOps' 203 sign-in page) or an answer Ronne can't read
+    (one that contradicts itself included) records `unknown`; no answer at all, or the API down (a
+    5xx), keeps the last value read. Changing the URL or the host kind forgets it: it's another
+    repository.
   - Recorded as `private`, `internal` (GitLab and GitHub Enterprise: everyone signed in to the host),
     `public` or `unknown` (an `other` host, an API that refuses the token, or an answer Ronne can't
     read), with when it was read. Shown in the list and the dialog.
-  - 153 decides what each value allows; 152 only reads and shows it. The API call goes through the
-    same URL checks as git (below) and to the same origin, or to the host's known API origin
-    (`api.github.com`, `api.bitbucket.org`) for those that use one.
+  - 153 decides what each value allows; 152 only reads and shows it. The API call goes to the same
+    origin, or to the host's known API origin (`api.github.com`, `api.bitbucket.org`) for those that
+    use one.
 - **Audit:** `git_repository.created`, `.updated`, `.removed`, with the name, the host, the branch,
   the use and `tokenChange` (`set`, `replaced`, `removed`); never the token, never the URL's path
   beyond the host (it can name private projects only as much as the host does).
@@ -92,9 +103,14 @@ they like, and saves. The save checks the URL, seals the token and records the a
 beside the token field says, per host kind, which token to make and the least it needs:
 - GitHub: a fine-grained token for that one repository, **Contents: read and write** (read only for
   `read`);
-- GitLab: a project access token, `write_repository` (`read_repository` for `read`);
-- Bitbucket: a repository access token with **Repositories: write** (read);
-- Azure DevOps: a personal access token with **Code: read & write** (read);
+- GitLab: a project access token, `write_repository` (`read_repository` for `read`), and
+  `read_api`, without which GitLab won't say whether the project is private (checked 2026-11-30:
+  a repository scope alone can't call the API);
+- Bitbucket: a repository access token with **Repositories: write** (read), sent as `x-token-auth`
+  (app passwords stopped working on 2026-06-09; an API token works with the account's user name);
+- Azure DevOps: a personal access token, scoped to the organisation, with **Code: read & write**
+  (read), and **Project and Team: read**, for when the repository's answer doesn't say the
+  project's visibility;
 - other: whatever the host issues for git over HTTPS.
 
 **Using it.** 153 and 154 ask the `git` service for a repository by id and get a `GitRemote` with the
@@ -130,10 +146,9 @@ the run with `url refused`.
 
 - **Git repositories**, a new topic in the Administration group (`git-repositories`): what they're
   for (pushing plugin marketplaces, 153; importing, 154), adding one (`add`), which token per host
-  (`tokens`), the URL checks and `RONNE_GIT_HOSTS` (`network`), Test connection's answers
+  (`tokens`), the addresses Ronne takes and the check on save (`network`), Test connection's answers
   (`troubleshooting`), the visibility Ronne reads from the host and what it allows (`visibility`),
   and that a full backup can open the tokens.
-- **Install guide:** `RONNE_GIT_HOSTS`, beside the scanner's variables.
 - **Backups** (`backups`): the tokens, as 136's key.
 - **Helpers:** the tab's "What are these for?" → `git-repositories`; the token field's "Which token
   do I need?" → `git-repositories#tokens`.
@@ -146,16 +161,17 @@ the run with `url refused`.
 - [ ] The token is stored only sealed and bound to the repository and its origin, and is never
   returned to the browser, written to the audit log or logged; tests show a token set through the
   tab is absent from the page props, the action's response, the audit metadata and the log lines.
-- [ ] A URL that isn't `https://`, carries credentials, or resolves to a private, loopback,
-  link-local or metadata address is refused on save and before each connection, unless its host is
-  in `RONNE_GIT_HOSTS`.
+- [ ] Any `https://` or `http://` git URL is taken, internal hosts included; one that carries
+  credentials, a query or a fragment is refused; a save that adds a repository or changes its URL,
+  host kind, user name or token is refused unless the connection check reaches the host and the
+  credentials are taken.
 - [ ] Changing the URL's origin removes the kept token unless a new one is typed.
 - [ ] `rotate-secret` re-encrypts the tokens; one that no longer opens reads as "No token".
 - [ ] Test connection answers each of its five lines, tested against a local git server.
 - [ ] The visibility is read on save, on Test connection and through the service 153 calls, from
   each host kind's API (tests against recorded answers for the four hosts), and reads `unknown` for
-  `other`, a refused token, an unreadable answer or an unreachable API; the API call passes the
-  same URL checks.
+  `other`, a refused token, an unreadable answer or an unreachable API; the token goes to no other
+  origin.
 - [ ] `isomorphic-git` passes the dependency policy checklist, and `pnpm licenses:check` passes.
 - [ ] The tab is in English, Portuguese and French, and passes the phone sweep.
 - [ ] The Documentation and inline helpers listed above say what the feature does now.
@@ -165,14 +181,21 @@ the run with `url refused`.
 1. **HTTPS tokens, through `isomorphic-git`, not the `git` program** (Claude, 2026-10-29): the
    program is GPL-2.0 and would have to be installed in the image, the npm package and the bundles;
    `isomorphic-git` is MIT, pure JavaScript, and runs wherever the server does.
-2. **136's sealing and endpoint checks, reused** (Claude): one reviewed implementation, already
-   re-keyed by `rotate-secret`.
+2. **136's sealing, reused** (Claude): one reviewed implementation, already re-keyed by
+   `rotate-secret`.
 3. **Root only** (Claude; confirmed by the owner, 2026-11-23): a repository credential can publish
    under the company's name; workspace admins choose what of theirs goes out (153), not where.
    Revisited after 116, 170 and 178.
 4. **The host's word on visibility, not the Documentation's** (owner, 2026-11-23): a private
    workspace's items pushed to a public repository can't be taken back, so the visibility is read
    from the host and 153 refuses on it.
+
+5. **Any git URL, checked by connecting on save** (owner, 2026-11-30): a self-hosted Ronne sits
+   beside the company's own git server, so 136's address checks and `RONNE_GIT_HOSTS` (tasks 3 to
+   6) are dropped for git; instead a save connects first and keeps only a repository Ronne reaches
+   with the credentials given. The trade-off, accepted: a root session can make the server connect
+   to any address it can reach, its own and the cloud metadata service included, as it can for a
+   repository on the company network. The token still never leaves the URL's origin.
 
 ## Open questions
 

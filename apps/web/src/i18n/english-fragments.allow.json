@@ -23,7 +23,8 @@
     "help:scan-container.answer": "Quotes the installer's own English prompt, Add the security scanner?",
     "help:scope.answer": "Uses an example scope name (code-reviewer) as written.",
     "help:submit-many.answer": "Quotes the command rmk submit --all, which is written in English.",
-    "help:update-checking.answer": "Quotes the RONNE_UPDATE_CHECK environment variable."
+    "help:update-checking.answer": "Quotes the RONNE_UPDATE_CHECK environment variable.",
+    "admin:settings.git.tokenHelp.azure-devops": "Names Azure DevOps' own permission, Project and Team, as its screens show it."
   },
   "fr": {
     "account:security.setup.step1": "Names the 1Password app.",
@@ -48,6 +49,7 @@
     "help:scan-container.answer": "Quotes the installer's own English prompt, Add the security scanner?",
     "help:scope.answer": "Uses an example scope name (code-reviewer) as written.",
     "help:submit-many.answer": "Quotes the command rmk submit --all, which is written in English.",
-    "help:update-checking.answer": "Quotes the RONNE_UPDATE_CHECK environment variable."
+    "help:update-checking.answer": "Quotes the RONNE_UPDATE_CHECK environment variable.",
+    "admin:settings.git.tokenHelp.azure-devops": "Names Azure DevOps' own permission, Project and Team, as its screens show it."
   }
 }

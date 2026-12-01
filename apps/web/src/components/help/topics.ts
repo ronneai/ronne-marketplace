@@ -212,6 +212,20 @@ export const TOPICS = [
     ],
   },
   {
+    slug: "git-repositories",
+    title: "Git repositories",
+    summary:
+      "The git repositories root links to the instance: adding one, the token each host needs, the addresses Ronne may reach, the visibility it reads from the host, and what Test connection's answers mean.",
+    sections: [
+      { id: "git-repositories", title: "What they're for" },
+      { id: "add", title: "Adding a repository" },
+      { id: "tokens", title: "Which token to make" },
+      { id: "network", title: "Allowed addresses" },
+      { id: "visibility", title: "Private or public" },
+      { id: "troubleshooting", title: "When the connection fails" },
+    ],
+  },
+  {
     slug: "security-scan",
     title: "Security scan",
     summary:
@@ -517,6 +531,7 @@ export const TOPIC_GROUPS: { label: string; topics: readonly TopicSlug[] }[] = [
       "admin",
       "settings",
       "email",
+      "git-repositories",
       "security-scan",
       "notice",
       "start-here",

@@ -127,6 +127,9 @@ export const AUDIT_ACTIONS = [
   "feedback.handled",
   "feedback.deleted",
   "mail.test_sent",
+  "git_repository.created",
+  "git_repository.updated",
+  "git_repository.removed",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -147,6 +150,7 @@ export const AUDIT_ACTION_GROUPS = [
   "feedback",
   "settings",
   "mail",
+  "git_repository",
   "instance",
   "scim",
 ] as const;

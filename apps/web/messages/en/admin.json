@@ -987,6 +987,11 @@
         },
         "mail": {
           "test_sent": "Sent a test email{result, select, sent {, which the provider took} retry {, which didn't go yet ({reason})} failed {, which failed ({reason})} other {}}"
+        },
+        "git_repository": {
+          "created": "Linked the git repository <code>{repository}</code> on {host}{token, select, set {, with a token} other {}}",
+          "updated": "Changed the git repository <code>{repository}</code>{token, select, set {, and set its token} replaced {, and replaced its token} removed {, and removed its token} other {}}",
+          "removed": "Removed the git repository <code>{repository}</code>{token, select, removed {, and its token} other {}}"
         }
       }
     },
@@ -1006,6 +1011,7 @@
       "feeds": "Plugin feeds",
       "authentication": "Authentication",
       "email": "Email",
+      "git": "Git repositories",
       "privacy": "Privacy",
       "notice": "Notice",
       "scan": "Security scan",
@@ -1708,6 +1714,96 @@
       "passwords": "Passwords",
       "two-factor": "Two-factor",
       "tokens": "Tokens"
+    },
+    "git": {
+      "title": "Git repositories",
+      "intro": "Link repositories on GitHub, GitLab, Bitbucket, Azure DevOps or any git host over HTTPS or HTTP, for Ronne to push the plugin marketplaces to, or to import from. Each keeps its token encrypted; nobody sees it again.",
+      "empty": "No repository is linked yet.",
+      "add": "Add repository",
+      "addTitle": "Add a git repository",
+      "editTitle": "Edit {name}",
+      "edit": "Edit",
+      "editAria": "Edit {name}",
+      "remove": "Remove",
+      "removeAria": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeBody": "Ronne stops using it and forgets its token. What was pushed to it stays on the host.",
+      "removeSubmit": "Remove repository",
+      "cancel": "Cancel",
+      "save": "Save",
+      "testButton": "Test connection",
+      "columns": {
+        "name": "Name",
+        "host": "Host",
+        "branch": "Branch",
+        "use": "Used for",
+        "token": "Token",
+        "visibility": "Visibility",
+        "actions": "Actions"
+      },
+      "uses": {
+        "push": "Push",
+        "read": "Read",
+        "both": "Push and read"
+      },
+      "hostKinds": {
+        "github": "GitHub",
+        "gitlab": "GitLab",
+        "bitbucket": "Bitbucket",
+        "azure-devops": "Azure DevOps",
+        "other": "Another host"
+      },
+      "tokenStates": {
+        "set": "Token set",
+        "none": "No token",
+        "unreadable": "The stored token can't be read: enter it again"
+      },
+      "visibilities": {
+        "private": "Private",
+        "internal": "Internal",
+        "public": "Public",
+        "unknown": "Unknown"
+      },
+      "visibilityRead": "read <time></time>",
+      "fields": {
+        "name": "Name",
+        "nameHint": "Lowercase letters, digits and hyphens, 40 at most: shown in this list and the audit log.",
+        "url": "Address",
+        "urlHint": "The repository's https:// or http:// address, such as https://github.com/acme/plugins.git or your company's own git server.",
+        "hostKind": "Host",
+        "hostKindGuess": "From the address ({kind})",
+        "branch": "Branch",
+        "use": "Used for",
+        "username": "User name",
+        "usernameHint": "Only if your host asks for one with the token. Left empty, Ronne sends the one your host expects.",
+        "token": "Token",
+        "tokenHint": "Write-only: Ronne keeps it encrypted and never shows it again. Leave it empty for a public repository you only read.",
+        "tokenKept": "A token is kept. Leave this empty to keep it, or type a new one to replace it.",
+        "tokenUnreadable": "The stored token can't be read with this server's AUTH_SECRET: enter it again.",
+        "removeToken": "Remove the kept token"
+      },
+      "tokenHelp": {
+        "github": "GitHub: a fine-grained token for this one repository, with Contents: read and write (read only, to read).",
+        "gitlab": "GitLab: a project access token with write_repository (read_repository, to read) and read_api, so GitLab says whether the project is private.",
+        "bitbucket": "Bitbucket: a repository access token with Repositories: write (read, to read).",
+        "azure-devops": "Azure DevOps: a personal access token for this organization, with Code: read and write (read, to read) and Project and Team: read.",
+        "other": "Another host: whatever it issues for git over HTTPS or HTTP."
+      },
+      "test": {
+        "found": "Reached {host}, branch {branch} found.",
+        "noBranch": "Reached {host}; there's no branch {branch} yet.",
+        "noBranchPush": "That's fine for a push: Ronne creates it.",
+        "refused": "The token was refused.",
+        "refusedNoToken": "The host refused without a token: this repository needs one.",
+        "notFound": "The repository wasn't found, or the token can't see it.",
+        "unreachable": "Couldn't reach {host}.",
+        "visibility": {
+          "private": "The host says this repository is private.",
+          "internal": "The host says this repository is internal: everyone signed in to the host can see it.",
+          "public": "The host says this repository is public.",
+          "unknown": "Ronne couldn't read whether this repository is private."
+        }
+      }
     }
   },
   "setup": {

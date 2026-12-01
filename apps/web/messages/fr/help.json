@@ -406,5 +406,13 @@
   "reset-by-email": {
     "question": "De quoi la réinitialisation par courriel a-t-elle besoin d’abord?",
     "answer": "Le courriel configuré, un courriel de test de la configuration actuelle qui a fonctionné, et le contact de l’instance. Un code ne connecte jamais personne, et les comptes root se réinitialisent toujours sur le serveur."
+  },
+  "git-repositories": {
+    "question": "À quoi servent-ils ?",
+    "answer": "Des dépôts git chez votre hébergeur, pour que Ronne y pousse les marketplaces de plugins, ou en importe : des outils comme Codex et Cursor n’acceptent un marketplace que d’un dépôt git. Ronne garde le jeton de chacun chiffré et demande à l’hébergeur si le dépôt est privé."
+  },
+  "git-tokens": {
+    "question": "De quel jeton ai-je besoin ?",
+    "answer": "Un pour ce seul dépôt, avec le minimum : écriture pour pousser, lecture pour lire et, sur GitLab, aussi read_api, pour qu’il dise si le projet est privé. Ronne le garde chiffré et ne le montre plus jamais."
   }
 }

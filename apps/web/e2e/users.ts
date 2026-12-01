@@ -52,6 +52,8 @@ export const E2E_USERS = {
   authorLanguages: "author-languages@e2e.test",
   // 132: reads Admin (Users, a user, the Audit log, every Settings tab) in Portuguese and French: a root.
   adminLanguages: "admin-languages@e2e.test",
+  // 152: adds a git repository against the local Gitea and tests it: a root.
+  gitRoot: "git-root@e2e.test",
   // Choose a language on Account › Language and Save (129): one with JavaScript, one without. Each
   // changes its own profile, so neither can be shared.
   languageChooser: "language-chooser@e2e.test",
@@ -358,6 +360,7 @@ export const E2E_NAMES: Record<keyof typeof E2E_USERS, string> = {
   restLanguages: "Rest Languages",
   authorLanguages: "Author Languages",
   adminLanguages: "Admin Languages",
+  gitRoot: "Git Root",
   phoneLanguages: "Phone Languages",
   phoneWebkitLanguages: "Phone WebKit Languages",
   tabletLanguages: "Tablet Languages",
@@ -602,6 +605,7 @@ export const E2E_MODERATORS: readonly (keyof typeof E2E_USERS)[] = [
 /** Seeded as root, besides the root setup creates (more than one root since 059). */
 export const E2E_ROOTS: readonly (keyof typeof E2E_USERS)[] = [
   "adminLanguages",
+  "gitRoot",
   "overrideRoot",
   "phoneOverrideRoot",
   "phoneWebkitOverrideRoot",

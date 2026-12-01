@@ -817,6 +817,26 @@ export interface ScanDismissalTable {
 }
 
 /** Kysely table types for the whole app. Each migration that adds a table adds its interface here. */
+/**
+ * A git repository root linked (migration 0049, 152): for 153's pushes and 154's imports. `url` as
+ * checked; `token_enc` sealed to the row's id and the URL's origin, never returned to a page.
+ */
+export interface GitRepositoryTable {
+  id: string;
+  name: string;
+  url: string;
+  host_kind: string;
+  branch: string;
+  use: string;
+  username: string | null;
+  token_enc: string | null;
+  visibility: Generated<string>;
+  visibility_read_at: Timestamp | null;
+  created_by: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
 export interface Database {
   user: UserTable;
   user_erasures: UserErasureTable;
@@ -833,6 +853,7 @@ export interface Database {
   pending_sign_ups: PendingSignUpTable;
   email_codes: EmailCodeTable;
   password_reset_flows: PasswordResetFlowTable;
+  git_repositories: GitRepositoryTable;
   challenges_used: ChallengeUsedTable;
   terms_acceptances: TermsAcceptanceTable;
   workspaces: WorkspaceTable;

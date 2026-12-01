@@ -370,6 +370,8 @@ describe("rotate-secret's sessions (098)", () => {
       settingUnreadable: 0,
       mailResealed: 0,
       mailDropped: 0,
+      gitTokens: 0,
+      gitUnreadable: 0,
     });
 
     expect(wrote).toBe(true);
