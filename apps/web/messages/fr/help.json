@@ -414,5 +414,17 @@
   "git-tokens": {
     "question": "De quel jeton ai-je besoin ?",
     "answer": "Un pour ce seul dépôt, avec le minimum : écriture pour pousser, lecture pour lire et, sur GitLab, aussi read_api, pour qu’il dise si le projet est privé. Ronne le garde chiffré et ne le montre plus jamais."
+  },
+  "import-licences": {
+    "question": "Pourquoi ne puis-je pas importer celui-ci?",
+    "answer": "Seuls les éléments sous une licence de la liste de cette instance entrent. Ronne lit le fichier de licence et le compare au texte de la licence elle-même; sans licence, l’auteur n’a pas permis la réutilisation. Root peut en importer un avec une note d’autorisation quand les notes sont activées."
+  },
+  "import-provenance": {
+    "question": "D’où cela vient-il?",
+    "answer": "Le dépôt, le dossier et le commit d’où il a été importé, la licence trouvée là et les lignes que la vérification de la licence a mises de côté. Une note d’autorisation indique qui a permis un élément sans licence, et comment."
+  },
+  "settings-imports": {
+    "question": "Qu’est-ce que l’activation des importations change?",
+    "answer": "Les personnes choisies peuvent importer des éléments de dépôts git et de marketplaces de plugins sur les hôtes listés, comme brouillons sous une licence de la liste. Chaque brouillon est révisé et analysé comme tout autre avant sa publication."
   }
 }

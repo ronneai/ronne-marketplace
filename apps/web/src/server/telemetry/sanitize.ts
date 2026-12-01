@@ -104,6 +104,8 @@ export const ROUTE_SEGMENTS = new Set([
   "feeds",
   "forgot",
   "health",
+  "import",
+  "import-proof",
   "items",
   "join",
   "language",

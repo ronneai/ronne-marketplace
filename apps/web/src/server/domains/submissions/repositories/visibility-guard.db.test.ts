@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { newId } from "../../../db/ids";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import { createRoot } from "../../identity/actions/root-account";
 import { signIn } from "../../identity/actions/session";
@@ -209,6 +210,63 @@ const SUBMISSION_READS: Partial<Record<keyof SubmissionRepository, Probe<Submiss
   latestEvents: async (repo) =>
     (await repo.latestEvents([ids.submission], ["submit", "resubmit"])).size > 0,
   files: async (repo) => some(await repo.files(ids.submission)),
+  importedSubmission: async (repo) => {
+    const later = await t.db
+      .selectFrom("submissions")
+      .select(["id", "scope_id"])
+      .where("name", "=", "later")
+      .executeTakeFirstOrThrow();
+    const source = { url: "https://github.com/acme/rules.git", path: "rules/later" };
+    await repo.saveImport({
+      id: newId(),
+      submissionId: later.id,
+      sourceUrl: source.url,
+      sourcePath: source.path,
+      ref: null,
+      commit: "a".repeat(40),
+      license: "MIT",
+      licenseSha256: null,
+      licenseSetAside: [],
+      importedBy: ids.author,
+      importedAt: new Date(),
+    });
+    return some(
+      await repo.importedSubmission(ids.author, source.url, source.path, {
+        scopeId: later.scope_id,
+        name: "later",
+      }),
+    );
+  },
+  importOf: async (repo) => {
+    const later = await t.db
+      .selectFrom("submissions")
+      .select("id")
+      .where("name", "=", "later")
+      .executeTakeFirstOrThrow();
+    await repo.saveImport({
+      id: newId(),
+      submissionId: later.id,
+      sourceUrl: "https://github.com/acme/rules.git",
+      sourcePath: "rules/later",
+      ref: null,
+      commit: "b".repeat(40),
+      license: "NOASSERTION",
+      licenseSha256: null,
+      licenseSetAside: [],
+      importedBy: ids.author,
+      importedAt: new Date(),
+      permission: {
+        from: "Jane",
+        how: "email",
+        text: "Yes.",
+        url: null,
+        fileKey: null,
+        by: ids.author,
+        at: new Date(),
+      },
+    });
+    return some(await repo.importOf(later.id));
+  },
 };
 
 const SUBMISSION_WRITES: Partial<Record<keyof SubmissionRepository, string>> = {
@@ -229,6 +287,9 @@ const SUBMISSION_WRITES: Partial<Record<keyof SubmissionRepository, string>> = {
   writeFile: "a write",
   deleteFile: "a write",
   userName: "a user's display name, not a workspace's data",
+  saveImport: "a write, beside the draft it was made with (154)",
+  withdrawImportPermission: "a write, by root, on a draft importOf found (154)",
+  allowImportPush: "a write, by root, on a draft importOf found (154)",
 };
 
 const REGISTRY_READS: Partial<Record<keyof RegistryLookup, Probe<RegistryLookup>>> = {

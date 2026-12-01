@@ -57,8 +57,9 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 - [ ] **5. The screens.**
   - The feed in the repository's dialog (tools, folder, workspaces with their state, On, Push now,
     status, visibility); What leaves this server on a private workspace's page for its admins and
-    root (built here or by 164, whichever lands first), with root's reason; messages in the three
-    languages.
+    root (built here or by 164, whichever lands first), with root's reason; root's *Allow push*
+    switch for an item imported with a permission note (154's `allowImportPush`); messages in the
+    three languages.
   - *Done when:* component tests cover each state; an end-to-end test sets up a feed, releases an
     item and sees the commit on the local git server; the phone sweep passes.
 

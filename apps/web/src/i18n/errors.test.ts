@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as gitErrors from "@/server/domains/git/exceptions/errors";
 import * as identityErrors from "@/server/domains/identity/exceptions/errors";
+import * as importsErrors from "@/server/domains/imports/exceptions/errors";
 import * as itemsErrors from "@/server/domains/items/exceptions/errors";
 import * as mailErrors from "@/server/domains/mail/exceptions/errors";
 import * as scansErrors from "@/server/domains/scans/exceptions/errors";
@@ -293,6 +294,7 @@ describe("domain errors in three languages (129)", () => {
       scansErrors,
       mailErrors,
       gitErrors,
+      importsErrors,
     ];
     for (const key of Object.keys(en))
       expect(

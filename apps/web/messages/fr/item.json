@@ -307,6 +307,14 @@
       "started": "Ce qui les a lancées",
       "ended": "Comment elles se sont terminées",
       "counted": "Compté par rmk sur les machines qui transmettent leurs données à cette instance; <sent>voir ce qui est envoyé</sent>."
+    },
+    "imported": {
+      "flag": "Importé",
+      "permission": "Sans licence — autorisation enregistrée",
+      "withdrawn": "Autorisation retirée",
+      "line": "Depuis {source}, {path} à {commit}, {license}.",
+      "setAside": "Mis de côté par la vérification de la licence :",
+      "note": "Autorisation de {from}, {how, select, email {par courriel} agreement {par un accord écrit} statement {par une déclaration publique} other {}} :"
     }
   }
 }

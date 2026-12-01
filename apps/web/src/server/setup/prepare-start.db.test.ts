@@ -6,6 +6,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -297,5 +298,19 @@ describe("prepareStart", () => {
     chmodSync(data, 0o755);
     expect(error).toBeInstanceOf(StartError);
     expect((error as Error).message).toContain("chown -R 1000:1000 /app/data");
+  });
+});
+
+describe("what an import left behind (154)", () => {
+  it("removes a crashed run's folder older than an hour, and keeps a run still going", async () => {
+    const old = join(dir, "imports-tmp", "run-crashed");
+    const fresh = join(dir, "imports-tmp", "run-running");
+    mkdirSync(join(old, "objects"), { recursive: true });
+    mkdirSync(fresh, { recursive: true });
+    const hoursAgo = new Date(Date.now() - 2 * 60 * 60_000);
+    utimesSync(old, hoursAgo, hoursAgo);
+    await prepareStart({ appDir: dir, dataDir: dir, env: notSetUp(), log: silent });
+    expect(existsSync(old)).toBe(false);
+    expect(existsSync(fresh)).toBe(true);
   });
 });

@@ -604,7 +604,8 @@
         "via": {
           "cli": "depuis la ligne de commande",
           "api": "depuis rmk",
-          "scim": "par le provisionnement SCIM"
+          "scim": "par le provisionnement SCIM",
+          "import": "par une importation"
         },
         "roles": {
           "root": "root",
@@ -779,6 +780,18 @@
           "askAgain": "tout le monde accepte de nouveau la version {version}",
           "nothing": "rien"
         },
+        "imports": {
+          "on": "a activé les importations",
+          "off": "a désactivé les importations",
+          "who": "{who, select, creators {toute personne pouvant créer des brouillons peut importer} moderators {les modérateurs et les administrateurs peuvent importer} root {seul root peut importer} other {a changé qui peut importer}}",
+          "hostsAdded": "hôtes ajoutés : {list}",
+          "hostsRemoved": "hôtes retirés : {list}",
+          "licencesAdded": "licences ajoutées : {list}",
+          "licencesRemoved": "licences retirées : {list}",
+          "notesOn": "notes d’autorisation activées",
+          "notesOff": "notes d’autorisation désactivées",
+          "nothing": "rien"
+        },
         "accountRules": {
           "blocked": "a bloqué {list}",
           "unblocked": "a débloqué {list}",
@@ -929,7 +942,11 @@
           "move_requested": "A demandé le déplacement de <name>{item}</name> vers <name>{to}</name>",
           "moved": "{direct, select, false {A approuvé le déplacement de} other {A déplacé}} <name>{item}</name> vers <name>{to}</name>{hasNewName, select, true {, sous le nom <name>{newName}</name>} other {}}",
           "move_declined": "A refusé le déplacement de <name>{item}</name> vers <name>{to}</name>",
-          "move_cancelled": "A annulé le déplacement de <name>{item}</name> vers <name>{to}</name>{why, select, asker_lost_role { (la personne qui l’a demandé n’est plus dans l’espace de travail)} target_moved { (cette portée est maintenant dans un autre espace de travail)} other {}}"
+          "move_cancelled": "A annulé le déplacement de <name>{item}</name> vers <name>{to}</name>{why, select, asker_lost_role { (la personne qui l’a demandé n’est plus dans l’espace de travail)} target_moved { (cette portée est maintenant dans un autre espace de travail)} other {}}",
+          "imported": "{updated, select, yes {A mis à jour <name>{item}</name> depuis} other {A importé <name>{item}</name> depuis}} {host}, {path} à {commit}, sous {license}",
+          "import_permission": "A importé <name>{item}</name> avec une note d’autorisation de {from}, {how, select, email {par courriel} agreement {par un accord écrit} statement {par une déclaration publique} other {}}{proof, select, yes {, avec preuve} other {}}",
+          "import_permission_withdrawn": "A retiré l’autorisation de {from} pour {path}",
+          "import_push_allowed": "A permis d’envoyer {path}, importé avec l’autorisation de {from}, vers git"
         },
         "submission": {
           "draft_created": "A créé un brouillon de <name>{item}</name> ({details}){via}",
@@ -983,7 +1000,8 @@
           "mail": "A modifié l’envoi de courriels : {changes}",
           "sign_up_changed": "A modifié l’inscription : {changes}",
           "account_rules_changed": "A modifié qui peut créer des comptes : {changes}",
-          "password_reset_changed": "{state, select, on {A activé la réinitialisation du mot de passe par courriel} off {A désactivé la réinitialisation du mot de passe par courriel} other {A modifié la réinitialisation du mot de passe par courriel}}{reason, select, contact_cleared {, car le contact de l’instance a été effacé} other {}}"
+          "password_reset_changed": "{state, select, on {A activé la réinitialisation du mot de passe par courriel} off {A désactivé la réinitialisation du mot de passe par courriel} other {A modifié la réinitialisation du mot de passe par courriel}}{reason, select, contact_cleared {, car le contact de l’instance a été effacé} other {}}",
+          "imports_changed": "A modifié les importations : {changes}"
         },
         "mail": {
           "test_sent": "A envoyé un courriel d’essai{result, select, sent {, accepté par le fournisseur} retry {, pas encore parti ({reason})} failed {, qui a échoué ({reason})} other {}}"
@@ -1012,6 +1030,7 @@
       "authentication": "Authentification",
       "email": "Courriel",
       "git": "Dépôts git",
+      "imports": "Importations",
       "privacy": "Confidentialité",
       "notice": "Avis",
       "scan": "Analyse de sécurité",
@@ -1803,6 +1822,73 @@
           "public": "L’hébergeur dit que ce dépôt est public.",
           "unknown": "Ronne n’a pas pu lire si ce dépôt est privé."
         }
+      }
+    },
+    "imports": {
+      "title": "Importations",
+      "intro": "Les gens peuvent importer des compétences, agents, commandes, règles et serveurs MCP depuis les dépôts git d’autres marketplaces, comme brouillons révisés comme les autres. Chaque élément garde sa source, son commit et sa licence.",
+      "enabled": "Permettre les importations",
+      "enabledHint": "Désactivé par défaut : importer récupère des dépôts sur les hôtes ci-dessous.",
+      "who": {
+        "legend": "Qui peut importer",
+        "creators": "Toute personne pouvant créer des brouillons",
+        "moderators": "Les modérateurs et les administrateurs",
+        "root": "Root seulement"
+      },
+      "hosts": {
+        "label": "Hôtes d’où les importations peuvent récupérer",
+        "hint": "Saisissez un hôte et appuyez sur Entrée, comme github.com ou git.acme.internal:8443 ; d’une adresse collée, seul l’hôte est gardé. Seuls ceux-ci sont récupérés, y compris le serveur git de votre entreprise une fois ajouté.",
+        "listLabel": "Hôtes",
+        "remove": "Retirer {host}",
+        "placeholder": "Ajouter un hôte",
+        "placeholderEmpty": "Aucun hôte : rien ne peut être récupéré. Ajoutez-en un, comme github.com"
+      },
+      "licences": {
+        "legend": "Licences qui permettent la réutilisation",
+        "intro": "Un élément n’entre que sous une licence cochée ici. Un élément sans licence n’entre qu’avec une note d’autorisation que root enregistre.",
+        "allowed": "{count, plural, =0 {Aucune permise pour l’instant.} one {# permise.} other {# permises.}}",
+        "conditions": "Licences avec conditions",
+        "conditionsTicked": "{ticked} sur {count} permises",
+        "conditionsHint": "Les licences copyleft, non commerciales et sans œuvres dérivées imposent des conditions à l’usage par une entreprise. Ne les permettez que si votre service juridique est d’accord.",
+        "otherLabel": "Autres identifiants SPDX",
+        "otherHint": "Séparés par des espaces, comme LicenseRef-acme. Un identifiant à la fois, jamais une expression."
+      },
+      "kinds": {
+        "permissive": {
+          "name": "Permissives",
+          "means": "Utilisez, modifiez et partagez ; gardez l’avis."
+        },
+        "public-domain": {
+          "name": "Domaine public",
+          "means": "Aucune condition."
+        },
+        "attribution": {
+          "name": "Paternité",
+          "means": "Utilisez librement ; créditez l’auteur."
+        },
+        "weak-copyleft": {
+          "name": "Copyleft faible",
+          "means": "Les changements à ces fichiers sont partagés sous la même licence."
+        },
+        "copyleft": {
+          "name": "Copyleft fort",
+          "means": "Tout ce qui en est tiré transmet la même licence à quiconque le reçoit."
+        },
+        "non-commercial": {
+          "name": "Non commerciale",
+          "means": "Interdit l’usage commercial : une entreprise ne peut généralement pas l’utiliser."
+        },
+        "no-derivatives": {
+          "name": "Pas de modification",
+          "means": "Interdit de le modifier : aucune modification, même petite."
+        }
+      },
+      "notes": "Notes d’autorisation",
+      "notesHint": "Root peut importer un élément sans licence de la liste en enregistrant qui a donné l’autorisation et comment.",
+      "save": "Enregistrer",
+      "done": {
+        "saved": "Importations enregistrées.",
+        "unchanged": "Rien n’a changé."
       }
     }
   },

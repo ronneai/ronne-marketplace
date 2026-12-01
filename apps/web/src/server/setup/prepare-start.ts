@@ -5,6 +5,7 @@ import { isConfigured, loadConfig, secretsConflict } from "../config";
 import { createDb, type Db } from "../db/create-db";
 import { migrateToLatest } from "../db/migrate";
 import type { DatabaseDialect } from "../db/url";
+import { cleanImportFolders } from "../domains/imports/models/import-folders";
 import { type Logger, logger } from "../log";
 import { defaultPublicUrl, setupCommand } from "../runtime";
 import { announceSetupCode, markSetupCodeShown } from "./announce-setup-code";
@@ -46,6 +47,9 @@ export const prepareStart = async (options: {
 }): Promise<StartPlan> => {
   const log = options.log ?? logger.child({ domain: "server" });
   checkWritable(options.dataDir);
+  // What an import cut short left (154): its git folders are deleted at every run's end.
+  const leftovers = await cleanImportFolders(options.dataDir);
+  if (leftovers > 0) log.info("Removed folders an import left behind", { count: leftovers });
   // Whatever happens next, the code is this script's to show: the server it starts doesn't check.
   markSetupCodeShown();
 

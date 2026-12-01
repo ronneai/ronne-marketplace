@@ -837,6 +837,35 @@ export interface GitRepositoryTable {
   updated_at: Timestamp;
 }
 
+/**
+ * Where an imported draft came from (migration 0050_item_imports, feature 154): its source, commit
+ * and licence, and root's permission note for an item without a licence on the list.
+ */
+export interface ItemImportTable {
+  id: string;
+  submission_id: string;
+  version_id: string | null;
+  source_url: string;
+  source_path: string;
+  ref: string | null;
+  source_commit: string;
+  license: string | null;
+  license_sha256: string | null;
+  /** JSON: the lines the licence match set aside (decision 8). */
+  license_set_aside: string | null;
+  imported_by: string | null;
+  imported_at: Timestamp;
+  permission_from: string | null;
+  permission_how: string | null;
+  permission_text: string | null;
+  permission_url: string | null;
+  permission_file_key: string | null;
+  permission_by: string | null;
+  permission_at: Timestamp | null;
+  permission_withdrawn_at: Timestamp | null;
+  push_allowed_at: Timestamp | null;
+}
+
 export interface Database {
   user: UserTable;
   user_erasures: UserErasureTable;
@@ -854,6 +883,7 @@ export interface Database {
   email_codes: EmailCodeTable;
   password_reset_flows: PasswordResetFlowTable;
   git_repositories: GitRepositoryTable;
+  item_imports: ItemImportTable;
   challenges_used: ChallengeUsedTable;
   terms_acceptances: TermsAcceptanceTable;
   workspaces: WorkspaceTable;

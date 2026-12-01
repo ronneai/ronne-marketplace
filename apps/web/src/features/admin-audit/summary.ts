@@ -705,6 +705,51 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     ].filter((c) => c !== null);
     return { changes: changes.join(", ") || h.part("signUp.nothing") };
   },
+  "item.imported": (m, _e, h) => ({
+    // `{ name, type, host, path, commit, license, updated }` (154).
+    item: h.item(m),
+    host: text(m.host),
+    path: text(m.path),
+    commit: text(m.commit).slice(0, 7),
+    license: text(m.license),
+    updated: m.updated === true ? "yes" : "no",
+  }),
+  "item.import_permission": (m, _e, h) => ({
+    // `{ name, from, how, link, proof, commit }` (154).
+    item: h.item(m),
+    from: text(m.from),
+    how: ["email", "agreement", "statement"].includes(text(m.how)) ? text(m.how) : "other",
+    proof: m.proof === true ? "yes" : "no",
+  }),
+  "item.import_permission_withdrawn": (m) => ({ from: text(m.from), path: text(m.path) }),
+  "item.import_push_allowed": (m) => ({ from: text(m.from), path: text(m.path) }),
+  "settings.imports_changed": (m, _e, h) => {
+    // `{ from: {…}, to: {…} }` (154): every setting; the lists say what was added and removed.
+    const from = record(m.from);
+    const to = record(m.to);
+    const items = (value: AuditMetadataValue | undefined) =>
+      Array.isArray(value) ? value.map(text) : [];
+    const flag = (key: string, onPart: string, offPart: string) =>
+      text(from[key]) !== text(to[key]) ? h.part(to[key] === true ? onPart : offPart) : null;
+    const listed = (key: string, addedPart: string, removedPart: string) => {
+      const before = items(from[key]);
+      const after = items(to[key]);
+      const added = after.filter((entry) => !before.includes(entry));
+      const removed = before.filter((entry) => !after.includes(entry));
+      return [
+        added.length > 0 ? h.part(addedPart, { list: added.join(", ") }) : null,
+        removed.length > 0 ? h.part(removedPart, { list: removed.join(", ") }) : null,
+      ];
+    };
+    const changes = [
+      flag("enabled", "imports.on", "imports.off"),
+      text(from.who) !== text(to.who) ? h.part("imports.who", { who: text(to.who) }) : null,
+      ...listed("hosts", "imports.hostsAdded", "imports.hostsRemoved"),
+      ...listed("licences", "imports.licencesAdded", "imports.licencesRemoved"),
+      flag("permissionNotes", "imports.notesOn", "imports.notesOff"),
+    ].filter((c) => c !== null);
+    return { changes: changes.join(", ") || h.part("imports.nothing") };
+  },
   "settings.account_rules_changed": (m, _e, h) => {
     // `{ from: { blockedDomains, blockThrowaway }, to: {…} }` (191): what was added and removed.
     const from = record(m.from);

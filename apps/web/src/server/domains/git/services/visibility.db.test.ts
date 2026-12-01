@@ -51,6 +51,7 @@ beforeEach(async () => {
       checkout: async () => ({ created: false }),
       commitAll: async () => null,
       push: async () => {},
+      snapshot: async () => ({ ref: "", commit: "", entries: [] }),
     }),
     jsonGet: async (target) => {
       asked.push(target);

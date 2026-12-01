@@ -46,6 +46,7 @@ const SAME: Record<string, readonly string[]> = {
   "newDraft.typesCount": ["fr"],
   "newDraft.type": ["fr"],
   "newDraft.standard": ["fr"],
+  "import.found.description": ["fr"],
   "form.views.yaml": ["pt", "fr"],
   "form.views.canvas": ["pt"],
   "form.mapPart": ["pt"],

@@ -438,6 +438,54 @@ export const kyselyItemRepository = (
   },
 
   versionDetail: async (versionId) => {
+    // Where an imported version came from (154): the provenance of the submission it was released
+    // from, and whether its permission note applies (recorded with the import it came from).
+    const importedOf = async (submissionId: string) => {
+      const found = await db
+        .selectFrom("item_imports")
+        .select([
+          "source_url",
+          "source_path",
+          "source_commit",
+          "license",
+          "license_set_aside",
+          "imported_at",
+          "permission_at",
+          "permission_from",
+          "permission_how",
+          "permission_text",
+          "permission_withdrawn_at",
+        ])
+        .where("submission_id", "=", submissionId)
+        .executeTakeFirst();
+      if (!found) return null;
+      const applies =
+        found.permission_at !== null &&
+        fromDbDate(found.permission_at).getTime() === fromDbDate(found.imported_at).getTime();
+      return {
+        sourceUrl: found.source_url,
+        sourcePath: found.source_path,
+        commit: found.source_commit,
+        license: found.license,
+        setAside: (() => {
+          const lines: unknown = JSON.parse(found.license_set_aside ?? "[]");
+          return Array.isArray(lines) ? lines.map(String) : [];
+        })(),
+        note:
+          applies && found.permission_from && found.permission_how && found.permission_text
+            ? {
+                from: found.permission_from,
+                how: found.permission_how,
+                text: found.permission_text,
+              }
+            : null,
+        permission: !applies
+          ? ("none" as const)
+          : found.permission_withdrawn_at
+            ? ("withdrawn" as const)
+            : ("recorded" as const),
+      };
+    };
     const row = await db
       .selectFrom("item_versions")
       .select(["manifest", "readme", "files", "notes", "risk_flags", "submission_id"])
@@ -452,6 +500,7 @@ export const kyselyItemRepository = (
           notes: row.notes,
           riskFlags: decodeJson<RiskFlag[]>(row.risk_flags) ?? [],
           submissionId: row.submission_id,
+          imported: row.submission_id ? await importedOf(row.submission_id) : null,
         }
       : null;
   },

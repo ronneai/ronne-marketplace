@@ -604,7 +604,8 @@
         "via": {
           "cli": "from the command line",
           "api": "from rmk",
-          "scim": "through SCIM provisioning"
+          "scim": "through SCIM provisioning",
+          "import": "by an import"
         },
         "roles": {
           "root": "root",
@@ -779,6 +780,18 @@
           "askAgain": "everyone accepts version {version} again",
           "nothing": "nothing"
         },
+        "imports": {
+          "on": "turned imports on",
+          "off": "turned imports off",
+          "who": "{who, select, creators {everyone who may create drafts may import} moderators {moderators and admins may import} root {only root may import} other {who may import changed}}",
+          "hostsAdded": "hosts added: {list}",
+          "hostsRemoved": "hosts removed: {list}",
+          "licencesAdded": "licences added: {list}",
+          "licencesRemoved": "licences removed: {list}",
+          "notesOn": "permission notes on",
+          "notesOff": "permission notes off",
+          "nothing": "nothing"
+        },
         "accountRules": {
           "blocked": "blocked {list}",
           "unblocked": "unblocked {list}",
@@ -929,7 +942,11 @@
           "move_requested": "Asked to move <name>{item}</name> to <name>{to}</name>",
           "moved": "{direct, select, false {Approved moving} other {Moved}} <name>{item}</name> to <name>{to}</name>{hasNewName, select, true {, as <name>{newName}</name>} other {}}",
           "move_declined": "Declined moving <name>{item}</name> to <name>{to}</name>",
-          "move_cancelled": "Cancelled moving <name>{item}</name> to <name>{to}</name>{why, select, asker_lost_role { (whoever asked is no longer in the workspace)} target_moved { (that scope is in another workspace now)} other {}}"
+          "move_cancelled": "Cancelled moving <name>{item}</name> to <name>{to}</name>{why, select, asker_lost_role { (whoever asked is no longer in the workspace)} target_moved { (that scope is in another workspace now)} other {}}",
+          "imported": "{updated, select, yes {Updated <name>{item}</name> from} other {Imported <name>{item}</name> from}} {host}, {path} at {commit}, under {license}",
+          "import_permission": "Imported <name>{item}</name> with a permission note from {from}, {how, select, email {by email} agreement {by a written agreement} statement {by a public statement} other {}}{proof, select, yes {, with proof} other {}}",
+          "import_permission_withdrawn": "Withdrew the permission from {from} for {path}",
+          "import_push_allowed": "Allowed {path}, imported with permission from {from}, to be pushed to git"
         },
         "submission": {
           "draft_created": "Created a draft of <name>{item}</name> ({details}){via}",
@@ -983,7 +1000,8 @@
           "mail": "Changed outgoing email: {changes}",
           "sign_up_changed": "Changed self-registration: {changes}",
           "account_rules_changed": "Changed who may create accounts: {changes}",
-          "password_reset_changed": "{state, select, on {Turned on password reset by email} off {Turned off password reset by email} other {Changed password reset by email}}{reason, select, contact_cleared {, as the instance contact was cleared} other {}}"
+          "password_reset_changed": "{state, select, on {Turned on password reset by email} off {Turned off password reset by email} other {Changed password reset by email}}{reason, select, contact_cleared {, as the instance contact was cleared} other {}}",
+          "imports_changed": "Changed imports: {changes}"
         },
         "mail": {
           "test_sent": "Sent a test email{result, select, sent {, which the provider took} retry {, which didn't go yet ({reason})} failed {, which failed ({reason})} other {}}"
@@ -1012,6 +1030,7 @@
       "authentication": "Authentication",
       "email": "Email",
       "git": "Git repositories",
+      "imports": "Imports",
       "privacy": "Privacy",
       "notice": "Notice",
       "scan": "Security scan",
@@ -1803,6 +1822,73 @@
           "public": "The host says this repository is public.",
           "unknown": "Ronne couldn't read whether this repository is private."
         }
+      }
+    },
+    "imports": {
+      "title": "Imports",
+      "intro": "People can bring skills, agents, commands, rules and MCP servers in from other marketplaces' git repositories, as drafts reviewed like any other. Each item keeps its source, commit and licence.",
+      "enabled": "Allow imports",
+      "enabledHint": "Off by default: importing fetches repositories from the hosts below.",
+      "who": {
+        "legend": "Who may import",
+        "creators": "Everyone who may create drafts",
+        "moderators": "Moderators and admins",
+        "root": "Root only"
+      },
+      "hosts": {
+        "label": "Hosts imports may fetch from",
+        "hint": "Type a host and press Enter, such as github.com or git.acme.internal:8443; a pasted address keeps only its host. Only these are ever fetched, your company's own git server included once you add it.",
+        "listLabel": "Hosts",
+        "remove": "Remove {host}",
+        "placeholder": "Add a host",
+        "placeholderEmpty": "No hosts: nothing can be fetched. Add one, such as github.com"
+      },
+      "licences": {
+        "legend": "Licences that allow reuse",
+        "intro": "An item comes in only under a licence ticked here. An item without one can come in only with a permission note root records.",
+        "allowed": "{count, plural, =0 {None allowed yet.} one {# allowed.} other {# allowed.}}",
+        "conditions": "Licences with conditions",
+        "conditionsTicked": "{ticked} of {count} allowed",
+        "conditionsHint": "Copyleft, non-commercial and no-derivatives licences put conditions on a company's use. Allow them only if your legal team agrees.",
+        "otherLabel": "Other SPDX ids",
+        "otherHint": "Separated by spaces, such as LicenseRef-acme. One id at a time, never an expression."
+      },
+      "kinds": {
+        "permissive": {
+          "name": "Permissive",
+          "means": "Use, change and share it; keep the notice."
+        },
+        "public-domain": {
+          "name": "Public domain",
+          "means": "No conditions at all."
+        },
+        "attribution": {
+          "name": "Attribution",
+          "means": "Use it freely; credit the author."
+        },
+        "weak-copyleft": {
+          "name": "Weak copyleft",
+          "means": "Changes to these files are shared under the same licence."
+        },
+        "copyleft": {
+          "name": "Copyleft",
+          "means": "Anything made from it passes on the same licence to everyone it's copied to."
+        },
+        "non-commercial": {
+          "name": "Non-commercial",
+          "means": "Forbids commercial use: a company usually can't use it."
+        },
+        "no-derivatives": {
+          "name": "No derivatives",
+          "means": "Forbids changing it: no edits, even small ones."
+        }
+      },
+      "notes": "Permission notes",
+      "notesHint": "Root can import an item without a licence on the list by recording who gave permission and how.",
+      "save": "Save",
+      "done": {
+        "saved": "Imports saved.",
+        "unchanged": "Nothing changed."
       }
     }
   },
