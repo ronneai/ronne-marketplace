@@ -1,0 +1,83 @@
+// @vitest-environment happy-dom
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_IMPORT_POLICY } from "@/server/domains/settings/models/import-policy";
+
+vi.mock("./actions", () => ({ saveImports: vi.fn() }));
+const { ImportsForm } = await import("./ImportsForm");
+const { importsInputFrom } = await import("./imports-input");
+const { inLocale } = await import("@/test/intl");
+const { englishLeaks } = await import("@/test/english-leak");
+
+const LICENCES = [
+  { id: "MIT", name: "MIT License", kind: "permissive" as const },
+  { id: "CC0-1.0", name: "Creative Commons Zero v1.0 Universal", kind: "public-domain" as const },
+  { id: "GPL-3.0-only", name: "GNU General Public License v3.0", kind: "copyleft" as const },
+  {
+    id: "CC-BY-NC-4.0",
+    name: "Creative Commons Attribution-NonCommercial 4.0",
+    kind: "non-commercial" as const,
+  },
+];
+/** Whether the input with this value is checked, whatever the attributes' order. */
+const checked = (html: string, value: string) =>
+  /checked=""/.test(html.match(new RegExp(`<input[^>]*value="${value}"[^>]*>`))?.[0] ?? "");
+const form = (policy = DEFAULT_IMPORT_POLICY) => (
+  <ImportsForm policy={policy} licences={LICENCES} />
+);
+
+describe("Admin › Settings › Imports (154)", () => {
+  it("starts as every instance does: off, creators, GitHub and GitLab, notes on", () => {
+    const html = renderToStaticMarkup(form());
+    expect(html).toMatch(/id="imports-enabled"[^>]*type="checkbox"(?![^>]*checked)/);
+    expect(checked(html, "creators")).toBe(true);
+    expect(html).toContain("github.com\ngitlab.com");
+    expect(html).toMatch(/id="imports-notes"[^>]*checked=""/);
+  });
+
+  it("groups the licences by kind, says what each kind means, and ticks the listed ones", () => {
+    const html = renderToStaticMarkup(form());
+    expect(html).toContain("Permissive");
+    expect(html).toContain("Forbids commercial use");
+    expect(checked(html, "MIT")).toBe(true);
+    expect(checked(html, "GPL-3.0-only")).toBe(false);
+  });
+
+  it("keeps the ids root typed that the list doesn't name, in their own field", () => {
+    const html = renderToStaticMarkup(
+      form({ ...DEFAULT_IMPORT_POLICY, licences: ["MIT", "LicenseRef-acme"] }),
+    );
+    expect(html).toMatch(/id="imports-licences-other"[^>]*value="LicenseRef-acme"/);
+  });
+
+  it("posts the ticked and typed licences as one list, and an expression as typed", () => {
+    const data = new FormData();
+    data.set("enabled", "on");
+    data.set("who", "moderators");
+    data.set("hosts", "github.com");
+    data.append("licences", "MIT");
+    data.append("licences", "ISC");
+    data.set("licencesOther", "LicenseRef-acme, LicenseRef-b");
+    expect(importsInputFrom(data)).toEqual({
+      enabled: true,
+      who: "moderators",
+      hosts: "github.com",
+      licences: ["MIT", "ISC", "LicenseRef-acme", "LicenseRef-b"],
+      permissionNotes: false,
+    });
+    data.set("licencesOther", "MIT OR GPL-3.0");
+    expect(importsInputFrom(data).licences).toBe("MIT OR GPL-3.0");
+  });
+
+  it("reads in Portuguese and French with no English left", async () => {
+    for (const locale of ["pt", "fr"] as const) {
+      // Licence names are proper names, the same in every language: one without English words.
+      const html = inLocale(locale, () =>
+        renderToStaticMarkup(
+          <ImportsForm policy={DEFAULT_IMPORT_POLICY} licences={[LICENCES[0] as never]} />,
+        ),
+      );
+      expect(await englishLeaks(["admin"], locale, html), locale).toEqual([]);
+    }
+  });
+});

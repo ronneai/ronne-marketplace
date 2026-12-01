@@ -1030,6 +1030,7 @@
       "authentication": "Authentification",
       "email": "Courriel",
       "git": "Dépôts git",
+      "imports": "Importations",
       "privacy": "Confidentialité",
       "notice": "Avis",
       "scan": "Analyse de sécurité",
@@ -1821,6 +1822,65 @@
           "public": "L’hébergeur dit que ce dépôt est public.",
           "unknown": "Ronne n’a pas pu lire si ce dépôt est privé."
         }
+      }
+    },
+    "imports": {
+      "title": "Importations",
+      "intro": "Les gens peuvent importer des compétences, agents, commandes, règles et serveurs MCP depuis les dépôts git d’autres marketplaces, comme brouillons révisés comme les autres. Chaque élément garde sa source, son commit et sa licence.",
+      "enabled": "Permettre les importations",
+      "enabledHint": "Désactivé par défaut : importer récupère des dépôts sur les hôtes ci-dessous.",
+      "who": {
+        "legend": "Qui peut importer",
+        "creators": "Toute personne pouvant créer des brouillons",
+        "moderators": "Les modérateurs et les administrateurs",
+        "root": "Root seulement"
+      },
+      "hosts": {
+        "label": "Hôtes d’où les importations peuvent récupérer",
+        "hint": "Un par ligne, comme github.com ou git.acme.internal:8443. Seuls ceux-ci sont récupérés, y compris le serveur git de votre entreprise une fois listé."
+      },
+      "licences": {
+        "legend": "Licences qui permettent la réutilisation",
+        "intro": "Un élément n’entre que sous une licence cochée ici. Un élément sans licence n’entre qu’avec une note d’autorisation que root enregistre.",
+        "otherLabel": "Autres identifiants SPDX",
+        "otherHint": "Séparés par des espaces, comme LicenseRef-acme. Un identifiant à la fois, jamais une expression."
+      },
+      "kinds": {
+        "permissive": {
+          "name": "Permissives",
+          "means": "Utilisez, modifiez et partagez ; gardez l’avis."
+        },
+        "public-domain": {
+          "name": "Domaine public",
+          "means": "Aucune condition."
+        },
+        "attribution": {
+          "name": "Paternité",
+          "means": "Utilisez librement ; créditez l’auteur."
+        },
+        "weak-copyleft": {
+          "name": "Copyleft faible",
+          "means": "Les changements à ces fichiers sont partagés sous la même licence."
+        },
+        "copyleft": {
+          "name": "Copyleft fort",
+          "means": "Tout ce qui en est tiré transmet la même licence à quiconque le reçoit."
+        },
+        "non-commercial": {
+          "name": "Non commerciale",
+          "means": "Interdit l’usage commercial : une entreprise ne peut généralement pas l’utiliser."
+        },
+        "no-derivatives": {
+          "name": "Pas de modification",
+          "means": "Interdit de le modifier : aucune modification, même petite."
+        }
+      },
+      "notes": "Notes d’autorisation",
+      "notesHint": "Root peut importer un élément sans licence de la liste en enregistrant qui a donné l’autorisation et comment.",
+      "save": "Enregistrer",
+      "done": {
+        "saved": "Importations enregistrées.",
+        "unchanged": "Rien n’a changé."
       }
     }
   },

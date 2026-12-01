@@ -1030,6 +1030,7 @@
       "authentication": "Authentication",
       "email": "Email",
       "git": "Git repositories",
+      "imports": "Imports",
       "privacy": "Privacy",
       "notice": "Notice",
       "scan": "Security scan",
@@ -1821,6 +1822,65 @@
           "public": "The host says this repository is public.",
           "unknown": "Ronne couldn't read whether this repository is private."
         }
+      }
+    },
+    "imports": {
+      "title": "Imports",
+      "intro": "People can bring skills, agents, commands, rules and MCP servers in from other marketplaces' git repositories, as drafts reviewed like any other. Each item keeps its source, commit and licence.",
+      "enabled": "Allow imports",
+      "enabledHint": "Off by default: importing fetches repositories from the hosts below.",
+      "who": {
+        "legend": "Who may import",
+        "creators": "Everyone who may create drafts",
+        "moderators": "Moderators and admins",
+        "root": "Root only"
+      },
+      "hosts": {
+        "label": "Hosts imports may fetch from",
+        "hint": "One a line, such as github.com or git.acme.internal:8443. Only these are ever fetched, your company's own git server included once you list it."
+      },
+      "licences": {
+        "legend": "Licences that allow reuse",
+        "intro": "An item comes in only under a licence ticked here. An item without one can come in only with a permission note root records.",
+        "otherLabel": "Other SPDX ids",
+        "otherHint": "Separated by spaces, such as LicenseRef-acme. One id at a time, never an expression."
+      },
+      "kinds": {
+        "permissive": {
+          "name": "Permissive",
+          "means": "Use, change and share it; keep the notice."
+        },
+        "public-domain": {
+          "name": "Public domain",
+          "means": "No conditions at all."
+        },
+        "attribution": {
+          "name": "Attribution",
+          "means": "Use it freely; credit the author."
+        },
+        "weak-copyleft": {
+          "name": "Weak copyleft",
+          "means": "Changes to these files are shared under the same licence."
+        },
+        "copyleft": {
+          "name": "Copyleft",
+          "means": "Anything made from it passes on the same licence to everyone it's copied to."
+        },
+        "non-commercial": {
+          "name": "Non-commercial",
+          "means": "Forbids commercial use: a company usually can't use it."
+        },
+        "no-derivatives": {
+          "name": "No derivatives",
+          "means": "Forbids changing it: no edits, even small ones."
+        }
+      },
+      "notes": "Permission notes",
+      "notesHint": "Root can import an item without a licence on the list by recording who gave permission and how.",
+      "save": "Save",
+      "done": {
+        "saved": "Imports saved.",
+        "unchanged": "Nothing changed."
       }
     }
   },

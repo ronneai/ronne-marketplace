@@ -27,6 +27,7 @@ import { itemNameOf } from "@/server/domains/submissions/models/submission";
 import { requestHeaders } from "@/server/http/request-headers";
 import { Conversation } from "./Conversation";
 import { DecisionBar } from "./DecisionBar";
+import { ImportedSummary } from "./ImportedSummary";
 import { ProposalChanges } from "./ProposalChanges";
 import { PublishDialog } from "./PublishDialog";
 import { ReviewAllFiles, ReviewChanges } from "./ReviewFiles";
@@ -290,6 +291,12 @@ export const SubmissionScreen = async ({
       {tab === "overview" ? (
         <>
           <DependencyMarksNotice marks={marks} />
+
+          <ImportedSummary
+            submissionId={review.submission.id}
+            flags={review.importFlags}
+            imported={review.imported}
+          />
 
           <RiskSummary flags={review.flags} base={base} />
 

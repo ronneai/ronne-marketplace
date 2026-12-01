@@ -85,6 +85,19 @@ export type VersionDetail = {
   riskFlags: RiskFlag[];
   /** The submission it was released from (015); null when it wasn't released through review. */
   submissionId: string | null;
+  /** Where it came from when it was imported (154): its source and licence, and its note's state. */
+  imported?: {
+    sourceUrl: string;
+    sourcePath: string;
+    commit: string;
+    license: string | null;
+    /** The lines the licence match set aside, for a person to read (decision 8). */
+    setAside: string[];
+    /** A permission note applies to it (decision 3); `withdrawn` once root withdrew it. */
+    permission: "none" | "recorded" | "withdrawn";
+    /** The note, when one applies: who gave it, how, and its text (never its proof). */
+    note: { from: string; how: string; text: string } | null;
+  } | null;
 };
 
 /** A published item whose listed version depends on another, with the range it asks for (045). */

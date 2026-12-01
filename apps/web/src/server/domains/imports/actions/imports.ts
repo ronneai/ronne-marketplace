@@ -2,6 +2,7 @@ import { loadConfig } from "../../../config";
 import { isomorphicGitRemote } from "../../../git/isomorphic-git-remote";
 import { createRateLimiter } from "../../../rate-limit/rate-limiter";
 import { defaultDataPath } from "../../../runtime";
+import { instanceStorage } from "../../../storage";
 import { kyselyGitRepositoryRepository } from "../../git/repositories/kysely-git-repository-repository";
 import { getCurrentUser } from "../../identity/actions/session";
 import { clientIp } from "../../identity/models/client-ip";
@@ -43,6 +44,7 @@ const deps = async (
     },
     // The folder the start script cleans (`prepareStart`'s data directory).
     dataDir: defaultDataPath(""),
+    storage: instanceStorage,
     limiter: { consume: (userId) => limiter.consume([`user:${userId}`]) },
     previewLimiter: { consume: (userId) => previewLimiter.consume([`user:${userId}`]) },
   };
@@ -69,4 +71,24 @@ export const importItems = async (
 ) => {
   const actor = await actorOf(headers, app);
   return service.importItems(await deps(app, actor.user), actor, input);
+};
+
+/**
+ * What the import page needs (154): whether imports are on and this person may import somewhere,
+ * whether they're root (permission notes are root's), and the repositories root linked for
+ * reading (152), by name, for a private source.
+ */
+export const importPage = async (headers: Headers, app: AppAuth = getAppAuth()) => {
+  const actor = await actorOf(headers, app);
+  return service.importPage(await deps(app, actor.user), actor);
+};
+
+/** A permission note's proof (154), for root and the item's moderators only. */
+export const importPermissionProof = async (
+  headers: Headers,
+  submissionId: string,
+  app: AppAuth = getAppAuth(),
+) => {
+  const actor = await actorOf(headers, app);
+  return service.importPermissionProof(await deps(app, actor.user), actor, submissionId);
 };

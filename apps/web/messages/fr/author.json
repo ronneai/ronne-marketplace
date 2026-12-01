@@ -213,7 +213,8 @@
     "checkedTitle": "Vérifié pendant la saisie",
     "checked": "Dans l’éditeur, ronne.yaml et ses fichiers sont vérifiés pendant la saisie, avec les mêmes vérifications que le serveur lors de l’enregistrement.",
     "scopeWord": "portée",
-    "nameWord": "nom"
+    "nameWord": "nom",
+    "importInstead": "Ou <link>importez-en un depuis le dépôt d’une autre marketplace</link>."
   },
   "form": {
     "none": "(aucun)",
@@ -691,7 +692,22 @@
       "scan": "Analyse de sécurité",
       "scanCount": "Analyse de sécurité ({count, number})"
     },
-    "staleApproved": "Elle modifie la {version}, donc la publier maintenant annulerait ce que la {stale} a changé. Elle ne peut pas être publiée avant que l’auteur fasse un rebase sur la {stale}."
+    "staleApproved": "Elle modifie la {version}, donc la publier maintenant annulerait ce que la {stale} a changé. Elle ne peut pas être publiée avant que l’auteur fasse un rebase sur la {stale}.",
+    "imported": {
+      "heading": "Importé",
+      "flags": {
+        "imported": "Importé",
+        "permission": "Sans licence — autorisation enregistrée",
+        "permission_withdrawn": "Autorisation retirée"
+      },
+      "line": "Importé depuis {source}, {path} à {commit}, {license}.",
+      "setAside": "Mis de côté par la vérification de la licence, à lire :",
+      "note": {
+        "by": "Autorisation de {from}, {how, select, email {par courriel} agreement {par un accord écrit} statement {par une déclaration publique} other {}} :",
+        "link": "Où elle a été donnée",
+        "proof": "Télécharger la preuve"
+      }
+    }
   },
   "versions": {
     "intro": "Les versions ne changent jamais une fois publiées. Les étiquettes y dirigent les installations; marquer comme obsolète avertit, et retirer empêche les nouvelles installations.",
@@ -912,6 +928,80 @@
       "restoreTitle": "Rétablir ce résultat?",
       "restoreBody": "La marque et son motif sont retirés, et le résultat est de nouveau ouvert.",
       "findingName": "{title}{hasWhere, select, true {, {where}} other {}}, résultat {number, number}"
+    }
+  },
+  "import": {
+    "title": "Importer depuis un dépôt",
+    "description": "Importez des compétences, agents, commandes, règles et serveurs MCP depuis le dépôt git d’une autre marketplace. Chacun arrive comme votre brouillon, avec sa source, son commit et sa licence enregistrés, et est révisé comme les autres.",
+    "off": "Les importations sont désactivées sur cette instance : demandez à root de les activer.",
+    "notAllowed": "Vous ne pouvez pas importer sur cette instance : demandez à root qui peut importer.",
+    "where": {
+      "title": "D’où",
+      "from": "D’où",
+      "url": "Une adresse ou owner/repo",
+      "repository": "Un dépôt lié par root",
+      "source": "Dépôt",
+      "sourceHint": "Son adresse, comme https://github.com/acme/skills, ou owner/repo de GitHub.",
+      "ref": "Branche, étiquette ou commit",
+      "refPlaceholder": "La branche par défaut",
+      "path": "Dossier dans le dépôt",
+      "pathPlaceholder": "Tout le dépôt",
+      "look": "Regarder"
+    },
+    "found": {
+      "title": "Ce qu’il contient",
+      "at": "À {ref}, commit {commit}.",
+      "none": "Rien ici ne peut être importé : aucune compétence, agent, commande, règle ou serveur MCP là où on les cherche.",
+      "choose": "Importer {path}",
+      "via": "trouvé par {where}",
+      "name": "Nom",
+      "notImported": "{count, plural, one {# élément n’est pas importé} other {# éléments ne sont pas importés}}"
+    },
+    "licence": {
+      "ok": "Licence : {license}",
+      "notListed": "{license} n’est pas dans la liste de cette instance.",
+      "none": "Aucune licence trouvée : son auteur n’a pas permis la réutilisation.",
+      "unknown": "Sa licence ne peut pas être lue comme une licence que Ronne connaît.",
+      "setAside": "Mis de côté par la vérification de la licence, à lire :",
+      "askRoot": "Cet élément n’a pas de licence acceptée par cette instance : demandez à root."
+    },
+    "note": {
+      "title": "Note d’autorisation",
+      "intro": "Enregistrez l’autorisation qu’a cette instance de le copier et de le distribuer.",
+      "from": "Qui l’a donnée",
+      "how": "Comment",
+      "ways": {
+        "email": "Par courriel",
+        "agreement": "Un accord écrit",
+        "statement": "Une déclaration publique"
+      },
+      "text": "Le texte de l’autorisation",
+      "url": "Un lien vers elle (facultatif)",
+      "proof": "Preuve (facultative) : un PDF, une image ou un fichier texte, d’au plus 5 Mio",
+      "confirm": "J’ai l’autorisation de copier et de distribuer ce contenu dans cette instance."
+    },
+    "skipped": {
+      "link": "est un lien symbolique, jamais suivi",
+      "hooks": "contient des hooks, qui exécutent des commandes : jamais importés",
+      "programs": "contient des programmes, pas des éléments",
+      "remotePlugin": "est un plugin dans un autre dépôt : importez celui-là",
+      "commandPlugin": "est un plugin créé en exécutant une commande : jamais exécuté",
+      "invalidManifest": "n’est pas le manifeste que son outil lit",
+      "outside": "pointe hors du dépôt",
+      "notAnItem": "n’est pas un type d’élément que Ronne connaît",
+      "clientSpecific": "est le dossier propre d’un outil",
+      "missing": "n’est pas dans le dépôt",
+      "submodule": "est un autre dépôt (un sous-module), jamais récupéré",
+      "lfs": "est un pointeur Git LFS : son contenu est ailleurs"
+    },
+    "into": {
+      "scope": "Dans la portée",
+      "import": "{count, plural, =0 {Importer} one {Importer # élément} other {Importer # éléments}}"
+    },
+    "done": {
+      "title": "{count, plural, one {# brouillon prêt} other {# brouillons prêts}} : ouvrez-les pour vérifier et soumettre.",
+      "created": "(nouveau brouillon)",
+      "updated": "(brouillon mis à jour)"
     }
   }
 }

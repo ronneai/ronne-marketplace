@@ -43,6 +43,8 @@ export type ReviewView = {
   flags: RiskFlag[];
   /** An imported draft's flags (154): *Imported*, and its permission note's; empty otherwise. */
   importFlags: ImportFlag[];
+  /** Where an imported draft came from (154); null when it wasn't imported. */
+  imported: ImportView | null;
   issues: ManifestIssue[];
   /** What the security scan's gate (137) says of approving the latest revision. */
   gate: ScanGate;
@@ -126,25 +128,59 @@ const proposalView = async (
   };
 };
 
+/** An imported submission's provenance and flags (154), as the review page shows them. */
+export type ImportView = {
+  sourceUrl: string;
+  sourcePath: string;
+  commit: string;
+  license: string | null;
+  setAside: string[];
+  /** The note that applies, as anyone who may read the draft sees it: never its proof. */
+  permission: { from: string; how: string; text: string; url: string | null } | null;
+  hasProof: boolean;
+  /** Whether the viewer may download the proof: root and the workspace's moderators. */
+  canReadProof?: boolean;
+  withdrawnAt: Date | null;
+};
+
+const importOf = async (
+  repo: Pick<SubmissionRepository, "importOf">,
+  submissionId: string,
+): Promise<{ flags: ImportFlag[]; view: ImportView | null }> => {
+  const record = await repo.importOf(submissionId);
+  if (!record) return { flags: [], view: null };
+  const applies = noteApplies(record);
+  return {
+    flags: importFlags({
+      hasPermission: applies,
+      withdrawnAt: record.withdrawnAt,
+      pushAllowedAt: record.pushAllowedAt,
+    }),
+    view: {
+      sourceUrl: record.sourceUrl,
+      sourcePath: record.sourcePath,
+      commit: record.commit,
+      license: record.license,
+      setAside: record.licenseSetAside,
+      permission:
+        applies && record.permission
+          ? {
+              from: record.permission.from,
+              how: record.permission.how,
+              text: record.permission.text,
+              url: record.permission.url,
+            }
+          : null,
+      hasProof: applies && Boolean(record.permission?.fileKey),
+      withdrawnAt: applies ? record.withdrawnAt : null,
+    },
+  };
+};
+
 /**
  * A change proposal's suggested bump (017), from its latest revision against its base version;
  * null for a new item, or when the base can't be read. Releasing many at once (055) uses it.
  */
-/** An imported submission's flags (154), none when it wasn't imported. */
-const importFlagsOf = async (
-  repo: Pick<SubmissionRepository, "importOf">,
-  submissionId: string,
-): Promise<ImportFlag[]> => {
-  const record = await repo.importOf(submissionId);
-  return record
-    ? importFlags({
-        hasPermission: noteApplies(record),
-        withdrawnAt: record.withdrawnAt,
-        pushAllowedAt: record.pushAllowedAt,
-      })
-    : [];
-};
-
 export const suggestedBumpOf = async (deps: SubmissionDeps, submission: Submission) => {
   if (!submission.proposal) return null;
   const latest = (await deps.repo.revisions(submission.id)).at(-1);
@@ -215,7 +251,14 @@ export const getReview = async (
     unreleased: diff.unreleased,
     flags: manifest ? riskFlags(manifest, files.map(toPackageFile)) : [],
     // An imported draft's flags (154): *Imported*, and its permission note's, from its provenance.
-    importFlags: await importFlagsOf(deps.repo, submission.id),
+    ...(await (async () => {
+      const imported = await importOf(deps.repo, submission.id);
+      // The proof is root's and the workspace's moderators' to read (154): the reviewers here.
+      return {
+        importFlags: imported.flags,
+        imported: imported.view ? { ...imported.view, canReadProof: reviewer } : null,
+      };
+    })()),
     issues: latest ? await allIssues(deps, deps.repo, submission, files) : [],
     events: await deps.repo.events(submission.id),
     published,

@@ -213,7 +213,8 @@
     "checkedTitle": "Checked as you type",
     "checked": "In the editor, ronne.yaml and its files are checked as you type, with the same checks the server runs when you save.",
     "scopeWord": "scope",
-    "nameWord": "name"
+    "nameWord": "name",
+    "importInstead": "Or <link>import one from another marketplace's repository</link>."
   },
   "form": {
     "none": "(none)",
@@ -691,7 +692,22 @@
       "scan": "Security scan",
       "scanCount": "Security scan ({count, number})"
     },
-    "staleApproved": "It changes {version}, so releasing it now would undo what {stale} changed. It can't be released until the author rebases it onto {stale}."
+    "staleApproved": "It changes {version}, so releasing it now would undo what {stale} changed. It can't be released until the author rebases it onto {stale}.",
+    "imported": {
+      "heading": "Imported",
+      "flags": {
+        "imported": "Imported",
+        "permission": "Unlicensed — permission recorded",
+        "permission_withdrawn": "Permission withdrawn"
+      },
+      "line": "Imported from {source}, {path} at {commit}, {license}.",
+      "setAside": "Set aside by the licence match, for you to read:",
+      "note": {
+        "by": "Permission from {from}, {how, select, email {by email} agreement {by a written agreement} statement {by a public statement} other {}}:",
+        "link": "Where it was given",
+        "proof": "Download the proof"
+      }
+    }
   },
   "versions": {
     "intro": "Versions never change once published. Tags point installs at them; deprecating warns, and yanking stops new installs.",
@@ -912,6 +928,80 @@
       "restoreTitle": "Restore this finding?",
       "restoreBody": "The mark and its reason are removed, and the finding is open again.",
       "findingName": "{title}{hasWhere, select, true {, {where}} other {}}, finding {number, number}"
+    }
+  },
+  "import": {
+    "title": "Import from a repository",
+    "description": "Bring skills, agents, commands, rules and MCP servers in from another marketplace's git repository. Each comes in as your draft, with its source, commit and licence recorded, and is reviewed like any other.",
+    "off": "Imports are off on this instance: ask root to turn them on.",
+    "notAllowed": "You can't import on this instance: ask root who may import.",
+    "where": {
+      "title": "Where from",
+      "from": "Where from",
+      "url": "An address or owner/repo",
+      "repository": "A repository root linked",
+      "source": "Repository",
+      "sourceHint": "Its address, such as https://github.com/acme/skills, or GitHub's owner/repo.",
+      "ref": "Branch, tag or commit",
+      "refPlaceholder": "The default branch",
+      "path": "Folder inside it",
+      "pathPlaceholder": "The whole repository",
+      "look": "Look"
+    },
+    "found": {
+      "title": "What's there",
+      "at": "At {ref}, commit {commit}.",
+      "none": "Nothing here can be imported: no skills, agents, commands, rules or MCP servers where they're looked for.",
+      "choose": "Import {path}",
+      "via": "found by {where}",
+      "name": "Name",
+      "notImported": "{count, plural, one {# thing isn't imported} other {# things aren't imported}}"
+    },
+    "licence": {
+      "ok": "Licence: {license}",
+      "notListed": "{license} isn't on this instance's list.",
+      "none": "No licence found: its author hasn't allowed reuse.",
+      "unknown": "Its licence can't be read as one Ronne knows.",
+      "setAside": "Set aside by the licence match, for you to read:",
+      "askRoot": "This item has no licence this instance accepts: ask root."
+    },
+    "note": {
+      "title": "Permission note",
+      "intro": "Record the permission this instance has to copy and distribute it.",
+      "from": "Who gave it",
+      "how": "How",
+      "ways": {
+        "email": "By email",
+        "agreement": "A written agreement",
+        "statement": "A public statement"
+      },
+      "text": "The permission's text",
+      "url": "A link to it (optional)",
+      "proof": "Proof (optional): a PDF, an image or a text file, at most 5 MiB",
+      "confirm": "I have permission to copy and distribute this content in this instance."
+    },
+    "skipped": {
+      "link": "is a symbolic link, never followed",
+      "hooks": "holds hooks, which run commands: never imported",
+      "programs": "holds programs, not items",
+      "remotePlugin": "is a plugin in another repository: import that one",
+      "commandPlugin": "is a plugin made by running a command: never run",
+      "invalidManifest": "isn't the manifest its tool reads",
+      "outside": "points outside the repository",
+      "notAnItem": "isn't a kind of item Ronne has",
+      "clientSpecific": "is one tool's own folder",
+      "missing": "isn't in the repository",
+      "submodule": "is another repository (a submodule), never fetched",
+      "lfs": "is a Git LFS pointer: its content is elsewhere"
+    },
+    "into": {
+      "scope": "Into scope",
+      "import": "{count, plural, =0 {Import} one {Import # item} other {Import # items}}"
+    },
+    "done": {
+      "title": "{count, plural, one {# draft ready} other {# drafts ready}}: open them to check and submit.",
+      "created": "(new draft)",
+      "updated": "(draft updated)"
     }
   }
 }

@@ -434,3 +434,50 @@ Witnessed: 2026-12-01 09:53 EST, by the same agent (adversarial). Commit: 028321
 | R10, R11 | Lone surrogates refused; bidi and zero-width marks refused in `from` | yes | confirmed | each refused; `José Ñ` accepted; mutations fail tests |
 
 **Overall:** met. Remarks: U+2060, U+FEFF and U+061C are still accepted in `from`; a ZWJ emoji is refused there.
+
+## Task 7 — The screens
+
+Witnessed: 2026-12-01 10:16 EST, by a fresh agent (blind). Commit: caceb4a1 + working tree. Machine: macOS 27 (Darwin 27.2.0), Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | `/import` step 1: a URL or `owner/repo`, ref, path, or one of root's read repositories | no | confirmed | `ImportFlow.tsx`; `vitest --project unit src/features/import …` → passed; non-push repositories listed by `importPage` |
+| 2 | Step 2: each item's licence, why it can't be imported, the set-aside lines, what isn't imported | no | confirmed | test sees "Licence: MIT", the set-aside line, "No licence found…", "GPL-3.0-only isn't on this instance's list.", "2 things aren't imported"; mutation `blocked = false` → 2 tests fail |
+| 3 | Steps 3–4: scope, editable names, chosen items, Import, links to the drafts | no | confirmed | payload test; `a[href="/submissions/01DRAFT"]`, "1 draft ready" |
+| 4 | Non-root sees "ask root" with the reason and can't add a note; the server refuses too | no | confirmed | checkbox disabled; notes off disables it for root too; service throws `ImportPermissionRefusedError("notRoot")` |
+| 5 | Root with notes on gets the note form (who, how, text, link, proof, confirmation) | no | confirmed | test sees "Permission note", `proof:skill:skills/docx`, the confirmation sentence |
+| 6 | Imports tab: on/off, who, hosts, licences by kind with meanings, notes | no | confirmed | `ImportsForm.tsx`; `tabs.ts`, settings page; 5 tests pass |
+| 7 | Review page: provenance line above the files with set-aside lines and the *Imported* flag (and the note) | no | confirmed | placed before the risk summary and files; mutating the set-aside condition fails the test |
+| 8 | The proof link shows only to root and the workspace's moderators | no | confirmed | `canReadProof` from `submissions.review`; dropping it fails the test; service access in `permissions.db.test.ts` |
+| 9 | The proof route: a download with the bytes' type, `nosniff`, 404 for anyone else | no | confirmed | probe: `text/plain`, `attachment; filename="permission-proof.txt"`, `nosniff`, `private, no-store`; unknown extension → octet-stream; not allowed or none → 404 |
+| 10 | The item page's Overview shows the provenance, flag, set-aside lines and note | no | partly | line and flags shown; set-aside lines and note missing (fixed, re-check 1–2) |
+| 11 | Component tests cover each state | no | partly | empty preview, the off/not-allowed notices and the withdrawn review flag untested (fixed, re-check 1) |
+| 12 | E2E: import a skill from the local git server, submit it, see the flag and provenance in review | no | confirmed | `playwright test imports.e2e.ts --project=chromium` → 1 passed |
+| 13 | Phone sweep passes with `/import` and `?tab=imports` | no | confirmed | `mobile-sweep.mobile.e2e.ts --project=phone` → 15 passed |
+| 14 | Messages in en, pt, fr with the same keys; no raw text or colours | no | confirmed | key probe: none missing or equal to English; `biome lint` 0 errors; only tokens |
+
+**Overall:** not met (rows 10, 11).
+
+### Re-check 1
+
+Witnessed: 2026-12-01 10:22 EST, by a fresh agent (blind). Commit: caceb4a1 + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 10a | The Overview shows the set-aside lines and the note (who, how, text), never the proof | yes | confirmed | `ImportedLine.tsx`; test sees both; 471 unit tests passed |
+| 10b | `importedOf` reads the set-aside lines and gives the note only when it applies | yes | confirmed | probe with two lines (one Unicode) passed on SQLite, PostgreSQL, MySQL, MariaDB |
+| 10c | The db test checks both on four databases | yes | partly | passes, but empty set-aside and no stale-note case: two mutations survive |
+| 10d | `item.overview.imported.setAside` and `.note` in three languages | yes | confirmed | key probe; same placeholders |
+| 11 | Empty preview, off/not-allowed notices, withdrawn review flag tested | yes | confirmed | 13 → 16 tests, all pass |
+
+**Overall:** not met (row 10c).
+
+### Re-check 2
+
+Witnessed: 2026-12-01 10:24 EST, by a fresh agent (blind). Commit: caceb4a1 + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 10c | The db test checks real set-aside lines and a note no longer applying after a licensed re-import | yes | confirmed | 1 passed on SQLite, PostgreSQL, MySQL, MariaDB; set-aside always `[]` → fails; `applies &&` removed → fails |
+
+**Overall:** met.

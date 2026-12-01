@@ -50,6 +50,7 @@ export const PAGE_ROOTS = [
   "catalogue",
   "device",
   "feedback",
+  "import",
   "items",
   "menu",
   "notifications",

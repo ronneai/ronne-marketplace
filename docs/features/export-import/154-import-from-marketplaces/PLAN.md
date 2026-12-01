@@ -56,7 +56,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     not only hidden), the proof's limits, the flag on the revision, the item left out of a push until
     allowed, and a withdrawal; the proof is readable only by root and the item's moderators.
 
-- [ ] **7. The screens.**
+- [x] **7. The screens.**
   - `/import` (where from, what's there with licences and what their match set aside, into,
     import), the Imports tab, the provenance line with the set-aside lines (decision 8) and the
     *Imported* flag on the review page and the item page; messages in the three languages.

@@ -1030,6 +1030,7 @@
       "authentication": "Autenticação",
       "email": "E-mail",
       "git": "Repositórios git",
+      "imports": "Importações",
       "privacy": "Privacidade",
       "notice": "Comunicado",
       "scan": "Verificação de segurança",
@@ -1821,6 +1822,65 @@
           "public": "O host diz que este repositório é público.",
           "unknown": "O Ronne não conseguiu ler se este repositório é privado."
         }
+      }
+    },
+    "imports": {
+      "title": "Importações",
+      "intro": "As pessoas podem trazer habilidades, agentes, comandos, regras e servidores MCP de repositórios git de outros marketplaces, como rascunhos revisados como qualquer outro. Cada item guarda sua origem, commit e licença.",
+      "enabled": "Permitir importações",
+      "enabledHint": "Desativado por padrão: importar busca repositórios nos hosts abaixo.",
+      "who": {
+        "legend": "Quem pode importar",
+        "creators": "Todos que podem criar rascunhos",
+        "moderators": "Moderadores e administradores",
+        "root": "Só o root"
+      },
+      "hosts": {
+        "label": "Hosts de onde as importações podem buscar",
+        "hint": "Um por linha, como github.com ou git.acme.internal:8443. Só estes são buscados, inclusive o servidor git da sua empresa depois que você o listar."
+      },
+      "licences": {
+        "legend": "Licenças que permitem reutilização",
+        "intro": "Um item só entra com uma licença marcada aqui. Um item sem licença só entra com uma nota de permissão registrada pelo root.",
+        "otherLabel": "Outros ids SPDX",
+        "otherHint": "Separados por espaços, como LicenseRef-acme. Um id de cada vez, nunca uma expressão."
+      },
+      "kinds": {
+        "permissive": {
+          "name": "Permissivas",
+          "means": "Use, altere e compartilhe; mantenha o aviso."
+        },
+        "public-domain": {
+          "name": "Domínio público",
+          "means": "Nenhuma condição."
+        },
+        "attribution": {
+          "name": "Atribuição",
+          "means": "Use livremente; dê crédito ao autor."
+        },
+        "weak-copyleft": {
+          "name": "Copyleft fraco",
+          "means": "Mudanças nestes arquivos são compartilhadas sob a mesma licença."
+        },
+        "copyleft": {
+          "name": "Copyleft forte",
+          "means": "Tudo o que for feito a partir dele passa a mesma licença a todos para quem for copiado."
+        },
+        "non-commercial": {
+          "name": "Não comercial",
+          "means": "Proíbe uso comercial: uma empresa em geral não pode usá-lo."
+        },
+        "no-derivatives": {
+          "name": "Sem derivações",
+          "means": "Proíbe alterá-lo: nenhuma edição, nem pequena."
+        }
+      },
+      "notes": "Notas de permissão",
+      "notesHint": "O root pode importar um item sem uma licença da lista registrando quem deu a permissão e como.",
+      "save": "Salvar",
+      "done": {
+        "saved": "Importações salvas.",
+        "unchanged": "Nada mudou."
       }
     }
   },

@@ -7,6 +7,7 @@ export const SETTINGS_TABS = [
   { id: "authentication", href: "/admin/settings?tab=authentication" },
   { id: "email", href: "/admin/settings?tab=email" },
   { id: "git", href: "/admin/settings?tab=git" },
+  { id: "imports", href: "/admin/settings?tab=imports" },
   { id: "privacy", href: "/admin/settings?tab=privacy" },
   { id: "notice", href: "/admin/settings?tab=notice" },
   { id: "scan", href: "/admin/settings?tab=scan" },

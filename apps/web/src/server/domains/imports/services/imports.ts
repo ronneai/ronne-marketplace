@@ -703,3 +703,31 @@ export const allowImportPush = async (
     );
   });
 };
+
+export type ImportPageView = {
+  enabled: boolean;
+  mayImport: boolean;
+  root: boolean;
+  permissionNotes: boolean;
+  repositories: { id: string; name: string }[];
+};
+
+/** The import page's start (154): the policy as it concerns this person, and root's read repositories. */
+export const importPage = async (deps: ImportDeps, actor: ImportActor): Promise<ImportPageView> => {
+  const user = requireUser(actor);
+  const policy = await importPolicy(deps.settings);
+  const mayImport = policy.enabled && mayImportSomewhere(policy.who, user);
+  const repositories = mayImport
+    ? (await deps.git.repo.list())
+        .filter((row) => row.use !== "push")
+        .map((row) => ({ id: row.id, name: row.name }))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : [];
+  return {
+    enabled: policy.enabled,
+    mayImport,
+    root: user.role === "root",
+    permissionNotes: policy.permissionNotes,
+    repositories,
+  };
+};
