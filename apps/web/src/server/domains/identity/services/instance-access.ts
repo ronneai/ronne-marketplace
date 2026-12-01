@@ -116,6 +116,8 @@ export const endSessionsForNewSecret = async (
   rekeySetting?: (key: string, stored: string) => string | null,
   /** The same for the queued emails' bodies (189), by outbox row. */
   rekeyMailBody?: (id: string, stored: string) => string | null,
+  /** The same for the git repositories' tokens (152), by repository and its URL. */
+  rekeyGitToken?: (id: string, url: string, stored: string) => string | null,
 ): Promise<{
   sessions: number;
   twoFactorCleared: number;
@@ -127,6 +129,9 @@ export const endSessionsForNewSecret = async (
   /** Queued emails re-sealed (189), and those whose body the old key couldn't read, dropped. */
   mailResealed: number;
   mailDropped: number;
+  /** Git repositories' tokens re-sealed (152), and those the old key couldn't read (they stay). */
+  gitTokens: number;
+  gitUnreadable: number;
 }> => {
   const now = (deps.now ?? (() => new Date()))();
   return deps.repo.transaction(async (repo) => {
@@ -171,6 +176,16 @@ export const endSessionsForNewSecret = async (
           if (await repo.dropMailBody(id, bodyEnc)) mailDropped++;
         } else if (await repo.setMailBody(id, bodyEnc, next)) mailResealed++;
       }
+    // The git repositories' tokens (152), written only over the value read. One the old key can't
+    // open stays, and stays unreadable: the tab says to enter it again.
+    let gitTokens = 0;
+    let gitUnreadable = 0;
+    if (rekeyGitToken)
+      for (const { id, url, tokenEnc } of await repo.gitTokens()) {
+        const next = rekeyGitToken(id, url, tokenEnc);
+        if (next === null) gitUnreadable++;
+        else if (await repo.replaceGitToken(id, tokenEnc, next)) gitTokens++;
+      }
     await repo.recordAudit(
       {
         actorId: null,
@@ -184,6 +199,7 @@ export const endSessionsForNewSecret = async (
           ...(settingSecrets > 0 ? { settingSecretsReencrypted: settingSecrets } : {}),
           ...(mailResealed > 0 ? { mailResealed } : {}),
           ...(mailDropped > 0 ? { mailDropped } : {}),
+          ...(gitTokens > 0 ? { gitTokensReencrypted: gitTokens } : {}),
         },
       },
       now,
@@ -198,6 +214,8 @@ export const endSessionsForNewSecret = async (
       settingUnreadable,
       mailResealed,
       mailDropped,
+      gitTokens,
+      gitUnreadable,
     };
   });
 };

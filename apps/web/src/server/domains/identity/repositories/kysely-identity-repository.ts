@@ -10,6 +10,7 @@ import type { Database } from "../../../db/schema";
 import { containsInsensitive } from "../../../db/search";
 import type { DatabaseDialect } from "../../../db/url";
 import { recordAudit } from "../../audit/actions/audit";
+import { kyselyGitRepositoryRepository } from "../../git/repositories/kysely-git-repository-repository";
 import { kyselyOutboxRepository } from "../../mail/repositories/kysely-outbox-repository";
 import { mailQueued, queueSecurityNotice } from "../../mail/services/notices";
 import { isLocale, type Locale } from "../models/locale";
@@ -580,6 +581,14 @@ export const kyselyIdentityRepository = (
         .execute();
     },
 
+    async gitTokens() {
+      return kyselyGitRepositoryRepository(db, dialect).tokens();
+    },
+
+    async replaceGitToken(id, from, to) {
+      return kyselyGitRepositoryRepository(db, dialect).replaceToken(id, from, to);
+    },
+
     async mailBodies() {
       return kyselyOutboxRepository(db, dialect).sealedBodies();
     },
@@ -733,6 +742,23 @@ export const kyselyIdentityRepository = (
         .where("identifier", "like", "two-factor-setup:%")
         .execute();
       return Number(records.numDeletedRows);
+    },
+
+    async scimManaged(userId) {
+      // Under the user row's lock, which SCIM's adoption takes before it adds a link: a link
+      // committed after this read waits for the reset (192).
+      await forUpdate(
+        db.selectFrom("user").select("id").where("id", "=", userId),
+        dialect,
+      ).execute();
+      // A live link, SCIM on or off: what Admin › Users shows as managed (accountStates).
+      const row = await db
+        .selectFrom("scim_users")
+        .select("id")
+        .where("user_id", "=", userId)
+        .where("deleted_at", "is", null)
+        .executeTakeFirst();
+      return row !== undefined;
     },
 
     async deleteSessions(userId) {

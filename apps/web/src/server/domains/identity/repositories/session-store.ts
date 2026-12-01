@@ -20,12 +20,17 @@ export interface SessionStore {
   /**
    * Opens a session for a user an identity provider's sign-in decided on (106). Returns the
    * response headers (with Set-Cookie) and the session, or null when the user can't sign in
-   * (disabled meanwhile: the session hook refuses it).
+   * (disabled meanwhile: the session hook refuses it). With `twoFactor` (a social provider, 192)
+   * and two-factor on for the account, no session: the second step's challenge instead (its
+   * cookie in the headers), as after a password.
    */
   startSession(
     headers: Headers,
     userId: string,
-  ): Promise<{ headers: Headers; session: SessionRef } | null>;
+    options?: { twoFactor: boolean; provider: string },
+  ): Promise<
+    { headers: Headers; session: SessionRef } | { headers: Headers; challenge: true } | null
+  >;
   /** Ends the request's session. */
   signOut(headers: Headers): Promise<void>;
   /**

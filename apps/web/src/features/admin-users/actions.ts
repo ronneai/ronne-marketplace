@@ -181,6 +181,7 @@ export const resetPasswordFromForm = serverAction(
         chosenPassword(form),
         undefined,
         form.get("requireChange") === "on",
+        form.get("scimConfirm") === "on",
       );
       return { oneTime: reset };
     }),

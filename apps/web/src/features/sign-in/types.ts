@@ -33,5 +33,6 @@ export const SSO_ERROR_CODES = [
   "unavailable",
   "expired",
   "rate_limited",
+  "link_first",
 ] as const;
 export type SsoErrorCode = (typeof SSO_ERROR_CODES)[number];

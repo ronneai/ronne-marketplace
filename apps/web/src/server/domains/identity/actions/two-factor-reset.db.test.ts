@@ -225,6 +225,8 @@ describe("a new AUTH_SECRET", () => {
       settingUnreadable: 0,
       mailResealed: 0,
       mailDropped: 0,
+      gitTokens: 0,
+      gitUnreadable: 0,
     });
     expect(written).toBe(true);
     expect(await records()).toBe(0);

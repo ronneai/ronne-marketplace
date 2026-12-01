@@ -20,6 +20,7 @@ import {
   hasUsableProvider,
   passwordUsersAffected,
   signInProviders,
+  signUpProviders,
 } from "./password-policy";
 import { signIn } from "./session";
 import { completeTwoFactorSignIn, confirmTwoFactor, startTwoFactor } from "./two-factor";
@@ -343,5 +344,44 @@ describe("the reserved address", () => {
     expect(
       await t.db.selectFrom("session").select("id").where("user_id", "=", reserved).execute(),
     ).toEqual([]);
+  });
+});
+
+describe("the sign-up page's providers (192)", () => {
+  const insert = (id: string, preset: string, values: Record<string, unknown> = {}) =>
+    t.db
+      .insertInto("identity_providers")
+      .values({
+        id,
+        type: "oidc",
+        preset,
+        name: id,
+        enabled: toDbBoolean(true, t.dialect),
+        config: "{}",
+        secret_enc: null,
+        domains: "[]",
+        link_by_email: toDbBoolean(false, t.dialect),
+        groups_claim: null,
+        created_at: toDbDate(new Date(), t.dialect),
+        updated_at: toDbDate(new Date(), t.dialect),
+        creates_accounts: toDbBoolean(true, t.dialect),
+        any_domain: toDbBoolean(true, t.dialect),
+        ...values,
+      } as never)
+      .execute();
+
+  it("lists only social providers that are on and may create accounts", async () => {
+    await insert("google", "google-account");
+    await insert("linkedin", "linkedin");
+    await insert("acme", "okta");
+    await insert("off", "google-account", { enabled: toDbBoolean(false, t.dialect) });
+    await insert("closed", "linkedin", { creates_accounts: toDbBoolean(false, t.dialect) });
+    expect((await signUpProviders(app)).map((p) => p.id)).toEqual(["google", "linkedin"]);
+  });
+
+  it("reads a row 191 never wrote by 106's rule, its listed domains", async () => {
+    await insert("listed", "google-account", { creates_accounts: null, domains: '["acme.com"]' });
+    await insert("unlisted", "google-account", { creates_accounts: null, domains: "[]" });
+    expect((await signUpProviders(app)).map((p) => p.id)).toEqual(["listed"]);
   });
 });

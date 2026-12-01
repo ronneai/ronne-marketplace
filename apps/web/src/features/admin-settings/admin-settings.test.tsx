@@ -40,10 +40,29 @@ const tokenPolicy = vi.hoisted(() => ({
   shortenTokens: vi.fn(),
 }));
 vi.mock("@/server/domains/identity/actions/token-policy", () => tokenPolicy);
-vi.mock("@/server/domains/identity/actions/identity-providers", () => ({
-  providerRows: async () => [],
-  providerMailReady: async () => false,
-}));
+vi.mock("@/server/domains/identity/actions/identity-providers", async () => {
+  const { OIDC_PRESETS } = await import("@/server/domains/identity/models/oidc-presets");
+  return {
+    providerRows: async () => [],
+    providerMailReady: async () => false,
+    // Add provider's page (192's Back link): no provider yet, the presets as cards.
+    providerPage: async () => ({
+      provider: null,
+      status: null,
+      mappings: [],
+      workspaces: [],
+      presets: OIDC_PRESETS,
+      fields: [],
+      redirectUri: null,
+      callbackBase: "https://ronne.example/api/auth/sso/callback/",
+      steps: {},
+      canEnable: false,
+      lastTest: null,
+      mailReady: false,
+      blockedDomains: [],
+    }),
+  };
+});
 vi.mock("@/server/domains/settings/actions/account-rules", async () => {
   const { DEFAULT_ACCOUNT_RULES } = await import("@/server/domains/settings/models/account-rules");
   return { adminAccountRules: vi.fn(async () => DEFAULT_ACCOUNT_RULES) };
@@ -106,9 +125,14 @@ const { PendingErasures } = await import("./privacy/PendingErasures");
 const { InvalidRetentionError } = await import("@/server/domains/settings/exceptions/errors");
 const { default: AdminSettingsPage } = await import("@/app/(app)/admin/settings/page");
 
-/** The page as Next.js renders it, for `?tab=` (none: the bare address). */
-const AdminSettings = (tab?: string) =>
-  AdminSettingsPage({ searchParams: Promise.resolve(tab === undefined ? {} : { tab }) });
+/** The page as Next.js renders it, for `?tab=` (none: the bare address) and `&section=` (192). */
+const AdminSettings = (tab?: string, section?: string) =>
+  AdminSettingsPage({
+    searchParams: Promise.resolve({
+      ...(tab === undefined ? {} : { tab }),
+      ...(section === undefined ? {} : { section }),
+    }),
+  });
 
 const form = (policy: string) => {
   const data = new FormData();
@@ -217,6 +241,50 @@ describe("Admin › Settings' tabs (122)", () => {
     expect(html).not.toContain("Usage reporting");
     expect(html).not.toContain(">Plugin feeds</h2>");
     expect(feeds.pluginFeedStats).not.toHaveBeenCalled();
+  });
+
+  it("splits Authentication into sub-tabs, each with only its panels (192)", async () => {
+    const { AUTH_SECTIONS } = await import("./authentication/sections");
+    const all = AUTH_SECTIONS.flatMap((s) => [...s.panels]);
+    for (const section of AUTH_SECTIONS) {
+      root();
+      const html = renderToStaticMarkup(await AdminSettings("authentication", section.id));
+      for (const panel of all)
+        if ((section.panels as readonly string[]).includes(panel))
+          expect(html, `${section.id}: ${panel}`).toContain(`id="${panel}"`);
+        else expect(html, `${section.id}: ${panel}`).not.toContain(`id="${panel}"`);
+      // The sub-tabs, this one current.
+      expect(html).toMatch(
+        new RegExp(
+          // The current pill holds its sliding highlight, then its label.
+          `aria-current="page"[^>]*>(?:<span aria-hidden="true"[^>]*></span>)?<span[^>]*>${{ overview: "Overview", providers: "Providers", accounts: "Accounts", passwords: "Passwords", "two-factor": "Two-factor", tokens: "Tokens" }[section.id]}<`,
+        ),
+      );
+    }
+    // A segmented control, one level below Settings' own underlined tabs (192, owner 2026-11-30).
+    root();
+    const page = renderToStaticMarkup(await AdminSettings("authentication", "providers"));
+    expect(page.match(/data-variant="pills"/g)).toHaveLength(6);
+    expect(page.match(/data-variant="underline"/g)?.length).toBeGreaterThan(5);
+    root();
+    const unknown = renderToStaticMarkup(await AdminSettings("authentication", "nope"));
+    expect(unknown).toContain('id="sign-in-methods"');
+    expect(unknown).not.toContain('id="identity-providers"');
+  });
+
+  it("sends a provider page's Back to the Providers sub-tab (192)", async () => {
+    root();
+    const html = renderToStaticMarkup(
+      await AdminSettingsPage({
+        searchParams: Promise.resolve({ tab: "authentication", provider: "new" }),
+      }),
+    );
+    expect(html).toContain('href="/admin/settings?tab=authentication&amp;section=providers"');
+    // The sub-tabs stay in view, Providers current (192).
+    expect(html.match(/data-variant="pills"/g)).toHaveLength(6);
+    expect(html).toMatch(
+      /aria-current="page"[^>]*data-variant="pills"[^>]*>(?:<span aria-hidden="true"[^>]*><\/span>)?<span[^>]*>Providers</,
+    );
   });
 
   it("is a 404 on every tab for anyone but root", async () => {
@@ -400,7 +468,7 @@ describe("Admin › Settings › Authentication › Two-factor sign-in (105)", (
     expect(html.match(/checked=""/g)).toHaveLength(1);
   });
 
-  it("is on the Authentication tab with the requirement listed under Sign-in methods", async () => {
+  it("is on the Authentication tab's Two-factor sub-tab, the requirement listed under Sign-in methods", async () => {
     session.getCurrentUser.mockResolvedValue({ id: "r", role: "root" });
     settings.instanceSettings.mockResolvedValueOnce({
       usagePolicy: "off",
@@ -409,10 +477,19 @@ describe("Admin › Settings › Authentication › Two-factor sign-in (105)", (
       twoFactorPolicy: "reviewers",
       tokenPolicy: { maxDays: 365, reviewersMaxDays: 90 },
     });
-    const html = renderToStaticMarkup(await AdminSettings("authentication"));
+    const html = renderToStaticMarkup(await AdminSettings("authentication", "two-factor"));
     expect(html).toContain('aria-label="Two-factor sign-in"');
-    expect(html).toContain("Required for reviewers and root.");
     expect(html).toMatch(/checked="" value="reviewers"/);
+    settings.instanceSettings.mockResolvedValueOnce({
+      usagePolicy: "off",
+      usagePolicyChangedAt: null,
+      usageMinimum: 0,
+      twoFactorPolicy: "reviewers",
+      tokenPolicy: { maxDays: 365, reviewersMaxDays: 90 },
+    });
+    expect(renderToStaticMarkup(await AdminSettings("authentication"))).toContain(
+      "Required for reviewers and root.",
+    );
   });
 
   it("saves the requirement, and shows a domain error", async () => {
@@ -439,6 +516,7 @@ describe("Sign-in methods with identity providers (106)", () => {
     name,
     type: "oidc",
     typeLabel: "OpenID Connect",
+    preset: "okta",
     presetLabel: "Okta",
     issuer: "https://idp.example",
     domains: enabled ? ["acme.com"] : [],

@@ -34,6 +34,7 @@ const provider = (overrides: Partial<ProviderRow> = {}): ProviderRow => ({
   name: "Entra",
   type: "oidc",
   typeLabel: "OpenID Connect",
+  preset: "entra",
   presetLabel: "Microsoft Entra ID",
   issuer: "https://login.microsoftonline.com/x/v2.0",
   domains: ["acme.com"],
@@ -68,8 +69,43 @@ describe("the ways in (191)", () => {
       ["provider", "Google", true, true, "any", false],
       ["provider", "Okta", false, false, ["acme.com"], false],
     ]);
-    expect(ways[0]).toMatchObject({ href: "#self-registration", linkByEmail: null });
+    expect(ways[0]).toMatchObject({
+      href: "/admin/settings?tab=authentication&section=accounts#self-registration",
+      linkByEmail: null,
+    });
     expect(ways[1]?.href).toBe("/admin/settings?tab=authentication&provider=entra");
+  });
+
+  it("says a social provider links its own addresses only, whatever its link setting (192)", () => {
+    const ways = waysIn({
+      signUp: DEFAULT_SIGN_UP_POLICY,
+      providers: [
+        provider({
+          id: "g",
+          name: "Google",
+          preset: "google-account",
+          issuer: "https://accounts.google.com",
+          linkByEmail: true,
+        }),
+        provider({
+          id: "g2",
+          name: "Google elsewhere",
+          preset: "google-account",
+          issuer: "https://Accounts.Google.com",
+          linkByEmail: true,
+        }),
+        provider({ id: "li", name: "LinkedIn", preset: "linkedin", linkByEmail: true }),
+        provider({ id: "w", name: "Workspace", preset: "google", linkByEmail: true }),
+      ],
+      blockedDomains: [],
+      mailReady: true,
+    });
+    expect(ways.slice(1).map((w) => [w.name, w.linkByEmail])).toEqual([
+      ["Google", "authority"],
+      ["Google elsewhere", false],
+      ["LinkedIn", false],
+      ["Workspace", true],
+    ]);
   });
 
   it("warns about a listed domain the block list keeps out, only where it would create accounts", () => {
@@ -138,7 +174,7 @@ describe("the Who may create accounts panel (191)", () => {
       ["Entra", "Yes", "Yes", "acme.com, acme.org", "Yes", "Yes"],
     ]);
     expect([...host.querySelectorAll("tbody a")].map((a) => a.getAttribute("href"))).toEqual([
-      "#self-registration",
+      "/admin/settings?tab=authentication&section=accounts#self-registration",
       "/admin/settings?tab=authentication&provider=entra",
     ]);
     const text = host.textContent ?? "";

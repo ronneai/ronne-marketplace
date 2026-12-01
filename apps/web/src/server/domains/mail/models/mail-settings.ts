@@ -165,7 +165,7 @@ export const instanceContact = (value: string): string | null => {
 export const isInstanceContact = (value: string): boolean => instanceContact(value) !== null;
 
 /** The operator's `RONNE_MAIL_HOSTS`: names or addresses, comma- or space-separated, any case. */
-export { parseAllowedHosts as parseMailRelays } from "../../scans/models/endpoint";
+export { parseAllowedHosts as parseMailRelays } from "../../../net/endpoint";
 
 /**
  * What the reason category was, and when, of the last test or delivery: the tab's status. A result

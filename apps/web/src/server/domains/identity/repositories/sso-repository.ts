@@ -14,6 +14,11 @@ export type SsoSignInState = {
   next: string;
   /** A *Test sign-in* by this root of this version of the provider (task 6), or a real one. */
   test: { by: string; version: string } | null;
+  /**
+   * Link mode (192): attach the provider's subject to this signed-in account, on Account ›
+   * Sign-in methods, instead of signing anyone in. Absent on states from before 192.
+   */
+  link?: { userId: string } | null;
 };
 
 /** What signing in with a provider needs from storage (feature 106). */
@@ -31,6 +36,8 @@ export interface SsoRepository {
   lockProvider(providerId: string): Promise<void>;
   /** Whether SCIM is on for the provider (108): its groups are then SCIM's, not the sign-in's. */
   scimEnabled(providerId: string): Promise<boolean>;
+  /** Whether a SCIM-enabled provider manages the account (192): a social provider may not link it. */
+  scimManaged(userId: string): Promise<boolean>;
   /** The user linked to this provider's subject, compared exactly (MySQL's text isn't). */
   findLinkedUser(providerId: string, subject: string): Promise<string | null>;
   /** The subjects of this provider already linked to the user. */
