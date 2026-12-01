@@ -2,11 +2,13 @@ import { newId } from "../../../db/ids";
 import { isUniqueViolation } from "../../../db/locks";
 import type { GitTarget } from "../../../git/git-http";
 import { type GitRemote, GitRemoteError } from "../../../git/git-remote";
-import { checkEndpoint, checkGitUrl, type Resolver } from "../../../net/endpoint";
+import { checkGitUrl } from "../../../net/endpoint";
 import type { JsonGet } from "../../../net/json-get";
 import { requirePermission } from "../../identity/models/permissions";
 import type { CurrentUser } from "../../identity/models/user";
 import {
+  GitConnectionFailedError,
+  GitRepositoryChangedError,
   GitRepositoryNameTakenError,
   GitRepositoryNotFoundError,
   GitTokenUnreadableError,
@@ -41,9 +43,6 @@ export type GitDeps = {
   repo: GitRepositoryRepository;
   /** AUTH_SECRET, to seal and open the tokens; null on an instance not set up. */
   authSecret: string | null;
-  /** The operator's RONNE_GIT_HOSTS, parsed. */
-  allowedHosts: ReadonlySet<string>;
-  resolve: Resolver;
   /** The git client for a checked repository (`server/git`), for 153 and 154. */
   remote?: (target: GitTarget) => GitRemote;
   /** One GET to a host's API (`server/net/json-get`), for the visibility (4b); left out, it isn't read. */
@@ -107,14 +106,11 @@ const view = (deps: GitDeps, row: GitRepositoryRow): GitRepositoryView => {
 };
 
 /** The form, checked: the URL as checked (never as typed), the rest trimmed and in range. */
-const checkInput = async (deps: GitDeps, input: GitRepositoryInput) => {
+const checkInput = (deps: GitDeps, input: GitRepositoryInput) => {
   const name = input.name.trim();
   if (!NAME.test(name)) throw new InvalidGitRepositoryError("name");
   if (input.url.trim() === "") throw new InvalidGitRepositoryError("url");
-  const checked = await checkGitUrl(input.url, {
-    allowedHosts: deps.allowedHosts,
-    resolve: deps.resolve,
-  });
+  const checked = checkGitUrl(input.url);
   if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
   const kindTyped = input.hostKind?.trim() ?? "";
   if (kindTyped !== "" && !(HOST_KINDS as readonly string[]).includes(kindTyped))
@@ -170,19 +166,16 @@ const askVisibility = async (
   token: string | null,
   username: string | null,
 ): Promise<VisibilityRead> => {
-  const checks = { allowedHosts: deps.allowedHosts, resolve: deps.resolve };
   const allowed = apiOrigins(kind, checked.url);
   let read: VisibilityRead = { visibility: "unknown", outcome: "not asked" };
   if (!deps.jsonGet) return read;
   for (const request of visibilityRequests(kind, checked.url, token, username)) {
     if (!allowed.includes(request.url.origin)) break;
-    let addresses = checked.addresses;
-    if (request.url.origin !== checked.url.origin) {
-      const api = await checkEndpoint(request.url.href, checks);
-      if (!api.ok) return { visibility: "unknown", outcome: "unreachable" };
-      addresses = api.addresses;
-    }
-    const answer = await deps.jsonGet({ url: request.url, headers: request.headers, addresses });
+    const answer = await deps.jsonGet({
+      url: request.url,
+      headers: request.headers,
+      addresses: null,
+    });
     // No answer, or the host's API down (5xx): the last value read stays.
     if (answer.status === 0 || answer.status >= 500)
       return { visibility: "unknown", outcome: "unreachable" };
@@ -200,16 +193,13 @@ const askVisibility = async (
 /**
  * Reads the repository's visibility from its host's API (152, 4b), with its own token, and records
  * it with when it was read: on save, on Test connection and before every push (153). The token goes
- * only to the repository's origin or its host's known API origin, and the API host passes the same
- * URL checks. No answer at all keeps the last value read.
+ * only to the repository's origin or its host's known API origin. No answer at all keeps the last
+ * value read.
  */
 export const readGitVisibility = async (deps: GitDeps, id: string): Promise<VisibilityRead> => {
   const row = await deps.repo.byId(id);
   if (!row) throw new GitRepositoryNotFoundError();
-  const checked = await checkGitUrl(row.url, {
-    allowedHosts: deps.allowedHosts,
-    resolve: deps.resolve,
-  });
+  const checked = checkGitUrl(row.url);
   if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
   const token =
     row.tokenEnc && deps.authSecret
@@ -243,10 +233,65 @@ export type ConnectionTest = {
 };
 
 /**
- * Test connection (152): the form as it is, with the token typed now or the kept one (only when
- * it was kept for this repository and this origin). Lists the remote's references (git's
- * `info/refs`); nothing is cloned and nothing is written. When reached, reads the visibility, and
- * records it on a saved repository whose URL and host kind didn't change.
+ * Connects to the repository as the form has it (152): the token typed now, or the kept one only
+ * when it was kept for this repository and this origin (and Remove wasn't asked). Lists the
+ * remote's references (git's `info/refs`); nothing is cloned and nothing is written.
+ */
+const connect = async (
+  deps: GitDeps,
+  fields: Awaited<ReturnType<typeof checkInput>>,
+  row: GitRepositoryRow | null,
+  removeToken: boolean,
+) => {
+  const checked = checkGitUrl(fields.url);
+  if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
+  let token: string | null = fields.token || null;
+  if (!token && row?.tokenEnc && !removeToken) {
+    if (!deps.authSecret) throw new GitTokenUnreadableError();
+    token = openToken(deps.authSecret, row.id, checked.url.origin, row.tokenEnc);
+    // Kept for another origin: it never goes to this one. Unreadable: say so.
+    if (token === null && origin(row.url) === checked.url.origin)
+      throw new GitTokenUnreadableError();
+  }
+  if (!deps.remote) throw new Error("connecting needs a git client");
+  const credential = token
+    ? { username: fields.username ?? defaultUsername(fields.hostKind), token }
+    : null;
+  const answer = (result: ConnectionTest["result"]): ConnectionTest => ({
+    result,
+    host: checked.url.host,
+    branch: fields.branch,
+    use: fields.use,
+    withToken: credential !== null,
+    visibility: null,
+  });
+  try {
+    const refs = await deps.remote({ url: checked.url, addresses: null, credential }).listRefs();
+    return {
+      checked,
+      token,
+      test: answer(
+        refs.some((r) => r.ref === `refs/heads/${fields.branch}`) ? "found" : "no branch",
+      ),
+    };
+  } catch (error) {
+    if (!(error instanceof GitRemoteError)) throw error;
+    const result =
+      error.problem === "refused"
+        ? "refused"
+        : error.problem === "not found"
+          ? "not found"
+          : "unreachable";
+    return { checked, token, test: answer(result) };
+  }
+};
+
+/** Whether a connection reached the host with the credentials given: what a save needs. */
+const reached = (test: ConnectionTest) => test.result === "found" || test.result === "no branch";
+
+/**
+ * Test connection (152): the form as it is (`connect`). When reached, reads the visibility, and
+ * records it on a saved repository whose URL and host kind didn't change. Saves nothing else.
  */
 export const testGitConnection = async (
   deps: GitDeps,
@@ -255,49 +300,11 @@ export const testGitConnection = async (
   id: string | null,
 ): Promise<ConnectionTest> => {
   rootOf(actor);
-  const fields = await checkInput(deps, input);
-  const checked = await checkGitUrl(fields.url, {
-    allowedHosts: deps.allowedHosts,
-    resolve: deps.resolve,
-  });
-  if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
+  const fields = checkInput(deps, input);
   const row = id ? await deps.repo.byId(id) : null;
   if (id && !row) throw new GitRepositoryNotFoundError();
-  let token: string | null = fields.token || null;
-  if (!token && row?.tokenEnc && !input.removeToken) {
-    if (!deps.authSecret) throw new GitTokenUnreadableError();
-    token = openToken(deps.authSecret, row.id, checked.url.origin, row.tokenEnc);
-    // Kept for another origin: it never goes to this one. Unreadable: say so.
-    if (token === null && origin(row.url) === checked.url.origin)
-      throw new GitTokenUnreadableError();
-  }
-  if (!deps.remote) throw new Error("testGitConnection needs a git client");
-  const credential = token
-    ? { username: fields.username ?? defaultUsername(fields.hostKind), token }
-    : null;
-  const host = checked.url.host;
-  const answer = (
-    result: ConnectionTest["result"],
-    visibility: VisibilityRead | null = null,
-  ): ConnectionTest => ({
-    result,
-    host,
-    branch: fields.branch,
-    use: fields.use,
-    withToken: credential !== null,
-    visibility,
-  });
-  let refs: { ref: string }[];
-  try {
-    refs = await deps
-      .remote({ url: checked.url, addresses: checked.addresses, credential })
-      .listRefs();
-  } catch (error) {
-    if (!(error instanceof GitRemoteError)) throw error;
-    if (error.problem === "refused") return answer("refused");
-    if (error.problem === "not found") return answer("not found");
-    return answer("unreachable");
-  }
+  const { checked, token, test } = await connect(deps, fields, row, Boolean(input.removeToken));
+  if (!reached(test)) return test;
   const visibility = await askVisibility(deps, checked, fields.hostKind, token, fields.username);
   if (
     row &&
@@ -314,10 +321,21 @@ export const testGitConnection = async (
         hostKind: row.hostKind,
       },
     );
-  return answer(
-    refs.some((r) => r.ref === `refs/heads/${fields.branch}`) ? "found" : "no branch",
-    visibility,
-  );
+  return { ...test, visibility };
+};
+
+/**
+ * The check on save (owner, 2026-11-30): any git URL is taken, so a repository is saved only when
+ * Ronne reaches it with the credentials given; otherwise the save is refused with the answer.
+ */
+const requireReach = async (
+  deps: GitDeps,
+  fields: Awaited<ReturnType<typeof checkInput>>,
+  row: GitRepositoryRow | null,
+  removeToken: boolean,
+) => {
+  const { test } = await connect(deps, fields, row, removeToken);
+  if (!reached(test)) throw new GitConnectionFailedError(test.result, test.host, test.withToken);
 };
 
 /** After a save: the visibility read again, never failing the save that already happened. */
@@ -347,7 +365,8 @@ export const addGitRepository = async (
   input: GitRepositoryInput,
 ): Promise<GitRepositoryView> => {
   const root = rootOf(actor);
-  const fields = await checkInput(deps, input);
+  const fields = checkInput(deps, input);
+  await requireReach(deps, fields, null, false);
   const now = (deps.now ?? (() => new Date()))();
   const added = await nameUnique(() =>
     deps.repo.transaction(async (repo) => {
@@ -389,12 +408,32 @@ export const updateGitRepository = async (
   input: GitRepositoryInput,
 ): Promise<GitRepositoryView> => {
   const root = rootOf(actor);
-  const fields = await checkInput(deps, input);
+  const fields = checkInput(deps, input);
+  const before = await deps.repo.byId(id);
+  if (!before) throw new GitRepositoryNotFoundError();
+  // Only what changes the connection is checked again: a new name or branch isn't.
+  if (
+    fields.url !== before.url ||
+    fields.hostKind !== before.hostKind ||
+    fields.username !== before.username ||
+    fields.token !== "" ||
+    (Boolean(input.removeToken) && before.tokenEnc !== null)
+  )
+    await requireReach(deps, fields, before, Boolean(input.removeToken));
   const now = (deps.now ?? (() => new Date()))();
   const saved = await nameUnique(() =>
     deps.repo.transaction(async (repo) => {
       const row = await repo.byId(id, true);
       if (!row) throw new GitRepositoryNotFoundError();
+      // What was checked (or found unchanged) was read before this lock: another save that changed
+      // the connection meanwhile means this edit would store a pair nobody checked.
+      if (
+        row.url !== before.url ||
+        row.hostKind !== before.hostKind ||
+        row.username !== before.username ||
+        row.tokenEnc !== before.tokenEnc
+      )
+        throw new GitRepositoryChangedError();
       const owner = await repo.idByName(fields.name);
       if (owner && owner !== id) throw new GitRepositoryNameTakenError();
       const newOrigin = origin(fields.url);
@@ -463,10 +502,7 @@ export const gitRemoteFor = async (
 ): Promise<{ repository: GitRepositoryView; remote: GitRemote }> => {
   const row = await deps.repo.byId(id);
   if (!row) throw new GitRepositoryNotFoundError();
-  const checked = await checkGitUrl(row.url, {
-    allowedHosts: deps.allowedHosts,
-    resolve: deps.resolve,
-  });
+  const checked = checkGitUrl(row.url);
   if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
   let credential: GitTarget["credential"] = null;
   if (row.tokenEnc) {
@@ -479,6 +515,6 @@ export const gitRemoteFor = async (
   if (!deps.remote) throw new Error("gitRemoteFor needs a git client");
   return {
     repository: view(deps, row),
-    remote: deps.remote({ url: checked.url, addresses: checked.addresses, credential }),
+    remote: deps.remote({ url: checked.url, addresses: null, credential }),
   };
 };

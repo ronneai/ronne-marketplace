@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import type { GitTarget } from "../../../git/git-http";
-import type { GitRemote } from "../../../git/git-remote";
-import { parseAllowedHosts, type Resolver } from "../../../net/endpoint";
+import { type GitRemote, GitRemoteError } from "../../../git/git-remote";
 import { listAuditEvents } from "../../audit/actions/audit";
 import { endSessionsForNewSecret } from "../../identity/actions/instance-access";
 import { createRoot } from "../../identity/actions/root-account";
 import { ForbiddenError } from "../../identity/exceptions/errors";
 import type { CurrentUser } from "../../identity/models/user";
 import {
+  GitConnectionFailedError,
+  GitRepositoryChangedError,
   GitRepositoryNameTakenError,
   GitRepositoryNotFoundError,
   GitTokenUnreadableError,
@@ -32,24 +33,19 @@ let root: CurrentUser;
 let member: CurrentUser;
 let deps: GitDeps;
 let targets: GitTarget[];
+/** What the fake host answers the next connections with: its references, or a failure. */
+let host: { fail: GitRemoteError | null };
 const at = new Date("2026-11-30T12:00:00.000Z");
 const AUTH_SECRET = "test-secret-test-secret-test-secret-00";
 const TOKEN = "github_pat_SECRET_0123456789abcdef";
 const OTHER_TOKEN = "glpat-SECRET-fedcba9876543210";
-const dns: Record<string, string[]> = {
-  "github.com": ["140.82.112.4"],
-  "gitlab.com": ["172.65.251.78"],
-  "inside.example.com": ["10.0.0.9"],
-};
-const resolve: Resolver = async (host) => {
-  const found = dns[host];
-  if (!found) throw new Error("ENOTFOUND");
-  return found;
-};
 const fakeRemote = (target: GitTarget): GitRemote => {
   targets.push(target);
   return {
-    listRefs: async () => [],
+    listRefs: async () => {
+      if (host.fail) throw host.fail;
+      return [];
+    },
     checkout: async () => ({ created: false }),
     commitAll: async () => null,
     push: async () => {},
@@ -87,11 +83,10 @@ beforeEach(async () => {
   root = { id, email: "root@example.com", name: "Root", role: "root", workspaces: {} };
   member = { id: "member-1", email: "m@example.com", name: "M", role: "user", workspaces: {} };
   targets = [];
+  host = { fail: null };
   deps = {
     repo: kyselyGitRepositoryRepository(t.db, t.dialect),
     authSecret: AUTH_SECRET,
-    allowedHosts: parseAllowedHosts(""),
-    resolve,
     remote: fakeRemote,
     now: () => at,
   };
@@ -168,6 +163,7 @@ describe("git repositories (152)", () => {
   it("replaces the token with a typed one", async () => {
     const added = await addGitRepository(deps, actor(), input());
     await updateGitRepository(deps, actor(), added.id, input({ token: OTHER_TOKEN }));
+    targets = [];
     await gitRemoteFor(deps, added.id);
     expect(targets[0]?.credential?.token).toBe(OTHER_TOKEN);
     expect((await audits()).map((e) => e.metadata?.tokenChange)).toContain("replaced");
@@ -184,6 +180,7 @@ describe("git repositories (152)", () => {
     expect(saved.token).toBe("none");
     expect((await stored())[0]?.token_enc).toBeNull();
     expect((await audits()).map((e) => e.metadata?.tokenChange)).toContain("removed");
+    targets = [];
     await gitRemoteFor(deps, added.id);
     expect(targets[0]?.credential).toBeNull();
   });
@@ -236,6 +233,7 @@ describe("git repositories (152)", () => {
       .set({ url: "https://gitlab.com/acme/plugins.git" })
       .where("id", "=", first.id)
       .execute();
+    targets = [];
     const listed = await listGitRepositories(deps, actor());
     expect(listed.map((r) => [r.name, r.token])).toEqual([
       ["feed", "unreadable"],
@@ -320,8 +318,7 @@ describe("git repositories (152)", () => {
       [{ name: "Plugins" }, InvalidGitRepositoryError],
       [{ name: "-x" }, InvalidGitRepositoryError],
       [{ url: "" }, InvalidGitRepositoryError],
-      [{ url: "http://github.com/acme/plugins.git" }, GitUrlRefusedError],
-      [{ url: "https://inside.example.com/acme/plugins.git" }, GitUrlRefusedError],
+      [{ url: "https://github.com/acme/plugins.git?ref=main" }, GitUrlRefusedError],
       [{ url: "https://x:y@github.com/acme/plugins.git" }, GitUrlRefusedError],
       [{ hostKind: "sourcehut" }, InvalidGitRepositoryError],
       [{ branch: "feature..x" }, InvalidGitRepositoryError],
@@ -342,34 +339,84 @@ describe("git repositories (152)", () => {
     expect(await audits()).toEqual([]);
   });
 
-  it("lets the operator's RONNE_GIT_HOSTS through, http:// too", async () => {
-    const operator = { ...deps, allowedHosts: parseAllowedHosts("inside.example.com") };
+  it("takes any git URL, the company's network and http:// included (owner, 2026-11-30)", async () => {
     const added = await addGitRepository(
-      operator,
+      deps,
       actor(),
-      input({ url: "http://inside.example.com/acme/plugins.git" }),
+      input({ url: "http://gitlab.corp:3000/acme/plugins.git" }),
     );
-    expect(added.url).toBe("http://inside.example.com/acme/plugins.git");
-    await gitRemoteFor(operator, added.id);
-    expect(targets[0]).toMatchObject({ addresses: null });
-    // Taken off the list, it's refused before the next connection.
-    expect(await failure(gitRemoteFor(deps, added.id))).toBeInstanceOf(GitUrlRefusedError);
-  });
-
-  it("checks the URL again before each connection, and connects to the addresses checked", async () => {
-    const added = await addGitRepository(deps, actor(), input());
+    expect(added.url).toBe("http://gitlab.corp:3000/acme/plugins.git");
+    targets = [];
     await gitRemoteFor(deps, added.id);
     expect(targets[0]).toMatchObject({
-      url: new URL("https://github.com/acme/plugins.git"),
-      addresses: ["140.82.112.4"],
-      credential: { username: "x-access-token", token: TOKEN },
+      url: new URL("http://gitlab.corp:3000/acme/plugins.git"),
+      addresses: null,
+      credential: { token: TOKEN },
     });
-    dns["github.com"] = ["10.0.0.5"];
-    try {
-      expect(await failure(gitRemoteFor(deps, added.id))).toBeInstanceOf(GitUrlRefusedError);
-    } finally {
-      dns["github.com"] = ["140.82.112.4"];
+  });
+
+  it.each([
+    ["unreachable", new GitRemoteError("unreachable", "timed out"), "unreachable"],
+    ["refused", new GitRemoteError("refused", "HTTP 401"), "refused"],
+    ["not found", new GitRemoteError("not found", "HTTP 404"), "notFound"],
+  ] as const)(
+    "refuses to add a repository the host answers %s to, writing nothing",
+    async (_n, fail, reason) => {
+      host.fail = fail;
+      const error = await failure(addGitRepository(deps, actor(), input()));
+      expect(error).toBeInstanceOf(GitConnectionFailedError);
+      expect(error).toMatchObject({ reason, host: "github.com" });
+      expect(String((error as Error).message)).not.toContain("SECRET");
+      expect(await stored()).toEqual([]);
+      expect(await audits()).toEqual([]);
+    },
+  );
+
+  it("says a refusal without a token as such", async () => {
+    host.fail = new GitRemoteError("refused", "HTTP 401");
+    expect(await failure(addGitRepository(deps, actor(), input({ token: "" })))).toMatchObject({
+      reason: "refusedNoToken",
+    });
+  });
+
+  it("checks an edit again only when it changes the connection, and writes nothing when it fails", async () => {
+    const added = await addGitRepository(deps, actor(), input());
+    const kept = (await stored())[0];
+    host.fail = new GitRemoteError("unreachable", "down");
+    // The name, the branch and the use don't change the connection: saved without connecting.
+    targets = [];
+    const renamed = await updateGitRepository(
+      deps,
+      actor(),
+      added.id,
+      input({ name: "feed", branch: "plugins", use: "both", token: "" }),
+    );
+    expect(renamed).toMatchObject({ name: "feed", branch: "plugins", use: "both" });
+    expect(targets).toEqual([]);
+    // Each of these does, and is refused while the host doesn't answer.
+    for (const change of [
+      { url: "https://github.com/acme/other.git" },
+      { hostKind: "gitlab" },
+      { username: "bot" },
+      { token: OTHER_TOKEN },
+      { removeToken: true },
+    ]) {
+      const before = (await stored())[0];
+      expect(
+        await failure(
+          updateGitRepository(
+            deps,
+            actor(),
+            added.id,
+            input({ name: "feed", token: "", ...change }),
+          ),
+        ),
+        JSON.stringify(change),
+      ).toBeInstanceOf(GitConnectionFailedError);
+      expect((await stored())[0], JSON.stringify(change)).toEqual(before);
     }
+    expect((await stored())[0]?.token_enc).toBe(kept?.token_enc);
+    expect((await audits()).filter((e) => e.action === "git_repository.updated")).toHaveLength(1);
   });
 
   it("keeps the token out of every returned value and every audit row, and the URL's path too", async () => {
@@ -472,6 +519,52 @@ describe("git repositories (152)", () => {
     expect((await stored())[0]?.token_enc).toBe("v1.new.value");
   });
 
+  it("refuses an edit whose connection another save changed after it was read", async () => {
+    const added = await addGitRepository(deps, actor(), input({ username: "alice" }));
+    // Another save sets a new user name between this edit's first read and its locked write.
+    const meddle = async () => {
+      await t.db
+        .updateTable("git_repositories")
+        .set({ username: "bob" })
+        .where("id", "=", added.id)
+        .execute();
+    };
+    const racing: GitDeps = {
+      ...deps,
+      repo: {
+        ...deps.repo,
+        byId: async (id, lock) => {
+          const row = await deps.repo.byId(id, lock);
+          if (!lock) await meddle();
+          return row;
+        },
+      },
+    };
+    // A name-only edit, which doesn't connect, and an edit that does.
+    for (const change of [{ name: "feed" }, { name: "feed", token: OTHER_TOKEN }]) {
+      await t.db
+        .updateTable("git_repositories")
+        .set({ username: "alice" })
+        .where("id", "=", added.id)
+        .execute();
+      const before = (await stored())[0];
+      expect(
+        await failure(
+          updateGitRepository(
+            racing,
+            actor(),
+            added.id,
+            input({ username: "alice", token: "", ...change }),
+          ),
+        ),
+        JSON.stringify(change),
+      ).toBeInstanceOf(GitRepositoryChangedError);
+      // Only the other save's change is there: nothing of this edit.
+      expect((await stored())[0]).toEqual({ ...before, username: "bob" });
+    }
+    expect((await audits()).filter((e) => e.action === "git_repository.updated")).toEqual([]);
+  });
+
   it("keeps names unique", async () => {
     const first = await addGitRepository(deps, actor(), input());
     expect(await failure(addGitRepository(deps, actor(), input()))).toBeInstanceOf(
@@ -492,6 +585,7 @@ describe("git repositories (152)", () => {
       input({ name: "gl", url: "https://gitlab.com/acme/feed.git" }),
     );
     expect(gitlab.hostKind).toBe("gitlab");
+    targets = [];
     await gitRemoteFor(deps, gitlab.id);
     expect(targets[0]?.credential?.username).toBe("oauth2");
     await updateGitRepository(
@@ -501,6 +595,6 @@ describe("git repositories (152)", () => {
       input({ name: "gl", url: "https://gitlab.com/acme/feed.git", username: "bot", token: "" }),
     );
     await gitRemoteFor(deps, gitlab.id);
-    expect(targets[1]?.credential?.username).toBe("bot");
+    expect(targets.at(-1)?.credential?.username).toBe("bot");
   });
 });

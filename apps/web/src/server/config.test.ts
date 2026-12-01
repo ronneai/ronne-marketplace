@@ -80,19 +80,6 @@ describe("loadConfig", () => {
     });
   });
 
-  it("reads RONNE_GIT_HOSTS as given, the environment's over the file's (152)", () => {
-    const gitFile = join(dir, "git.env");
-    writeFileSync(gitFile, "RONNE_GIT_HOSTS=file.lan\n");
-    expect(loadConfig({ appDir: dir, env: { RONNE_ENV_FILE: gitFile } }).gitHosts).toBe("file.lan");
-    expect(
-      loadConfig({
-        appDir: dir,
-        env: { RONNE_ENV_FILE: gitFile, RONNE_GIT_HOSTS: "gitlab.corp, 10.0.0.7" },
-      }).gitHosts,
-    ).toBe("gitlab.corp, 10.0.0.7");
-    expect(loadConfig({ appDir: join(dir, "empty"), env: {} }).gitHosts).toBeUndefined();
-  });
-
   it("is not configured without a settings file or variables", () => {
     const config = loadConfig({ appDir: join(dir, "empty"), env: {} });
     expect(config.databaseUrl).toBeUndefined();

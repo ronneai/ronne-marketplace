@@ -37,11 +37,6 @@ export type AppConfig = {
    */
   mailHosts?: string;
   /**
-   * RONNE_GIT_HOSTS as given (152): the git hosts the operator allows on the company network, which
-   * skip the address checks and may use `http://`. net/endpoint.ts parses it.
-   */
-  gitHosts?: string;
-  /**
    * The security scan (135): RONNE_SKILL_SCANNER and RONNE_SKILL_SCANNER_TIMEOUT as given, and every
    * RONNE_SKILL_SCANNER_ENV_* setting (the environment's over the file's). domains/scans reads them.
    */
@@ -98,7 +93,6 @@ export const loadConfig = (options: { appDir?: string; env?: Env } = {}): AppCon
     jobs: value("RONNE_JOBS"),
     updateCheck: value("RONNE_UPDATE_CHECK"),
     mailHosts: value("RONNE_MAIL_HOSTS"),
-    gitHosts: value("RONNE_GIT_HOSTS"),
     otel: withPrefix("OTEL_"),
     skillScanner: {
       command: value("RONNE_SKILL_SCANNER"),

@@ -50,11 +50,11 @@ describe("domain errors in three languages (129)", () => {
       },
     ],
     [
-      new gitErrors.GitUrlRefusedError("internal address"),
+      new gitErrors.GitConnectionFailedError("refused", "git.corp", false),
       {
-        en: "That host is on a private, loopback or link-local address, which isn't allowed. The server's operator can allow it in RONNE_GIT_HOSTS.",
-        pt: "Esse host está em um endereço privado, de loopback ou link-local, o que não é permitido. O operador do servidor pode permiti-lo em RONNE_GIT_HOSTS.",
-        fr: "Cet hôte est sur une adresse privée, de bouclage ou link-local, ce qui n’est pas permis. L’opérateur du serveur peut l’autoriser dans RONNE_GIT_HOSTS.",
+        en: "Not saved: the host refused without a token. This repository needs one.",
+        pt: "Não salvo: o host recusou sem token. Este repositório precisa de um.",
+        fr: "Non enregistré : l’hébergeur a refusé sans jeton. Ce dépôt en demande un.",
       },
     ],
     [

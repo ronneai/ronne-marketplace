@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
-import { parseAllowedHosts, type Resolver } from "../../../net/endpoint";
 import type { JsonAnswer, JsonGetTarget } from "../../../net/json-get";
 import { createRoot } from "../../identity/actions/root-account";
 import type { CurrentUser } from "../../identity/models/user";
@@ -23,18 +22,6 @@ let answers: JsonAnswer[];
 let now: Date;
 const AUTH_SECRET = "test-secret-test-secret-test-secret-00";
 const TOKEN = "github_pat_SECRET_0123456789abcdef";
-const dns: Record<string, string[]> = {
-  "github.com": ["140.82.112.4"],
-  "api.github.com": ["140.82.112.6"],
-  "gitlab.com": ["172.65.251.78"],
-  "dev.azure.com": ["13.107.42.20"],
-  "git.corp": ["93.184.215.14"],
-};
-const resolve: Resolver = async (host) => {
-  const found = dns[host];
-  if (!found) throw new Error("ENOTFOUND");
-  return found;
-};
 const actor = () => ({ user: root, ip: "203.0.113.9" });
 const input = (extra: Partial<GitRepositoryInput> = {}): GitRepositoryInput => ({
   name: "plugins",
@@ -59,8 +46,12 @@ beforeEach(async () => {
   deps = {
     repo: kyselyGitRepositoryRepository(t.db, t.dialect),
     authSecret: AUTH_SECRET,
-    allowedHosts: parseAllowedHosts(""),
-    resolve,
+    remote: () => ({
+      listRefs: async () => [],
+      checkout: async () => ({ created: false }),
+      commitAll: async () => null,
+      push: async () => {},
+    }),
     jsonGet: async (target) => {
       asked.push(target);
       return answers.shift() ?? { status: 0, body: null };
@@ -79,7 +70,7 @@ describe("the visibility read from the host (152, 4b)", () => {
       {
         url: new URL("https://api.github.com/repos/acme/plugins"),
         headers: expect.objectContaining({ authorization: `Bearer ${TOKEN}` }),
-        addresses: ["140.82.112.6"],
+        addresses: null,
       },
     ]);
   });
@@ -280,23 +271,7 @@ describe("the visibility read from the host (152, 4b)", () => {
     });
   });
 
-  it("sends the token to no other origin: an API host on an internal address isn't asked", async () => {
-    dns["api.github.com"] = ["10.0.0.6"];
-    try {
-      const added = await addGitRepository(deps, actor(), input());
-      expect(added.visibility).toBe("unknown");
-      expect(asked).toEqual([]);
-      expect(await readGitVisibility(deps, added.id)).toEqual({
-        visibility: "unknown",
-        outcome: "unreachable",
-      });
-      expect(asked).toEqual([]);
-    } finally {
-      dns["api.github.com"] = ["140.82.112.6"];
-    }
-  });
-
-  it("asks GitLab on its own origin, at the addresses the URL checks found", async () => {
+  it("asks GitLab on its own origin", async () => {
     answers = [ok({ visibility: "internal" })];
     const added = await addGitRepository(
       deps,
@@ -307,7 +282,7 @@ describe("the visibility read from the host (152, 4b)", () => {
     expect(asked[0]).toMatchObject({
       url: new URL("https://gitlab.com/api/v4/projects/acme%2Ftools%2Fplugins"),
       headers: { "private-token": TOKEN },
-      addresses: ["172.65.251.78"],
+      addresses: null,
     });
   });
 

@@ -64,6 +64,23 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   in ronne-web's `feat/152-git-repositories` branch.
   *Done when:* the docs render tests pass, and every new helper's link lands on a real section.
 
+- [x] **7. Any git URL, checked on save.** [risky]
+  - The owner's decision 5 (2026-11-30): git URLs on any host, `https://` or `http://`, the company's
+    network included; `RONNE_GIT_HOSTS` removed (config, compose, the install guide, the e2e
+    harness, the Documentation). `checkGitUrl` keeps the shape rules (no credentials, query or
+    fragment; a repository path; normalised) and drops the address checks for git; 136's scanner
+    and 189's mail keep theirs.
+  - Save checks the connection: adding a repository, or changing its URL, host kind, user name or
+    token, saves only when Test connection's check says "found" or "no branch yet"; otherwise it's
+    refused with that answer, in the three languages.
+  - The token still goes only to the URL's origin or the host's known API origin, and no redirect
+    to another origin is followed.
+  - *Done when:* db tests show an internal and an `http://` URL saved, credentials and query
+    refused, a save refused when the host can't be reached or refuses the credentials (and nothing
+    written or audited), and an edit of the name or branch alone not checked; the e2e adds the local
+    Gitea without `RONNE_GIT_HOSTS`; no `RONNE_GIT_HOSTS` left in the code or the docs; the
+    Documentation (both repositories) says it.
+
 ## Notes
 
 Things learned while building that the next person should know. Anything that changes behaviour
@@ -80,3 +97,8 @@ goes into `SPEC.md` instead.
   connection checks root before calling it, and 153 calls it from its job. `setVisibility` matches
   the URL as stored; on MySQL and MariaDB that comparison ignores case, which is right for every
   host kind asked today (they match repository paths without case).
+- **Task 7 (2026-11-30):** an edit compares the locked row's connection (URL, host kind, user name,
+  sealed token) with what it read before deciding whether to check, and refuses with
+  `GitRepositoryChangedError` when another save changed it. So a `rotate-secret` re-seal in that
+  same moment refuses a name-only edit (safe: open it again). Name, branch and use are last
+  writer wins.

@@ -135,9 +135,6 @@ services:
       RONNE_SKILL_SCANNER_URL: ${RONNE_SKILL_SCANNER_URL:-}
       RONNE_SKILL_SCANNER_SEMANTIC_URL: ${RONNE_SKILL_SCANNER_SEMANTIC_URL:-}
       RONNE_SCAN_KEY: ${RONNE_SCAN_KEY:-}
-      # Git hosts on the company network root may link in Admin › Settings › Git repositories
-      # (152), from .env next to this file; empty allows none.
-      RONNE_GIT_HOSTS: ${RONNE_GIT_HOSTS:-}
     volumes:
       - ronne-data:/app/data
 

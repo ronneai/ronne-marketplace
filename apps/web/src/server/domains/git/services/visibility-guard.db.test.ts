@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
-import { parseAllowedHosts } from "../../../net/endpoint";
 import type { JsonGetTarget } from "../../../net/json-get";
 import { createRoot } from "../../identity/actions/root-account";
 import { kyselyGitRepositoryRepository } from "../repositories/kysely-git-repository-repository";
@@ -37,9 +36,12 @@ beforeEach(async () => {
   deps = {
     repo: kyselyGitRepositoryRepository(t.db, t.dialect),
     authSecret: "test-secret-test-secret-test-secret-00",
-    allowedHosts: parseAllowedHosts(""),
-    resolve: async (host) =>
-      host === "github.com" || host === "collector.example" ? ["140.82.112.4"] : [],
+    remote: () => ({
+      listRefs: async () => [],
+      checkout: async () => ({ created: false }),
+      commitAll: async () => null,
+      push: async () => {},
+    }),
     jsonGet: async (target) => {
       asked.push(target);
       return { status: 200, body: { visibility: "private" } };

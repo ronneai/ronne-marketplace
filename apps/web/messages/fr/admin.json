@@ -1717,7 +1717,7 @@
     },
     "git": {
       "title": "Dépôts git",
-      "intro": "Liez des dépôts sur GitHub, GitLab, Bitbucket, Azure DevOps ou tout hébergeur git en HTTPS, pour que Ronne y pousse les marketplaces de plugins, ou en importe. Chacun garde son jeton chiffré ; personne ne le revoit.",
+      "intro": "Liez des dépôts sur GitHub, GitLab, Bitbucket, Azure DevOps ou tout hébergeur git en HTTPS ou HTTP, pour que Ronne y pousse les marketplaces de plugins, ou en importe. Chacun garde son jeton chiffré ; personne ne le revoit.",
       "empty": "Aucun dépôt n’est encore lié.",
       "add": "Ajouter un dépôt",
       "addTitle": "Ajouter un dépôt git",
@@ -1769,7 +1769,7 @@
         "name": "Nom",
         "nameHint": "Lettres minuscules, chiffres et traits d’union, 40 au plus : affiché dans cette liste et le journal d’audit.",
         "url": "Adresse",
-        "urlHint": "L’adresse https:// du dépôt, comme https://github.com/acme/plugins.git.",
+        "urlHint": "L’adresse https:// ou http:// du dépôt, comme https://github.com/acme/plugins.git ou le serveur git de votre entreprise.",
         "hostKind": "Hébergeur",
         "hostKindGuess": "D’après l’adresse ({kind})",
         "branch": "Branche",
@@ -1787,7 +1787,7 @@
         "gitlab": "GitLab : un jeton d’accès de projet avec write_repository (read_repository, pour lire) et read_api, pour que GitLab dise si le projet est privé.",
         "bitbucket": "Bitbucket : un jeton d’accès de dépôt avec Repositories : write (read, pour lire).",
         "azure-devops": "Azure DevOps : un jeton d’accès personnel de cette organisation, avec Code : lecture et écriture (lecture, pour lire) et Project and Team : lecture.",
-        "other": "Un autre hébergeur : ce qu’il délivre pour git en HTTPS."
+        "other": "Un autre hébergeur : ce qu’il délivre pour git en HTTPS ou HTTP."
       },
       "test": {
         "found": "{host} atteint, branche {branch} trouvée.",

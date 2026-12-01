@@ -1717,7 +1717,7 @@
     },
     "git": {
       "title": "Repositórios git",
-      "intro": "Vincule repositórios no GitHub, GitLab, Bitbucket, Azure DevOps ou em qualquer host git por HTTPS, para o Ronne enviar a eles os marketplaces de plugins, ou importar deles. Cada um guarda seu token criptografado; ninguém o vê de novo.",
+      "intro": "Vincule repositórios no GitHub, GitLab, Bitbucket, Azure DevOps ou em qualquer host git por HTTPS ou HTTP, para o Ronne enviar a eles os marketplaces de plugins, ou importar deles. Cada um guarda seu token criptografado; ninguém o vê de novo.",
       "empty": "Nenhum repositório vinculado ainda.",
       "add": "Adicionar repositório",
       "addTitle": "Adicionar um repositório git",
@@ -1769,7 +1769,7 @@
         "name": "Nome",
         "nameHint": "Letras minúsculas, dígitos e hífens, no máximo 40: aparece nesta lista e no log de auditoria.",
         "url": "Endereço",
-        "urlHint": "O endereço https:// do repositório, como https://github.com/acme/plugins.git.",
+        "urlHint": "O endereço https:// ou http:// do repositório, como https://github.com/acme/plugins.git ou o servidor git da sua empresa.",
         "hostKind": "Host",
         "hostKindGuess": "Pelo endereço ({kind})",
         "branch": "Branch",
@@ -1787,7 +1787,7 @@
         "gitlab": "GitLab: um token de acesso do projeto com write_repository (read_repository, para ler) e read_api, para o GitLab dizer se o projeto é privado.",
         "bitbucket": "Bitbucket: um token de acesso do repositório com Repositories: write (read, para ler).",
         "azure-devops": "Azure DevOps: um token de acesso pessoal desta organização, com Code: leitura e escrita (leitura, para ler) e Project and Team: leitura.",
-        "other": "Outro host: o que ele emitir para git por HTTPS."
+        "other": "Outro host: o que ele emitir para git por HTTPS ou HTTP."
       },
       "test": {
         "found": "{host} alcançado, branch {branch} encontrada.",

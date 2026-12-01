@@ -270,7 +270,7 @@ describe("the form's actions (152)", () => {
     for (const [error, field] of [
       [new InvalidGitRepositoryError("branch"), "branch"],
       [new InvalidGitRepositoryError("noAuthSecret"), "token"],
-      [new GitUrlRefusedError("internal address"), "url"],
+      [new GitUrlRefusedError("credentials in url"), "url"],
       [new GitRepositoryNameTakenError(), "name"],
     ] as const) {
       git.addGitRepository.mockRejectedValueOnce(error);

@@ -3,7 +3,7 @@ import { E2E_PASSWORD, E2E_USERS } from "./users";
 
 /**
  * Feature 152: root adds a git repository against a real git server (the local Gitea of
- * `pnpm test:git:up`, which the instance allows in RONNE_GIT_HOSTS), tests its connection, saves
+ * `pnpm test:git:up`, on this machine: any git URL is taken), tests its connection, saves
  * it, and sees the token kept, never shown. A wrong token and a branch not there yet give their
  * own answers. Its own root signs in once (the sign-in limit, docs/knowledge/e2e-sign-in-limit.md).
  */
@@ -53,6 +53,9 @@ test("root adds a git repository, tests it against a git server, and saves it", 
   // A wrong token, then the right one.
   await dialog.getByRole("button", { name: "Test connection" }).click();
   await expect(dialog.getByText("The token was refused.")).toBeVisible();
+  // A save connects first, and keeps nothing the host refuses.
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Not saved: the host refused the token.")).toBeVisible();
   await dialog.getByLabel("Token", { exact: true }).fill(token);
   await dialog.getByRole("button", { name: "Test connection" }).click();
   await expect(dialog.getByText(`Reached ${host}, branch main found.`)).toBeVisible();

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import type { GitTarget } from "../../../git/git-http";
 import { type GitRef, type GitRemote, GitRemoteError } from "../../../git/git-remote";
-import { parseAllowedHosts, type Resolver } from "../../../net/endpoint";
 import type { JsonAnswer } from "../../../net/json-get";
 import { createRoot } from "../../identity/actions/root-account";
 import { ForbiddenError } from "../../identity/exceptions/errors";
@@ -26,16 +25,6 @@ let refs: GitRef[] | GitRemoteError;
 let answers: JsonAnswer[];
 const now = new Date("2026-11-30T12:00:00.000Z");
 const TOKEN = "github_pat_SECRET_0123456789abcdef";
-const dns: Record<string, string[]> = {
-  "github.com": ["140.82.112.4"],
-  "api.github.com": ["140.82.112.6"],
-  "gitlab.com": ["172.65.251.78"],
-};
-const resolve: Resolver = async (host) => {
-  const found = dns[host];
-  if (!found) throw new Error("ENOTFOUND");
-  return found;
-};
 const remote = (target: GitTarget): GitRemote => {
   targets.push(target);
   return {
@@ -82,8 +71,6 @@ beforeEach(async () => {
   deps = {
     repo: kyselyGitRepositoryRepository(t.db, t.dialect),
     authSecret: "test-secret-test-secret-test-secret-00",
-    allowedHosts: parseAllowedHosts(""),
-    resolve,
     remote,
     jsonGet: async () => answers.shift() ?? { status: 0, body: null },
     now: () => now,
@@ -104,7 +91,7 @@ describe("Test connection (152)", () => {
     });
     expect(targets[0]).toMatchObject({
       url: new URL("https://github.com/acme/plugins.git"),
-      addresses: ["140.82.112.4"],
+      addresses: null,
       credential: { username: "x-access-token", token: TOKEN },
     });
     // Nothing saved by a test of an unsaved form.
@@ -199,7 +186,7 @@ describe("Test connection (152)", () => {
         testGitConnection(
           deps,
           actor(),
-          input({ url: "http://github.com/acme/plugins.git" }),
+          input({ url: "https://github.com/acme/plugins.git?ref=main" }),
           null,
         ),
       ),

@@ -84,7 +84,7 @@ jobs:
           tries "browsers" timeout --kill-after=15 300 "$playwright" install chromium webkit
         if: inputs.run != 'false'
       # The local git server git-repositories.e2e.ts adds a repository against (152): Gitea, from
-      # Gitea's own registry, so no Docker Hub pull; the instance allows it in RONNE_GIT_HOSTS.
+      # Gitea's own registry, so no Docker Hub pull.
       - run: docker compose -f docker/test-git-server.compose.yml up -d --wait
         if: inputs.run != 'false'
       # Builds the web app, sets up a throwaway SQLite instance and runs this half of the tests

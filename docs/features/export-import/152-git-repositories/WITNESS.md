@@ -347,3 +347,69 @@ Witnessed: 2026-11-30 18:50 EST, by a fresh agent (blind). Commit: 569d9b1a + wo
 | 6c | The website's lint and tests pass | no | confirmed | lint clean; 226 passed |
 
 **Overall:** met: the helper states the purpose in all three languages, the site's host list matches the code, and the checks pass.
+
+## Task 7 — Any git URL, checked on save
+
+Witnessed: 2026-11-30 19:17 EST, by a fresh agent (blind). Commit: 62910b23 + working tree (marketplace); ronne-web c05444e + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | `checkGitUrl` keeps the shape rules, normalised | no | confirmed | synchronous, no resolver; probe: `user:pass@`, `?`, `#`, `https://github.com/`, `ssh://`, `ftp://`, `javascript://`, `a..b`, `.` refused; `GitHub.com.:443/x/` → `https://github.com/x`; dropping the credentials check → 3 git-url and 1 db test fail |
+| 2 | Any host and `http://` taken for git | no | confirmed | `http://169.254.169.254/…`, `http://[::1]:3000/…`, `http://0x7f.1/…` OK (decision 5's trade-off); "takes any git URL…" saves `http://gitlab.corp:3000/…`, `addresses: null` |
+| 3 | 136's and 189's checks unchanged | no | confirmed | only the header comment and `checkGitUrl` changed; `endpoint.test.ts` unmodified; 120 passed |
+| 4 | Adding saves only on found or no branch; otherwise nothing written or audited | no | confirmed | `requireReach` before the transaction; it.each unreachable/refused/not found and refusedNoToken assert no row, no audit; removing it → 4 fail; `reached` loosened → 3 fail |
+| 5 | URL, host kind, user name or token changes (Remove included) checked again; a failure writes nothing | no | confirmed | the update condition (~l.414); the loop over five changes; skipping the check → 1 fails; dropping the `username` clause → 1 fails |
+| 6 | Name, branch or use alone doesn't connect | no | confirmed | `targets` stays []; `if (true …)` → fails |
+| 7 | The same on PostgreSQL, MySQL, MariaDB | no | confirmed | 57 passed on each; SQLite 161 across the task's files |
+| 8 | The refusal in three languages | no | confirmed | `GitConnectionFailedError` in en/pt/fr; errors.test checks refusedNoToken; old notHttps/internal/unresolved keys gone |
+| 9 | The token only to the URL's or the known API origin; no cross-origin redirect | no | confirmed | `git-http.ts`, `json-get.ts` unchanged; their tests pass; removing `askVisibility`'s origin guard → the guard test fails |
+| 10 | The e2e adds the local Gitea without `RONNE_GIT_HOSTS`; a refused save shows "Not saved" | no | confirmed | `harness.ts` line gone; the build newer than the sources; e2e → 1 passed with the new step |
+| 11 | No `RONNE_GIT_HOSTS` left in code or docs | no | confirmed | only history lines in 152's SPEC, PLAN, WITNESS; config, compose, install row, e2e.yml, harness removed; none in ronne-web-152; 154 keeps 136's checks for imports |
+| 12 | The Documentation (both repositories) says it | no | partly | add, network, troubleshooting in en/pt/fr say all of it; **but** the intro (en l.17-18, pt l.19, fr l.19) says "any git host that speaks HTTPS", and "Another host … over HTTPS" (pt l.258, fr l.277) |
+| 13 | Earlier tasks' tests kept (a regression check) | no | not met | the diff deletes four task-4 tests with no replacement: the token and path sweep, the concurrent name race, other failures passed through, `replaceToken` writing only over the value read |
+
+**Overall:** not met: the rule and the check on save hold on four databases and in the e2e, but four task-4 regression tests were deleted, and the website intro still says HTTPS only.
+
+Witnessed: 2026-11-30 19:40 EST, by a fresh agent (adversarial). Commit: 62910b23 + working tree. Machine: macOS (Darwin 27.2), Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Any host and `http://` taken; internal and `http://` URLs save | no | confirmed | the db test on four databases; real client: `http://127.0.0.1:<port>/…` and the local Gitea saved; `https://169.254.169.254/…`, `http://0x7f000001/…` pass the shape check (the accepted trade-off) |
+| 2 | Shape rules hold, normalised | no | confirmed | backslash, tab, `[fe80::1%25en0]`, `github.com..` → not a url; `evil.com%2F@github.com` → credentials; empty `?`/`#` → query; `ssh:`, `git:`, `file:` → not a url; no path refused; `git%68ub.com`, fullwidth, `:443`, `GITHUB.COM.` normalise; each rule's mutation fails a test |
+| 3 | Adding saves only on found or no branch; otherwise nothing written or audited | no | confirmed | four databases; real client: wrong token → refused, none → refusedNoToken, port 1 and `.invalid` → unreachable, no row, no audit; Gitea likewise; mutations → 4, 5, 10 fail |
+| 4 | An edit is checked again on a URL, host kind, user name, token or Remove change; name, branch or use alone isn't | no | confirmed | dropping each of the five conditions → 1 fails each; spellings that normalise the same → 0 connections; Gitea: Remove on a private repo refused, row kept |
+| 5 | The check connects with the credentials then stored | no | confirmed | an origin change with the token empty → checked with `credential: null`, the token dropped; mutations in `connect` → fail. Within one request; across requests, row 6 |
+| 6 | No edit saves a changed connection without the check, concurrency included | no | partly | **race:** `updateGitRepository` decides against `before`, read outside the transaction, then writes the form over the locked row: a name-only edit A reads `before`, edit B changes the user name and token (checked) and commits, A commits unchecked → stored `alice` with `TOK2`, never checked; on all four databases |
+| 7 | The token only to the URL's or the known API origin; no cross-origin redirect (save check, Test connection, gitRemoteFor) | no | confirmed | real client: a 302 to another origin → unreachable, no second request; same-origin 301 followed with the token; mutations in `git-http.ts` → fail |
+| 8 | The token in no error, return or audit row | no | confirmed | `GitConnectionFailedError` holds `{name, host, reason}` and a fixed message; no token in the audit or returns |
+| 9 | The refusal in three languages | no | confirmed | 41 passed; `GitConnectionFailedError` in en/pt/fr |
+| 10 | No `RONNE_GIT_HOSTS` left | no | confirmed | only history lines in 152's docs; none in ronne-web-152 |
+| 11 | The e2e without `RONNE_GIT_HOSTS`, with a refused save | no | can't check here | read only (`git-repositories.e2e.ts:56-58`, `harness.ts`); the service-level flow passes against Gitea |
+
+**Overall:** not met: two overlapping edits can store a user name and token pair never checked (row 6); the e2e wasn't run here (row 11).
+
+### Re-check
+
+Witnessed: 2026-11-30 19:27 EST, by a fresh agent (blind). Commit: 62910b23 + working tree (marketplace), c05444e + working tree (website). Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 12 | The website and the app's messages say HTTPS or HTTP, in en, pt, fr | no | confirmed | website en l.18, l.257; pt l.19, l.258; fr l.19, l.278; `admin.json` `settings.git.intro`, `tokenHelp.other`; 435 tests passed |
+| 13 | The four task-4 tests are back and pass | no | confirmed | l.422, l.458, l.481, l.513; 25/25 on SQLite, PostgreSQL, MySQL 8.4 |
+| 13a | Removing `replaceToken`'s guard fails a test | no | confirmed | 1 of 25 fails on SQLite and PostgreSQL |
+| 13b | Removing the name-taken mapping fails a test | no | confirmed | fails on PostgreSQL; passes on SQLite (writes run one at a time), so the servers in CI catch it |
+| 14 | `updateGitRepository` refuses with `GitRepositoryChangedError` when the locked row's connection differs from what it read, writing and auditing nothing | no | confirmed | `git-repositories.ts` l.428-436; test l.522 (name-only and connecting edits); the throw removed → it fails on SQLite and PostgreSQL |
+| 15 | `GitRepositoryChangedError` in en, pt, fr | no | confirmed | `errors.ts` l.125-130; `errors.json` l.198 |
+
+**Overall:** met: HTTPS or HTTP in both repositories; the four tests back, each guard failing its test when removed; the changed-connection refusal tested and translated.
+
+### Re-check
+
+Witnessed: 2026-11-30 19:27 EST, by a fresh agent (adversarial). Commit: 62910b23 + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 6 | An edit stores only a connection that was checked or left unchanged, even with another save overlapping; otherwise nothing | no | confirmed | `probe-recheck.db.test.ts` on SQLite, MySQL 8.4, PostgreSQL, MariaDB: R1 a name-only edit raced by a checked change → `GitRepositoryChangedError`, the other's bob/TOK2 kept; R2 two checked edits overlapping → the second refused; R3 seven edits with nothing racing (user name `""`, `"   "`, a token, removeToken, a URL move…) → all saved; R4 a racing name or branch change doesn't refuse a connection edit (last save wins for those); R5 rotate-secret re-sealing in between → a name-only edit refused, nothing written. Replacing the comparison with `if (false)` → the test fails on SQLite and MySQL |
+| 11 | The e2e passes | no | confirmed | `playwright test e2e/git-repositories.e2e.ts --project chromium` → 1 passed |
+
+**Overall:** met: an edit writes nothing when the connection changed after it was read, on all four databases, and the e2e passes. Remarks: a rotate-secret re-seal in the same moment refuses a name-only edit needlessly (safe; open it again); name and branch are last-writer-wins.

@@ -1,11 +1,9 @@
 import { loadConfig } from "../../../config";
 import { isomorphicGitRemote } from "../../../git/isomorphic-git-remote";
-import { parseAllowedHosts, type Resolver } from "../../../net/endpoint";
 import { jsonGet } from "../../../net/json-get";
 import { getCurrentUser } from "../../identity/actions/session";
 import { clientIp } from "../../identity/models/client-ip";
 import { type AppAuth, getAppAuth } from "../../identity/repositories/auth-instance";
-import { systemResolver } from "../../scans/services/system-resolver";
 import { kyselyGitRepositoryRepository } from "../repositories/kysely-git-repository-repository";
 import * as service from "../services/git-repositories";
 
@@ -13,13 +11,11 @@ import * as service from "../services/git-repositories";
  * Git repositories (152), for Admin › Settings › Git repositories and for 153 and 154. Thin: they
  * wire the dependencies; the service checks everything.
  */
-const deps = ({ db, dialect }: AppAuth, resolve: Resolver = systemResolver()): service.GitDeps => {
+const deps = ({ db, dialect }: AppAuth): service.GitDeps => {
   const config = loadConfig();
   return {
     repo: kyselyGitRepositoryRepository(db, dialect),
     authSecret: config.authSecret ?? null,
-    allowedHosts: parseAllowedHosts(config.gitHosts),
-    resolve,
     remote: (target) => isomorphicGitRemote(target),
     jsonGet: jsonGet(),
   };
