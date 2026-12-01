@@ -66,6 +66,22 @@ export type ReviewPageQuery = ReviewFilters & {
 };
 
 /** What the submission services need from storage. Implemented with Kysely in kysely-submission-repository.ts. */
+/** An imported draft's provenance (154, `item_imports`), as the importer records it. */
+export type ImportProvenance = {
+  id: string;
+  submissionId: string;
+  sourceUrl: string;
+  sourcePath: string;
+  ref: string | null;
+  commit: string;
+  license: string | null;
+  licenseSha256: string | null;
+  /** The lines the licence match set aside (decision 8). */
+  licenseSetAside: readonly string[];
+  importedBy: string;
+  importedAt: Date;
+};
+
 export interface SubmissionRepository {
   transaction<T>(work: (repo: SubmissionRepository) => Promise<T>): Promise<T>;
   /** A scope by its name in its workspace (091, 118), with the workspace. */
@@ -154,6 +170,18 @@ export interface SubmissionRepository {
   /** Locks the submission's row until the transaction ends, so two decisions can't both pass. */
   lockSubmission(id: string): Promise<void>;
   recordAudit(event: NewAuditEvent, now: Date): Promise<void>;
+  /**
+   * The author's editable submission (a draft, or one sent back) imported from this source and path
+   * into this scope and name (154), to update rather than import again; null when there's none.
+   */
+  importedSubmission(
+    authorId: string,
+    sourceUrl: string,
+    sourcePath: string,
+    into: { scopeId: string; name: string },
+  ): Promise<string | null>;
+  /** Where an imported draft came from (154): written with it, or replaced when it's updated. */
+  saveImport(row: ImportProvenance): Promise<void>;
   /** Tells people (139), beside the audit event and in the same transaction. */
   notify(notification: NewNotification, now: Date): Promise<void>;
   /** Moves a proposal to a newer base version, with the conflicts its rebase left (017). */

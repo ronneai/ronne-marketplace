@@ -604,7 +604,8 @@
         "via": {
           "cli": "depuis la ligne de commande",
           "api": "depuis rmk",
-          "scim": "par le provisionnement SCIM"
+          "scim": "par le provisionnement SCIM",
+          "import": "par une importation"
         },
         "roles": {
           "root": "root",
@@ -941,7 +942,8 @@
           "move_requested": "A demandé le déplacement de <name>{item}</name> vers <name>{to}</name>",
           "moved": "{direct, select, false {A approuvé le déplacement de} other {A déplacé}} <name>{item}</name> vers <name>{to}</name>{hasNewName, select, true {, sous le nom <name>{newName}</name>} other {}}",
           "move_declined": "A refusé le déplacement de <name>{item}</name> vers <name>{to}</name>",
-          "move_cancelled": "A annulé le déplacement de <name>{item}</name> vers <name>{to}</name>{why, select, asker_lost_role { (la personne qui l’a demandé n’est plus dans l’espace de travail)} target_moved { (cette portée est maintenant dans un autre espace de travail)} other {}}"
+          "move_cancelled": "A annulé le déplacement de <name>{item}</name> vers <name>{to}</name>{why, select, asker_lost_role { (la personne qui l’a demandé n’est plus dans l’espace de travail)} target_moved { (cette portée est maintenant dans un autre espace de travail)} other {}}",
+          "imported": "{updated, select, yes {A mis à jour <name>{item}</name> depuis} other {A importé <name>{item}</name> depuis}} {host}, {path} à {commit}, sous {license}"
         },
         "submission": {
           "draft_created": "A créé un brouillon de <name>{item}</name> ({details}){via}",

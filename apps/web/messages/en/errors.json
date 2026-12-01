@@ -197,5 +197,14 @@
   "GitRepositoryNotFoundError": "That repository isn't linked any more.",
   "GitTokenUnreadableError": "The stored token can't be read: enter it again.",
   "GitConnectionFailedError": "{reason, select, refused {Not saved: the host refused the token.} refusedNoToken {Not saved: the host refused without a token. This repository needs one.} notFound {Not saved: the repository wasn't found, or the token can't see it.} other {Not saved: Ronne couldn't reach the host.}}",
-  "GitRepositoryChangedError": "This repository changed while you were editing it: open it again."
+  "GitRepositoryChangedError": "This repository changed while you were editing it: open it again.",
+  "ImportsOffError": "Imports are off on this instance: ask root to turn them on.",
+  "ImportNotAllowedError": "You can't import into this scope: ask root who may import.",
+  "ImportHostNotListedError": "Imports can't fetch from {host}: ask root to add it under Imports.",
+  "ImportPathInvalidError": "The path is a folder inside the repository, such as skills/pdf.",
+  "ImportRepositoryNotReadableError": "That repository is linked for pushing only: ask root to allow reading from it.",
+  "ImportFetchFailedError": "{reason, select, notFound {Couldn't read this repository: it, or the branch, tag or commit, wasn't found. If it's private, ask root to add it under Git repositories.} refused {Couldn't read this repository: the host refused. If it's private, ask root to add it under Git repositories.} tooLarge {This repository is over the limits: at most 5,000 files and 50 MiB.} unreachable {Couldn't reach the repository's host. Try again later.} other {The host didn't answer as a git server does.}}",
+  "ImportSourceChangedError": "The repository changed since you looked: look again, then import.",
+  "ImportItemRefusedError": "{reason, select, missing {{item} isn't in the repository any more.} licence {{item} has no licence this instance accepts.} other {{item} can't be read as an item.}}",
+  "ImportRateLimitedError": "{limit, select, previews {Too many looks at repositories: at most 60 an hour. Wait, then try again.} other {Too many imports: at most 20 an hour. Wait, then try again.}}"
 }

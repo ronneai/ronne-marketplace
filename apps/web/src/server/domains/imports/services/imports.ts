@@ -1,0 +1,520 @@
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { parseFrontmatter, scopeRefFrom } from "@ronneai/core";
+import {
+  filesUnder,
+  givenDescription,
+  listRepository,
+  type ReadResult,
+  type RepositoryFile,
+  type RepositoryItem,
+  readAgent,
+  readCommand,
+  readCursorAgent,
+  readCursorCommand,
+  readCursorRule,
+  readMcpServer,
+  readSkill,
+  withDependencies,
+  withDescription,
+} from "@ronneai/core/read";
+import { parseDocument } from "yaml";
+import { newId } from "../../../db/ids";
+import type { GitTarget } from "../../../git/git-http";
+import { type GitRemote, GitRemoteError, type GitSnapshot } from "../../../git/git-remote";
+import { GitUrlRefusedError } from "../../git/exceptions/errors";
+import { type GitDeps, gitRemoteFor } from "../../git/services/git-repositories";
+import { canInSome, type Subject } from "../../identity/models/permissions";
+import type { CurrentUser } from "../../identity/models/user";
+import { mayImportInto } from "../../settings/models/import-policy";
+import type { SettingsRepository } from "../../settings/repositories/settings-repository";
+import { importPolicy } from "../../settings/services/imports";
+import { DraftScopeNotFoundError } from "../../submissions/exceptions/errors";
+import {
+  createDraftFromFiles,
+  type DraftDeps,
+  replaceDraftFromFiles,
+  type UploadedDraft,
+  type UploadFile,
+} from "../../submissions/services/drafts";
+import {
+  ImportFetchFailedError,
+  ImportHostNotListedError,
+  ImportItemRefusedError,
+  ImportNotAllowedError,
+  ImportPathInvalidError,
+  ImportRateLimitedError,
+  ImportRepositoryNotReadableError,
+  ImportSourceChangedError,
+  ImportsOffError,
+} from "../exceptions/errors";
+import {
+  findLicence,
+  type LicenceFile,
+  type LicenceVerdict,
+  licenceVerdict,
+} from "../licences/find-licence";
+import { cleanImportFolders } from "../models/import-folders";
+import {
+  hostListed,
+  hostOf,
+  IMPORT_LIMITS,
+  IMPORTS_FOLDER,
+  importPath,
+  isLfsPointer,
+  parseImportSource,
+} from "../models/import-source";
+
+/**
+ * Importing items from another marketplace's git repository (154). `previewImport` fetches the
+ * source and lists what's there, each item with its licence and whether it can come in;
+ * `importItems` fetches the same commit again and makes a draft of each item chosen, as the person,
+ * with its files, its licence file, `license` and its provenance. Nothing from the repository runs:
+ * the commit is read from git's objects, never written as files, and the git folder is deleted
+ * after each run, whatever happens.
+ */
+export type ImportDeps = {
+  settings: SettingsRepository;
+  drafts: DraftDeps;
+  git: GitDeps & { remote: (target: GitTarget) => GitRemote };
+  /** The data directory: runs fetch under `<dataDir>/imports-tmp`. */
+  dataDir: string;
+  /** 20 imports per person an hour (154, as 037 limits uploads). */
+  limiter: { consume: (userId: string) => Promise<{ allowed: boolean }> };
+  /** Previews fetch too: 60 a person an hour, apart from the imports. */
+  previewLimiter: { consume: (userId: string) => Promise<{ allowed: boolean }> };
+  /** One fetch's limits: 5,000 files and 50 MiB unless a test asks for less. */
+  limits?: { maxFiles: number; maxBytes: number };
+  now?: () => Date;
+};
+
+export type ImportActor = { user: CurrentUser | null; ip: string | null };
+
+/** Where to read from: a URL or `owner/repo`, or one of root's `read` repositories (152). */
+export type ImportSourceInput = {
+  source?: string | null;
+  repository?: string | null;
+  /** A branch, a tag or a commit at a branch's tip; the default branch when none. */
+  ref?: string | null;
+  /** A folder inside the repository to read from; the whole repository when none. */
+  path?: string | null;
+};
+
+export type ImportCandidate = {
+  /** The item's key in this listing: its type, path and MCP server name. */
+  key: string;
+  type: RepositoryItem["type"];
+  format: RepositoryItem["format"];
+  /** Its path from the repository's root. */
+  path: string;
+  plugin: string | null;
+  foundBy: string;
+  /** The name the source gives it, as an item name. */
+  name: string;
+  licence: LicenceVerdict;
+};
+
+export type ImportPreview = {
+  /** The repository's URL as checked: never a token. */
+  url: string;
+  ref: string;
+  commit: string;
+  path: string;
+  items: ImportCandidate[];
+  /** What the reader didn't list, with the reason (hooks, programs, links, remote plugins…). */
+  skipped: { path: string; reason: string }[];
+  /** Files left out of the fetch: submodules and Git LFS pointers. */
+  leftOut: { path: string; reason: "submodule" | "lfs" }[];
+};
+
+const now = (deps: ImportDeps) => (deps.now ?? (() => new Date()))();
+
+const requireUser = (actor: ImportActor): CurrentUser => {
+  if (!actor.user) throw new ImportNotAllowedError();
+  return actor.user;
+};
+
+/** Whoever may import somewhere, as `who` reads: the page and the preview check this much. */
+const mayImportSomewhere = (who: "creators" | "moderators" | "root", user: Subject): boolean =>
+  user.role === "root" ||
+  (who !== "root" &&
+    canInSome(user, who === "moderators" ? "submissions.review" : "submissions.create"));
+
+/** The git client for the source, and its URL, after root's host list (decision 5). */
+const remoteFor = async (
+  deps: ImportDeps,
+  hosts: readonly string[],
+  input: ImportSourceInput,
+): Promise<{ url: URL; remote: GitRemote }> => {
+  if (input.repository) {
+    const { repository, remote } = await gitRemoteFor(deps.git, input.repository);
+    if (repository.use === "push") throw new ImportRepositoryNotReadableError();
+    const url = new URL(repository.url);
+    if (!hostListed(hosts, url)) throw new ImportHostNotListedError(hostOf(url));
+    return { url, remote };
+  }
+  const parsed = parseImportSource(input.source ?? "");
+  if (!parsed.ok)
+    throw new GitUrlRefusedError(parsed.problem === "empty" ? "not a url" : parsed.problem);
+  if (!hostListed(hosts, parsed.url)) throw new ImportHostNotListedError(hostOf(parsed.url));
+  return {
+    url: parsed.url,
+    remote: deps.git.remote({ url: parsed.url, addresses: null, credential: null }),
+  };
+};
+
+/** The commit's files, fetched into a folder of their own that is deleted whatever happens. */
+const fetchSnapshot = async (
+  deps: ImportDeps,
+  remote: GitRemote,
+  ref: string | null,
+): Promise<GitSnapshot> => {
+  const root = join(deps.dataDir, IMPORTS_FOLDER);
+  await mkdir(root, { recursive: true, mode: 0o700 });
+  // What a crash left in any runtime, an hour on: the start script cleans too, where there is one.
+  await cleanImportFolders(deps.dataDir, now(deps).getTime());
+  const gitdir = await mkdtemp(join(root, "run-"));
+  try {
+    return await remote.snapshot(gitdir, ref, deps.limits ?? IMPORT_LIMITS);
+  } catch (error) {
+    if (error instanceof GitRemoteError) throw new ImportFetchFailedError(error.problem);
+    throw error;
+  } finally {
+    await rm(gitdir, { recursive: true, force: true });
+  }
+};
+
+type Listed = {
+  url: string;
+  ref: string;
+  commit: string;
+  path: string;
+  files: RepositoryFile[];
+  rootFiles: LicenceFile[];
+  items: ImportCandidate[];
+  byKey: Map<string, RepositoryItem>;
+  skipped: ImportPreview["skipped"];
+  leftOut: ImportPreview["leftOut"];
+};
+
+const decoder = new TextDecoder();
+const text = (bytes: Uint8Array) => decoder.decode(bytes);
+const keyOf = (item: RepositoryItem) =>
+  `${item.type}:${item.path}${item.key ? `#${item.key}` : ""}`;
+const parentOf = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
+const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+/** An item name from the source's: lower case, `-` for anything else, as export makes them (038). */
+const itemNameFrom = (value: string): string =>
+  value
+    .toLowerCase()
+    .split("")
+    .map((c) => ((c >= "a" && c <= "z") || (c >= "0" && c <= "9") ? c : "-"))
+    .join("")
+    .split("-")
+    .filter((part) => part !== "")
+    .join("-")
+    .slice(0, 64);
+
+/** The `license:` an item's own entry file states, if any. */
+const statementOf = (entry: Uint8Array | undefined): string | null => {
+  if (!entry) return null;
+  const value = parseFrontmatter(text(entry)).data?.license;
+  return typeof value === "string" ? value : null;
+};
+
+/** What a listing of the source holds, with each item's licence as root's list reads it. */
+const listSource = async (
+  deps: ImportDeps,
+  input: ImportSourceInput,
+  licences: readonly string[],
+  hosts: readonly string[],
+): Promise<Listed> => {
+  const path = importPath(input.path);
+  if (path === null) throw new ImportPathInvalidError();
+  const { url, remote } = await remoteFor(deps, hosts, input);
+  const snapshot = await fetchSnapshot(deps, remote, input.ref?.trim() || null);
+  const prefix = path === "" ? "" : `${path}/`;
+  const leftOut: ImportPreview["leftOut"] = [];
+  const files: RepositoryFile[] = [];
+  const rootFiles: LicenceFile[] = [];
+  for (const entry of snapshot.entries) {
+    if (entry.kind === "submodule") {
+      leftOut.push({ path: entry.path, reason: "submodule" });
+      continue;
+    }
+    if (entry.kind === "file" && isLfsPointer(entry.bytes)) {
+      leftOut.push({ path: entry.path, reason: "lfs" });
+      continue;
+    }
+    if (entry.kind === "file" && !entry.path.includes("/"))
+      rootFiles.push({ path: entry.path, text: text(entry.bytes) });
+    if (!entry.path.startsWith(prefix)) continue;
+    const relative = entry.path.slice(prefix.length);
+    if (entry.kind === "file") files.push({ path: relative, bytes: entry.bytes });
+    else if (entry.kind === "link")
+      files.push({ path: relative, bytes: new Uint8Array(), link: true });
+  }
+  const listing = listRepository(files);
+  const byPath = new Map(files.map((file) => [file.path, file]));
+  const items: ImportCandidate[] = [];
+  const byKey = new Map<string, RepositoryItem>();
+  for (const item of listing.items) {
+    const folder = item.type === "skill" ? item.path : parentOf(item.path);
+    const entryPath =
+      item.type === "skill" ? (folder === "" ? "SKILL.md" : `${folder}/SKILL.md`) : item.path;
+    const itemFiles: LicenceFile[] = files
+      .filter((file) => !file.link && parentOf(file.path) === folder)
+      .map((file) => ({ path: baseName(file.path), text: text(file.bytes) }));
+    const finding = findLicence({
+      statement: item.type === "mcp-server" ? null : statementOf(byPath.get(entryPath)?.bytes),
+      itemFiles,
+      repositoryFiles: rootFiles,
+    });
+    const key = keyOf(item);
+    byKey.set(key, item);
+    const source =
+      item.key ?? (item.type === "skill" ? baseName(item.path) : baseName(item.path).split(".")[0]);
+    items.push({
+      key,
+      type: item.type,
+      format: item.format,
+      path: prefix + item.path,
+      plugin: item.plugin ?? null,
+      foundBy: item.foundBy,
+      name: itemNameFrom(source || baseName(url.pathname).replace(/\.git$/, "")),
+      licence: licenceVerdict(finding, licences),
+    });
+  }
+  return {
+    url: url.href,
+    ref: snapshot.ref,
+    commit: snapshot.commit,
+    path,
+    files,
+    rootFiles,
+    items,
+    byKey,
+    skipped: listing.skipped.map((entry) => ({ path: entry.path, reason: entry.reason })),
+    leftOut,
+  };
+};
+
+/** What the source holds and what of it can come in (154): the import page's second step. */
+export const previewImport = async (
+  deps: ImportDeps,
+  actor: ImportActor,
+  input: ImportSourceInput,
+): Promise<ImportPreview> => {
+  const user = requireUser(actor);
+  const policy = await importPolicy(deps.settings);
+  if (!policy.enabled) throw new ImportsOffError();
+  if (!mayImportSomewhere(policy.who, user)) throw new ImportNotAllowedError();
+  if (!(await deps.previewLimiter.consume(user.id)).allowed)
+    throw new ImportRateLimitedError("previews");
+  const listed = await listSource(deps, input, policy.licences, policy.hosts);
+  return {
+    url: listed.url,
+    ref: listed.ref,
+    commit: listed.commit,
+    path: listed.path,
+    items: listed.items,
+    skipped: listed.skipped,
+    leftOut: listed.leftOut,
+  };
+};
+
+export type ImportItemsInput = ImportSourceInput & {
+  /** The commit the preview read: the import refuses if the source moved since. */
+  commit: string;
+  /** Where the drafts go: `scope` or `workspace/scope`. */
+  scope: string;
+  items: readonly { key: string; name: string; description?: string | null }[];
+};
+
+export type ImportedItem = { key: string; draft: UploadedDraft; updated: boolean };
+
+/** The item read by its format's reader, as `@scope/name`. */
+const readItem = (listed: Listed, item: RepositoryItem, itemName: string): ReadResult => {
+  const file = listed.files.find((f) => f.path === item.path && !f.link);
+  const packageFile = file ? { path: baseName(file.path), bytes: file.bytes } : null;
+  const options = { itemName };
+  if (item.type === "skill") return readSkill(filesUnder(listed.files, item.path), options);
+  if (item.type === "mcp-server") {
+    const config = file ? (JSON.parse(text(file.bytes)) as Record<string, unknown>) : {};
+    const servers = (config.mcpServers ?? config.servers ?? {}) as Record<string, unknown>;
+    return readMcpServer(item.key ?? "", servers[item.key ?? ""], options);
+  }
+  if (!packageFile) throw new Error("no file");
+  if (item.type === "agent")
+    return item.format === "cursor"
+      ? readCursorAgent(packageFile, options)
+      : readAgent(packageFile, options);
+  if (item.type === "command")
+    return item.format === "cursor"
+      ? readCursorCommand(packageFile, options)
+      : readCommand(packageFile, options);
+  return readCursorRule(packageFile, options);
+};
+
+const isUtf8 = (bytes: Uint8Array): boolean => {
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** A draft's files from what the reader read, with the licence files and `license` set. */
+const draftFiles = (
+  read: {
+    files: readonly { path: string; bytes: Uint8Array; executable?: boolean }[];
+    manifestText: string;
+  },
+  license: string,
+  licenceFiles: readonly LicenceFile[],
+): UploadFile[] => {
+  const doc = parseDocument(read.manifestText);
+  doc.set("license", license);
+  const manifest = doc.toString({ lineWidth: 0 });
+  const files: UploadFile[] = read.files
+    .filter((file) => file.path !== "ronne.yaml")
+    .map((file) =>
+      isUtf8(file.bytes)
+        ? {
+            path: file.path,
+            encoding: "utf8" as const,
+            content: text(file.bytes),
+            executable: file.executable ?? false,
+          }
+        : {
+            path: file.path,
+            encoding: "base64" as const,
+            content: Buffer.from(file.bytes).toString("base64"),
+            executable: file.executable ?? false,
+          },
+    );
+  // The licence travels with every version (154): its file next to the item's own, once.
+  for (const licence of licenceFiles)
+    if (!files.some((file) => file.path === baseName(licence.path)))
+      files.push({ path: baseName(licence.path), encoding: "utf8", content: licence.text });
+  files.push({ path: "ronne.yaml", encoding: "utf8", content: manifest });
+  return files;
+};
+
+const sha256 = async (value: string): Promise<string> => {
+  const { createHash } = await import("node:crypto");
+  return createHash("sha256").update(value, "utf8").digest("hex");
+};
+
+/**
+ * Makes a draft of each item chosen (154), as the person, in the scope they may import into: the
+ * same commit the preview read, each item's licence on root's list (permission notes are task 6's),
+ * the source's description unless the person gave one, `license` set and the licence file kept,
+ * the provenance recorded with the draft, and `item.imported` audited. A draft of the same item
+ * from the same source, still editable, is updated instead (051). 20 imports a person an hour.
+ */
+export const importItems = async (
+  deps: ImportDeps,
+  actor: ImportActor,
+  input: ImportItemsInput,
+): Promise<ImportedItem[]> => {
+  const user = requireUser(actor);
+  const policy = await importPolicy(deps.settings);
+  if (!policy.enabled) throw new ImportsOffError();
+  const ref = scopeRefFrom(input.scope.trim());
+  const scope = ref ? await deps.drafts.repo.findScope(ref) : null;
+  if (!scope) throw new DraftScopeNotFoundError(input.scope.trim().replace(/^@/, ""));
+  if (!mayImportInto(policy, user, scope.workspace.id)) throw new ImportNotAllowedError();
+  if (!(await deps.limiter.consume(user.id)).allowed) throw new ImportRateLimitedError();
+  // The ref the person looked at, fetched again: a branch that moved, or a tag moved by hand, is
+  // refused rather than imported unseen.
+  const listed = await listSource(deps, input, policy.licences, policy.hosts);
+  if (listed.commit !== input.commit) throw new ImportSourceChangedError();
+
+  const chosen = input.items.map((choice) => {
+    const candidate = listed.items.find((item) => item.key === choice.key);
+    const item = listed.byKey.get(choice.key);
+    if (!candidate || !item) throw new ImportItemRefusedError(choice.key, "missing");
+    if (!candidate.licence.importable) throw new ImportItemRefusedError(candidate.path, "licence");
+    return { choice, candidate, item, licence: candidate.licence };
+  });
+  const scopeName = `${scope.workspace.name}/${scope.name}`;
+  // The items imported together name each other as dependencies (041's rule): a skill an agent loads.
+  const names = new Map(
+    chosen.map(({ choice, item }) => [item.key ?? baseName(item.path), choice.name]),
+  );
+
+  const imported: ImportedItem[] = [];
+  for (const { choice, candidate, item, licence } of chosen) {
+    let read: ReadResult;
+    try {
+      read = readItem(listed, item, `@${scopeName}/${choice.name}`);
+    } catch {
+      throw new ImportItemRefusedError(candidate.path, "unreadable");
+    }
+    const given = choice.description ? givenDescription(choice.description).text : null;
+    const described = given ? { ...read, ...withDescription(read, given) } : read;
+    const dependencies: Record<string, string> = {};
+    for (const reference of read.references) {
+      const other = names.get(reference.name);
+      if (other && other !== choice.name) dependencies[`@${scopeName}/${other}`] = "*";
+    }
+    const manifestText = withDependencies(described.manifestText, dependencies);
+    const files = draftFiles(
+      { files: described.files, manifestText },
+      licence.license,
+      licence.files,
+    );
+    const at = now(deps);
+    const licenceFile = licence.files[0];
+    const provenance = {
+      sourceUrl: listed.url,
+      sourcePath: candidate.path + (item.key ? `#${item.key}` : ""),
+      ref: input.ref?.trim() || null,
+      commit: listed.commit,
+      license: licence.license,
+      licenseSha256: licenceFile ? await sha256(licenceFile.text) : null,
+      licenseSetAside: licence.setAside.flatMap((file) => file.lines),
+      importedBy: user.id,
+      importedAt: at,
+    };
+    // The same item from the same source into the same scope and name: that draft is updated.
+    const existing = await deps.drafts.repo.importedSubmission(
+      user.id,
+      provenance.sourceUrl,
+      provenance.sourcePath,
+      { scopeId: scope.id, name: choice.name },
+    );
+    const uploadActor = { user, ip: actor.ip, token: null };
+    const upload = { scope: scopeName, name: choice.name, type: item.type, files };
+    const within = async (repo: typeof deps.drafts.repo, draft: { id: string }) => {
+      await repo.saveImport({ id: newId(), submissionId: draft.id, ...provenance });
+      await repo.recordAudit(
+        {
+          actorId: user.id,
+          action: "item.imported",
+          target: { type: "submission", id: draft.id },
+          metadata: {
+            name: `@${scopeName}/${choice.name}`,
+            type: item.type,
+            host: new URL(listed.url).host,
+            path: provenance.sourcePath,
+            commit: listed.commit,
+            license: licence.license,
+            updated: existing !== null,
+          },
+          ipAddress: actor.ip,
+          workspaceId: scope.workspace.id,
+        },
+        at,
+      );
+    };
+    const draft = existing
+      ? await replaceDraftFromFiles(deps.drafts, uploadActor, existing, upload, within)
+      : await createDraftFromFiles(deps.drafts, uploadActor, upload, within);
+    imported.push({ key: choice.key, draft, updated: existing !== null });
+  }
+  return imported;
+};

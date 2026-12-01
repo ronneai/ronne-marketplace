@@ -451,6 +451,10 @@
     "empty": "Changed imports: nothing",
     "rich": "Changed imports: nothing"
   },
+  "item.imported": {
+    "empty": "Imported an item from ,  at , under ",
+    "rich": "Imported @team/tools from ,  at , under "
+  },
   "auth.sign_up_requested": {
     "empty": "Asked to create an account for an unknown email: not recorded",
     "rich": "Asked to create an account for ana@example.com: not recorded"

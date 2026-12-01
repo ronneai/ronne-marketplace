@@ -286,3 +286,81 @@ Witnessed: 2026-12-01 08:54 EST, by the same agent (adversarial). Commit: 33f42f
 | 5 | No non-licence reaches root's list or `allowedBy`, whatever `+` or punctuation is added | yes | confirmed | 16 `+` placements refused or read as no expression; `MIT AND NONE+` never allowed; earlier probes unchanged; 10 passed on four databases, 33 licence tests; both `+` mutations fail tests |
 
 **Overall:** met. Optional remark: made-up ids ending in `.` or `-` are kept as typed, as any made-up id is.
+
+## Task 5 — Fetching and importing
+
+Witnessed: 2026-12-01 09:11 EST, by a fresh agent (blind). Commit: e3f341c2 + working tree. Machine: macOS (Darwin 27.2), Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | A public import makes a draft with its files, licence file, `license` and provenance | no | confirmed | 17 git tests passed; files `LICENSE, SKILL.md, ronne.yaml`, `license: MIT`, the `item_imports` row |
+| 2 | Private only through a `read` repository; `push` refused | no | confirmed | direct URL → refused; read repository imports; P5: push-only refused, off-list read repository refused |
+| 3 | A host off the list never fetched; an internal one once listed | no | confirmed | test 4; mutation M2 fails it |
+| 4 | 152's URL shape checks | no | confirmed | credentials, query, fragment, `ftp:`, `file:`, `..` path refused |
+| 5 | File and byte limits, no folder left | no | confirmed | `tooLarge`; `imports-tmp` empty |
+| 6 | Submodules, LFS pointers and links left out, never written or followed | no | partly | behaviour holds (P1); **no import test for a submodule or an LFS pointer** |
+| 7 | Nothing from the repository runs | no | confirmed | no process calls; a `postinstall` never ran |
+| 8 | A refused licence: preview and import, no draft | no | confirmed | test 6; mutation M3 fails it |
+| 9 | Importing again updates the same draft | no | confirmed | same id; mutation M4 fails it |
+| 10 | The folder removed after success and failure | no | confirmed | `finally rm`; mutation M1 → 3 fail |
+| 11 | Removed on start, tested | no | partly | P7 removes it; **no test fails if the start script stops calling the cleanup** |
+| 12 | No token in any stored value | no | confirmed | four tables dumped; no token |
+| 13 | Draft, provenance and audit in one transaction | no | confirmed | `saveImport` throwing → no submission, no audit |
+| 14 | `item.imported` audited, sentences in three languages | no | confirmed | metadata; 91 unit tests |
+| 15 | 20 imports an hour | no | partly | **previews never counted**, though each fetches up to 50 MiB |
+| 16 | A moved branch refused | no | partly | **reported as not found, not changed** (`ImportSourceChangedError` unreachable) |
+| 17 | Import from a branch, a tag or a commit | no | not met | **a tag behind the branch always failed** (refetched by commit id, which only works at a branch tip) |
+| 18 | Names from the source | no | confirmed | `pdf` from `skills/pdf` |
+
+**Overall:** not met: tag imports, the moved-branch error, the start cleanup's test, submodule/LFS import tests, previews' limit.
+
+### Re-check 1
+
+Witnessed: 2026-12-01 09:22 EST, by the same agent (blind). Commit: e3f341c2 + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 2, 6, 9–11, 15–17 | The first pass's open and touched rows | no | confirmed | 13 git tests and 15 start tests pass; mutations R1–R5 each fail their test: tag imports, the moved-source refusal, the start cleanup, submodule and LFS, the preview limit; another name makes a new draft |
+
+**Overall:** met. Remark: a crash's folder younger than an hour survives a restart and goes at the next fetch or start after the hour (the implementer's choice, so another replica's run isn't deleted).
+
+## Task 5 — Fetching and importing (adversarial)
+
+Witnessed: 2026-12-01 09:11 EST, by a fresh agent (adversarial). Commit: e3f341c2 + working tree. Machine: macOS (Darwin 27.2), Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1–3 | Tests pass; a public import with provenance; only root's host list decides | no | confirmed | 8 passed; case, trailing dot, ports, IPv6, punycode, `%2e`, userinfo, `#@` tricks refused; redirects can't leave the origin |
+| 4 | Private only through `read`; `push` refused | no | partly | holds; **no test for push-only or the read repository's host** |
+| 5–8 | Links, submodules, LFS; traversal; limits incl. a 200 MiB compressed blob; refs incl. nested tags | no | confirmed | links to `/etc`, a linked `SKILL.md`, gitlink, LFS left out; `..` entries unpushable; `tooLarge` in 1.8 s |
+| 9 | A moved branch refused, and said | no | partly | **wrong error: not found** |
+| 10 | Importing again updates the same draft | no | partly | **another name → `DraftMismatchError`, no draft** |
+| 11, 12, 14, 16 | Own drafts only; no token anywhere; audit in the transaction; nothing runs | no | confirmed | `ownEditable` under lock; four tables clean; no logger; bare git folder |
+| 13 | Rate limit | no | partly | **previews unlimited; the real limiter untested** |
+| 15 | The folder removed after each run and at start | no | partly | **a clone (`pnpm start`) never cleans leftovers** |
+
+**Overall:** not met.
+
+### Re-check 1
+
+Witnessed: 2026-12-01 09:23 EST, by the same agent (adversarial). Commit: e3f341c2 + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1, 4, 9, 10 | Tests; push-only and off-list read refused; moved source refused as changed; same scope and name updates, another makes a new draft | yes | confirmed | 13 passed; mutations M4, M5, M8, M9 fail tests; two at once → 1 draft |
+| 13 | 20 imports and 60 previews an hour | yes | partly | **the preview limit's message said "20 imports"** |
+| 15 | Cleanup at start and before each fetch, age-gated | yes | partly | behaviour holds; **no test of the cleanup before a fetch** (M10 left all green) |
+| 3, 5–7, 12, 16 | Earlier rows on the new tree | no | confirmed | probes P1–P3, P8 unchanged |
+
+**Overall:** not met.
+
+### Re-check 2
+
+Witnessed: 2026-12-01 09:26 EST, by the same agent (adversarial). Commit: e3f341c2 + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 13 | Each limit with its own message in three languages | yes | confirmed | 14 git tests, 28 i18n tests; previews' text in en/pt/fr; M11 fails the test |
+| 15 | Cleanup before a fetch tested | yes | confirmed | M10 now fails the new test |
+
+**Overall:** met.

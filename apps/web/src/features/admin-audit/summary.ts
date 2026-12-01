@@ -705,6 +705,15 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     ].filter((c) => c !== null);
     return { changes: changes.join(", ") || h.part("signUp.nothing") };
   },
+  "item.imported": (m, _e, h) => ({
+    // `{ name, type, host, path, commit, license, updated }` (154).
+    item: h.item(m),
+    host: text(m.host),
+    path: text(m.path),
+    commit: text(m.commit).slice(0, 7),
+    license: text(m.license),
+    updated: m.updated === true ? "yes" : "no",
+  }),
   "settings.imports_changed": (m, _e, h) => {
     // `{ from: {…}, to: {…} }` (154): every setting; the lists say what was added and removed.
     const from = record(m.from);

@@ -116,6 +116,7 @@ export const AUDIT_ACTIONS = [
   "settings.account_rules_changed",
   "settings.password_reset_changed",
   "settings.imports_changed",
+  "item.imported",
   "auth.password_reset_requested",
   "auth.password_reset_code_failed",
   "auth.password_reset_two_factor_failed",

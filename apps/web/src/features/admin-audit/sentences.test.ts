@@ -151,6 +151,24 @@ describe("the email setup's sentence (189)", () => {
     );
   });
 
+  it("says where an imported item came from (154)", () => {
+    const metadata = {
+      name: "@acme/team/pdf",
+      type: "skill",
+      host: "github.com",
+      path: "skills/pdf",
+      commit: "3f2a9c1e0b6d4a7f8c9e1d2b3a4f5e6d7c8b9a0f",
+      license: "MIT",
+      updated: false,
+    };
+    expect(line("en", "item.imported", metadata)).toBe(
+      "Imported @acme/team/pdf from github.com, skills/pdf at 3f2a9c1, under MIT",
+    );
+    expect(line("en", "item.imported", { ...metadata, updated: true })).toContain("Updated");
+    expect(line("pt", "item.imported", metadata)).toContain("Importou");
+    expect(line("fr", "item.imported", metadata)).toContain("A importé");
+  });
+
   it("says what changed in the Imports settings (154): the switch, who, hosts and licences added and removed", () => {
     const from = {
       enabled: false,

@@ -37,7 +37,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests on the four databases cover each setting, who may import, and the audit
     events.
 
-- [ ] **5. Fetching and importing.** [risky]
+- [x] **5. Fetching and importing.** [risky]
   - The fetch through 152's `GitRemote` with root's host list (decision 5), 152's URL shape checks
     and the limits, into a
     private temporary folder, removed after each run and on start; `read` repositories for private

@@ -197,5 +197,14 @@
   "GitRepositoryNotFoundError": "Esse repositório não está mais vinculado.",
   "GitTokenUnreadableError": "O token guardado não pode ser lido: digite-o de novo.",
   "GitConnectionFailedError": "{reason, select, refused {Não salvo: o host recusou o token.} refusedNoToken {Não salvo: o host recusou sem token. Este repositório precisa de um.} notFound {Não salvo: o repositório não foi encontrado, ou o token não consegue vê-lo.} other {Não salvo: o Ronne não conseguiu alcançar o host.}}",
-  "GitRepositoryChangedError": "Este repositório mudou enquanto você o editava: abra-o de novo."
+  "GitRepositoryChangedError": "Este repositório mudou enquanto você o editava: abra-o de novo.",
+  "ImportsOffError": "As importações estão desativadas nesta instância: peça ao root para ativá-las.",
+  "ImportNotAllowedError": "Você não pode importar para este escopo: pergunte ao root quem pode importar.",
+  "ImportHostNotListedError": "As importações não podem buscar em {host}: peça ao root para adicioná-lo em Importações.",
+  "ImportPathInvalidError": "O caminho é uma pasta dentro do repositório, como skills/pdf.",
+  "ImportRepositoryNotReadableError": "Esse repositório está vinculado só para envio: peça ao root para permitir a leitura.",
+  "ImportFetchFailedError": "{reason, select, notFound {Não foi possível ler este repositório: ele, ou o branch, tag ou commit, não foi encontrado. Se for privado, peça ao root para adicioná-lo em Repositórios git.} refused {Não foi possível ler este repositório: o host recusou. Se for privado, peça ao root para adicioná-lo em Repositórios git.} tooLarge {Este repositório passa dos limites: no máximo 5.000 arquivos e 50 MiB.} unreachable {Não foi possível alcançar o host do repositório. Tente mais tarde.} other {O host não respondeu como um servidor git.}}",
+  "ImportSourceChangedError": "O repositório mudou desde que você olhou: olhe de novo e depois importe.",
+  "ImportItemRefusedError": "{reason, select, missing {{item} não está mais no repositório.} licence {{item} não tem uma licença que esta instância aceite.} other {{item} não pode ser lido como um item.}}",
+  "ImportRateLimitedError": "{limit, select, previews {Consultas demais a repositórios: no máximo 60 por hora. Espere e tente de novo.} other {Importações demais: no máximo 20 por hora. Espere e tente de novo.}}"
 }

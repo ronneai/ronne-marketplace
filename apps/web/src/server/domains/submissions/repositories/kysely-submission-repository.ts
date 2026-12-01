@@ -464,6 +464,62 @@ export const kyselySubmissionRepository = (
         .execute();
     },
 
+    importedSubmission: async (authorId, sourceUrl, sourcePath, into) => {
+      const row = await db
+        .selectFrom("item_imports")
+        .innerJoin("submissions", "submissions.id", "item_imports.submission_id")
+        .select("submissions.id")
+        .where("submissions.author_id", "=", authorId)
+        .where("submissions.status", "in", ["draft", "changes_requested"])
+        .where("item_imports.source_url", "=", sourceUrl)
+        .where("item_imports.source_path", "=", sourcePath)
+        .where("submissions.scope_id", "=", into.scopeId)
+        .where("submissions.name", "=", into.name)
+        .where(isReadableSubmission(viewer, "submissions.id"))
+        .orderBy("item_imports.imported_at", "desc")
+        .executeTakeFirst();
+      return row?.id ?? null;
+    },
+
+    saveImport: async (row) => {
+      const values = {
+        source_url: row.sourceUrl,
+        source_path: row.sourcePath,
+        ref: row.ref,
+        source_commit: row.commit,
+        license: row.license,
+        license_sha256: row.licenseSha256,
+        license_set_aside: JSON.stringify(row.licenseSetAside),
+        imported_by: row.importedBy,
+        imported_at: toDbDate(row.importedAt, dialect),
+      };
+      // One row per draft: an update of the same draft takes the new source's commit and licence.
+      const updated = await db
+        .updateTable("item_imports")
+        .set(values)
+        .where("submission_id", "=", row.submissionId)
+        .executeTakeFirst();
+      if (Number(updated.numUpdatedRows) === 0)
+        await db
+          .insertInto("item_imports")
+          .values({
+            id: row.id,
+            submission_id: row.submissionId,
+            version_id: null,
+            ...values,
+            permission_from: null,
+            permission_how: null,
+            permission_text: null,
+            permission_url: null,
+            permission_file_key: null,
+            permission_by: null,
+            permission_at: null,
+            permission_withdrawn_at: null,
+            push_allowed_at: null,
+          })
+          .execute();
+    },
+
     recordAudit: async (event, now) => {
       await recordAudit(db, dialect, event, now);
     },

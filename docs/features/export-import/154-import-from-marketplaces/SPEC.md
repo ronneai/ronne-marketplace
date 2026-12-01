@@ -50,8 +50,9 @@ So one importer covers them all: **import from a git repository**. skills.sh its
 - **Import** (`/import`, and "Import from a repository" in + Propose item), for anyone who may create
   drafts, when root has turned imports on:
   1. **Where from:** a repository URL or `owner/repo` (GitHub's shorthand), with an optional branch,
-     tag or commit and a path inside it; or one of root's `read` repositories (152), for a private
-     one.
+     tag or commit (a commit some branch points at: a shallow fetch reaches no other) and a path
+     inside it; or one of root's `read` repositories (152), for a private one. Either way the host
+     must be on root's list (decision 5).
   2. **What's there:** Ronne fetches the repository (a shallow clone through 152's `GitRemote`, with
      limits) and lists what it found, by type, read with the export readers (038, 040, 043) at the
      same places the `skills` CLI looks, and plugin folders listed in a marketplace file. Each row
@@ -129,7 +130,8 @@ So one importer covers them all: **import from a git repository**. skills.sh its
   - **Permission notes:** on by default for root only; root can turn them off.
 - **Limits:** a repository of at most 50 MiB fetched and 5,000 files; each item within 037's package
   limits; no submodules, no LFS objects (their pointer files are left out with a warning), no
-  symbolic links (left out with a warning); 20 imports per person per hour, as 037 limits uploads.
+  symbolic links (left out with a warning); 20 imports per person per hour, as 037 limits uploads,
+  and 60 looks at a repository.
 - **Audit:** `item.imported` per draft (source host and path, commit, licence, scope, name), and the
   settings' changes (`settings.imports_changed`).
 
@@ -144,9 +146,15 @@ So one importer covers them all: **import from a git repository**. skills.sh its
 ## Behaviour
 
 **Fetching.** The server fetches the ref (default branch when none) shallowly into a private
-temporary folder under the data directory, reads it, and deletes the folder when the import ends or
-is abandoned (a cleanup on start removes leftovers). Nothing from the repository runs: no hooks, no
-scripts, no package installs.
+temporary git folder under the data directory (`imports-tmp/`), reads the commit's files from git's
+objects without writing them, and deletes the folder when the run ends, whatever happens; a folder
+older than an hour is a crash's, removed at start and before each fetch (a younger one may be
+another replica's run). Nothing from the repository runs: no hooks, no scripts, no
+package installs; a symbolic link is never written or followed, and a submodule is never fetched.
+Importing fetches the ref the person looked at again, and refuses if it moved since. Each import
+counts once against the 20 an hour, and each look at a repository against 60 an hour of its own.
+The same item imported again from the same source, into the same scope and name, updates its draft;
+under another name or scope it makes a new one.
 
 **Reading.** The readers are 038's, 040's and 043's (`packages/core/src/read`), pointed at the
 fetched folder instead of the person's machine; a new reader section in `native-readers.md` lists

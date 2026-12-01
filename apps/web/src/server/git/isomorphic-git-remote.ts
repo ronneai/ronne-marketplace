@@ -1,7 +1,35 @@
 import fs from "node:fs";
 import git, { Errors } from "isomorphic-git";
 import { type GitHttpOptions, type GitTarget, gitHttp } from "./git-http";
-import { type GitRemote, GitRemoteError } from "./git-remote";
+import {
+  type GitRemote,
+  GitRemoteError,
+  type GitSnapshot,
+  type GitSnapshotEntry,
+} from "./git-remote";
+
+/** The host's ref `ref` names: `HEAD`'s target for null, a branch, a tag, or a commit at a tip. */
+const resolveRef = (
+  refs: readonly { ref: string; oid: string; target?: string }[],
+  ref: string | null,
+): { name: string; oid: string } | null => {
+  if (ref === null) {
+    const head = refs.find((r) => r.ref === "HEAD");
+    const target = head?.target ?? refs.find((r) => r.ref !== "HEAD" && r.oid === head?.oid)?.ref;
+    const named = target ? refs.find((r) => r.ref === target) : undefined;
+    return named ? { name: named.ref, oid: named.oid } : null;
+  }
+  for (const name of [`refs/heads/${ref}`, `refs/tags/${ref}`]) {
+    const found = refs.find((r) => r.ref === name);
+    if (found) return { name: found.ref, oid: found.oid };
+  }
+  // A commit id: only one a branch points at, as a shallow fetch can reach no other.
+  if (/^[0-9a-f]{40}$/.test(ref)) {
+    const found = refs.find((r) => r.ref.startsWith("refs/heads/") && r.oid === ref);
+    return found ? { name: found.ref, oid: found.oid } : null;
+  }
+  return null;
+};
 
 /** isomorphic-git's errors, and the client's own, as the problems Ronne shows (152). */
 const asRemoteError = (error: unknown): GitRemoteError => {
@@ -80,6 +108,70 @@ export const isomorphicGitRemote = (target: GitTarget, options: GitHttpOptions =
           else await git.add({ fs, dir, filepath });
         }
         return git.commit({ fs, dir, message, author });
+      }),
+
+    snapshot: (gitdir, ref, limits) =>
+      failing(async () => {
+        const refs = await git.listServerRefs({
+          http: http(),
+          url,
+          protocolVersion: 1,
+          symrefs: true,
+        });
+        const resolved = resolveRef(refs, ref);
+        if (!resolved) throw new GitRemoteError("not found", `no ref ${ref ?? "HEAD"}`);
+        await git.init({ fs, gitdir, bare: true });
+        await git.addRemote({ fs, gitdir, remote: "origin", url });
+        const fetched = await git.fetch({
+          fs,
+          http: http(),
+          gitdir,
+          remote: "origin",
+          ref: resolved.name,
+          remoteRef: resolved.name,
+          singleBranch: true,
+          depth: 1,
+          tags: false,
+        });
+        // An annotated tag points at its tag object: its commit is what it tags.
+        let commit = fetched.fetchHead ?? resolved.oid;
+        for (let peel = 0; peel < 5; peel += 1) {
+          const object = await git.readObject({ fs, gitdir, oid: commit });
+          if (object.type !== "tag") break;
+          commit = (await git.readTag({ fs, gitdir, oid: commit })).tag.object;
+        }
+        const entries: GitSnapshotEntry[] = [];
+        let bytes = 0;
+        await git.walk({
+          fs,
+          gitdir,
+          trees: [git.TREE({ ref: commit })],
+          map: async (path, [entry]) => {
+            if (path === "." || !entry) return true;
+            const type = await entry.type();
+            const mode = await entry.mode();
+            if (type === "tree") return true;
+            if (entries.length + 1 > limits.maxFiles)
+              throw new GitRemoteError("too large", `more than ${limits.maxFiles} files`);
+            if (type === "commit") entries.push({ path, kind: "submodule" });
+            else if (mode === 0o120000) entries.push({ path, kind: "link" });
+            else {
+              const content = (await entry.content()) ?? new Uint8Array();
+              bytes += content.byteLength;
+              if (bytes > limits.maxBytes)
+                throw new GitRemoteError("too large", `more than ${limits.maxBytes} bytes`);
+              entries.push({ path, kind: "file", bytes: content, executable: mode === 0o100755 });
+            }
+            return true;
+          },
+        });
+        entries.sort((a, b) => (a.path < b.path ? -1 : 1));
+        const snapshot: GitSnapshot = {
+          ref: resolved.name,
+          commit,
+          entries,
+        };
+        return snapshot;
       }),
 
     push: (dir, branch) =>

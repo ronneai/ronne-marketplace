@@ -604,7 +604,8 @@
         "via": {
           "cli": "pela linha de comando",
           "api": "pelo rmk",
-          "scim": "pelo provisionamento SCIM"
+          "scim": "pelo provisionamento SCIM",
+          "import": "por uma importação"
         },
         "roles": {
           "root": "root",
@@ -941,7 +942,8 @@
           "move_requested": "Pediu para mover <name>{item}</name> para <name>{to}</name>",
           "moved": "{direct, select, false {Aprovou a movimentação de} other {Moveu}} <name>{item}</name> para <name>{to}</name>{hasNewName, select, true {, como <name>{newName}</name>} other {}}",
           "move_declined": "Recusou a movimentação de <name>{item}</name> para <name>{to}</name>",
-          "move_cancelled": "Cancelou a movimentação de <name>{item}</name> para <name>{to}</name>{why, select, asker_lost_role { (quem pediu não está mais no espaço de trabalho)} target_moved { (esse escopo agora está em outro espaço de trabalho)} other {}}"
+          "move_cancelled": "Cancelou a movimentação de <name>{item}</name> para <name>{to}</name>{why, select, asker_lost_role { (quem pediu não está mais no espaço de trabalho)} target_moved { (esse escopo agora está em outro espaço de trabalho)} other {}}",
+          "imported": "{updated, select, yes {Atualizou <name>{item}</name> a partir de} other {Importou <name>{item}</name> de}} {host}, {path} em {commit}, sob {license}"
         },
         "submission": {
           "draft_created": "Criou um rascunho de <name>{item}</name> ({details}){via}",
