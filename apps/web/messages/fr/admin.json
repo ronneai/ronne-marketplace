@@ -1842,6 +1842,10 @@
       "licences": {
         "legend": "Licences qui permettent la réutilisation",
         "intro": "Un élément n’entre que sous une licence cochée ici. Un élément sans licence n’entre qu’avec une note d’autorisation que root enregistre.",
+        "allowed": "{count, plural, =0 {Aucune permise pour l’instant.} one {# permise.} other {# permises.}}",
+        "conditions": "Licences avec conditions",
+        "conditionsTicked": "{ticked} sur {count} permises",
+        "conditionsHint": "Les licences copyleft, non commerciales et sans œuvres dérivées imposent des conditions à l’usage par une entreprise. Ne les permettez que si votre service juridique est d’accord.",
         "otherLabel": "Autres identifiants SPDX",
         "otherHint": "Séparés par des espaces, comme LicenseRef-acme. Un identifiant à la fois, jamais une expression."
       },

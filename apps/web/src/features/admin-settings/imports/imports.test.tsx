@@ -43,6 +43,33 @@ describe("Admin › Settings › Imports (154)", () => {
     expect(checked(html, "GPL-3.0-only")).toBe(false);
   });
 
+  it("folds the licences with conditions away, open when one is allowed or an id is typed", () => {
+    const folded = renderToStaticMarkup(
+      form({ ...DEFAULT_IMPORT_POLICY, licences: ["MIT", "CC0-1.0"] }),
+    );
+    expect(folded).toMatch(/<details(?![^>]*\bopen\b)[^>]*>/);
+    expect(folded).toContain("Licences with conditions");
+    expect(folded).toContain("0 of 2 allowed");
+    expect(folded).toContain("2 allowed.");
+    const gpl = renderToStaticMarkup(
+      form({ ...DEFAULT_IMPORT_POLICY, licences: ["MIT", "GPL-3.0-only"] }),
+    );
+    expect(gpl).toMatch(/<details[^>]*\bopen=""/);
+    expect(gpl).toContain("1 of 2 allowed");
+    expect(gpl).toContain("2 allowed.");
+    expect(gpl).not.toContain("0 of 2");
+    const typed = renderToStaticMarkup(
+      form({ ...DEFAULT_IMPORT_POLICY, licences: ["LicenseRef-acme"] }),
+    );
+    expect(typed).toMatch(/<details[^>]*\bopen=""/);
+  });
+
+  it("shows each licence by its SPDX id and reads out its full name", () => {
+    const html = renderToStaticMarkup(form());
+    expect(html).toMatch(/title="MIT License"/);
+    expect(html).toContain('<span class="sr-only"> (MIT License)</span>');
+  });
+
   it("keeps the ids root typed that the list doesn't name, in their own field", () => {
     const html = renderToStaticMarkup(
       form({ ...DEFAULT_IMPORT_POLICY, licences: ["MIT", "LicenseRef-acme"] }),

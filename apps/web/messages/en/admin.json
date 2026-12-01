@@ -1842,6 +1842,10 @@
       "licences": {
         "legend": "Licences that allow reuse",
         "intro": "An item comes in only under a licence ticked here. An item without one can come in only with a permission note root records.",
+        "allowed": "{count, plural, =0 {None allowed yet.} one {# allowed.} other {# allowed.}}",
+        "conditions": "Licences with conditions",
+        "conditionsTicked": "{ticked} of {count} allowed",
+        "conditionsHint": "Copyleft, non-commercial and no-derivatives licences put conditions on a company's use. Allow them only if your legal team agrees.",
         "otherLabel": "Other SPDX ids",
         "otherHint": "Separated by spaces, such as LicenseRef-acme. One id at a time, never an expression."
       },

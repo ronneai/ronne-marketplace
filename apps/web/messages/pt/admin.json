@@ -1842,6 +1842,10 @@
       "licences": {
         "legend": "Licenças que permitem reutilização",
         "intro": "Um item só entra com uma licença marcada aqui. Um item sem licença só entra com uma nota de permissão registrada pelo root.",
+        "allowed": "{count, plural, =0 {Nenhuma permitida ainda.} one {# permitida.} other {# permitidas.}}",
+        "conditions": "Licenças com condições",
+        "conditionsTicked": "{ticked} de {count} permitidas",
+        "conditionsHint": "Licenças copyleft, não comerciais e sem derivados impõem condições ao uso por uma empresa. Permita-as só se o seu jurídico concordar.",
         "otherLabel": "Outros ids SPDX",
         "otherHint": "Separados por espaços, como LicenseRef-acme. Um id de cada vez, nunca uma expressão."
       },
