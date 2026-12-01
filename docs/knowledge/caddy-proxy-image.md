@@ -11,6 +11,11 @@ HTTP/2 is back on. It brought one new finding, CVE-2026-78661 in `x/net/html`, w
 smallstep's command-line help imports (`go mod why golang.org/x/net/html`), so it became E-12 until
 a Caddy release with `x/net` 0.62.0.
 
+**2026-12-01:** Alpine's OpenSSL in the same image (`libcrypto3` 3.5.9-r0, CVE-2026-124709) became
+E-16, the same case as E-9: `apk info -r libcrypto3` shows only apk, the CA bundle, busybox's
+`ssl_client` and `curl` need it, and the static Caddy binary never loads it. Docker Hub hadn't
+rebuilt `caddy:2.11.9` since 2026-11-16, so there was no fixed digest to move to.
+
 ## Why it keeps failing
 
 The seven CVEs come from two places, and neither is Caddy's own code:
