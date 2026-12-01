@@ -83,7 +83,9 @@ So one importer covers them all: **import from a git repository**. skills.sh its
     `-only`, `-or-later` and `+` forms are one entry on the list, and the draft records the form
     the author wrote;
   - **root's list** of licences that allow reuse, in Admin › Settings › Imports: by default MIT,
-    Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Unlicense, CC0-1.0, CC-BY-4.0;
+    Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Unlicense, CC0-1.0, CC-BY-4.0; SPDX ids, one
+    at a time, never an expression, SPDX's `NONE` or `NOASSERTION`, or an exception (they're never
+    allowed when an item names them either);
   - an item whose licence is unknown, missing or not on the list **can't be imported**, with the
     reason ("No licence found: its author hasn't allowed reuse", "GPL-3.0 isn't on this instance's
     list"), **except by root with a permission note** (below);
@@ -129,7 +131,7 @@ So one importer covers them all: **import from a git repository**. skills.sh its
   limits; no submodules, no LFS objects (their pointer files are left out with a warning), no
   symbolic links (left out with a warning); 20 imports per person per hour, as 037 limits uploads.
 - **Audit:** `item.imported` per draft (source host and path, commit, licence, scope, name), and the
-  settings' changes (`settings.imports`).
+  settings' changes (`settings.imports_changed`).
 
 **Out** (and where it goes instead):
 - **Following the source's changes.** 155.
@@ -174,7 +176,7 @@ scope is shown, and the person renames or picks another scope.
 ## Data
 
 - A migration: `item_imports` (`id`, `submission_id`, later `version_id` once released, `source_url`,
-  `source_path`, `ref`, `commit`, `license`, `license_sha256`, `license_set_aside` (the set-aside
+  `source_path`, `ref`, `source_commit` (`commit` is reserved in MySQL), `license`, `license_sha256`, `license_set_aside` (the set-aside
   lines, a JSON list), `imported_by`, `imported_at`, and for
   a permission note `permission_from`, `permission_how`, `permission_text`, `permission_url`,
   `permission_file_key`, `permission_by`, `permission_at`, `permission_withdrawn_at`,

@@ -290,6 +290,28 @@ export class InvalidSignUpSettingError extends SettingsError {
   }
 }
 
+/** A field of the Imports panel that can't be saved as typed (154). */
+export type ImportField = "who" | "hosts" | "licences";
+
+const IMPORT_MESSAGES: Record<ImportField, string> = {
+  who: "Choose who may import: everyone who may create drafts, moderators and admins, or root only.",
+  hosts:
+    "List each host once, such as github.com or git.acme.internal:8443, up to 100 of them and 4,000 characters in all, with no scheme, path or wildcard.",
+  licences:
+    "Choose licences by their SPDX ids, such as MIT or Apache-2.0, one at a time (not an expression), up to 100 of them and 3,000 characters in all.",
+};
+
+export class InvalidImportSettingError extends SettingsError {
+  override readonly name: string = "InvalidImportSettingError";
+  constructor(
+    readonly field: ImportField,
+    /** What root typed that can't be read, when it's one entry of a list. */
+    readonly value: string | null = null,
+  ) {
+    super(IMPORT_MESSAGES[field]);
+  }
+}
+
 /** What sign-up needs first (190): email set up, an instance contact, and password sign-in open. */
 export type SignUpBlocker = "mail" | "contact" | "password";
 
@@ -325,6 +347,16 @@ export class TooManyBlockedDomainsError extends SettingsError {
 }
 
 /** The rules were saved by someone else since the form was opened (191): nothing is saved. */
+/** Two saves of the Imports settings at once (154): only one lands, the other is told so. */
+export class StaleImportSettingsError extends SettingsError {
+  override readonly name: string = "StaleImportSettingsError";
+  constructor() {
+    super(
+      "Someone saved the Imports settings at the same time. Reload to see theirs, then save again.",
+    );
+  }
+}
+
 export class StaleAccountRulesError extends SettingsError {
   override readonly name: string = "StaleAccountRulesError";
   constructor() {

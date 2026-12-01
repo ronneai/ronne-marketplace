@@ -1,4 +1,4 @@
-import { licenceFor, spdxSpelling } from "./catalogue";
+import { isNotALicence, licenceFor, spdxSpelling } from "./catalogue";
 
 /**
  * An SPDX licence expression (154): what an item's `license:` says, or what imports record from it
@@ -54,7 +54,9 @@ export const parseLicenceExpression = (text: string): LicenceExpression | null =
     token !== "(" &&
     token !== ")" &&
     !["AND", "OR", "WITH"].includes(token.toUpperCase()) &&
-    /^[A-Za-z0-9][A-Za-z0-9.:+-]{0,99}$/.test(token);
+    /^[A-Za-z0-9][A-Za-z0-9.:+-]{0,99}$/.test(token) &&
+    // A `+` ("or later") only once, at the end, as SPDX writes it.
+    !token.slice(0, -1).includes("+");
 
   const parseOr = (): LicenceExpression | null => {
     const parts = [parseAnd()];
@@ -142,7 +144,8 @@ export const allowedBy = (
   const set = new Set(listed.map((id) => canonical(id).toLowerCase()));
   const walk = (node: LicenceExpression): { allowed: boolean; missing: string[] } => {
     if (node.kind === "id")
-      return set.has(canonical(node.id).toLowerCase())
+      // `NONE`, `NOASSERTION` and exceptions are never a licence that allows reuse, listed or not.
+      return set.has(canonical(node.id).toLowerCase()) && !isNotALicence(node.id)
         ? { allowed: true, missing: [] }
         : { allowed: false, missing: [node.id] };
     const results = node.parts.map(walk);

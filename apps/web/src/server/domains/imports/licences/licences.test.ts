@@ -548,6 +548,8 @@ describe("license: expressions (154)", () => {
       "MIT)",
       "OR MIT",
       "MIT WITH",
+      "NONE++",
+      "GPL-3.0+-only",
       "",
       "x".repeat(501),
     ])
@@ -564,6 +566,10 @@ describe("license: expressions (154)", () => {
     });
     expect(check("GPL-3.0-or-later", ["GPL-3.0"])).toEqual({ allowed: true, missing: [] });
     expect(check("GPL-3.0+", ["GPL-3.0-only"])).toEqual({ allowed: true, missing: [] });
+    // SPDX's "no licence" and "not stated", and exceptions, are never allowed, even if listed.
+    for (const id of ["NONE", "NOASSERTION", "Linux-syscall-note", "LLVM-exception", "NONE+"])
+      expect(check(id, [id]), id).toEqual({ allowed: false, missing: [id] });
+    expect(check("MIT OR NONE", ["MIT", "NONE"])).toEqual({ allowed: true, missing: [] });
     expect(check("GPL-2.0-only WITH Classpath-exception-2.0", ["GPL-2.0-only"]).allowed).toBe(true);
     expect(check("LicenseRef-acme", [...DEFAULT_IMPORT_LICENCES])).toEqual({
       allowed: false,

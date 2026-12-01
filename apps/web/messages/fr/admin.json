@@ -779,6 +779,18 @@
           "askAgain": "tout le monde accepte de nouveau la version {version}",
           "nothing": "rien"
         },
+        "imports": {
+          "on": "a activé les importations",
+          "off": "a désactivé les importations",
+          "who": "{who, select, creators {toute personne pouvant créer des brouillons peut importer} moderators {les modérateurs et les administrateurs peuvent importer} root {seul root peut importer} other {a changé qui peut importer}}",
+          "hostsAdded": "hôtes ajoutés : {list}",
+          "hostsRemoved": "hôtes retirés : {list}",
+          "licencesAdded": "licences ajoutées : {list}",
+          "licencesRemoved": "licences retirées : {list}",
+          "notesOn": "notes d’autorisation activées",
+          "notesOff": "notes d’autorisation désactivées",
+          "nothing": "rien"
+        },
         "accountRules": {
           "blocked": "a bloqué {list}",
           "unblocked": "a débloqué {list}",
@@ -983,7 +995,8 @@
           "mail": "A modifié l’envoi de courriels : {changes}",
           "sign_up_changed": "A modifié l’inscription : {changes}",
           "account_rules_changed": "A modifié qui peut créer des comptes : {changes}",
-          "password_reset_changed": "{state, select, on {A activé la réinitialisation du mot de passe par courriel} off {A désactivé la réinitialisation du mot de passe par courriel} other {A modifié la réinitialisation du mot de passe par courriel}}{reason, select, contact_cleared {, car le contact de l’instance a été effacé} other {}}"
+          "password_reset_changed": "{state, select, on {A activé la réinitialisation du mot de passe par courriel} off {A désactivé la réinitialisation du mot de passe par courriel} other {A modifié la réinitialisation du mot de passe par courriel}}{reason, select, contact_cleared {, car le contact de l’instance a été effacé} other {}}",
+          "imports_changed": "A modifié les importations : {changes}"
         },
         "mail": {
           "test_sent": "A envoyé un courriel d’essai{result, select, sent {, accepté par le fournisseur} retry {, pas encore parti ({reason})} failed {, qui a échoué ({reason})} other {}}"

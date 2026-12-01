@@ -779,6 +779,18 @@
           "askAgain": "everyone accepts version {version} again",
           "nothing": "nothing"
         },
+        "imports": {
+          "on": "turned imports on",
+          "off": "turned imports off",
+          "who": "{who, select, creators {everyone who may create drafts may import} moderators {moderators and admins may import} root {only root may import} other {who may import changed}}",
+          "hostsAdded": "hosts added: {list}",
+          "hostsRemoved": "hosts removed: {list}",
+          "licencesAdded": "licences added: {list}",
+          "licencesRemoved": "licences removed: {list}",
+          "notesOn": "permission notes on",
+          "notesOff": "permission notes off",
+          "nothing": "nothing"
+        },
         "accountRules": {
           "blocked": "blocked {list}",
           "unblocked": "unblocked {list}",
@@ -983,7 +995,8 @@
           "mail": "Changed outgoing email: {changes}",
           "sign_up_changed": "Changed self-registration: {changes}",
           "account_rules_changed": "Changed who may create accounts: {changes}",
-          "password_reset_changed": "{state, select, on {Turned on password reset by email} off {Turned off password reset by email} other {Changed password reset by email}}{reason, select, contact_cleared {, as the instance contact was cleared} other {}}"
+          "password_reset_changed": "{state, select, on {Turned on password reset by email} off {Turned off password reset by email} other {Changed password reset by email}}{reason, select, contact_cleared {, as the instance contact was cleared} other {}}",
+          "imports_changed": "Changed imports: {changes}"
         },
         "mail": {
           "test_sent": "Sent a test email{result, select, sent {, which the provider took} retry {, which didn't go yet ({reason})} failed {, which failed ({reason})} other {}}"

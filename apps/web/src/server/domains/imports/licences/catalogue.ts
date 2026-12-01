@@ -305,6 +305,30 @@ export const LICENCES: readonly Licence[] = [
   },
 ];
 
+/**
+ * SPDX ids that name no licence that allows reuse: `NONE` (the author grants none) and
+ * `NOASSERTION` (nothing is said), and the exceptions (SPDX 3.29.0's exceptions list) whose ids
+ * don't say `-exception`, as they add to a licence without being one. Never on root's list, never
+ * allowed when an item's `license:` names them.
+ */
+export const NOT_LICENCES: ReadonlySet<string> = new Set([
+  ...["none", "noassertion"],
+  ...["google-patent-webm", "gpl-cc-1.0", "linux-syscall-note", "llgpl", "shl-2.0", "shl-2.1"],
+]);
+
+/** Whether an SPDX id names no licence (see NOT_LICENCES), an exception, or a bare document. */
+export const isNotALicence = (id: string): boolean => {
+  // A `+` ("or later") belongs only after a licence: `NONE+` is still none.
+  const lower = (id.endsWith("+") ? id.slice(0, -1) : id).toLowerCase();
+  if (NOT_LICENCES.has(lower) || lower.startsWith("documentref-")) return true;
+  // `-exception` at the end or before a version: `LLVM-exception`, `Classpath-exception-2.0`.
+  for (let at = lower.indexOf("-exception"); at >= 0; at = lower.indexOf("-exception", at + 1)) {
+    const after = lower.slice(at + "-exception".length);
+    if (after === "" || after.startsWith("-")) return true;
+  }
+  return false;
+};
+
 const BY_ID = new Map<string, Licence>();
 for (const licence of LICENCES)
   for (const name of [licence.id, ...licence.aliases]) BY_ID.set(name.toLowerCase(), licence);

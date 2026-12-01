@@ -31,7 +31,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     plugin marketplace, a Cursor one, a repository with hooks and scripts) list the right items and
     run nothing.
 
-- [ ] **4. Settings and the table.** [risky]
+- [x] **4. Settings and the table.** [risky]
   - The `item_imports` migration and the Imports settings (on, who, hosts, licences),
     audited.
   - *Done when:* db tests on the four databases cover each setting, who may import, and the audit

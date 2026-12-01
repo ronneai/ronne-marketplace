@@ -161,3 +161,128 @@ Witnessed: 2026-12-01 07:43 EST, by the same agent (blind). Commit: 2bc27e4c + w
 | 8 | docs:check, witness:check | no | confirmed | both exit 0 |
 
 **Overall:** met. Every bug is fixed and pinned by a test that fails without it.
+
+## Task 4 — Settings and the table
+
+Witnessed: 2026-12-01 07:51 EST, by a fresh agent (blind). Commit: 33f42f0e + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's db tests pass on SQLite, PostgreSQL, MySQL and MariaDB | no | confirmed | 12 passed on each |
+| 2 | `item_imports` has the spec's columns (`source_commit` for `commit`), in the shared migration set | no | confirmed | 21 columns; same nullability on all four |
+| 3 | One row per draft, cascade with its draft, people and versions set null, a `version_id` index, idempotent | no | confirmed | FK assertion and duplicate refusal on all four; `up()` twice → no error |
+| 4 | Defaults: off, creators, github.com and gitlab.com, the nine licences, notes on | no | confirmed | test asserts the list; mutation → 2 fail |
+| 5 | Each setting saves on its own; hosts and licences normalised and once each | no | confirmed | 6 audit events; CRLF, case, `apache-2.0` → `Apache-2.0` |
+| 6 | Bad input refused, naming the entry, nothing saved | no | confirmed | 17 cases; `a..b`, a trailing dot, a zero-width space, `GİTHUB.com` refused |
+| 7 | Damaged rows read closed | no | confirmed | `who` → root, lists → `[]`; mutations fail the test |
+| 8 | Root only | no | confirmed | null, a user who is a workspace admin → ForbiddenError |
+| 9 | Who may import per workspace | no | confirmed | the role × who table; mutation fails |
+| 10 | Audited once with from/to; no change, no event | no | confirmed | IP, target, from/to; mutation → 2 fail |
+| 11 | The audit sentence in en, pt, fr | no | confirmed | 475 passed; full sentences in each |
+| 12 | Error text in three languages; lint and typecheck clean | no | confirmed | `messages/*/errors.json`; `biome`, `tsc` clean |
+
+**Overall:** met. Minor: a doc comment detached in `schema.ts`; leading zeros in ports and IPv4 kept as typed; a damaged permission-notes row read on.
+
+### Re-check 1
+
+Witnessed: 2026-12-01 08:02 EST, by the same agent (blind), after the adversarial fixes. Commit: 33f42f0e + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1–4, 6–9 | Tests on four databases, schema comments, leading zeros, damaged notes, forms kept, simultaneous saves, caps and types, earlier rows | no | confirmed | 14 passed on each; mutations fail the tests |
+| 5 | Expressions, operator words, exceptions, digit-only ids refused | no | partly | **`Classpath-exception-2.0` saved** (only ids ending in `-exception` were refused) |
+
+**Overall:** not met.
+
+### Re-check 2
+
+Witnessed: 2026-12-01 08:05 EST, by the same agent (blind). Commit: 33f42f0e + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 5 | Exceptions refused | no | partly | versioned ones refused; **`Linux-syscall-note` (no `-exception` in its id) kept** |
+
+**Overall:** not met. The owner chose one more round (2026-12-01).
+
+### Re-check 3
+
+Witnessed: 2026-12-01 08:50 EST, by the same agent (blind). Commit: 33f42f0e + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 5 | Expressions, operator words, digit-only ids, every SPDX exception, `NONE`, `NOASSERTION`, a bare `DocumentRef-` refused on the list and never allowed for an item | no | confirmed | each, any case; real licences (`SHL-0.51`, `Solderpad-2.1`) kept; `GPL-2.0-only WITH Linux-syscall-note` allowed through its licence; mutation fails 2 tests; 10 passed on four databases |
+
+**Overall:** met. Remark: one unexplained MariaDB run failure; 42 later runs passed.
+
+## Task 4 — Settings and the table (adversarial)
+
+Witnessed: 2026-12-01 07:55 EST, by a fresh agent (adversarial). Commit: 33f42f0e + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1–3 | The migration; defaults; each setting saved | no | confirmed | 12 passed on four databases |
+| 4 | Only names or IPv4 with a port get onto the host list | no | confirmed | trailing dot, Cyrillic, IPv6, userinfo, `%`-encoding, wildcards, `0x7f…`, over 100 refused |
+| 5 | Root's licence list holds SPDX ids only | no | not met | **`"MIT OR GPL-3.0"` stored as `["MIT","OR","GPL-3.0-only"]`**; `AND`, `OR`, `WITH`, `0`, `LLVM-exception` accepted; `-or-later` narrowed to `-only` |
+| 6 | `who` only three values | no | confirmed | arrays, objects refused; bad rows → root |
+| 7 | Root only | no | confirmed | every non-root actor → ForbiddenError |
+| 8 | Damaged rows closed | no | partly | **a damaged permission-notes row read on** |
+| 9 | `mayImportInto` | no | confirmed | 3 × 2 × 10 × 4 matrix; `__proto__` grants nothing |
+| 10 | Audited once, from = what it replaced, sentence in three languages | no | partly | **6 saves at once on the servers all recorded `from` = defaults; 100 long hosts + 100 long licences → `AuditMetadataTooLargeError`** |
+| 11 | db tests on four databases | no | confirmed | 12 passed each |
+
+**Overall:** not met.
+
+### Re-check 1
+
+Witnessed: 2026-12-01 08:02 EST, by the same agent (adversarial). Commit: 33f42f0e + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 4 | Hosts; leading zeros and wrong types refused | yes | confirmed | `010.0.0.1`, `:0443` refused; non-string hosts refused; the 4,000 cap enforced |
+| 5 | Licences | yes | partly | expressions refused whole in every spelling; **versioned exceptions (`Classpath-exception-2.0`, `GCC-exception-3.1`) saved** |
+| 8 | Damaged rows closed, notes included | yes | confirmed | anything but `on` → off |
+| 10 | Audit true under simultaneous saves; caps fit the audit | yes | confirmed | 8 at once: 1 lands, 7 stale, `from` chains on every database; both caps save twice under 32 KB |
+| 11 | db tests | yes | confirmed | 14 passed on four databases |
+
+**Overall:** not met.
+
+### Re-check 2
+
+Witnessed: 2026-12-01 08:05 EST, by the same agent (adversarial). Commit: 33f42f0e + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 5 | Licences | yes | partly | every `-exception` id refused; **`NONE`, `NOASSERTION`, `Linux-syscall-note`, bare `DocumentRef-a` saved, and `allowedBy` let `NONE` in when listed** |
+
+**Overall:** not met. The owner chose one more round (2026-12-01).
+
+### Re-check 3
+
+Witnessed: 2026-12-01 08:43 EST, by the same agent (adversarial). Commit: 33f42f0e + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 5 | Licences, both paths | yes | partly | the named ids refused on the list and in `allowedBy`; **a trailing `+` hid them (`NONE+`, `LLVM-exception+`)** |
+
+**Overall:** not met. The owner chose a short final check of the `+` fix and the deadlock retry (2026-12-01).
+
+### Re-check 4
+
+Witnessed: 2026-12-01 08:52 EST, by the same agent (adversarial). Commit: 33f42f0e + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 5 | Licences, `+` forms | yes | partly | one `+` refused; **two (`NONE++`) got through** |
+| 10 | Saves at once on four databases | yes | confirmed | 6 runs × 4 rounds × 12 saves: 1 lands per round, the rest stale, no other error, `from` chains; the deadlock retry read, not triggered |
+
+**Overall:** not met.
+
+### Re-check 5
+
+Witnessed: 2026-12-01 08:54 EST, by the same agent (adversarial). Commit: 33f42f0e + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 5 | No non-licence reaches root's list or `allowedBy`, whatever `+` or punctuation is added | yes | confirmed | 16 `+` placements refused or read as no expression; `MIT AND NONE+` never allowed; earlier probes unchanged; 10 passed on four databases, 33 licence tests; both `+` mutations fail tests |
+
+**Overall:** met. Optional remark: made-up ids ending in `.` or `-` are kept as typed, as any made-up id is.

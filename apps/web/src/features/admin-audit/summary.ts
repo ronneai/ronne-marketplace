@@ -705,6 +705,33 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     ].filter((c) => c !== null);
     return { changes: changes.join(", ") || h.part("signUp.nothing") };
   },
+  "settings.imports_changed": (m, _e, h) => {
+    // `{ from: {…}, to: {…} }` (154): every setting; the lists say what was added and removed.
+    const from = record(m.from);
+    const to = record(m.to);
+    const items = (value: AuditMetadataValue | undefined) =>
+      Array.isArray(value) ? value.map(text) : [];
+    const flag = (key: string, onPart: string, offPart: string) =>
+      text(from[key]) !== text(to[key]) ? h.part(to[key] === true ? onPart : offPart) : null;
+    const listed = (key: string, addedPart: string, removedPart: string) => {
+      const before = items(from[key]);
+      const after = items(to[key]);
+      const added = after.filter((entry) => !before.includes(entry));
+      const removed = before.filter((entry) => !after.includes(entry));
+      return [
+        added.length > 0 ? h.part(addedPart, { list: added.join(", ") }) : null,
+        removed.length > 0 ? h.part(removedPart, { list: removed.join(", ") }) : null,
+      ];
+    };
+    const changes = [
+      flag("enabled", "imports.on", "imports.off"),
+      text(from.who) !== text(to.who) ? h.part("imports.who", { who: text(to.who) }) : null,
+      ...listed("hosts", "imports.hostsAdded", "imports.hostsRemoved"),
+      ...listed("licences", "imports.licencesAdded", "imports.licencesRemoved"),
+      flag("permissionNotes", "imports.notesOn", "imports.notesOff"),
+    ].filter((c) => c !== null);
+    return { changes: changes.join(", ") || h.part("imports.nothing") };
+  },
   "settings.account_rules_changed": (m, _e, h) => {
     // `{ from: { blockedDomains, blockThrowaway }, to: {…} }` (191): what was added and removed.
     const from = record(m.from);
