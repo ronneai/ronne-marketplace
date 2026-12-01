@@ -413,3 +413,17 @@ Witnessed: 2026-11-30 19:27 EST, by a fresh agent (adversarial). Commit: 62910b2
 | 11 | The e2e passes | no | confirmed | `playwright test e2e/git-repositories.e2e.ts --project chromium` → 1 passed |
 
 **Overall:** met: an edit writes nothing when the connection changed after it was read, on all four databases, and the e2e passes. Remarks: a rotate-secret re-seal in the same moment refuses a name-only edit needlessly (safe; open it again); name and branch are last-writer-wins.
+
+### Re-check
+
+Witnessed: 2026-11-30 19:46 EST, by a fresh agent (blind). Commit: a066a697 + working tree (json-get.ts, json-get.test.ts, PLAN.md). Machine: macOS (Darwin 27.2.0), Node 26.13.1. A bug the owner found after task 7: GitHub's API answers 403 to a request without a User-Agent, so every GitHub repository read `unknown`.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | `jsonGet` sends `user-agent: ronne-marketplace` unless the caller sets its own | no | confirmed | `json-get.ts:42` (caller's headers spread last); the new test checks both; putting back `headers: target.headers` → it fails |
+| 2 | The real visibility read works for a public GitHub repository with no token | no | confirmed | probe: `visibilityRequests` + `jsonGet` + `visibilityFrom` on `https://github.com/anthropics/skills` → `200 public` |
+| 3 | The user agent carries nothing about the instance or a person | no | confirmed | a fixed literal, from no config, host, user or version |
+| 4 | Lint and the net and git unit tests pass | no | confirmed | 134 passed; `biome check` on the changed files clean |
+| 5 | PLAN.md's Notes record it | no | confirmed | PLAN.md:106-108 |
+
+**Overall:** met: a request without a User-Agent now gets one, a caller's own wins, the test fails without the fix, and the live read of anthropics/skills returns 200 and `public`.

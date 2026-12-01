@@ -36,6 +36,13 @@ describe("jsonGet (152)", () => {
     expect(seen[0]?.method).toBe("GET");
   });
 
+  it("sends a User-Agent, which GitHub's API requires, unless the caller sets its own", async () => {
+    await jsonGet()(target());
+    expect(seen[0]?.headers["user-agent"]).toBe("ronne-marketplace");
+    await jsonGet()({ ...target(), headers: { "user-agent": "custom" } });
+    expect(seen[1]?.headers["user-agent"]).toBe("custom");
+  });
+
   it("connects to the checked addresses, whatever the name resolves to", async () => {
     const answer = await jsonGet()({
       ...target("/x", "api.example.invalid"),

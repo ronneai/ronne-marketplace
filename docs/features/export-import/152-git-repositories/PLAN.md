@@ -102,3 +102,8 @@ goes into `SPEC.md` instead.
   `GitRepositoryChangedError` when another save changed it. So a `rotate-secret` re-seal in that
   same moment refuses a name-only edit (safe: open it again). Name, branch and use are last
   writer wins.
+- **After task 7 (2026-11-30, the owner's own try with github.com/anthropics/skills):** GitHub's API
+  answers 403 to a request without a `User-Agent`, and Node.js's https sends none, so every GitHub
+  repository read `unknown`. The recorded answers in the tests couldn't show it. `json-get.ts` now
+  sends `user-agent: ronne-marketplace` (generic: nothing about the instance), with a test. A new
+  host's API is worth one live call by hand before trusting recorded answers.

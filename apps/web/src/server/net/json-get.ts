@@ -37,7 +37,9 @@ export const jsonGet =
         target.url,
         {
           method: "GET",
-          headers: target.headers,
+          // GitHub's API refuses a request without a User-Agent (403), and Node.js sends none. A
+          // generic name: nothing about the instance or the person.
+          headers: { "user-agent": "ronne-marketplace", ...target.headers },
           ...(target.addresses ? { lookup: pinnedLookup(target.addresses) } : {}),
         },
         (response) => {
