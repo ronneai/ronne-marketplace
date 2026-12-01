@@ -86,97 +86,104 @@ export const GitRepositoryForm = ({
   return (
     <form action={action} onSubmit={onSubmit} className="grid gap-4">
       {repository ? <input type="hidden" name="id" value={repository.id} /> : null}
-      <TextField
-        id="git-name"
-        name="name"
-        label={t("fields.name")}
-        hint={t("fields.nameHint")}
-        defaultValue={repository?.name ?? ""}
-        required
-        maxLength={40}
-        error={error("name")}
-      />
-      <TextField
-        id="git-url"
-        name="url"
-        label={t("fields.url")}
-        hint={t("fields.urlHint")}
-        value={url}
-        onChange={(event) => setUrl(event.target.value)}
-        required
-        inputMode="url"
-        error={error("url")}
-      />
-      <div className="grid gap-1.5">
-        <Label htmlFor="git-host-kind">{t("fields.hostKind")}</Label>
-        <Select
-          id="git-host-kind"
-          name="hostKind"
-          value={hostKind}
-          onChange={(event) => setHostKind(event.target.value as typeof hostKind)}
-        >
-          <option value="">
-            {t("fields.hostKindGuess", { kind: t(`hostKinds.${kindOf(url)}`) })}
-          </option>
-          {HOST_KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {t(`hostKinds.${kind}`)}
-            </option>
-          ))}
-        </Select>
-        <FieldError id="git-host-kind-error">{error("hostKind")}</FieldError>
-      </div>
-      <TextField
-        id="git-branch"
-        name="branch"
-        label={t("fields.branch")}
-        defaultValue={repository?.branch ?? "main"}
-        error={error("branch")}
-      />
-      <div className="grid gap-1.5">
-        <Label htmlFor="git-use">{t("fields.use")}</Label>
-        <Select id="git-use" name="use" defaultValue={repository?.use ?? "push"}>
-          {USES.map((use) => (
-            <option key={use} value={use}>
-              {t(`uses.${use}`)}
-            </option>
-          ))}
-        </Select>
-        <FieldError id="git-use-error">{error("use")}</FieldError>
-      </div>
-      <TextField
-        id="git-username"
-        name="username"
-        label={t("fields.username")}
-        hint={t("fields.usernameHint")}
-        defaultValue={repository?.username ?? ""}
-        autoComplete="off"
-        error={error("username")}
-      />
-      <div className="grid gap-1.5">
-        <div className="flex items-center gap-2">
-          <Label htmlFor="git-token">{t("fields.token")}</Label>
-          <Help id="git-tokens" />
+      {/* Two columns from md (xlarge, docs/knowledge/dialog-sizes.md): the repository, then its credential. */}
+      <div className="grid gap-4 md:grid-cols-2 md:items-start">
+        <div className="grid gap-4">
+          <TextField
+            id="git-name"
+            name="name"
+            label={t("fields.name")}
+            hint={t("fields.nameHint")}
+            defaultValue={repository?.name ?? ""}
+            required
+            maxLength={40}
+            error={error("name")}
+          />
+          <TextField
+            id="git-url"
+            name="url"
+            label={t("fields.url")}
+            hint={t("fields.urlHint")}
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            required
+            inputMode="url"
+            error={error("url")}
+          />
+          <div className="grid gap-1.5">
+            <Label htmlFor="git-host-kind">{t("fields.hostKind")}</Label>
+            <Select
+              id="git-host-kind"
+              name="hostKind"
+              value={hostKind}
+              onChange={(event) => setHostKind(event.target.value as typeof hostKind)}
+            >
+              <option value="">
+                {t("fields.hostKindGuess", { kind: t(`hostKinds.${kindOf(url)}`) })}
+              </option>
+              {HOST_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {t(`hostKinds.${kind}`)}
+                </option>
+              ))}
+            </Select>
+            <FieldError id="git-host-kind-error">{error("hostKind")}</FieldError>
+          </div>
+          <TextField
+            id="git-branch"
+            name="branch"
+            label={t("fields.branch")}
+            defaultValue={repository?.branch ?? "main"}
+            error={error("branch")}
+          />
+          <div className="grid gap-1.5">
+            <Label htmlFor="git-use">{t("fields.use")}</Label>
+            <Select id="git-use" name="use" defaultValue={repository?.use ?? "push"}>
+              {USES.map((use) => (
+                <option key={use} value={use}>
+                  {t(`uses.${use}`)}
+                </option>
+              ))}
+            </Select>
+            <FieldError id="git-use-error">{error("use")}</FieldError>
+          </div>
         </div>
-        <PasswordInput
-          id="git-token"
-          name="token"
-          autoComplete="off"
-          aria-describedby="git-token-help"
-        />
-        <p id="git-token-help" className="text-xs text-muted">
-          {kept
-            ? t("fields.tokenKept")
-            : repository?.token === "unreadable"
-              ? t("fields.tokenUnreadable")
-              : t("fields.tokenHint")}{" "}
-          {t(`tokenHelp.${helpKind}`)}
-        </p>
-        <FieldError id="git-token-error">{error("token")}</FieldError>
+        <div className="grid gap-4">
+          <TextField
+            id="git-username"
+            name="username"
+            label={t("fields.username")}
+            hint={t("fields.usernameHint")}
+            defaultValue={repository?.username ?? ""}
+            autoComplete="off"
+            error={error("username")}
+          />
+          <div className="grid gap-1.5">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="git-token">{t("fields.token")}</Label>
+              <Help id="git-tokens" />
+            </div>
+            <PasswordInput
+              id="git-token"
+              name="token"
+              autoComplete="off"
+              aria-describedby="git-token-help"
+            />
+            <p id="git-token-help" className="text-xs text-muted">
+              {kept
+                ? t("fields.tokenKept")
+                : repository?.token === "unreadable"
+                  ? t("fields.tokenUnreadable")
+                  : t("fields.tokenHint")}{" "}
+              {t(`tokenHelp.${helpKind}`)}
+            </p>
+            <FieldError id="git-token-error">{error("token")}</FieldError>
+          </div>
+          {kept || repository?.token === "unreadable" ? (
+            <Checkbox id="git-remove-token" name="removeToken" label={t("fields.removeToken")} />
+          ) : null}
+        </div>
       </div>
-      {kept || repository?.token === "unreadable" ? (
-        <Checkbox id="git-remove-token" name="removeToken" label={t("fields.removeToken")} />
-      ) : null}
       {state.field ? null : <FieldError id="git-form-error">{state.error}</FieldError>}
       {state.test ? <TestAnswer test={state.test} /> : null}
       <DialogActions>

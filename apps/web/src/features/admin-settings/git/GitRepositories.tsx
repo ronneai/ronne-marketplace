@@ -103,6 +103,7 @@ const Row = ({ repository }: { repository: GitRepositoryView }) => {
         <Dialog
           open={edit.open}
           onClose={edit.close}
+          size="xlarge"
           title={t("editTitle", { name: repository.name })}
         >
           <GitRepositoryForm key={edit.round} repository={repository} onDone={edit.close} />
@@ -166,7 +167,7 @@ export const GitRepositories = ({ repositories }: { repositories: GitRepositoryV
           </Table>
         </div>
       )}
-      <Dialog open={add.open} onClose={add.close} title={t("addTitle")}>
+      <Dialog open={add.open} onClose={add.close} size="xlarge" title={t("addTitle")}>
         <GitRepositoryForm key={add.round} repository={null} onDone={add.close} />
       </Dialog>
     </div>
