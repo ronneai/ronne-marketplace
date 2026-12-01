@@ -1837,7 +1837,11 @@
       },
       "hosts": {
         "label": "Hosts de onde as importações podem buscar",
-        "hint": "Um por linha, como github.com ou git.acme.internal:8443. Só estes são buscados, inclusive o servidor git da sua empresa depois que você o listar."
+        "hint": "Digite um host e pressione Enter, como github.com ou git.acme.internal:8443; de um endereço colado fica só o host. Só estes são buscados, inclusive o servidor git da sua empresa depois que você o adicionar.",
+        "listLabel": "Lista de hosts",
+        "remove": "Remover {host}",
+        "placeholder": "Adicionar um host",
+        "placeholderEmpty": "Nenhum host: nada pode ser buscado. Adicione um, como github.com"
       },
       "licences": {
         "legend": "Licenças que permitem reutilização",

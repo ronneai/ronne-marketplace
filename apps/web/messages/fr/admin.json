@@ -1837,7 +1837,11 @@
       },
       "hosts": {
         "label": "Hôtes d’où les importations peuvent récupérer",
-        "hint": "Un par ligne, comme github.com ou git.acme.internal:8443. Seuls ceux-ci sont récupérés, y compris le serveur git de votre entreprise une fois listé."
+        "hint": "Saisissez un hôte et appuyez sur Entrée, comme github.com ou git.acme.internal:8443 ; d’une adresse collée, seul l’hôte est gardé. Seuls ceux-ci sont récupérés, y compris le serveur git de votre entreprise une fois ajouté.",
+        "listLabel": "Hôtes",
+        "remove": "Retirer {host}",
+        "placeholder": "Ajouter un hôte",
+        "placeholderEmpty": "Aucun hôte : rien ne peut être récupéré. Ajoutez-en un, comme github.com"
       },
       "licences": {
         "legend": "Licences qui permettent la réutilisation",

@@ -6,6 +6,7 @@ import { DEFAULT_IMPORT_POLICY } from "@/server/domains/settings/models/import-p
 vi.mock("./actions", () => ({ saveImports: vi.fn() }));
 const { ImportsForm } = await import("./ImportsForm");
 const { importsInputFrom } = await import("./imports-input");
+const { addHosts } = await import("./HostChips");
 const { inLocale } = await import("@/test/intl");
 const { englishLeaks } = await import("@/test/english-leak");
 
@@ -41,6 +42,32 @@ describe("Admin › Settings › Imports (154)", () => {
     expect(html).toContain("Forbids commercial use");
     expect(checked(html, "MIT")).toBe(true);
     expect(checked(html, "GPL-3.0-only")).toBe(false);
+  });
+
+  it("shows the hosts as chips, each with a button that removes it, and posts them one a line", () => {
+    const html = renderToStaticMarkup(form());
+    expect(html).toMatch(/<li[^>]*>github\.com<button[^>]*aria-label="Remove github\.com"/);
+    expect(html).toMatch(/<li[^>]*>gitlab\.com<button[^>]*aria-label="Remove gitlab\.com"/);
+    expect(html).toMatch(/<input type="hidden" name="hosts" value="github\.com\ngitlab\.com"/);
+    expect(html).toMatch(/id="imports-hosts"[^>]*placeholder="Add a host"/);
+  });
+
+  it("says when there are no hosts at all", () => {
+    const html = renderToStaticMarkup(form({ ...DEFAULT_IMPORT_POLICY, hosts: [] }));
+    expect(html).toContain("No hosts: nothing can be fetched.");
+  });
+
+  it("turns what root types or pastes into hosts, once each, and an address into its host", () => {
+    expect(addHosts(["github.com"], "GitLab.com, git.acme.internal:8443\ngithub.com")).toEqual([
+      "github.com",
+      "gitlab.com",
+      "git.acme.internal:8443",
+    ]);
+    expect(addHosts([], "https://GitHub.com/acme/skills.git")).toEqual(["github.com"]);
+    expect(addHosts([], "ssh://git@git.acme.internal:2222/team/repo")).toEqual([
+      "git.acme.internal:2222",
+    ]);
+    expect(addHosts(["a.com"], "   ")).toEqual(["a.com"]);
   });
 
   it("folds the licences with conditions away, open when one is allowed or an id is typed", () => {

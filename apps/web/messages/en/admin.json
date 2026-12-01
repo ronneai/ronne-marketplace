@@ -1837,7 +1837,11 @@
       },
       "hosts": {
         "label": "Hosts imports may fetch from",
-        "hint": "One a line, such as github.com or git.acme.internal:8443. Only these are ever fetched, your company's own git server included once you list it."
+        "hint": "Type a host and press Enter, such as github.com or git.acme.internal:8443; a pasted address keeps only its host. Only these are ever fetched, your company's own git server included once you add it.",
+        "listLabel": "Hosts",
+        "remove": "Remove {host}",
+        "placeholder": "Add a host",
+        "placeholderEmpty": "No hosts: nothing can be fetched. Add one, such as github.com"
       },
       "licences": {
         "legend": "Licences that allow reuse",

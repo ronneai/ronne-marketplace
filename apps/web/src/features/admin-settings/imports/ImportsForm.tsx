@@ -10,6 +10,7 @@ import { Notice } from "@/components/ui/Notice";
 import { useToastWhen } from "@/components/ui/toast";
 import type { ImportPolicy, ImportWho } from "@/server/domains/settings/models/import-policy";
 import { saveImports } from "./actions";
+import { HostChips } from "./HostChips";
 import type { ImportsFormState } from "./types";
 
 /** A licence root can tick, as the tab passes it (the catalogue stays on the server). */
@@ -195,16 +196,13 @@ export const ImportsForm = ({
 
       <Section id="imports-hosts-title" title={t("hosts.label")}>
         <div className="grid gap-1">
-          <textarea
+          <HostChips
             id="imports-hosts"
             name="hosts"
-            rows={2}
-            defaultValue={policy.hosts.join("\n")}
-            aria-labelledby="imports-hosts-title"
-            aria-invalid={invalid("hosts")}
-            aria-describedby="imports-hosts-hint"
-            spellCheck={false}
-            className={`${inputClasses} max-w-md font-mono`}
+            initial={policy.hosts}
+            invalid={invalid("hosts")}
+            labelledBy="imports-hosts-title"
+            describedBy="imports-hosts-hint"
           />
           <p id="imports-hosts-hint" className="text-xs text-muted">
             {t("hosts.hint")}
