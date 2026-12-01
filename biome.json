@@ -12,7 +12,8 @@
       "!**/*.code-workspace",
       "!docs/UI-Mocks-Materials",
       "!**/__golden__",
-      "!pnpm-lock.yaml"
+      "!pnpm-lock.yaml",
+      "!apps/web/src/server/domains/imports/licences/licence-texts.ts"
     ]
   },
   "overrides": [

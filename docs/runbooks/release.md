@@ -24,6 +24,10 @@ until you approve its "npm" environment.
 - [ ] The bundled throwaway email domains are fresh (190): `pnpm data:disposable-domains`, then
   commit the two files it changes in `apps/web/src/server/domains/identity/lists/` in their own
   pull request. It stops if the list's licence is no longer CC0 1.0: then ask the owner.
+- [ ] The bundled licence texts are current (154): `pnpm data:licence-texts`, which names each text
+  its steward changed; commit the two files it changes in
+  `apps/web/src/server/domains/imports/licences/` in their own pull request, and run the licence
+  tests: a steward rewording a licence may need its marked parts in `catalogue.ts` updated.
 - [ ] The threat model ([`docs/security/threat-model.md`](../security/threat-model.md)) still
       matches: every feature in this release that added a trust boundary, a kind of token, a way to
       upload, an item type or a feed updated it, and its known gaps are current. Change its date and

@@ -17,9 +17,10 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     2026-11-30; decision 6 drops skills.sh).
   - *Done when:* the docs say this, and `pnpm witness:check` passes.
 
-- [ ] **2. Licences.**
-  - A matcher from licence texts to SPDX ids for the licences a root can list (their texts vendored
-    from the SPDX list, which is CC0), and the rules for `license:`, the files and disagreements.
+- [x] **2. Licences.**
+  - A matcher from licence texts to SPDX ids for the licences a root can list (their texts from
+    their stewards, decision 7: `pnpm data:licence-texts`), and the rules for `license:`, the files
+    and disagreements.
   - *Done when:* unit tests cover each listed licence's text (with whitespace and copyright-line
     changes), a modified text (unknown), none, a disagreement, an item's own beside the repository's.
 
@@ -56,9 +57,9 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     allowed, and a withdrawal; the proof is readable only by root and the item's moderators.
 
 - [ ] **7. The screens.**
-  - `/import` (where from, what's there with licences, into, import), the Imports tab, the provenance
-    line and the *Imported* flag on the review page and the item page; messages in the three
-    languages.
+  - `/import` (where from, what's there with licences and what their match set aside, into,
+    import), the Imports tab, the provenance line with the set-aside lines (decision 8) and the
+    *Imported* flag on the review page and the item page; messages in the three languages.
   - *Done when:* component tests cover each state; an end-to-end test imports a skill from the local
     git server, submits it and sees the flag and the provenance in review; the phone sweep passes.
 

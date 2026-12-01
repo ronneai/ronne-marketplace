@@ -55,16 +55,33 @@ So one importer covers them all: **import from a git repository**. skills.sh its
   2. **What's there:** Ronne fetches the repository (a shallow clone through 152's `GitRemote`, with
      limits) and lists what it found, by type, read with the export readers (038, 040, 043) at the
      same places the `skills` CLI looks, and plugin folders listed in a marketplace file. Each row
-     says its **licence** and whether it can be imported.
+     says its **licence** and whether it can be imported, and under it what the match set aside
+     (decision 8): the licence file's copyright lines and any words that took the place of the
+     licence's usual ones ("Copyright 2026 Jane Doe, Hobby Projects Alone"; "In place of *the
+     authors*: the authors for hobbyists alone").
   3. **Into:** the scope (as export, 038: any scope the person may propose in), the names (taken from
      the source, editable), and the items to take.
   4. **Import:** one draft per item, as the person, with its files, its description (the source's;
      asked when there's none, 053) and its dependencies when the source names others imported at the
      same time (041's rule). A draft of the same item from the same source is updated instead (051).
 - **Licences:**
-  - found from the item's own `license:` (an SPDX id), else the `LICENSE`, `LICENSE.md`, `LICENSE.txt`
-    or `COPYING` next to the item or at the repository's root, matched to an SPDX id by its text
-    (a small matcher over the licences on root's list, not a guess: no match is "unknown");
+  - found from the item's own say: its `license:` (an SPDX expression; one that only names a file
+    in its folder, as in `Complete terms in LICENSE.txt`, means that file) and the `LICENSE`,
+    `LICENSE.md`, `LICENSE.txt` or `COPYING` in its folder (any case); only when the item has
+    neither, the one at the repository's root, which then also travels with an item whose
+    `license:` names the same licence;
+  - a file is matched to an SPDX id by its text, word for word but for whitespace, punctuation,
+    and the title and copyright lines above it, against the 23 licences Ronne knows (decision 7):
+    not a guess, anything else is "unknown". Nothing that restricts may hide in what's set aside: a
+    title line may only name the licence it's above; a copyright line is only years and names
+    (capitalised words, "and contributors", an address), never a clause; the words a licence
+    leaves open (a holder's name, a blank in an appendix) can't hold a word that restricts or
+    makes a clause ("not", "only", "commercial", "whose", "requires"); and a file with invisible
+    characters or letters of another script than Latin is unknown, so a holder's name in another
+    script needs a permission note;
+  - `OR` in an expression is fine when either is on the list, `AND` only when both are; GPL-3.0's
+    `-only`, `-or-later` and `+` forms are one entry on the list, and the draft records the form
+    the author wrote;
   - **root's list** of licences that allow reuse, in Admin › Settings › Imports: by default MIT,
     Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Unlicense, CC0-1.0, CC-BY-4.0;
   - an item whose licence is unknown, missing or not on the list **can't be imported**, with the
@@ -91,8 +108,9 @@ So one importer covers them all: **import from a git repository**. skills.sh its
     so the notice the licence asks for travels with every version.
 - **Provenance**, recorded with each draft and kept on every version released from it: the source
   (normalised URL, never a token), the path, the ref asked for, the **commit**, the licence id and the
-  licence file's sha256, who imported it and when. Shown on the review page (a line above the files:
-  "Imported from github.com/acme/skills, skills/pdf at 3f2a9c1, MIT") and on the item page's Overview.
+  licence file's sha256, what its match set aside (decision 8), who imported it and when. Shown on
+  the review page (a line above the files: "Imported from github.com/acme/skills, skills/pdf at
+  3f2a9c1, MIT", with the set-aside lines under it) and on the item page's Overview.
 - **Review and scan:**
   - an imported draft is a draft: the person submits it, a moderator reviews it, 135 scans it and
     137's gate applies, as for any other;
@@ -156,7 +174,8 @@ scope is shown, and the person renames or picks another scope.
 ## Data
 
 - A migration: `item_imports` (`id`, `submission_id`, later `version_id` once released, `source_url`,
-  `source_path`, `ref`, `commit`, `license`, `license_sha256`, `imported_by`, `imported_at`, and for
+  `source_path`, `ref`, `commit`, `license`, `license_sha256`, `license_set_aside` (the set-aside
+  lines, a JSON list), `imported_by`, `imported_at`, and for
   a permission note `permission_from`, `permission_how`, `permission_text`, `permission_url`,
   `permission_file_key`, `permission_by`, `permission_at`, `permission_withdrawn_at`,
   `push_allowed_at`), on all three databases.
@@ -184,6 +203,7 @@ scope is shown, and the person renames or picks another scope.
 - [ ] With imports on, a person imports a skill from a public repository on the local git server, and
   a draft appears with its files, licence file, `license` and provenance; with imports off, the page
   and the action refuse.
+- [ ] The import page and the review page show what each licence match set aside (decision 8).
 - [ ] An item without a licence, with an unknown one, or with one off root's list can't be imported,
   with the reason; tests cover each licence-finding rule.
 - [ ] Root, and only root, can import such an item with a permission note; the note, its proof and
@@ -220,6 +240,23 @@ scope is shown, and the person renames or picks another scope.
    call is skills.sh's undocumented `/api/search`, which its `robots.txt` disallows; the documented
    API needs a Vercel token. Ronne neither searches skills.sh nor reads its links: a skill it lists
    is imported from its git repository, by URL or `owner/repo`.
+7. **Licence texts from their stewards** (owner, 2026-12-01, from task 2): the SPDX licence list
+   states no licence for its data, so the texts aren't taken from it. The long ones are copied
+   verbatim from apache.org, gnu.org, creativecommons.org, mozilla.org, unlicense.org and
+   boost.org (`pnpm data:licence-texts`, their addresses and sha256 recorded, refreshed at each
+   release); the short permissive ones (MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Zlib)
+   are written in the code from the Open Source Initiative's copies. The ones Ronne knows are the
+   nine defaults plus MIT-0, Zlib, BSL-1.0, MPL-2.0, LGPL-2.1, LGPL-3.0, GPL-2.0, GPL-3.0,
+   AGPL-3.0, CC-BY-SA-4.0, CC-BY-NC-4.0, CC-BY-NC-SA-4.0, CC-BY-ND-4.0 and CC-BY-NC-ND-4.0; a
+   `license:` may still name any other SPDX id, which root can list.
+8. **Show what a licence match sets aside** (owner, 2026-12-01, from task 2's witness): a matcher
+   has to set aside what differs in every repository, the copyright lines and the holder's name in
+   sentences such as MIT's "IN NO EVENT SHALL THE AUTHORS … BE LIABLE", and no rule can tell a name
+   from a restriction written in ordinary capitalised words ("Jane Doe, Hobby Projects Alone").
+   Ronne refuses what it can tell (restricting or clause words there, a second sentence, invisible
+   or look-alike characters, a title naming another licence) and shows the rest beside the licence,
+   on the import page and the review page, so a person reads it; the licence file travels with the
+   draft, which is reviewed.
 
 ## Open questions
 
