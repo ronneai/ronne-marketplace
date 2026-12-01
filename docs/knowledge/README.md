@@ -33,6 +33,8 @@ from this list.
 
 ## CodeQL
 
+- [codeql-redirect.md](codeql-redirect.md): a value from a request reaching a `Location` header,
+  test servers included.
 - [codeql-regex.md](codeql-regex.md): regular expressions CodeQL flags as slow, and how to write
   them so it doesn't.
 - [codeql-dom-text.md](codeql-dom-text.md): text from the page reaching a link's address.

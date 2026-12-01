@@ -118,7 +118,13 @@ describe("gitHttp (152)", () => {
   });
 
   it("stops after three redirects within the origin", async () => {
-    routes = (req, res) => res.writeHead(302, { location: `${req.url}x` }).end();
+    // Fixed paths, never one built from the request: a Location taken from the request's own URL is
+    // what CodeQL reads as an open redirect (docs/knowledge/codeql-redirect.md).
+    let hops = 0;
+    routes = (_req, res) => {
+      hops += 1;
+      res.writeHead(302, { location: `/hop-${hops}` }).end();
+    };
     expect(await problemOf(gitHttp(target()).request({ url: `${repo.origin}/a` }))).toBe(
       "protocol",
     );
