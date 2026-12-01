@@ -10,24 +10,39 @@ the instance, as a **draft** that goes through the same review and scan as anyth
 Ronne records where it came from, at which commit and under which licence, and refuses what its
 author didn't allow anyone to reuse.
 
-## What the sources are (checked 2026-10-29)
+## What the sources are (checked 2026-10-29, again 2026-11-30)
 
 - **skills.sh and Vercel are one source.** skills.sh is the directory Vercel runs for its open
-  `skills` CLI (`npx skills add`, MIT); Vercel's docs list Vercel's own skills by linking to
-  skills.sh. The directory holds no files: every entry is a skill folder (`SKILL.md`) in a **git
-  repository**, named `owner/repo/skill`, mostly on GitHub. The CLI also takes GitLab, Azure Repos and
-  any git URL, and looks for skills in the repository's root, `skills/`, `.agents/skills/`,
-  `.claude/skills/` and many tool folders, and in `.claude-plugin/marketplace.json` and `plugin.json`.
-- **skills.sh's search API** isn't documented by Vercel: the CLI calls an endpoint under
-  `https://skills.sh/api/` (`SKILLS_API_URL` overrides it), and third-party pages give different
-  paths. It's treated as optional and unstable (below).
+  `skills` CLI (`npx skills add`, MIT; 1.9.1 on 2026-11-30); Vercel's docs list Vercel's own skills
+  by linking to skills.sh. Most entries are a skill folder (`SKILL.md`) in a **git repository**,
+  named `owner/repo/skill`, mostly on GitHub. Since 2026-11 two other kinds exist: *well-known*
+  sources (a website's `/.well-known/agent-skills/index.json`, not git) and *packs*
+  (`skills.sh/p/<id>`, collections whose public skills point back to their repository). skills.sh
+  caches snapshots of skill files, but its terms say it doesn't own, host or relicense them.
+- **Where the CLI looks** (`vercel-labs/skills`, `src/skills.ts`): the repository's root (a
+  `SKILL.md` there is the one skill), `skills/` (and `.curated`, `.experimental`, `.system`), about
+  60 tool folders (`.agents/skills`, `.claude/skills`, `.github/skills`, `.cursor` and others' own),
+  the folders a root `skills.sh.json` lists under `paths` (new 2026-10-28), each walked three levels
+  deep, and the plugins a `.claude-plugin/marketplace.json` or `plugin.json` names. It takes GitHub,
+  GitLab (self-hosted too), Azure Repos and any git URL.
+- **skills.sh's search** has two faces. The CLI calls `GET https://skills.sh/api/search?q=…`
+  (`SKILLS_API_URL` overrides it): unauthenticated, undocumented, answering `{skills: [{id, source,
+  skillId, name, installs}], …}`; skills.sh's `robots.txt` disallows `/api/`, and its terms allow
+  "reasonable use" with per-IP limits. The documented API (`/api/v1/`, since 2026-11) needs a Vercel
+  OIDC token, which only an app on Vercel gets. So a self-hosted Ronne can only use the
+  undocumented one: optional, off by default, and read as unavailable when its answer changes
+  (below).
 - **Licences:** neither skills.sh nor the Agent Skills format requires one; `SKILL.md` may say
-  `license:` in its frontmatter, and repositories usually carry a `LICENSE` file.
-- **Claude Code plugin marketplaces** are git repositories too (`.claude-plugin/marketplace.json`),
-  as are Codex's and Cursor's (`plugin-feeds.md`).
+  `license:` (optional in the Agent Skills specification: "License name or reference to a bundled
+  license file"), and repositories usually carry a `LICENSE` file.
+- **Plugin marketplaces** are git repositories too: Claude Code's `.claude-plugin/marketplace.json`,
+  Codex's `.agents/plugins/marketplace.json` with `.codex-plugin/plugin.json`, Cursor's
+  `.cursor-plugin/marketplace.json` (its docs moved to "Grok Build Plugins", the format unchanged),
+  and the Agent Plugins standard's root `plugin.json` (1.0.0, 2026-07). Codex's public plugins also
+  live in a central directory that isn't git; that one isn't imported.
 
-So one importer covers them all: **import from a git repository**, with skills.sh as a way to find
-the repository.
+So one importer covers them all: **import from a git repository**. skills.sh itself isn't used
+(decision 6): its skills are git repositories, imported by their URL or `owner/repo`.
 
 ## Scope
 
@@ -35,9 +50,8 @@ the repository.
 - **Import** (`/import`, and "Import from a repository" in + Propose item), for anyone who may create
   drafts, when root has turned imports on:
   1. **Where from:** a repository URL or `owner/repo` (GitHub's shorthand), with an optional branch,
-     tag or commit and a path inside it; or a **skills.sh search**, when root turned it on, whose
-     results are repositories and paths (`owner/repo/skill`); or one of root's `read` repositories
-     (152), for a private one.
+     tag or commit and a path inside it; or one of root's `read` repositories (152), for a private
+     one.
   2. **What's there:** Ronne fetches the repository (a shallow clone through 152's `GitRemote`, with
      limits) and lists what it found, by type, read with the export readers (038, 040, 043) at the
      same places the `skills` CLI looks, and plugin folders listed in a marketplace file. Each row
@@ -89,11 +103,8 @@ the repository.
   - **On / Off** (off by default: it fetches from the internet);
   - **Who may import:** everyone who may create drafts, moderators and admins, or root only;
   - **Hosts:** the hosts imports may fetch from, `github.com` and `gitlab.com` by default; any other
-    must be added, and 136's address checks apply to what a person types here (no internal
-    addresses): a repository on the company's own network is imported through one root linked in
-    152, which takes any git URL (152's decision 5, owner, 2026-11-30);
-  - **skills.sh search:** off by default; when on, searches go from the server to skills.sh and the
-    page says so;
+    must be added. Root's list decides: a host on it is fetched wherever it points, the company's
+    own git server included, with no address checks; a host off it never is (decision 5);
   - **Licences:** the list above;
   - **Permission notes:** on by default for root only; root can turn them off.
 - **Limits:** a repository of at most 50 MiB fetched and 5,000 files; each item within 037's package
@@ -134,8 +145,6 @@ scope is shown, and the person renames or picks another scope.
 - **A repository with one licence and an item folder with another:** the item's own wins.
 - **The same item imported twice by two people:** two drafts; the name clash shows at submit as for
   any two drafts.
-- **skills.sh answers nothing, or something unexpected:** "skills.sh search isn't available right
-  now: paste the repository instead"; the URL path always works.
 - **A host taken off root's list:** its provenance stays; new imports from it are refused.
 - **The source adds a licence on root's list later:** the permission note stays on record, the flag
   becomes *Imported* only, and 155 follows it as any other.
@@ -151,7 +160,7 @@ scope is shown, and the person renames or picks another scope.
   a permission note `permission_from`, `permission_how`, `permission_text`, `permission_url`,
   `permission_file_key`, `permission_by`, `permission_at`, `permission_withdrawn_at`,
   `push_allowed_at`), on all three databases.
-- `instance_settings`: `imports_enabled`, `imports_who`, `imports_hosts`, `imports_skills_sh`,
+- `instance_settings`: `imports_enabled`, `imports_who`, `imports_hosts`,
   `imports_licenses`, `imports_permission_notes`.
 - Contracts: `docs/spec/native-readers.md` gains the repository reader; the manifest is unchanged
   (`license` already exists).
@@ -159,7 +168,8 @@ scope is shown, and the person renames or picks another scope.
 ## Documentation
 
 - **Importing items**, a new topic in the Authoring group (`import`): what can be imported and from
-  where (`sources`: git repositories, skills.sh and Vercel, plugin marketplaces), licences and why
+  where (`sources`: git repositories, Agent Skills repositories such as those skills.sh lists, plugin
+  marketplaces), licences and why
   some items can't come in (`licences`), permission notes for unlicensed items (`permission`), what's recorded (`provenance`), and that imports are
   reviewed and scanned like anything else (`review`).
 - **Settings** (`settings#imports`): the Imports tab.
@@ -182,21 +192,19 @@ scope is shown, and the person renames or picks another scope.
   again.
 - [ ] Imported drafts are reviewed and scanned like any other, and every revision with provenance
   carries the *Imported* flag.
-- [ ] Only root's hosts are fetched from, 152's URL checks apply, and a private repository is read
-  only through a `read` repository.
+- [ ] Only root's hosts are fetched from (an internal one once root lists it), a URL has 152's shape
+  checks, and a private repository is read only through a `read` repository.
 - [ ] The size, file-count, submodule, LFS and symbolic-link limits hold, and the temporary folder is
   removed after success, failure and a restart.
 - [ ] Nothing from the repository is executed (a test repository with hooks and scripts shows it).
-- [ ] skills.sh search, when on, lists repositories; when it fails, the URL path still works.
 - [ ] Provenance shows on the review page and the item page, and never holds a token.
 - [ ] The screens are in English, Portuguese and French, and pass the phone sweep.
 - [ ] The Documentation and inline helpers listed above say what the feature does now.
 
 ## Decisions
 
-1. **Import from git, with skills.sh as a finder** (Claude, 2026-10-29, from the vendor check):
-   every marketplace named stores its items in git repositories, so one importer covers them and
-   doesn't depend on an undocumented API.
+1. **Import from git** (Claude, 2026-10-29, from the vendor check): every marketplace named stores
+   its items in git repositories, so one importer covers them.
 2. **Imports are drafts** (Claude, 2026-10-29): reviewed and scanned like everything else; there is no
    way around review.
 3. **No reusable licence, no import, unless root records a permission** (owner, 2026-10-29, option
@@ -205,6 +213,13 @@ scope is shown, and the person renames or picks another scope.
    licence file), and the licence file travels with the item. An unlicensed item comes in only with
    root's permission note, flagged, and isn't published to git without root's separate choice.
 4. **Off by default** (Claude): the server fetches from the internet only when root says so.
+5. **Root's host list decides, with no address checks** (owner, 2026-11-30, after 152's decision
+   5): only a host root lists is fetched, and root listing one, an internal GitLab say, is the
+   opt-in. A URL keeps 152's shape checks (no credentials, query or fragment).
+6. **No skills.sh** (owner, 2026-11-30, from the re-check): the only search a self-hosted Ronne can
+   call is skills.sh's undocumented `/api/search`, which its `robots.txt` disallows; the documented
+   API needs a Vercel token. Ronne neither searches skills.sh nor reads its links: a skill it lists
+   is imported from its git repository, by URL or `owner/repo`.
 
 ## Open questions
 
