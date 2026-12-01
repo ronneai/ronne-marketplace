@@ -364,3 +364,73 @@ Witnessed: 2026-12-01 09:26 EST, by the same agent (adversarial). Commit: e3f341
 | 15 | Cleanup before a fetch tested | yes | confirmed | M10 now fails the new test |
 
 **Overall:** met.
+
+## Task 6 — Permission notes
+
+Witnessed: 2026-12-01 09:48 EST, by a fresh agent (blind). Commit: 028321a2 + working tree. Machine: macOS 27.2.1, Node v26.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Tests pass on four databases and against Gitea | no | confirmed | 6 db tests on each; 18 git; 106 unit |
+| 2 | Root imports with a note: stored, proof in storage, `license: NOASSERTION`, audited | no | confirmed | git test checks the manifest, `importOf().permission`, the key, the audit |
+| 3 | The server refuses a moderator, a user, and notes off | no | confirmed | `notRoot`, `notesOff`; no submission written; mutation M1 fails |
+| 4 | Proof ≤ 5 MiB, type from bytes | no | confirmed | MZ bytes named `.pdf` and 5 MiB+1 refused; M5 fails; SVG/HTML stored as `.txt` (task 7 must serve with nosniff) |
+| 5 | Confirmation required | no | confirmed | only `true`/`"on"` |
+| 6 | The flag on the revision | no | partly | **nothing tested it through `getReview`** (M3 left all green) |
+| 7 | Not pushable until root allows it | no | confirmed | db test on four databases |
+| 8 | Withdrawal: root only, flagged, never pushed, audited, idempotent | no | confirmed | M4 fails the test |
+| 9 | Proof readable by root and the item's moderators only | no | confirmed | another workspace's moderator refused; M2 fails |
+| 10 | A licence added later keeps the note on record | no | not met | **a re-import wiped the note and its withdrawal date** |
+| 11 | Audit and error messages in three languages | no | confirmed | tests pass |
+
+**Overall:** not met.
+
+### Re-check 1
+
+Witnessed: 2026-12-01 09:52 EST, by the same agent (blind). Commit: 028321a2 + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 6 | The flag through `getReview` | yes | confirmed | permission → withdrawn; M3 now fails |
+| 10 | A licensed re-import keeps the note and its withdrawal; a new note replaces it | yes | confirmed | P1 against Gitea; db tests on four databases |
+| 12 | The changed code on four databases and Gitea | yes | confirmed | 9 db on each; 21 git |
+
+**Overall:** met.
+
+## Task 6 — Permission notes (adversarial)
+
+Witnessed: 2026-12-01 09:46 EST, by a fresh agent (adversarial). Commit: 028321a2 + working tree. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1–4 | Root only on the server; withdraw/allow root only; notes off; confirmation unspoofable | no | confirmed | every role and workspace refused; mutations fail tests |
+| 5 | The note's fields fit every database | no | not met | **a 2,014-character link normalised to 12,014 overflowed varchar(2048) on PostgreSQL/MySQL/MariaDB; NUL in `from`/`text` broke PostgreSQL** |
+| 6–9 | https-only link; proof sniffing; storage key without user input; audit without the note's text | no | confirmed | `javascript:`, `data:`, userinfo refused; key `imports/<id>/proof-<ms>.<ext>` |
+| 10 | The flag on the revision | no | partly | **untested through `getReview`** |
+| 11 | Not pushable until allowed, never after withdrawal | no | partly | **a re-import cleared a withdrawal and the note** |
+| 12, 13 | Proof readers; tests on every dialect | no | confirmed | as listed |
+
+**Overall:** not met.
+
+### Re-check 1
+
+Witnessed: 2026-12-01 09:51 EST, by the same agent (adversarial). Commit: 028321a2 + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| R1, R2 | The normalised link's length; control characters refused | yes | confirmed | exactly 2,048 saves on four databases, 2,054 refused; NUL, ESC, U+0085, U+2028 refused |
+| R3, R4, R6, R7, R8, R9 | Re-import rules, `noteApplies` precision, flags through `getReview`, proof readers, tests | yes | confirmed | ms precision on every database; mutations fail tests |
+| R5 | Withdraw and allow-push refuse a note that no longer applies | yes | partly | **behaviour holds; no test fails without the check** |
+
+**Overall:** not met.
+
+### Re-check 2
+
+Witnessed: 2026-12-01 09:53 EST, by the same agent (adversarial). Commit: 028321a2 + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| R5 | A stale note can't be withdrawn or allowed a push, tested | yes | confirmed | 11 passed on four databases; removing the check fails the test |
+| R10, R11 | Lone surrogates refused; bidi and zero-width marks refused in `from` | yes | confirmed | each refused; `José Ñ` accepted; mutations fail tests |
+
+**Overall:** met. Remarks: U+2060, U+FEFF and U+061C are still accepted in `from`; a ZWJ emoji is refused there.

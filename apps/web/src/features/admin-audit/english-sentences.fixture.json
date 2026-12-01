@@ -455,6 +455,18 @@
     "empty": "Imported an item from ,  at , under ",
     "rich": "Imported @team/tools from ,  at , under "
   },
+  "item.import_permission": {
+    "empty": "Imported an item with a permission note from , ",
+    "rich": "Imported @team/tools with a permission note from user, "
+  },
+  "item.import_permission_withdrawn": {
+    "empty": "Withdrew the permission from  for ",
+    "rich": "Withdrew the permission from user for "
+  },
+  "item.import_push_allowed": {
+    "empty": "Allowed , imported with permission from , to be pushed to git",
+    "rich": "Allowed , imported with permission from user, to be pushed to git"
+  },
   "auth.sign_up_requested": {
     "empty": "Asked to create an account for an unknown email: not recorded",
     "rich": "Asked to create an account for ana@example.com: not recorded"

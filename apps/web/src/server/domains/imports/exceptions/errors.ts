@@ -114,3 +114,37 @@ export class ImportRateLimitedError extends ImportError {
     );
   }
 }
+
+/** A permission note, for an item without a licence on the list, is root's alone (decision 3). */
+export class ImportPermissionRefusedError extends ImportError {
+  override readonly name: string = "ImportPermissionRefusedError";
+  constructor(readonly reason: "notRoot" | "notesOff" | "notImported") {
+    super(
+      reason === "notRoot"
+        ? "Only root can import an item without a licence on this instance's list, with a permission note."
+        : reason === "notesOff"
+          ? "Permission notes are off on this instance: root can turn them on under Imports."
+          : "That draft wasn't imported with a permission note.",
+    );
+  }
+}
+
+/** A field of the permission note that can't be saved as typed. */
+export class InvalidImportPermissionError extends ImportError {
+  override readonly name: string = "InvalidImportPermissionError";
+  constructor(readonly field: "from" | "how" | "text" | "url" | "proof" | "confirmed") {
+    super(
+      field === "confirmed"
+        ? "Confirm you have permission to copy and distribute this content in this instance."
+        : field === "proof"
+          ? "The proof is a PDF, an image or a text file, at most 5 MiB."
+          : field === "url"
+            ? "The link is an https:// address without a user name."
+            : field === "how"
+              ? "Choose how the permission was given: by email, a written agreement or a public statement."
+              : field === "text"
+                ? "Paste the permission's text, 5,000 characters at most."
+                : "Say who gave the permission, on one line, 200 characters at most.",
+    );
+  }
+}

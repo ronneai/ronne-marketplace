@@ -97,7 +97,8 @@ So one importer covers them all: **import from a git repository**. skills.sh its
   root can still import it by recording the permission the instance has:
   - **who** gave it (the author or the rights holder, as typed), **how** (by email, a written
     agreement, a public statement), the **text** of the permission, and optionally **proof**: a link
-    or an attached file (PDF, image or text, at most 5 MiB, kept in storage beside the draft);
+    or an attached file (PDF, image or text, at most 5 MiB, its type read from its bytes, never its
+    name, kept in storage beside the draft);
   - root confirms "I have permission to copy and distribute this content in this instance";
   - recorded in `item_imports` with the note, who recorded it and when, and audited
     (`item.import_permission`);
@@ -107,8 +108,16 @@ So one importer covers them all: **import from a git repository**. skills.sh its
     audited choice: a permission to use inside the company isn't always a permission to publish;
   - the permission covers the **commit imported**; a later upstream change (155) needs root to
     confirm the permission again before it comes in;
+  - imported again with a new note, the new one replaces it (root's push allowance and any
+    withdrawal start again); imported again under a licence the list allows, the old note stays on
+    record, withdrawal and all, and no longer applies;
+  - the proof is served as a download, as the type its bytes read (`text/plain` for text), never
+    shown inline, with `X-Content-Type-Options: nosniff`;
   - the licence file is copied into the draft's files and the manifest's `license` is set to the id,
-    so the notice the licence asks for travels with every version.
+    so the notice the licence asks for travels with every version; with no licence, or one that
+    can't be read, `license` is SPDX's `NOASSERTION` (never the instance's default);
+  - withdrawn by root when the author asks: the flag says *permission withdrawn* and the item is
+    never pushed again; deprecating or yanking its versions is root's next step (016).
 - **Provenance**, recorded with each draft and kept on every version released from it: the source
   (normalised URL, never a token), the path, the ref asked for, the **commit**, the licence id and the
   licence file's sha256, what its match set aside (decision 8), who imported it and when. Shown on

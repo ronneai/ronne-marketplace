@@ -387,6 +387,7 @@ const view = (overrides: Partial<ReviewView> = {}): ReviewView => ({
   previous: 1,
   changes: diffRevisions([text("hook.sh", "echo")], [text("hook.sh", "echo hi")]),
   unreleased: [],
+  importFlags: [],
   flags: [
     { kind: "hook", message: "The hook runs the script `hook.sh`.", file: "ronne.yaml", line: 5 },
   ],

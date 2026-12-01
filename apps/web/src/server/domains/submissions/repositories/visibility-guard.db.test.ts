@@ -237,6 +237,36 @@ const SUBMISSION_READS: Partial<Record<keyof SubmissionRepository, Probe<Submiss
       }),
     );
   },
+  importOf: async (repo) => {
+    const later = await t.db
+      .selectFrom("submissions")
+      .select("id")
+      .where("name", "=", "later")
+      .executeTakeFirstOrThrow();
+    await repo.saveImport({
+      id: newId(),
+      submissionId: later.id,
+      sourceUrl: "https://github.com/acme/rules.git",
+      sourcePath: "rules/later",
+      ref: null,
+      commit: "b".repeat(40),
+      license: "NOASSERTION",
+      licenseSha256: null,
+      licenseSetAside: [],
+      importedBy: ids.author,
+      importedAt: new Date(),
+      permission: {
+        from: "Jane",
+        how: "email",
+        text: "Yes.",
+        url: null,
+        fileKey: null,
+        by: ids.author,
+        at: new Date(),
+      },
+    });
+    return some(await repo.importOf(later.id));
+  },
 };
 
 const SUBMISSION_WRITES: Partial<Record<keyof SubmissionRepository, string>> = {
@@ -258,6 +288,8 @@ const SUBMISSION_WRITES: Partial<Record<keyof SubmissionRepository, string>> = {
   deleteFile: "a write",
   userName: "a user's display name, not a workspace's data",
   saveImport: "a write, beside the draft it was made with (154)",
+  withdrawImportPermission: "a write, by root, on a draft importOf found (154)",
+  allowImportPush: "a write, by root, on a draft importOf found (154)",
 };
 
 const REGISTRY_READS: Partial<Record<keyof RegistryLookup, Probe<RegistryLookup>>> = {

@@ -714,6 +714,15 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     license: text(m.license),
     updated: m.updated === true ? "yes" : "no",
   }),
+  "item.import_permission": (m, _e, h) => ({
+    // `{ name, from, how, link, proof, commit }` (154).
+    item: h.item(m),
+    from: text(m.from),
+    how: ["email", "agreement", "statement"].includes(text(m.how)) ? text(m.how) : "other",
+    proof: m.proof === true ? "yes" : "no",
+  }),
+  "item.import_permission_withdrawn": (m) => ({ from: text(m.from), path: text(m.path) }),
+  "item.import_push_allowed": (m) => ({ from: text(m.from), path: text(m.path) }),
   "settings.imports_changed": (m, _e, h) => {
     // `{ from: {…}, to: {…} }` (154): every setting; the lists say what was added and removed.
     const from = record(m.from);

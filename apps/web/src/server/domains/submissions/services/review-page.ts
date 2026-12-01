@@ -2,6 +2,7 @@ import type { ManifestIssue, RiskFlag } from "@ronneai/core";
 import { parseManifest, riskFlags } from "@ronneai/core";
 import { isId } from "../../../db/ids";
 import { can } from "../../identity/models/permissions";
+import { type ImportFlag, importFlags } from "../../imports/models/import-permission";
 import { SubmissionNotFoundError, SubmissionsError } from "../exceptions/errors";
 import {
   type ManifestFieldChange,
@@ -20,6 +21,7 @@ import {
   type Submission,
   toPackageFile,
 } from "../models/submission";
+import { noteApplies, type SubmissionRepository } from "../repositories/submission-repository";
 import { allows, type DecisionOption, decisionsFor } from "./decisions";
 import { requireSignedIn } from "./membership";
 import { baseFilesOf, staleVersion } from "./proposals";
@@ -39,6 +41,8 @@ export type ReviewView = {
   /** Files under `.ronne/` that changed too (031): named, not diffed, since they aren't released. */
   unreleased: string[];
   flags: RiskFlag[];
+  /** An imported draft's flags (154): *Imported*, and its permission note's; empty otherwise. */
+  importFlags: ImportFlag[];
   issues: ManifestIssue[];
   /** What the security scan's gate (137) says of approving the latest revision. */
   gate: ScanGate;
@@ -126,6 +130,21 @@ const proposalView = async (
  * A change proposal's suggested bump (017), from its latest revision against its base version;
  * null for a new item, or when the base can't be read. Releasing many at once (055) uses it.
  */
+/** An imported submission's flags (154), none when it wasn't imported. */
+const importFlagsOf = async (
+  repo: Pick<SubmissionRepository, "importOf">,
+  submissionId: string,
+): Promise<ImportFlag[]> => {
+  const record = await repo.importOf(submissionId);
+  return record
+    ? importFlags({
+        hasPermission: noteApplies(record),
+        withdrawnAt: record.withdrawnAt,
+        pushAllowedAt: record.pushAllowedAt,
+      })
+    : [];
+};
+
 export const suggestedBumpOf = async (deps: SubmissionDeps, submission: Submission) => {
   if (!submission.proposal) return null;
   const latest = (await deps.repo.revisions(submission.id)).at(-1);
@@ -195,6 +214,8 @@ export const getReview = async (
     changes: diff.changes,
     unreleased: diff.unreleased,
     flags: manifest ? riskFlags(manifest, files.map(toPackageFile)) : [],
+    // An imported draft's flags (154): *Imported*, and its permission note's, from its provenance.
+    importFlags: await importFlagsOf(deps.repo, submission.id),
     issues: latest ? await allIssues(deps, deps.repo, submission, files) : [],
     events: await deps.repo.events(submission.id),
     published,

@@ -23,13 +23,23 @@ import {
   ImportHostNotListedError,
   ImportItemRefusedError,
   ImportNotAllowedError,
+  ImportPermissionRefusedError,
   ImportRateLimitedError,
   ImportRepositoryNotReadableError,
   ImportSourceChangedError,
   ImportsOffError,
+  InvalidImportPermissionError,
 } from "../exceptions/errors";
 import { cleanImportFolders } from "../models/import-folders";
-import { type ImportDeps, importItems, previewImport } from "./imports";
+import { importPushable } from "../models/import-permission";
+import {
+  allowImportPush,
+  type ImportDeps,
+  importItems,
+  importPermissionProof,
+  previewImport,
+  withdrawImportPermission,
+} from "./imports";
 
 /**
  * Imports against a real git server (154): the local Gitea of `pnpm test:git:up`, in the `git`
@@ -526,5 +536,142 @@ describe("importing from a git repository (154)", () => {
       "SKILL.md",
       "ronne.yaml",
     ]);
+  });
+
+  describe("permission notes (154, decision 3)", () => {
+    const stored = new Map<string, Uint8Array>();
+    const storage = {
+      put: async (key: string, value: Uint8Array) => {
+        stored.set(key, value);
+      },
+      get: async (key: string) => stored.get(key) ?? null,
+      exists: async (key: string) => stored.has(key),
+      size: async (key: string) => stored.get(key)?.byteLength ?? null,
+      check: async () => {},
+    };
+    const note = {
+      from: "Jane Doe",
+      how: "email",
+      text: "You may use pdf in Acme's marketplace.",
+      url: "",
+      confirmed: true,
+      proof: { name: "mail.pdf", bytes: new TextEncoder().encode("%PDF-1.7\n...") },
+    };
+    const member = (role: "user" | "moderator"): CurrentUser => ({
+      ...root,
+      id: newId(),
+      role: "user",
+      workspaces: { [GLOBAL_WORKSPACE_ID]: role },
+    });
+    const unlicensed = async () => {
+      const url = await seed({ "skills/pdf/SKILL.md": SKILL }, false);
+      const preview = await previewImport(deps(), actor(), { source: url });
+      return {
+        url,
+        input: (permission: unknown = note) => ({
+          source: url,
+          commit: preview.commit,
+          scope: "team",
+          items: [{ key: "skill:skills/pdf", name: "pdf", permission: permission as never }],
+        }),
+      };
+    };
+
+    it("lets root import an item without a licence with a note and proof, flagged and audited", async () => {
+      const { input } = await unlicensed();
+      const [imported] = await importItems(deps({ storage }), actor(), input());
+      const id = imported?.draft.draft.id ?? "";
+      const manifest = imported?.draft.draft.files.find((f) => f.path === "ronne.yaml")?.content;
+      expect(manifest).toContain("license: NOASSERTION");
+      const record = await deps().drafts.repo.importOf(id);
+      expect(record?.permission).toMatchObject({ from: "Jane Doe", how: "email", by: root.id });
+      expect(record?.permission?.fileKey).toMatch(new RegExp(`^imports/${id}/proof-\\d+\\.pdf$`));
+      expect(stored.get(record?.permission?.fileKey ?? "")).toBeTruthy();
+      const events = (await listAuditEvents(t.db, t.dialect, { size: 50 })).events;
+      expect(events.find((e) => e.action === "item.import_permission")?.metadata).toMatchObject({
+        from: "Jane Doe",
+        how: "email",
+        proof: true,
+      });
+    });
+
+    it("refuses a note from anyone but root, on the server, and while notes are off", async () => {
+      const { input } = await unlicensed();
+      for (const role of ["user", "moderator"] as const) {
+        const error = await importItems(
+          deps({ storage }),
+          { user: member(role), ip: null },
+          input(),
+        ).catch((e: unknown) => e);
+        expect(error, role).toBeInstanceOf(ImportPermissionRefusedError);
+        expect((error as ImportPermissionRefusedError).reason).toBe("notRoot");
+      }
+      await setImportPolicy({ repo: kyselySettingsRepository(t.db, t.dialect) }, actor(), {
+        enabled: true,
+        who: "creators",
+        hosts: HOST,
+        licences: "MIT",
+        permissionNotes: false,
+      });
+      const off = await importItems(deps({ storage }), actor(), input()).catch((e: unknown) => e);
+      expect((off as ImportPermissionRefusedError).reason).toBe("notesOff");
+      expect(await t.db.selectFrom("submissions").select("id").execute()).toEqual([]);
+    });
+
+    it("refuses proof that isn't a PDF, an image or text, or is over 5 MiB", async () => {
+      const { input } = await unlicensed();
+      for (const proof of [
+        { name: "a.pdf", bytes: new Uint8Array([0x4d, 0x5a, 0x90, 0x00]) },
+        { name: "big.txt", bytes: new Uint8Array(5 * 1024 * 1024 + 1).fill(0x61) },
+      ]) {
+        const error = await importItems(
+          deps({ storage }),
+          actor(),
+          input({ ...note, proof }),
+        ).catch((e: unknown) => e);
+        expect(error).toBeInstanceOf(InvalidImportPermissionError);
+        expect((error as InvalidImportPermissionError).field).toBe("proof");
+      }
+    });
+
+    it("keeps the proof to root and the item's moderators, the push until root allows it, and a withdrawal", async () => {
+      const { input } = await unlicensed();
+      const [imported] = await importItems(deps({ storage }), actor(), input());
+      const id = imported?.draft.draft.id ?? "";
+      const pushable = async () => {
+        const record = await deps().drafts.repo.importOf(id);
+        return importPushable({
+          hasPermission: record?.permission !== null,
+          withdrawnAt: record?.withdrawnAt ?? null,
+          pushAllowedAt: record?.pushAllowedAt ?? null,
+        });
+      };
+      expect((await importPermissionProof(deps({ storage }), actor(), id))?.extension).toBe("pdf");
+      const moderator = { user: member("moderator"), ip: null };
+      expect((await importPermissionProof(deps({ storage }), moderator, id))?.extension).toBe(
+        "pdf",
+      );
+      await expect(
+        importPermissionProof(deps({ storage }), { user: member("user"), ip: null }, id),
+      ).rejects.toBeInstanceOf(ImportNotAllowedError);
+      // Left out of a push until root allows it; a moderator can't.
+      expect(await pushable()).toBe(false);
+      await expect(allowImportPush(deps(), moderator, id)).rejects.toBeInstanceOf(
+        ImportPermissionRefusedError,
+      );
+      await allowImportPush(deps(), actor(), id);
+      expect(await pushable()).toBe(true);
+      // Withdrawn: flagged so, and never pushed again.
+      await withdrawImportPermission(deps(), actor(), id);
+      const record = await deps().drafts.repo.importOf(id);
+      expect(record?.withdrawnAt).toBeInstanceOf(Date);
+      expect(await pushable()).toBe(false);
+      const actions = (await listAuditEvents(t.db, t.dialect, { size: 50 })).events.map(
+        (e) => e.action,
+      );
+      expect(actions).toEqual(
+        expect.arrayContaining(["item.import_push_allowed", "item.import_permission_withdrawn"]),
+      );
+    });
   });
 });

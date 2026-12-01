@@ -48,7 +48,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     update of the same draft, the folder removed after a failure and a restart, and no token in any
     stored value.
 
-- [ ] **6. Permission notes.** [risky]
+- [x] **6. Permission notes.** [risky]
   - Root only (server check): the note's fields, the proof stored through the `StorageAdapter` with
     size and type limits, the confirmation, `item.import_permission`, the *Unlicensed — permission
     recorded* flag, `push_allowed_at` read by 153, a withdrawal.

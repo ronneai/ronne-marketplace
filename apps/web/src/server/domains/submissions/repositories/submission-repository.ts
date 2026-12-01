@@ -80,7 +80,45 @@ export type ImportProvenance = {
   licenseSetAside: readonly string[];
   importedBy: string;
   importedAt: Date;
+  /** Root's permission note, for an item without a licence on the list (154, decision 3). */
+  permission?: {
+    from: string;
+    how: string;
+    text: string;
+    url: string | null;
+    /** The proof's key in storage, beside the draft. */
+    fileKey: string | null;
+    by: string;
+    at: Date;
+  } | null;
 };
+
+/** An imported submission's provenance as the review page and 153 read it (154). */
+export type ImportRecord = {
+  submissionId: string;
+  workspaceId: string;
+  sourceUrl: string;
+  sourcePath: string;
+  commit: string;
+  license: string | null;
+  licenseSetAside: string[];
+  permission: {
+    from: string;
+    how: string;
+    text: string;
+    url: string | null;
+    fileKey: string | null;
+    by: string | null;
+    at: Date;
+  } | null;
+  importedAt: Date;
+  withdrawnAt: Date | null;
+  pushAllowedAt: Date | null;
+};
+
+/** Whether the note applies to the import as it stands: recorded with it (154). */
+export const noteApplies = (record: ImportRecord): boolean =>
+  record.permission !== null && record.permission.at.getTime() === record.importedAt.getTime();
 
 export interface SubmissionRepository {
   transaction<T>(work: (repo: SubmissionRepository) => Promise<T>): Promise<T>;
@@ -182,6 +220,12 @@ export interface SubmissionRepository {
   ): Promise<string | null>;
   /** Where an imported draft came from (154): written with it, or replaced when it's updated. */
   saveImport(row: ImportProvenance): Promise<void>;
+  /** A submission's provenance (154), as the viewer may see it; null when it wasn't imported. */
+  importOf(submissionId: string): Promise<ImportRecord | null>;
+  /** Root withdraws the permission note (154): the time it was withdrawn. */
+  withdrawImportPermission(submissionId: string, at: Date): Promise<void>;
+  /** Root allows an item imported with a permission note to be pushed to git (153, 154). */
+  allowImportPush(submissionId: string, at: Date): Promise<void>;
   /** Tells people (139), beside the audit event and in the same transaction. */
   notify(notification: NewNotification, now: Date): Promise<void>;
   /** Moves a proposal to a newer base version, with the conflicts its rebase left (017). */

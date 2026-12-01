@@ -943,7 +943,10 @@
           "moved": "{direct, select, false {A approuvé le déplacement de} other {A déplacé}} <name>{item}</name> vers <name>{to}</name>{hasNewName, select, true {, sous le nom <name>{newName}</name>} other {}}",
           "move_declined": "A refusé le déplacement de <name>{item}</name> vers <name>{to}</name>",
           "move_cancelled": "A annulé le déplacement de <name>{item}</name> vers <name>{to}</name>{why, select, asker_lost_role { (la personne qui l’a demandé n’est plus dans l’espace de travail)} target_moved { (cette portée est maintenant dans un autre espace de travail)} other {}}",
-          "imported": "{updated, select, yes {A mis à jour <name>{item}</name> depuis} other {A importé <name>{item}</name> depuis}} {host}, {path} à {commit}, sous {license}"
+          "imported": "{updated, select, yes {A mis à jour <name>{item}</name> depuis} other {A importé <name>{item}</name> depuis}} {host}, {path} à {commit}, sous {license}",
+          "import_permission": "A importé <name>{item}</name> avec une note d’autorisation de {from}, {how, select, email {par courriel} agreement {par un accord écrit} statement {par une déclaration publique} other {}}{proof, select, yes {, avec preuve} other {}}",
+          "import_permission_withdrawn": "A retiré l’autorisation de {from} pour {path}",
+          "import_push_allowed": "A permis d’envoyer {path}, importé avec l’autorisation de {from}, vers git"
         },
         "submission": {
           "draft_created": "A créé un brouillon de <name>{item}</name> ({details}){via}",

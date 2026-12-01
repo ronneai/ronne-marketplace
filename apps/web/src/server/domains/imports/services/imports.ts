@@ -22,14 +22,16 @@ import { parseDocument } from "yaml";
 import { newId } from "../../../db/ids";
 import type { GitTarget } from "../../../git/git-http";
 import { type GitRemote, GitRemoteError, type GitSnapshot } from "../../../git/git-remote";
+import type { StorageAdapter } from "../../../storage/storage-adapter";
 import { GitUrlRefusedError } from "../../git/exceptions/errors";
 import { type GitDeps, gitRemoteFor } from "../../git/services/git-repositories";
-import { canInSome, type Subject } from "../../identity/models/permissions";
+import { can, canInSome, type Subject } from "../../identity/models/permissions";
 import type { CurrentUser } from "../../identity/models/user";
 import { mayImportInto } from "../../settings/models/import-policy";
 import type { SettingsRepository } from "../../settings/repositories/settings-repository";
 import { importPolicy } from "../../settings/services/imports";
 import { DraftScopeNotFoundError } from "../../submissions/exceptions/errors";
+import { noteApplies } from "../../submissions/repositories/submission-repository";
 import {
   createDraftFromFiles,
   type DraftDeps,
@@ -43,10 +45,12 @@ import {
   ImportItemRefusedError,
   ImportNotAllowedError,
   ImportPathInvalidError,
+  ImportPermissionRefusedError,
   ImportRateLimitedError,
   ImportRepositoryNotReadableError,
   ImportSourceChangedError,
   ImportsOffError,
+  InvalidImportPermissionError,
 } from "../exceptions/errors";
 import {
   findLicence,
@@ -55,6 +59,7 @@ import {
   licenceVerdict,
 } from "../licences/find-licence";
 import { cleanImportFolders } from "../models/import-folders";
+import { type PermissionInput, parsePermission } from "../models/import-permission";
 import {
   hostListed,
   hostOf,
@@ -83,6 +88,8 @@ export type ImportDeps = {
   limiter: { consume: (userId: string) => Promise<{ allowed: boolean }> };
   /** Previews fetch too: 60 a person an hour, apart from the imports. */
   previewLimiter: { consume: (userId: string) => Promise<{ allowed: boolean }> };
+  /** Where a permission note's proof is kept (154): the instance's storage. */
+  storage?: StorageAdapter;
   /** One fetch's limits: 5,000 files and 50 MiB unless a test asks for less. */
   limits?: { maxFiles: number; maxBytes: number };
   now?: () => Date;
@@ -193,6 +200,8 @@ type Listed = {
   rootFiles: LicenceFile[];
   items: ImportCandidate[];
   byKey: Map<string, RepositoryItem>;
+  /** Each item's licence files, kept with the draft whatever the verdict (a permission note's too). */
+  licenceFiles: Map<string, readonly LicenceFile[]>;
   skipped: ImportPreview["skipped"];
   leftOut: ImportPreview["leftOut"];
 };
@@ -259,6 +268,7 @@ const listSource = async (
   const byPath = new Map(files.map((file) => [file.path, file]));
   const items: ImportCandidate[] = [];
   const byKey = new Map<string, RepositoryItem>();
+  const licenceFiles = new Map<string, readonly LicenceFile[]>();
   for (const item of listing.items) {
     const folder = item.type === "skill" ? item.path : parentOf(item.path);
     const entryPath =
@@ -273,6 +283,7 @@ const listSource = async (
     });
     const key = keyOf(item);
     byKey.set(key, item);
+    licenceFiles.set(key, finding.files);
     const source =
       item.key ?? (item.type === "skill" ? baseName(item.path) : baseName(item.path).split(".")[0]);
     items.push({
@@ -295,6 +306,7 @@ const listSource = async (
     rootFiles,
     items,
     byKey,
+    licenceFiles,
     skipped: listing.skipped.map((entry) => ({ path: entry.path, reason: entry.reason })),
     leftOut,
   };
@@ -329,7 +341,13 @@ export type ImportItemsInput = ImportSourceInput & {
   commit: string;
   /** Where the drafts go: `scope` or `workspace/scope`. */
   scope: string;
-  items: readonly { key: string; name: string; description?: string | null }[];
+  items: readonly {
+    key: string;
+    name: string;
+    description?: string | null;
+    /** Root's note, for an item without a licence on the list (decision 3). */
+    permission?: PermissionInput | null;
+  }[];
 };
 
 export type ImportedItem = { key: string; draft: UploadedDraft; updated: boolean };
@@ -437,8 +455,34 @@ export const importItems = async (
     const candidate = listed.items.find((item) => item.key === choice.key);
     const item = listed.byKey.get(choice.key);
     if (!candidate || !item) throw new ImportItemRefusedError(choice.key, "missing");
-    if (!candidate.licence.importable) throw new ImportItemRefusedError(candidate.path, "licence");
-    return { choice, candidate, item, licence: candidate.licence };
+    const files = listed.licenceFiles.get(choice.key) ?? [];
+    const verdict = candidate.licence;
+    if (verdict.importable)
+      return {
+        choice,
+        candidate,
+        item,
+        licence: { license: verdict.license, files: verdict.files, setAside: verdict.setAside },
+        permission: null,
+      };
+    // No licence on the list: only root, with a permission note, while notes are on (decision 3).
+    if (!choice.permission) throw new ImportItemRefusedError(candidate.path, "licence");
+    if (user.role !== "root") throw new ImportPermissionRefusedError("notRoot");
+    if (!policy.permissionNotes) throw new ImportPermissionRefusedError("notesOff");
+    const parsed = parsePermission(choice.permission);
+    if (!parsed.ok) throw new InvalidImportPermissionError(parsed.field);
+    return {
+      choice,
+      candidate,
+      item,
+      // The licence the files say, when there's one (off the list); else SPDX's "no assertion".
+      licence: {
+        license: verdict.reason === "not-listed" ? verdict.license : "NOASSERTION",
+        files,
+        setAside: verdict.reason === "not-listed" ? verdict.setAside : [],
+      },
+      permission: parsed.note,
+    };
   });
   const scopeName = `${scope.workspace.name}/${scope.name}`;
   // The items imported together name each other as dependencies (041's rule): a skill an agent loads.
@@ -447,7 +491,7 @@ export const importItems = async (
   );
 
   const imported: ImportedItem[] = [];
-  for (const { choice, candidate, item, licence } of chosen) {
+  for (const { choice, candidate, item, licence, permission } of chosen) {
     let read: ReadResult;
     try {
       read = readItem(listed, item, `@${scopeName}/${choice.name}`);
@@ -490,7 +534,48 @@ export const importItems = async (
     const uploadActor = { user, ip: actor.ip, token: null };
     const upload = { scope: scopeName, name: choice.name, type: item.type, files };
     const within = async (repo: typeof deps.drafts.repo, draft: { id: string }) => {
-      await repo.saveImport({ id: newId(), submissionId: draft.id, ...provenance });
+      let fileKey: string | null = null;
+      if (permission?.proof) {
+        if (!deps.storage) throw new Error("A permission's proof needs storage");
+        // Beside the draft; a key of its own each time, as storage never overwrites (037).
+        fileKey = `imports/${draft.id}/proof-${at.getTime()}.${permission.proof.extension}`;
+        await deps.storage.put(fileKey, permission.proof.bytes);
+      }
+      await repo.saveImport({
+        id: newId(),
+        submissionId: draft.id,
+        ...provenance,
+        permission: permission
+          ? {
+              from: permission.from,
+              how: permission.how,
+              text: permission.text,
+              url: permission.url,
+              fileKey,
+              by: user.id,
+              at,
+            }
+          : null,
+      });
+      if (permission)
+        await repo.recordAudit(
+          {
+            actorId: user.id,
+            action: "item.import_permission",
+            target: { type: "submission", id: draft.id },
+            metadata: {
+              name: `@${scopeName}/${choice.name}`,
+              from: permission.from,
+              how: permission.how,
+              link: permission.url ?? "",
+              proof: fileKey !== null,
+              commit: listed.commit,
+            },
+            ipAddress: actor.ip,
+            workspaceId: scope.workspace.id,
+          },
+          at,
+        );
       await repo.recordAudit(
         {
           actorId: user.id,
@@ -517,4 +602,104 @@ export const importItems = async (
     imported.push({ key: choice.key, draft, updated: existing !== null });
   }
   return imported;
+};
+
+/** Root's alone: withdrawing a permission and allowing a push (154). */
+const requireRoot = (actor: ImportActor): CurrentUser => {
+  const user = requireUser(actor);
+  if (user.role !== "root") throw new ImportPermissionRefusedError("notRoot");
+  return user;
+};
+
+/** The submission's import with a permission note, as the viewer may see it. */
+const permissionImport = async (deps: ImportDeps, submissionId: string) => {
+  const record = await deps.drafts.repo.importOf(submissionId);
+  if (!record?.permission) throw new ImportPermissionRefusedError("notImported");
+  return record;
+};
+
+/** The note that applies to the import as it stands, for withdrawing it or allowing a push. */
+const currentNote = async (deps: ImportDeps, submissionId: string) => {
+  const record = await permissionImport(deps, submissionId);
+  if (!noteApplies(record)) throw new ImportPermissionRefusedError("notImported");
+  return record;
+};
+
+/**
+ * The proof of a permission note (154): root's and the item's moderators' to read, nobody else's,
+ * whoever else can see the draft. Null when the note has no file.
+ */
+export const importPermissionProof = async (
+  deps: ImportDeps,
+  actor: ImportActor,
+  submissionId: string,
+): Promise<{ bytes: Uint8Array; extension: string } | null> => {
+  const user = requireUser(actor);
+  const record = await permissionImport(deps, submissionId);
+  if (user.role !== "root" && !can(user, "submissions.review", record.workspaceId))
+    throw new ImportNotAllowedError();
+  const key = record.permission?.fileKey;
+  if (!key || !deps.storage) return null;
+  const bytes = await deps.storage.get(key);
+  return bytes ? { bytes, extension: key.slice(key.lastIndexOf(".") + 1) } : null;
+};
+
+/**
+ * Root withdraws a permission note (154: the author asked): the item's flag says so, and 153 no
+ * longer pushes it. Deprecating or yanking its versions is root's next step (016). Audited.
+ */
+export const withdrawImportPermission = async (
+  deps: ImportDeps,
+  actor: ImportActor,
+  submissionId: string,
+): Promise<void> => {
+  const user = requireRoot(actor);
+  const record = await currentNote(deps, submissionId);
+  if (record.withdrawnAt) return;
+  const at = now(deps);
+  await deps.drafts.repo.transaction(async (repo) => {
+    await repo.withdrawImportPermission(submissionId, at);
+    await repo.recordAudit(
+      {
+        actorId: user.id,
+        action: "item.import_permission_withdrawn",
+        target: { type: "submission", id: submissionId },
+        metadata: { from: record.permission?.from ?? "", path: record.sourcePath },
+        ipAddress: actor.ip,
+        workspaceId: record.workspaceId,
+      },
+      at,
+    );
+  });
+};
+
+/**
+ * Root allows an item imported with a permission note to be pushed to git repositories (153), a
+ * choice apart from the import (decision 3: a permission to use isn't always one to publish).
+ * Audited; never after the permission is withdrawn.
+ */
+export const allowImportPush = async (
+  deps: ImportDeps,
+  actor: ImportActor,
+  submissionId: string,
+): Promise<void> => {
+  const user = requireRoot(actor);
+  const record = await currentNote(deps, submissionId);
+  if (record.withdrawnAt) throw new ImportPermissionRefusedError("notImported");
+  if (record.pushAllowedAt) return;
+  const at = now(deps);
+  await deps.drafts.repo.transaction(async (repo) => {
+    await repo.allowImportPush(submissionId, at);
+    await repo.recordAudit(
+      {
+        actorId: user.id,
+        action: "item.import_push_allowed",
+        target: { type: "submission", id: submissionId },
+        metadata: { from: record.permission?.from ?? "", path: record.sourcePath },
+        ipAddress: actor.ip,
+        workspaceId: record.workspaceId,
+      },
+      at,
+    );
+  });
 };
