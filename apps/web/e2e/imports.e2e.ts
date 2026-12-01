@@ -72,7 +72,13 @@ test("root imports a skill from a git server, submits it, and review shows where
   await page.goto("/admin/settings?tab=imports");
   const settings = page.getByRole("form", { name: "Imports" });
   await settings.getByLabel("Allow imports").check();
-  await settings.getByLabel("Hosts imports may fetch from").fill(`github.com\n${host}`);
+  // The hosts are chips (HostChips): a host typed and Enter makes one.
+  const hosts = settings.getByRole("textbox", { name: "Hosts imports may fetch from" });
+  for (const each of ["github.com", host]) {
+    await hosts.fill(each);
+    await hosts.press("Enter");
+  }
+  await expect(settings.getByRole("list", { name: "Hosts" }).getByText(host)).toBeVisible();
   await settings.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Imports saved.").first()).toBeVisible();
 
