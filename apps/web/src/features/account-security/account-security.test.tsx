@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { qrSvg } from "@/server/domains/identity/models/qr";
+import { inLocale } from "@/test/intl";
 
 const twoFactor = vi.hoisted(() => ({
   startTwoFactor: vi.fn(),
@@ -10,6 +11,11 @@ const twoFactor = vi.hoisted(() => ({
   twoFactorStatus: vi.fn(),
 }));
 vi.mock("@/server/domains/identity/actions/two-factor", () => twoFactor);
+// Whether a company manages the account (192): not, here.
+const methods = vi.hoisted(() => ({
+  signInMethods: vi.fn(async () => ({ managed: false, socialOnly: true })),
+}));
+vi.mock("@/server/domains/identity/actions/sign-in-methods", () => methods);
 const userData = vi.hoisted(() => ({
   myLastExport: vi.fn(async (): Promise<Date | null> => null),
 }));
@@ -159,10 +165,35 @@ describe("/account/security", () => {
   });
 
   it("company sign-in only: nothing to set up", () => {
-    const html = renderToStaticMarkup(<SecurityPage status={{ ...off, hasPassword: false }} />);
+    const html = renderToStaticMarkup(
+      <SecurityPage status={{ ...off, hasPassword: false, managed: true }} />,
+    );
     expect(html).toContain("Your company&#x27;s sign-in protects your account");
     expect(html).not.toContain("Set up two-factor");
   });
+
+  it.each([
+    ["en", "Set a password first", "Set a password on Sign-in methods"],
+    ["pt", "Defina uma senha antes", "Definir uma senha em Métodos de login"],
+    [
+      "fr",
+      "Définissez d’abord un mot de passe",
+      "Définir un mot de passe dans Méthodes de connexion",
+    ],
+  ] as const)(
+    "no password and no company managing it: set one first, in %s (192)",
+    (locale, title, link) => {
+      const html = inLocale(locale, () =>
+        renderToStaticMarkup(
+          <SecurityPage status={{ ...off, hasPassword: false, managed: false }} />,
+        ),
+      );
+      expect(html).toContain(title);
+      expect(html).toContain(`href="/account/sign-in-methods"`);
+      expect(html).toContain(link);
+      expect(html).not.toContain("Set up two-factor");
+    },
+  );
 
   it("is a tab of Account, next to Password, each with its own address", async () => {
     twoFactor.twoFactorStatus.mockResolvedValueOnce(off);
@@ -274,5 +305,27 @@ describe("secretGroups", () => {
   it("is empty for a URI that isn't one", () => {
     expect(secretGroups("nope")).toBe("");
     expect(secretGroups("otpauth://totp/x")).toBe("");
+  });
+});
+
+describe("whose sign-in protects an account without a password (192)", () => {
+  it("tells a social-only account to set a password, and a company's account that its sign-in does", async () => {
+    const twoFactorMock = twoFactor as unknown as { twoFactorStatus: ReturnType<typeof vi.fn> };
+    twoFactorMock.twoFactorStatus.mockResolvedValue({
+      enabled: false,
+      backupCodesLeft: 0,
+      hasPassword: false,
+    });
+    methods.signInMethods.mockResolvedValueOnce({ managed: false, socialOnly: true });
+    const social = renderToStaticMarkup(
+      await AccountSecurityPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(social).toContain("Set a password first");
+    methods.signInMethods.mockResolvedValueOnce({ managed: false, socialOnly: false });
+    const company = renderToStaticMarkup(
+      await AccountSecurityPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(company).toContain("Your company&#x27;s sign-in protects your account");
+    expect(company).not.toContain("Set a password first");
   });
 });

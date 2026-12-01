@@ -327,6 +327,10 @@
     "question": "O que há no arquivo?",
     "answer": "A sua conta (nunca o hash da senha nem o segredo da autenticação de dois fatores), as sessões, os nomes dos tokens, espaços de trabalho, solicitações, escopos, os favoritos, o feedback que você enviou, as suas notificações, as escolhas dos Primeiros passos, os itens que você publicou, as submissões e comentários, e os eventos de auditoria de que você participou. Os e-mails de outras pessoas são substituídos. Não é um backup: arquivos e dados de outras pessoas não estão nele. Você pode baixá-lo uma vez a cada 10 minutos."
   },
+  "sign-in-methods": {
+    "question": "Como funcionam os métodos de login?",
+    "answer": "Um provedor vinculado faz você entrar nesta conta, seja qual for o e-mail que ele usa. Vincular pede antes a sua senha e o código de dois fatores (sem senha, um login por um provedor vinculado nos últimos 10 minutos), e um e-mail avisa de cada vinculação e desvinculação. A sua última forma de entrar não pode ser desvinculada. Com dois fatores ativo, o Google e o LinkedIn também pedem o seu código."
+  },
   "download-user-data": {
     "question": "Quando baixo os dados de alguém?",
     "answer": "Quando a pessoa pediu o que a instância guarda sobre ela e não consegue entrar para pegar sozinha (conta desativada ou sem acesso à autenticação de dois fatores), e antes de apagá-la: uma conta apagada não tem mais nada a dar. É o mesmo arquivo que ela receberia, conta como o único download dela a cada 10 minutos e fica registrado no registro de auditoria com você como autor."
@@ -402,5 +406,13 @@
   "reset-by-email": {
     "question": "Do que a redefinição por e-mail precisa antes?",
     "answer": "O e-mail configurado, um e-mail de teste da configuração atual que funcionou, e o contato da instância. Um código nunca faz ninguém entrar, e contas root sempre redefinem no servidor."
+  },
+  "git-repositories": {
+    "question": "Para que servem?",
+    "answer": "Repositórios git no seu host git, para o Ronne enviar a eles os marketplaces de plugins, ou importar deles: ferramentas como o Codex e o Cursor só aceitam um marketplace de um repositório git. O Ronne guarda o token de cada um criptografado e pergunta ao host se o repositório é privado."
+  },
+  "git-tokens": {
+    "question": "De qual token preciso?",
+    "answer": "Um só para este repositório, com o mínimo necessário: escrita para enviar, leitura para ler e, no GitLab, também read_api, para ele dizer se o projeto é privado. O Ronne o guarda criptografado e nunca o mostra de novo."
   }
 }

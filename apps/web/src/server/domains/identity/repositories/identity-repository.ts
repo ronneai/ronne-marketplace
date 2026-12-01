@@ -149,6 +149,10 @@ export interface IdentityRepository {
   /** Every identity provider's id and encrypted client secret (106), for rotate-secret. */
   providerSecrets(): Promise<{ id: string; secretEnc: string }[]>;
   setProviderSecret(id: string, secretEnc: string): Promise<void>;
+  /** The git repositories' kept tokens (152), for rotate-secret. */
+  gitTokens(): Promise<{ id: string; url: string; tokenEnc: string }[]>;
+  /** Replaces a git token only where it still is `from`. Returns whether it wrote. */
+  replaceGitToken(id: string, from: string, to: string): Promise<boolean>;
   /** Instance settings holding a sealed secret (136): every `instance_settings` key ending `_enc`. */
   instanceSecrets(): Promise<{ key: string; valueEnc: string }[]>;
   /** One of them now, or null when it's gone or empty. */
@@ -170,6 +174,11 @@ export interface IdentityRepository {
   revokeAllAccessTokens(now: Date): Promise<number>;
   /** Every identity provider's SCIM tokens that still work at `now` (108), for `revoke-access`. */
   countAllScimTokens(now: Date): Promise<number>;
+  /**
+   * Whether a provider's SCIM manages the account (192): a live link, SCIM on or off, as Admin ›
+   * Users shows it. Locks the user row first, so a link SCIM adds meanwhile waits.
+   */
+  scimManaged(userId: string): Promise<boolean>;
   /** Revokes them all; returns how many. */
   revokeAllScimTokens(now: Date): Promise<number>;
   /** Cancels the user's open requests to join workspaces (094); returns how many. */

@@ -7,6 +7,7 @@ import { isUniqueViolation, writeTransaction } from "../../../db/locks";
 import type { DatabaseDialect } from "../../../db/url";
 import { totpKey, totpMatches } from "../models/totp";
 import type { Auth } from "./better-auth";
+import { PENDING_PROVIDER_PREFIX } from "./better-auth-sso-session";
 import type { ChallengeRefusal, TwoFactorStore } from "./two-factor-store";
 
 /** Better Auth's refusal code, when the error is one of its refusals. */
@@ -370,6 +371,16 @@ export const betterAuthTwoFactorStore = (
       // A signed cookie names a real challenge, even one that ran out: Better Auth refuses that
       // one itself (expired), and the refusal is audited under its person.
       return (await challengeRow(headers))?.value ?? null;
+    },
+
+    async challengeProvider(headers) {
+      const ctx = await auth.$context;
+      const id = challengeId(headers, ctx.createAuthCookie("two_factor").name, ctx.secret);
+      if (!id) return null;
+      const row = await ctx.internalAdapter.findVerificationValue(
+        `${PENDING_PROVIDER_PREFIX}${id}`,
+      );
+      return row?.value || null;
     },
 
     async verifyChallenge(headers, code, method) {

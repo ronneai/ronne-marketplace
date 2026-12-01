@@ -15,6 +15,15 @@ export const E2E_USERS = {
   ssoRoot: "sso-root@e2e.test",
   // Refused a password under Root only (106).
   ssoMember: "sso-member@e2e.test",
+  // Sets up Google (192) and links it from Account, with two-factor: their own, sign-ins are spent.
+  socialRoot: "social-root@e2e.test",
+  socialMember: "social-member@e2e.test",
+  phoneSocialRoot: "phone-social-root@e2e.test",
+  phoneSocialMember: "phone-social-member@e2e.test",
+  phoneWebkitSocialRoot: "phone-webkit-social-root@e2e.test",
+  phoneWebkitSocialMember: "phone-webkit-social-member@e2e.test",
+  tabletSocialRoot: "tablet-social-root@e2e.test",
+  tabletSocialMember: "tablet-social-member@e2e.test",
   phoneSsoMember: "phone-sso-member@e2e.test",
   phoneWebkitSsoMember: "phone-webkit-sso-member@e2e.test",
   tabletSsoMember: "tablet-sso-member@e2e.test",
@@ -43,6 +52,8 @@ export const E2E_USERS = {
   authorLanguages: "author-languages@e2e.test",
   // 132: reads Admin (Users, a user, the Audit log, every Settings tab) in Portuguese and French: a root.
   adminLanguages: "admin-languages@e2e.test",
+  // 152: adds a git repository against the local Gitea and tests it: a root.
+  gitRoot: "git-root@e2e.test",
   // Choose a language on Account › Language and Save (129): one with JavaScript, one without. Each
   // changes its own profile, so neither can be shared.
   languageChooser: "language-chooser@e2e.test",
@@ -319,6 +330,14 @@ export const E2E_NAMES: Record<keyof typeof E2E_USERS, string> = {
   root: "Root",
   ssoRoot: "SSO Root",
   ssoMember: "SSO Member",
+  socialRoot: "Social Root",
+  socialMember: "Social Member",
+  phoneSocialRoot: "Phone Social Root",
+  phoneSocialMember: "Phone Social Member",
+  phoneWebkitSocialRoot: "Phone WebKit Social Root",
+  phoneWebkitSocialMember: "Phone WebKit Social Member",
+  tabletSocialRoot: "Tablet Social Root",
+  tabletSocialMember: "Tablet Social Member",
   phoneSsoMember: "Phone SSO Member",
   phoneWebkitSsoMember: "Phone WebKit SSO Member",
   tabletSsoMember: "Tablet SSO Member",
@@ -341,6 +360,7 @@ export const E2E_NAMES: Record<keyof typeof E2E_USERS, string> = {
   restLanguages: "Rest Languages",
   authorLanguages: "Author Languages",
   adminLanguages: "Admin Languages",
+  gitRoot: "Git Root",
   phoneLanguages: "Phone Languages",
   phoneWebkitLanguages: "Phone WebKit Languages",
   tabletLanguages: "Tablet Languages",
@@ -585,6 +605,7 @@ export const E2E_MODERATORS: readonly (keyof typeof E2E_USERS)[] = [
 /** Seeded as root, besides the root setup creates (more than one root since 059). */
 export const E2E_ROOTS: readonly (keyof typeof E2E_USERS)[] = [
   "adminLanguages",
+  "gitRoot",
   "overrideRoot",
   "phoneOverrideRoot",
   "phoneWebkitOverrideRoot",
@@ -594,6 +615,10 @@ export const E2E_ROOTS: readonly (keyof typeof E2E_USERS)[] = [
   "phoneSsoRoot",
   "phoneWebkitSsoRoot",
   "tabletSsoRoot",
+  "socialRoot",
+  "phoneSocialRoot",
+  "phoneWebkitSocialRoot",
+  "tabletSocialRoot",
   "privateRoot",
   "twoFactorRoot",
   "scopeMoveRoot",

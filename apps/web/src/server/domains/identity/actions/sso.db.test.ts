@@ -9,6 +9,7 @@ import { listAuditEvents } from "../../audit/actions/audit";
 import { openBody } from "../../mail/models/outbox";
 import { saveMailSetup } from "../../mail/services/mail-setup";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
+import { oidcPreset } from "../models/oidc-presets";
 import { COOKIE_PREFIX } from "../models/session-cookie";
 import type { CurrentUser } from "../models/user";
 import type { AppAuth } from "../repositories/auth-instance";
@@ -44,6 +45,7 @@ import {
   SSO_LIMIT,
   SSO_SHARED_LIMIT,
   SSO_STATE_COOKIE,
+  type SsoOptions,
   startSsoSignIn,
 } from "./sso";
 import {
@@ -105,7 +107,12 @@ afterEach(async () => {
 
 /** The whole round trip a browser makes: start, the provider, the callback. */
 const signIn = async (
-  options: { next?: string; cookie?: (value: string) => string | null; provider?: string } = {},
+  options: {
+    next?: string;
+    cookie?: (value: string) => string | null;
+    provider?: string;
+    presets?: SsoOptions["presets"];
+  } = {},
 ) => {
   const started = await startSsoSignIn(
     new Headers(),
@@ -119,7 +126,10 @@ const signIn = async (
     ? options.cookie(started.cookie.value)
     : `${SSO_STATE_COOKIE}=${started.cookie.value}`;
   const request = new Request(back.href, { headers: cookie ? { cookie } : {} });
-  const response = await completeSsoSignIn(request, options.provider ?? "acme", app, { limiter });
+  const response = await completeSsoSignIn(request, options.provider ?? "acme", app, {
+    limiter,
+    ...(options.presets ? { presets: options.presets } : {}),
+  });
   return { started, response, back, cookie };
 };
 
@@ -631,6 +641,7 @@ describe("the decision list", () => {
       emailVerified: true,
       name: "Ana",
       groups: null,
+      hostedDomain: null,
     });
     expect(plan).toMatchObject({ action: "refuse", reason: "disabled" });
   });
@@ -1170,5 +1181,425 @@ describe("who may create an account through a provider (191)", () => {
     fake.user = { ...fake.user, sub: "sub-evil", email: "root@acme.com" };
     expect(location((await signIn()).response)).toContain("error=not_allowed");
     expect(await refusedWhy()).toMatchObject({ why: "link_off" });
+  });
+});
+
+describe("a social provider links by email only as the address's authority (192)", () => {
+  /** A social preset on the fake: any domain, creating accounts, as 192's Behaviour sets Google. */
+  const addSocial = async (id: string, preset: string) => {
+    const created = await createProvider(deps, { user: root, ip: null }, id, {
+      type: "oidc",
+      preset,
+      name: preset === "linkedin" ? "LinkedIn" : "Google",
+      config: {
+        issuer: fake.issuer,
+        clientId: fake.clientId,
+        clientSecret: fake.clientSecret,
+        scopes: "openid email profile",
+      },
+      domains: "",
+      linkByEmail: false,
+      groupsClaim: "",
+    });
+    await markProviderTested(deps, { user: root, ip: null }, id, created.updatedAt);
+    await enableProvider(deps, { user: root, ip: null }, id);
+    await t.db
+      .updateTable("identity_providers")
+      .set({
+        any_domain: toDbBoolean(true, t.dialect),
+        creates_accounts: toDbBoolean(true, t.dialect),
+      })
+      .where("id", "=", id)
+      .execute();
+  };
+  const as = (sub: string, email: string, hd?: string) => {
+    fake.user = { sub, email, emailVerified: true, name: "N", ...(hd ? { claims: { hd } } : {}) };
+  };
+  const refusedWhy = async () => (await audit("auth.sso_failed")).at(-1)?.metadata;
+  const links = async (email: string) => {
+    const user = await userByEmail(email);
+    const rows = await t.db
+      .selectFrom("account")
+      .select("provider_id")
+      .where("user_id", "=", user?.id ?? "")
+      .execute();
+    return rows.map((r) => r.provider_id).sort();
+  };
+
+  /** The presets, with the fake provider's issuer as Google's and LinkedIn's own. */
+  const presets = (id: string) =>
+    ["google-account", "linkedin"].includes(id)
+      ? { ...oidcPreset(id), issuer: fake.issuer }
+      : oidcPreset(id);
+
+  it("vouches for nothing when the issuer isn't the preset's own", async () => {
+    await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
+    as("sub-bob", "bob@gmail.com");
+    expect(location((await signIn({ provider: "google" })).response)).toContain("error=link_first");
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    expect(await links("bob@gmail.com")).toEqual(["credential"]);
+  });
+
+  beforeEach(async () => {
+    await addSocial("google", "google-account");
+    await addSocial("linkedin", "linkedin");
+  });
+
+  it("links a gmail.com account by email, then signs in by the link", async () => {
+    await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
+    as("sub-bob", "bob@gmail.com");
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "bob@gmail.com",
+    );
+    expect(await links("bob@gmail.com")).toEqual(["credential", "google"]);
+    expect(await audit("user.sso_linked")).toMatchObject([
+      { metadata: { provider: "google", email: "bob@gmail.com" } },
+    ]);
+    // The notice goes as for a company link, once email is set up (189's test above).
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "bob@gmail.com",
+    );
+    expect(await audit("user.sso_linked")).toHaveLength(1);
+  });
+
+  it("tells the person in a sign-in method's words when Google links them by their address", async () => {
+    vi.stubEnv("AUTH_SECRET", MAIL_SECRET);
+    try {
+      await saveMailSetup(
+        { repo: kyselySettingsRepository(t.db, t.dialect) },
+        { user: root, ip: null },
+        {
+          transport: "resend",
+          fromAddress: "marketplace@acme.com",
+          replyTo: "it-help@acme.com",
+          contact: "it-help@acme.com",
+          secret: "re_test_key",
+        },
+        { authSecret: MAIL_SECRET, allowedHosts: new Set() },
+      );
+      const id = await createTestUser(app, {
+        email: "bob@gmail.com",
+        password: "correct horse battery",
+      });
+      as("sub-bob", "bob@gmail.com");
+      await signIn({ provider: "google", presets });
+      const rows = await t.db.selectFrom("mail_outbox").selectAll().execute();
+      expect(rows.map((r) => [r.template, r.user_id])).toEqual([["provider_linked", id]]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("never links an account a SCIM-enabled provider manages (192)", async () => {
+    const id = await createTestUser(app, {
+      email: "bob@gmail.com",
+      password: "correct horse battery",
+    });
+    await t.db
+      .updateTable("identity_providers")
+      .set({ scim_enabled_at: toDbDate(new Date(), t.dialect) })
+      .where("id", "=", "acme")
+      .execute();
+    await t.db
+      .insertInto("scim_users")
+      .values({
+        id: "scim-bob",
+        provider_id: "acme",
+        user_id: id,
+        external_id: null,
+        user_name: "bob@gmail.com",
+        given_name: null,
+        family_name: null,
+        display_name: null,
+        active: toDbBoolean(true, t.dialect),
+        created_at: toDbDate(new Date(), t.dialect),
+        updated_at: toDbDate(new Date(), t.dialect),
+        deleted_at: null,
+      } as never)
+      .execute();
+    as("sub-bob", "bob@gmail.com");
+    expect(location((await signIn({ provider: "google", presets })).response)).toContain(
+      "error=not_allowed",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "scim_managed" });
+    expect(await links("bob@gmail.com")).toEqual(["credential"]);
+  });
+
+  it("links a Workspace account only when hd is its domain", async () => {
+    await createTestUser(app, { email: "alice@acme.com", password: "correct horse battery" });
+    await createTestUser(app, { email: "carol@acme.com", password: "correct horse battery" });
+    as("sub-alice", "alice@acme.com", "acme.com");
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "alice@acme.com",
+    );
+    as("sub-carol", "carol@acme.com");
+    expect(location((await signIn({ provider: "google", presets })).response)).toContain(
+      "error=link_first",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    as("sub-carol", "carol@acme.com", "other.com");
+    expect(location((await signIn({ provider: "google", presets })).response)).toContain(
+      "error=link_first",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    expect(await links("carol@acme.com")).toEqual(["credential"]);
+  });
+
+  it("never links a Google account with a yahoo.com address to the existing account", async () => {
+    await createTestUser(app, { email: "bob@yahoo.com", password: "correct horse battery" });
+    as("sub-bob", "bob@yahoo.com");
+    expect(location((await signIn({ provider: "google", presets })).response)).toContain(
+      "error=link_first",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    expect(await links("bob@yahoo.com")).toEqual(["credential"]);
+    // A new yahoo.com address is another matter: 191's rules for this way in create it.
+    as("sub-dan", "dan@yahoo.com");
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "dan@yahoo.com",
+    );
+  });
+
+  it("never links by email through LinkedIn", async () => {
+    fake.switches.secretPost = true;
+    await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
+    as("sub-bob", "bob@gmail.com", "gmail.com");
+    expect(location((await signIn({ provider: "linkedin", presets })).response)).toContain(
+      "error=link_first",
+    );
+    expect(await refusedWhy()).toMatchObject({ why: "not_authority" });
+    expect(await links("bob@gmail.com")).toEqual(["credential"]);
+  });
+
+  it("never links or signs in as a root account it wasn't linked to", async () => {
+    as("sub-root", "root@acme.com", "acme.com");
+    const { response } = await signIn({ provider: "google", presets });
+    expect(location(response)).toContain("error=link_first");
+    expect(await sessionUser(response)).toBeNull();
+    // The page says to link first; the audit keeps the refusal's reason (192).
+    expect(await refusedWhy()).toMatchObject({ reason: "not_allowed", why: "root_not_linked" });
+    expect(await links("root@acme.com")).toEqual(["credential"]);
+    // The company provider for acme.com still links root, as 106's decision 9 says.
+    expect(await sessionUser((await signIn()).response)).toBe("root@acme.com");
+  });
+
+  it("keeps signing in through its link someone made root after Google linked them", async () => {
+    await createTestUser(app, { email: "bob@gmail.com", password: "correct horse battery" });
+    as("sub-bob", "bob@gmail.com");
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "bob@gmail.com",
+    );
+    await t.db
+      .updateTable("user")
+      .set({ role: "root" })
+      .where("email", "=", "bob@gmail.com")
+      .execute();
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "bob@gmail.com",
+    );
+    expect((await userByEmail("bob@gmail.com"))?.role).toBe("root");
+  });
+
+  it("plans the same refusal for a Test sign-in, which writes nothing", async () => {
+    const google = (await deps.repo.find("google"))?.provider;
+    if (!google) throw new Error("no provider");
+    const plan = await planSsoSignIn(kyselySsoRepository(t.db, t.dialect), google, {
+      subject: "sub-root",
+      email: "root@acme.com",
+      emailVerified: true,
+      name: null,
+      groups: null,
+      hostedDomain: "acme.com",
+    });
+    expect(plan).toMatchObject({ action: "refuse", why: "root_not_linked" });
+  });
+});
+
+describe("two-factor after a social provider (192)", () => {
+  const PASSWORD = "correct horse battery";
+  const presets = (id: string) =>
+    ["google-account", "linkedin"].includes(id)
+      ? { ...oidcPreset(id), issuer: fake.issuer }
+      : oidcPreset(id);
+
+  /** An account with two-factor on, signed out again; returns its authenticator's URI. */
+  const withTwoFactor = async (email: string) => {
+    await createTestUser(app, { email, password: PASSWORD });
+    const first = await passwordSignIn(
+      new Headers(),
+      { email, password: PASSWORD, rememberMe: false },
+      app,
+    );
+    if (!first.ok) throw new Error("no sign-in");
+    const browser = mergeCookies(new Headers(), first.headers);
+    const started = await startTwoFactor(browser, { password: PASSWORD }, app);
+    if (!("uri" in started)) throw new Error(`not started: ${JSON.stringify(started)}`);
+    const uri = started.uri as string;
+    const on = await confirmTwoFactor(browser, { code: totpCode(uri), uri }, app);
+    if (!on.ok) throw new Error(`not on: ${JSON.stringify(on)}`);
+    await t.db.deleteFrom("session").execute();
+    return uri;
+  };
+  const sessions = async () => (await t.db.selectFrom("session").select("id").execute()).length;
+
+  beforeEach(async () => {
+    const created = await createProvider(deps, { user: root, ip: null }, "google", {
+      type: "oidc",
+      preset: "google-account",
+      name: "Google",
+      config: {
+        issuer: fake.issuer,
+        clientId: fake.clientId,
+        clientSecret: fake.clientSecret,
+        scopes: "openid email profile",
+      },
+      domains: "",
+      linkByEmail: false,
+      groupsClaim: "",
+    });
+    await markProviderTested(deps, { user: root, ip: null }, "google", created.updatedAt);
+    await enableProvider(deps, { user: root, ip: null }, "google");
+    await t.db
+      .updateTable("identity_providers")
+      .set({
+        any_domain: toDbBoolean(true, t.dialect),
+        creates_accounts: toDbBoolean(true, t.dialect),
+      })
+      .where("id", "=", "google")
+      .execute();
+  });
+
+  it("asks for the code before any session, then opens a provider's 24 hours", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets, next: "/items" });
+    expect(location(response)).toBe(`${TEST_BASE_URL}/sign-in/two-factor?next=%2Fitems`);
+    expect(await sessionUser(response)).toBeNull();
+    expect(await sessions()).toBe(0);
+    // Linked by email already: the link is the first step's decision, kept.
+    expect(await audit("user.sso_linked")).toHaveLength(1);
+    expect(await audit("auth.sso_signed_in")).toHaveLength(0);
+
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(
+      browser,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    if (!second.ok) throw new Error(`refused: ${JSON.stringify(second)}`);
+    const row = await t.db.selectFrom("session").selectAll().executeTakeFirst();
+    const lasts = (fromDbDate(row?.expires_at ?? null) as Date).getTime() - Date.now();
+    expect(lasts).toBeLessThanOrEqual(24 * 3600_000 + 60_000);
+    // The setup's own password sign-in is the first; this one is the provider's.
+    expect((await audit("auth.signed_in")).slice(1)).toMatchObject([
+      { metadata: { remember: false, twoFactor: "totp", via: "sso", provider: "google" } },
+    ]);
+    expect(await audit("auth.sso_signed_in")).toMatchObject([{ metadata: { provider: "google" } }]);
+  });
+
+  it("keeps the session to 24 hours though the browser drops the dont_remember mark", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    const all = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const onlyChallenge = new Headers({
+      cookie: (all.get("cookie") ?? "")
+        .split("; ")
+        .filter((c) => !c.startsWith(`${COOKIE_PREFIX}.dont_remember=`))
+        .join("; "),
+    });
+    expect(onlyChallenge.get("cookie")).toContain(`${COOKIE_PREFIX}.two_factor=`);
+    const second = await completeTwoFactorSignIn(
+      onlyChallenge,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    if (!second.ok) throw new Error(`refused: ${JSON.stringify(second)}`);
+    const row = await t.db.selectFrom("session").selectAll().executeTakeFirst();
+    const lasts = (fromDbDate(row?.expires_at ?? null) as Date).getTime() - Date.now();
+    expect(lasts).toBeLessThanOrEqual(24 * 3600_000 + 60_000);
+  });
+
+  it("refuses the second step once root turned the provider off", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    await t.db
+      .updateTable("identity_providers")
+      .set({ enabled: toDbBoolean(false, t.dialect) })
+      .where("id", "=", "google")
+      .execute();
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(
+      browser,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    expect(second).toMatchObject({ ok: false, error: "refused" });
+    expect(await sessions()).toBe(0);
+  });
+
+  it("refuses a wrong code and opens nothing", async () => {
+    await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(browser, { code: "000000", method: "totp" }, app);
+    expect(second.ok).toBe(false);
+    expect(await sessions()).toBe(0);
+  });
+
+  it("signs in straight away without two-factor on", async () => {
+    await createTestUser(app, { email: "bob@gmail.com", password: PASSWORD });
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    expect(await sessionUser((await signIn({ provider: "google", presets })).response)).toBe(
+      "bob@gmail.com",
+    );
+  });
+
+  it("still skips two-factor after a company provider", async () => {
+    await withTwoFactor("ana@acme.com");
+    fake.user = { sub: "sub-ana", email: "ana@acme.com", emailVerified: true, name: "Ana" };
+    const { response } = await signIn();
+    expect(await sessionUser(response)).toBe("ana@acme.com");
+  });
+
+  it("finishes a provider's second step under Root only, which is for passwords", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    await t.db
+      .insertInto("instance_settings")
+      .values({
+        key: "password_sign_in",
+        value: "root_only",
+        updated_by: null,
+        updated_at: toDbDate(new Date(), t.dialect),
+      })
+      .execute();
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(
+      browser,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    expect(second.ok).toBe(true);
+  });
+
+  it("can't be finished by a password challenge's rules: a pending step needs its own row", async () => {
+    const uri = await withTwoFactor("bob@gmail.com");
+    fake.user = { sub: "sub-bob", email: "bob@gmail.com", emailVerified: true, name: "Bob" };
+    const { response } = await signIn({ provider: "google", presets });
+    // Without the provider's row (lost, or never there), refused like a password challenge
+    // without its fingerprint (200).
+    await t.db.deleteFrom("verification").where("identifier", "like", "2fa-provider-%").execute();
+    const browser = mergeCookies(new Headers(), response?.headers ?? new Headers());
+    const second = await completeTwoFactorSignIn(
+      browser,
+      { code: totpCode(uri, { step: 1 }), method: "totp" },
+      app,
+    );
+    expect(second.ok).toBe(false);
+    expect(await sessions()).toBe(0);
   });
 });

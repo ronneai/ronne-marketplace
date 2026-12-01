@@ -116,6 +116,7 @@
   "UserErasedError": "Ce compte a été effacé. Il ne peut plus être modifié, utilisé pour se connecter ni provisionné de nouveau.",
   "EraseConfirmationError": "Saisissez le courriel du compte exactement comme affiché pour l’effacer.",
   "EmailTakenError": "Un utilisateur avec le courriel {email} existe déjà.",
+  "ScimResetNeedsConfirmError": "Un fournisseur gère ce compte au moyen de SCIM : cochez la case pour confirmer la réinitialisation, car le mot de passe survivra à son retrait là-bas.",
   "CannotModifySelfError": "Vous ne pouvez pas modifier votre propre rôle ou compte ici. Changez votre mot de passe dans Compte; un autre root peut changer le reste.",
   "LastRootError": "Cela laisserait l’instance sans root actif. Nommez d’abord quelqu’un d’autre root.",
   "InvalidRoleError": "« {role} » n’est pas un rôle. Utilisez utilisateur ou root; modérateur est un rôle dans un espace de travail.",
@@ -187,5 +188,12 @@
   "ProviderDomainsRequiredError": "Indiquez au moins un domaine pour lequel ce fournisseur crée des comptes, ou choisissez N’importe quel domaine.",
   "StaleAccountRulesError": "Quelqu’un a enregistré ces règles depuis que vous les avez ouvertes. Rechargez pour voir les siennes, puis enregistrez de nouveau.",
   "TooManyBlockedDomainsError": "La liste de blocage contient au plus {limit} domaines.",
-  "BlockedDomainNotConfirmedError": "{domain} est dans la liste de blocage. Cochez Créer quand même pour créer le compte."
+  "BlockedDomainNotConfirmedError": "{domain} est dans la liste de blocage. Cochez Créer quand même pour créer le compte.",
+  "InvalidGitRepositoryError": "{field, select, name {Le nom compte de 1 à 40 lettres minuscules, chiffres et traits d’union, et commence par une lettre ou un chiffre.} url {Saisissez l’adresse du dépôt.} hostKind {Choisissez l’hébergeur : GitHub, GitLab, Bitbucket, Azure DevOps ou un autre.} branch {Ce n’est pas un nom de branche que git accepte.} use {Choisissez à quoi sert le dépôt : push, lecture ou les deux.} username {Le nom d’utilisateur compte 255 caractères au plus, sur une ligne.} token {Le jeton compte 4 096 caractères au plus, sur une ligne.} noAuthSecret {Le serveur n’a pas d’AUTH_SECRET pour sceller le jeton : définissez-le, puis enregistrez de nouveau.} other {Ce champ ne peut pas être enregistré tel quel.}}",
+  "GitUrlRefusedError": "{reason, select, notUrl {Ce n’est pas l’adresse d’un dépôt. Elle commence par https:// ou http://.} credentials {Retirez le nom d’utilisateur et le mot de passe de l’adresse, et saisissez le jeton dans son propre champ.} queryOrFragment {Retirez la partie ? ou # de l’adresse : l’adresse d’un dépôt n’en a pas.} noPath {Ajoutez le chemin du dépôt à l’adresse, comme /acme/plugins.git.} other {Cette adresse n’est pas permise.}}",
+  "GitRepositoryNameTakenError": "Un autre dépôt porte déjà ce nom.",
+  "GitRepositoryNotFoundError": "Ce dépôt n’est plus lié.",
+  "GitTokenUnreadableError": "Le jeton enregistré ne peut pas être lu : saisissez-le de nouveau.",
+  "GitConnectionFailedError": "{reason, select, refused {Non enregistré : l’hébergeur a refusé le jeton.} refusedNoToken {Non enregistré : l’hébergeur a refusé sans jeton. Ce dépôt en demande un.} notFound {Non enregistré : le dépôt est introuvable, ou le jeton ne le voit pas.} other {Non enregistré : Ronne n’a pas pu atteindre l’hébergeur.}}",
+  "GitRepositoryChangedError": "Ce dépôt a changé pendant que vous le modifiiez : rouvrez-le."
 }

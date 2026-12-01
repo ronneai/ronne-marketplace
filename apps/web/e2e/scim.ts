@@ -133,6 +133,8 @@ export const scimFlow = async ({
   await reset
     .getByRole("checkbox", { name: "Ask them to choose a new password when they sign in" })
     .uncheck();
+  // SCIM manages Kai: root confirms resetting the password anyway (192).
+  await reset.getByRole("checkbox", { name: "I understand: reset the password anyway" }).check();
   await reset.getByRole("button", { name: "Reset password" }).click();
   await expect(reset.getByText("Shown once")).toBeVisible();
   const password = (await reset.locator("code").nth(1).innerText()).trim();
@@ -209,6 +211,6 @@ export const scimFlow = async ({
   await page.goto(`/admin/settings?tab=authentication&provider=${ID}`);
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Delete provider" }).click();
-  await expect(page).toHaveURL(/tab=authentication$/);
+  await expect(page).toHaveURL(/tab=authentication&section=providers$/);
   expect((await scim("GET", "/Users")).status).toBe(401);
 };

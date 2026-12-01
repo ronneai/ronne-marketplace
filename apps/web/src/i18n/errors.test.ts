@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as gitErrors from "@/server/domains/git/exceptions/errors";
 import * as identityErrors from "@/server/domains/identity/exceptions/errors";
 import * as itemsErrors from "@/server/domains/items/exceptions/errors";
 import * as mailErrors from "@/server/domains/mail/exceptions/errors";
@@ -46,6 +47,22 @@ describe("domain errors in three languages (129)", () => {
         en: "You don't have permission to do this (users.manage).",
         pt: "Você não tem permissão para fazer isto (users.manage).",
         fr: "Vous n’avez pas la permission de faire cela (users.manage).",
+      },
+    ],
+    [
+      new gitErrors.GitConnectionFailedError("refused", "git.corp", false),
+      {
+        en: "Not saved: the host refused without a token. This repository needs one.",
+        pt: "Não salvo: o host recusou sem token. Este repositório precisa de um.",
+        fr: "Non enregistré : l’hébergeur a refusé sans jeton. Ce dépôt en demande un.",
+      },
+    ],
+    [
+      new gitErrors.InvalidGitRepositoryError("branch"),
+      {
+        en: "That isn't a branch name git accepts.",
+        pt: "Esse não é um nome de branch que o git aceite.",
+        fr: "Ce n’est pas un nom de branche que git accepte.",
       },
     ],
     [
@@ -275,6 +292,7 @@ describe("domain errors in three languages (129)", () => {
       settingsErrors,
       scansErrors,
       mailErrors,
+      gitErrors,
     ];
     for (const key of Object.keys(en))
       expect(

@@ -245,6 +245,9 @@
     "isRoot": "{email} is a root.",
     "enableBody": "They can sign in again. Their revoked access tokens stay revoked.",
     "resetBody": "This signs them out everywhere and revokes their access tokens.",
+    "resetScimTitle": "{provider} manages this account through SCIM",
+    "resetScimBody": "A password lets this person sign in even after {provider} removes them, until you disable the account here.",
+    "resetScimConfirm": "I understand: reset the password anyway",
     "twoFactorBody": "For a lost phone and lost backup codes. This turns off their two-factor sign-in and signs them out everywhere and revokes their access tokens; they sign in with their password alone, and set it up again if it’s required of them.",
     "scimTitle": "{provider} manages this account through SCIM.",
     "scimBody": "Its next sync sets the account back to what the provider says: change it there too.",
@@ -692,7 +695,10 @@
           "lookalike_email": "the database compares it as equal to an account’s address (accents, letter forms or invisible characters)",
           "link_off": "the account exists, and the provider doesn’t link by email",
           "domain_not_listed": "the account exists, but its domain isn’t on the provider’s list",
-          "linked_to_another": "the account is linked to another person at the provider"
+          "linked_to_another": "the account is linked to another person at the provider",
+          "not_authority": "the account exists, and the provider isn’t the authority for its address",
+          "root_not_linked": "the account is a root’s, and it isn’t linked to this provider",
+          "scim_managed": "the account is one a provider manages through SCIM"
         },
         "twoFactorPolicies": {
           "optional": "nobody (optional)",
@@ -858,6 +864,7 @@
           "password_change_requested": "{required, select, false {Stopped asking for a new password at the next sign-in of <name>{who}</name>{via}} other {Asked for a new password at the next sign-in of <name>{who}</name>{via}}}",
           "two_factor_reset": "Turned off the two-factor sign-in of <name>{who}</name>{ended}{via}",
           "password_changed": "{required, select, true {Chose their own password, as root asked} other {Changed their password}}{ended}",
+          "password_set": "Set a password for their account, which had none, on their Account page",
           "created": "Created <name>{email}</name> as {role}{change, select, true {, asking for a new password at their first sign-in} other {}}{sso, select, true { at their first sign-in with <code>{provider}</code>} other {}}",
           "sso_linked": "Linked <name>{email}</name> to the identity provider <code>{provider}</code> (matched by verified email)",
           "role_changed": "Changed <name>{who}</name> from {from} to {to}",
@@ -873,6 +880,8 @@
         "auth": {
           "signed_in": "{sso, select, true {Signed in with <code>{provider}</code>} other {{remember, select, true {Signed in (remembered for 30 days)} other {Signed in}}}}",
           "sso_signed_in": "Signed in with the identity provider <code>{provider}</code>",
+          "provider_linked": "Linked the sign-in provider <code>{provider}</code> on their Account page",
+          "provider_unlinked": "Unlinked the sign-in provider <code>{provider}</code> on their Account page",
           "sso_failed": "Failed sign-in with <code>{provider}</code>{hasEmail, select, true { for <name>{email}</name>} other {}}: {why}",
           "device_started": "Asked for a sign-in code for <name>{label}</name> ({clientId} login --web)",
           "device_approved": "Approved the sign-in code for <name>{label}</name>{hasIp, select, true {, asked from {ip}} other {}}",
@@ -978,6 +987,11 @@
         },
         "mail": {
           "test_sent": "Sent a test email{result, select, sent {, which the provider took} retry {, which didn't go yet ({reason})} failed {, which failed ({reason})} other {}}"
+        },
+        "git_repository": {
+          "created": "Linked the git repository <code>{repository}</code> on {host}{token, select, set {, with a token} other {}}",
+          "updated": "Changed the git repository <code>{repository}</code>{token, select, set {, and set its token} replaced {, and replaced its token} removed {, and removed its token} other {}}",
+          "removed": "Removed the git repository <code>{repository}</code>{token, select, removed {, and its token} other {}}"
         }
       }
     },
@@ -997,6 +1011,7 @@
       "feeds": "Plugin feeds",
       "authentication": "Authentication",
       "email": "Email",
+      "git": "Git repositories",
       "privacy": "Privacy",
       "notice": "Notice",
       "scan": "Security scan",
@@ -1157,6 +1172,7 @@
       "needsApprovalNoMail": "Set up email with the instance contact first: a waiting account's owner hears a root's answer by email.",
       "linkByEmail": "Link existing accounts by verified email, in the allowed domains only",
       "linkByEmailAny": "Off with Any domain: a provider trusted for every domain could claim any account, root's included.",
+      "linkByEmailSocial": "Off for a social provider: it links an existing account by email only for the addresses it owns (Google: gmail.com, googlemail.com and Workspace domains it vouches for; LinkedIn: none), never a root’s. Others link it from their Account page.",
       "groupsLegend": "Groups",
       "groupsClaim": "Groups claim",
       "warnTitle": "A group’s workspace was deleted.",
@@ -1622,7 +1638,8 @@
       "warnings": {
         "blocked": "{domain} is blocked, so {way} can't create accounts for it.",
         "approvalWithoutMail": "{way} makes new accounts wait for approval, but email isn't set up: nobody will hear a root's answer."
-      }
+      },
+      "byAuthority": "Its own addresses"
     },
     "signUp": {
       "title": "Self-registration",
@@ -1687,6 +1704,105 @@
       "done": {
         "saved": "Forgot password by email saved.",
         "unchanged": "Nothing changed."
+      }
+    },
+    "authSections": {
+      "label": "Authentication",
+      "overview": "Overview",
+      "providers": "Providers",
+      "accounts": "Accounts",
+      "passwords": "Passwords",
+      "two-factor": "Two-factor",
+      "tokens": "Tokens"
+    },
+    "git": {
+      "title": "Git repositories",
+      "intro": "Link repositories on GitHub, GitLab, Bitbucket, Azure DevOps or any git host over HTTPS or HTTP, for Ronne to push the plugin marketplaces to, or to import from. Each keeps its token encrypted; nobody sees it again.",
+      "empty": "No repository is linked yet.",
+      "add": "Add repository",
+      "addTitle": "Add a git repository",
+      "editTitle": "Edit {name}",
+      "edit": "Edit",
+      "editAria": "Edit {name}",
+      "remove": "Remove",
+      "removeAria": "Remove {name}",
+      "removeTitle": "Remove {name}?",
+      "removeBody": "Ronne stops using it and forgets its token. What was pushed to it stays on the host.",
+      "removeSubmit": "Remove repository",
+      "cancel": "Cancel",
+      "save": "Save",
+      "testButton": "Test connection",
+      "columns": {
+        "name": "Name",
+        "host": "Host",
+        "branch": "Branch",
+        "use": "Used for",
+        "token": "Token",
+        "visibility": "Visibility",
+        "actions": "Actions"
+      },
+      "uses": {
+        "push": "Push",
+        "read": "Read",
+        "both": "Push and read"
+      },
+      "hostKinds": {
+        "github": "GitHub",
+        "gitlab": "GitLab",
+        "bitbucket": "Bitbucket",
+        "azure-devops": "Azure DevOps",
+        "other": "Another host"
+      },
+      "tokenStates": {
+        "set": "Token set",
+        "none": "No token",
+        "unreadable": "The stored token can't be read: enter it again"
+      },
+      "visibilities": {
+        "private": "Private",
+        "internal": "Internal",
+        "public": "Public",
+        "unknown": "Unknown"
+      },
+      "visibilityRead": "read <time></time>",
+      "fields": {
+        "name": "Name",
+        "nameHint": "Lowercase letters, digits and hyphens, 40 at most: shown in this list and the audit log.",
+        "url": "Address",
+        "urlHint": "The repository's https:// or http:// address, such as https://github.com/acme/plugins.git or your company's own git server.",
+        "hostKind": "Host",
+        "hostKindGuess": "From the address ({kind})",
+        "branch": "Branch",
+        "use": "Used for",
+        "username": "User name",
+        "usernameHint": "Only if your host asks for one with the token. Left empty, Ronne sends the one your host expects.",
+        "token": "Token",
+        "tokenHint": "Write-only: Ronne keeps it encrypted and never shows it again. Leave it empty for a public repository you only read.",
+        "tokenKept": "A token is kept. Leave this empty to keep it, or type a new one to replace it.",
+        "tokenUnreadable": "The stored token can't be read with this server's AUTH_SECRET: enter it again.",
+        "removeToken": "Remove the kept token"
+      },
+      "tokenHelp": {
+        "github": "GitHub: a fine-grained token for this one repository, with Contents: read and write (read only, to read).",
+        "gitlab": "GitLab: a project access token with write_repository (read_repository, to read) and read_api, so GitLab says whether the project is private.",
+        "bitbucket": "Bitbucket: a repository access token with Repositories: write (read, to read).",
+        "azure-devops": "Azure DevOps: a personal access token for this organization, with Code: read and write (read, to read) and Project and Team: read.",
+        "other": "Another host: whatever it issues for git over HTTPS or HTTP."
+      },
+      "test": {
+        "found": "Reached {host}, branch {branch} found.",
+        "noBranch": "Reached {host}; there's no branch {branch} yet.",
+        "noBranchPush": "That's fine for a push: Ronne creates it.",
+        "refused": "The token was refused.",
+        "refusedNoToken": "The host refused without a token: this repository needs one.",
+        "notFound": "The repository wasn't found, or the token can't see it.",
+        "unreachable": "Couldn't reach {host}.",
+        "visibility": {
+          "private": "The host says this repository is private.",
+          "internal": "The host says this repository is internal: everyone signed in to the host can see it.",
+          "public": "The host says this repository is public.",
+          "unknown": "Ronne couldn't read whether this repository is private."
+        }
       }
     }
   },

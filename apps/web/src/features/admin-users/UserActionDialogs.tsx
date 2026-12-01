@@ -228,6 +228,21 @@ export const ActionForm = ({
       {kind === "reset" ? (
         <>
           <p className="text-sm text-muted">{a("resetBody")}</p>
+          {user.managedBy ? (
+            // A company's managed account (192): the password outlives its removal there.
+            <Notice kind="warn" title={a("resetScimTitle", { provider: user.managedBy })}>
+              {a("resetScimBody", { provider: user.managedBy })}
+              <label className="mt-2 flex items-start gap-2 text-sm text-fg">
+                <input
+                  type="checkbox"
+                  name="scimConfirm"
+                  required
+                  className="mt-0.5 size-4 accent-(--accent)"
+                />
+                <span>{a("resetScimConfirm")}</span>
+              </label>
+            </Notice>
+          ) : null}
           <PasswordChoice idPrefix={`reset-${user.id}`} />
         </>
       ) : null}

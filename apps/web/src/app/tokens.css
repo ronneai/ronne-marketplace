@@ -75,6 +75,14 @@
   --mark-g-blue: #4285f4;
   --mark-g-yellow: #fbbc05;
   --mark-g-green: #34a853;
+  --mark-linkedin: #0a66c2;
+  /* The social providers' brand buttons (192), each brand's own colours for this theme: Google's
+     light button (developers.google.com/identity/branding-guidelines), LinkedIn's blue. */
+  --brand-google-fill: #ffffff;
+  --brand-google-stroke: #747775;
+  --brand-google-text: #1f1f1f;
+  --brand-linkedin-fill: #0a66c2;
+  --brand-linkedin-text: #ffffff;
   --code-fg: #f7f9fa;
   --code-muted: #bfe9e1;
   --syntax-comment: #59636e;
@@ -167,6 +175,13 @@
   --mark-g-blue: #4285f4;
   --mark-g-yellow: #fbbc05;
   --mark-g-green: #34a853;
+  --mark-linkedin: #0a66c2;
+  /* Google's dark button, and LinkedIn's blue (192). */
+  --brand-google-fill: #131314;
+  --brand-google-stroke: #8e918f;
+  --brand-google-text: #e3e3e3;
+  --brand-linkedin-fill: #0a66c2;
+  --brand-linkedin-text: #ffffff;
   --code-fg: #f7f9fa;
   --code-muted: #bfe9e1;
   --syntax-comment: #8b949e;

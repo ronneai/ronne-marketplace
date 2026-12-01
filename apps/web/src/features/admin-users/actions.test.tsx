@@ -156,6 +156,7 @@ describe("the row actions", () => {
       undefined,
       undefined,
       true,
+      false,
     );
     await actions.resetPasswordFromForm({}, form({ userId: "u1", passwordMode: "generate" }));
     expect(admin.adminResetPassword).toHaveBeenLastCalledWith(
@@ -164,6 +165,20 @@ describe("the row actions", () => {
       undefined,
       undefined,
       false,
+      false,
+    );
+    // Root's box for a SCIM-managed account (192) goes on too.
+    await actions.resetPasswordFromForm(
+      {},
+      form({ userId: "u1", passwordMode: "generate", scimConfirm: "on" }),
+    );
+    expect(admin.adminResetPassword).toHaveBeenLastCalledWith(
+      expect.any(Headers),
+      "u1",
+      undefined,
+      undefined,
+      false,
+      true,
     );
     admin.adminSetPasswordChange.mockResolvedValue({ email: "u@example.com", changed: true });
     expect(
@@ -348,9 +363,10 @@ describe("rendering", () => {
       expect(
         renderToStaticMarkup(<ActionForm kind={kind} user={managed} onDone={() => {}} />),
       ).toContain("Acme SSO manages this account through SCIM.");
+    // Reset warns too, with a box root must tick (192).
     expect(
       renderToStaticMarkup(<ActionForm kind="reset" user={managed} onDone={() => {}} />),
-    ).not.toContain("manages this account through SCIM");
+    ).toContain('name="scimConfirm"');
     expect(
       renderToStaticMarkup(
         <ActionForm kind="disable" user={{ ...managed, managedBy: undefined }} onDone={() => {}} />,

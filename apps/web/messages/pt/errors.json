@@ -116,6 +116,7 @@
   "UserErasedError": "Essa conta foi apagada. Ela não pode ser alterada, usada para entrar nem provisionada de novo.",
   "EraseConfirmationError": "Digite o e-mail da conta exatamente como aparece para apagá-la.",
   "EmailTakenError": "Já existe um usuário com o e-mail {email}.",
+  "ScimResetNeedsConfirmError": "Um provedor gerencia esta conta via SCIM: marque a caixa para confirmar a redefinição, pois a senha continuará valendo depois que ele a remover.",
   "CannotModifySelfError": "Você não pode alterar o seu próprio papel ou conta aqui. Altere a sua senha em Conta; outro root pode alterar o resto.",
   "LastRootError": "Isto deixaria a instância sem um root ativo. Torne outra pessoa root antes.",
   "InvalidRoleError": "\"{role}\" não é um papel. Use usuário ou root; moderador é um papel em um espaço de trabalho.",
@@ -187,5 +188,12 @@
   "ProviderDomainsRequiredError": "Liste pelo menos um domínio para o qual este provedor cria contas, ou escolha Qualquer domínio.",
   "StaleAccountRulesError": "Alguém salvou estas regras depois que você as abriu. Recarregue para ver as dessa pessoa e salve de novo.",
   "TooManyBlockedDomainsError": "A lista de bloqueio comporta no máximo {limit} domínios.",
-  "BlockedDomainNotConfirmedError": "{domain} está na lista de bloqueio. Marque Criar mesmo assim para criar a conta."
+  "BlockedDomainNotConfirmedError": "{domain} está na lista de bloqueio. Marque Criar mesmo assim para criar a conta.",
+  "InvalidGitRepositoryError": "{field, select, name {O nome tem de 1 a 40 letras minúsculas, dígitos e hífens, começando por uma letra ou dígito.} url {Digite o endereço do repositório.} hostKind {Escolha o host: GitHub, GitLab, Bitbucket, Azure DevOps ou outro.} branch {Esse não é um nome de branch que o git aceite.} use {Escolha para que serve o repositório: push, leitura ou ambos.} username {O nome de usuário tem no máximo 255 caracteres, em uma linha.} token {O token tem no máximo 4.096 caracteres, em uma linha.} noAuthSecret {O servidor não tem AUTH_SECRET para selar o token: defina-o e salve de novo.} other {Este campo não pode ser salvo como digitado.}}",
+  "GitUrlRefusedError": "{reason, select, notUrl {Isso não é o endereço de um repositório. Ele começa com https:// ou http://.} credentials {Tire o nome de usuário e a senha do endereço e digite o token no campo próprio.} queryOrFragment {Tire a parte com ? ou # do endereço: o endereço de um repositório não tem nenhuma.} noPath {Acrescente o caminho do repositório ao endereço, como /acme/plugins.git.} other {Esse endereço não é permitido.}}",
+  "GitRepositoryNameTakenError": "Outro repositório já tem esse nome.",
+  "GitRepositoryNotFoundError": "Esse repositório não está mais vinculado.",
+  "GitTokenUnreadableError": "O token guardado não pode ser lido: digite-o de novo.",
+  "GitConnectionFailedError": "{reason, select, refused {Não salvo: o host recusou o token.} refusedNoToken {Não salvo: o host recusou sem token. Este repositório precisa de um.} notFound {Não salvo: o repositório não foi encontrado, ou o token não consegue vê-lo.} other {Não salvo: o Ronne não conseguiu alcançar o host.}}",
+  "GitRepositoryChangedError": "Este repositório mudou enquanto você o editava: abra-o de novo."
 }

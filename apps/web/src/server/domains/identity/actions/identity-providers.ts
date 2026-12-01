@@ -63,6 +63,8 @@ export type ProviderRow = {
   name: string;
   type: string;
   typeLabel: string;
+  /** The preset's id, which says whether it is a company or a social provider (192). */
+  preset: string;
   presetLabel: string;
   issuer: string;
   domains: string[];
@@ -84,6 +86,7 @@ const row = (p: IdentityProvider): ProviderRow => ({
   name: p.name,
   type: p.type,
   typeLabel: PROVIDER_TYPES.get(p.type).label,
+  preset: p.preset,
   presetLabel: presetLabel(p.preset),
   issuer: String(p.config.issuer ?? ""),
   domains: p.domains,

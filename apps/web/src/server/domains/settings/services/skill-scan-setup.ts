@@ -1,5 +1,5 @@
+import { checkEndpoint, type EndpointProblem, type Resolver } from "../../../net/endpoint";
 import { requirePermission } from "../../identity/models/permissions";
-import { checkEndpoint, type EndpointProblem, type Resolver } from "../../scans/models/endpoint";
 import { providerFields } from "../../scans/services/command-scanner";
 import {
   parseServiceUrl,

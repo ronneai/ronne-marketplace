@@ -74,6 +74,19 @@ describe("THIRD_PARTY_NOTICES (084)", () => {
       [],
       () => "MIT text",
     );
-    expect(entries.map((e) => e.name)).toEqual(["zod", "disposable-email-domains"]);
+    expect(entries.map((e) => e.name)).toEqual([
+      "zod",
+      "disposable-email-domains",
+      "Google Sans (font)",
+      "Google and LinkedIn sign-in marks",
+    ]);
+  });
+
+  it("names the sign-in buttons' font and the brands' marks, with their guidelines (192)", () => {
+    const notices = renderNotices("Third-party software", BUNDLED_DATA);
+    expect(notices).toContain("SIL Open Font License, Version 1.1");
+    expect(notices).toContain("https://developers.google.com/identity/branding-guidelines");
+    expect(notices).toContain("https://brand.linkedin.com/policies");
+    expect(notices).toContain("aren't covered by\nRonne's MIT licence");
   });
 });

@@ -25,6 +25,8 @@ export type TwoFactorDeps = {
   backupCodes: RateLimiter;
   /** Who may sign in with a password now (106); everyone when left out. */
   passwordPolicy?: () => Promise<"everyone" | "root_only">;
+  /** Whether an identity provider is on (192: a provider's second step needs it still on). */
+  providerEnabled?: (id: string) => Promise<boolean>;
   now?: () => Date;
 };
 
@@ -369,6 +371,8 @@ export const completeTwoFactorSignIn = async (
   input: { code: string; method: "totp" | "backup_code" },
 ): Promise<CompleteTwoFactorResult> => {
   const challenged = await deps.twoFactor.challengeUser(context.headers);
+  // Opened by a social provider's sign-in (192): read now, as the session check uses its row up.
+  const viaProvider = challenged ? await deps.twoFactor.challengeProvider(context.headers) : null;
   const refuse = async (
     error: Exclude<CompleteTwoFactorResult, { ok: true }>["error"],
   ): Promise<CompleteTwoFactorResult> => {
@@ -400,8 +404,13 @@ export const completeTwoFactorSignIn = async (
     return { ok: false, error: "wrong_code" };
   }
   // The second step of a password sign-in: under Root only (106), a challenge someone else got
-  // before the switch can't finish (refused like a disabled account, before any session).
-  if ((await deps.passwordPolicy?.()) === "root_only") {
+  // before the switch can't finish (refused like a disabled account, before any session). A
+  // provider's (192) isn't a password sign-in, so the policy doesn't apply.
+  // Root turned the provider off since its first step (192): refused, as the policy refuses a
+  // password challenge from before a switch.
+  if (viaProvider && deps.providerEnabled && !(await deps.providerEnabled(viaProvider)))
+    return refuse("refused");
+  if (!viaProvider && (await deps.passwordPolicy?.()) === "root_only") {
     const user = await deps.repo.findUser(challenged);
     if (user?.role !== "root") return refuse("refused");
   }
@@ -419,11 +428,27 @@ export const completeTwoFactorSignIn = async (
         actorId: result.userId,
         action: "auth.signed_in",
         target: { type: "session", id: result.sessionId },
-        metadata: { remember: result.remember, twoFactor: input.method },
+        metadata: {
+          remember: result.remember,
+          twoFactor: input.method,
+          ...(viaProvider ? { via: "sso", provider: viaProvider } : {}),
+        },
         ipAddress: context.ip,
       },
       now(deps),
     );
+    // As a provider's sign-in without two-factor records it (106).
+    if (viaProvider)
+      await deps.repo.recordAudit(
+        {
+          actorId: result.userId,
+          action: "auth.sso_signed_in",
+          target: { type: "user", id: result.userId },
+          metadata: { provider: viaProvider },
+          ipAddress: context.ip,
+        },
+        now(deps),
+      );
     log.event("auth.signed_in", { userId: result.userId });
     return { ok: true, headers: result.headers };
   });
@@ -456,3 +481,44 @@ export const twoFactorCoverage = async (
   requirePermission(signed?.user ?? null, "settings.manage");
   return coverageOf(await deps.repo.twoFactorCoverageRows());
 };
+
+export type ReauthenticateResult =
+  | { ok: true; user: CurrentUser; sessionId: string }
+  | { ok: false; error: "wrong_password" | "wrong_code" | "used" | "no_password" }
+  | Common;
+
+/**
+ * Proves again it's the account's owner before a change to how it signs in (192: linking a
+ * provider): the password, then, with two-factor on, a code from the app or a backup code, by the
+ * same rules and limit as turning two-factor off. A right TOTP code is used up; a right backup code
+ * too. `no_password` for an account without one: it re-authenticates through a linked provider.
+ */
+export const reauthenticate = (
+  deps: TwoFactorDeps,
+  context: RequestContext,
+  input: { password: string; code: string },
+): Promise<ReauthenticateResult> =>
+  asSignedIn(deps, context, async (user, sessionId): Promise<ReauthenticateResult> => {
+    if (!(await hasPassword(deps, user))) return { ok: false, error: "no_password" };
+    const refused = await blocked(deps, user);
+    if (refused) return refused;
+    if (
+      badPassword(input.password) ||
+      !(await deps.twoFactor.checkPassword(user.id, input.password))
+    )
+      return failed(deps, user, { ok: false, error: "wrong_password" } as const);
+    if ((await deps.twoFactor.status(user.id)).enabled) {
+      const code = input.code.trim();
+      if (/^\d{6}$/.test(code) && (await deps.twoFactor.codeUsed(user.id, code)))
+        return failed(deps, user, { ok: false, error: "used" } as const);
+      const right =
+        code.length > 0 &&
+        code.length <= 32 &&
+        (await deps.twoFactor.checkCode(context.headers, code));
+      if (right === "signed_out") return { ok: false, error: "not_signed_in" };
+      if (!right) return failed(deps, user, { ok: false, error: "wrong_code" } as const);
+      if (right === "totp" && !(await deps.twoFactor.spendCode(user.id, code)))
+        return failed(deps, user, { ok: false, error: "used" } as const);
+    }
+    return { ok: true, user, sessionId };
+  });

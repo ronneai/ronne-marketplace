@@ -87,6 +87,19 @@ const SAME: Record<string, readonly string[]> = {
   "audit.filters.action": ["fr"],
   "audit.chips.action": ["fr"],
   "audit.details.action": ["fr"],
+  // 152: the hosts' own names, and words both languages share with English.
+  "settings.git.hostKinds.github": ["pt", "fr"],
+  "settings.git.hostKinds.gitlab": ["pt", "fr"],
+  "settings.git.hostKinds.bitbucket": ["pt", "fr"],
+  "settings.git.hostKinds.azure-devops": ["pt", "fr"],
+  "settings.git.columns.host": ["pt"],
+  "settings.git.columns.branch": ["pt"],
+  "settings.git.columns.token": ["pt"],
+  "settings.git.fields.hostKind": ["pt"],
+  "settings.git.fields.branch": ["pt"],
+  "settings.git.fields.token": ["pt"],
+  "settings.git.columns.actions": ["fr"],
+  "settings.git.visibilities.public": ["fr"],
 };
 
 describe("the admin messages are translated (132)", () => {

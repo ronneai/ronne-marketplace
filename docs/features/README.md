@@ -280,7 +280,7 @@ was planned:
 | [149](security-ai/149-triage-overlap/SPEC.md) | Triage: overlap with existing items | security-ai | M24 | specified |
 | [150](security-ai/150-triage-guidance/SPEC.md) | Triage guidance, scanned before it's used | security-ai | M24 | specified |
 | [151](security-ai/151-triage-report/SPEC.md) | Triage report for a workspace and the instance | security-ai | M24 | specified |
-| [152](export-import/152-git-repositories/SPEC.md) | Git repositories and their credentials | export-import | M25 | specified |
+| [152](export-import/152-git-repositories/SPEC.md) | Git repositories and their credentials | export-import | M25 | done |
 | [153](plugin-feeds/153-git-push-feeds/SPEC.md) | Push the plugin marketplaces to git on every release | plugin-feeds | M25 | specified |
 | [154](export-import/154-import-from-marketplaces/SPEC.md) | Import items from other marketplaces | export-import | M26 | specified |
 | [155](export-import/155-follow-upstream/SPEC.md) | Following an imported item's source | export-import | M26 | specified |
@@ -318,7 +318,7 @@ was planned:
 | [189](operations/189-outgoing-email/SPEC.md) | Outgoing email | operations | M32 | done |
 | [190](identity/190-self-registration/SPEC.md) | Self-registration | identity | M32 | done |
 | [191](identity/191-account-creation-rules/SPEC.md) | Who may create accounts | identity | M32 | done |
-| [192](identity/192-google-linkedin-sign-in/SPEC.md) | Google and LinkedIn sign-in | identity | M32 | specified |
+| [192](identity/192-google-linkedin-sign-in/SPEC.md) | Google and LinkedIn sign-in | identity | M32 | in progress |
 | [193](identity/193-sign-in-with-apple/SPEC.md) | Sign in with Apple | identity | M32 | specified |
 | [194](identity/194-forgot-password-email/SPEC.md) | Forgot password by email | identity | M32 | done |
 | [195](platform/195-fork-friendly-ci/SPEC.md) | Fork-friendly CI and contributing from a private copy | platform | Repository | specified |

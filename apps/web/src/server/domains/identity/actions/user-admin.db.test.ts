@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { toDbDate } from "../../../db/dates";
+import { toDbBoolean, toDbDate } from "../../../db/dates";
 import { newId } from "../../../db/ids";
+import { forUpdate } from "../../../db/locks";
 import { GLOBAL_WORKSPACE_ID } from "../../../db/migrations/0019_workspaces";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import { listAuditEvents, recordAudit } from "../../audit/actions/audit";
@@ -15,6 +16,7 @@ import {
   InvalidRoleError,
   LastRootError,
   NoPasswordError,
+  ScimResetNeedsConfirmError,
   UserNotFoundError,
 } from "../exceptions/errors";
 import { GENERATED_PASSWORD_LENGTH } from "../models/generated-password";
@@ -628,6 +630,70 @@ describe("resetPassword", () => {
     });
   });
 
+  it("asks root to confirm before resetting an account a SCIM-enabled provider manages (192)", async () => {
+    const id = await createTestUser(app, { email: "scim@example.com", password: rootPassword });
+    const provider = "scim-co";
+    await t.db
+      .insertInto("identity_providers")
+      .values({
+        id: provider,
+        type: "oidc",
+        preset: "okta",
+        name: "SCIM Co",
+        enabled: toDbBoolean(true, t.dialect),
+        config: "{}",
+        secret_enc: null,
+        domains: "[]",
+        link_by_email: toDbBoolean(false, t.dialect),
+        groups_claim: null,
+        created_at: toDbDate(new Date(), t.dialect),
+        updated_at: toDbDate(new Date(), t.dialect),
+        scim_enabled_at: toDbDate(new Date(), t.dialect),
+      } as never)
+      .execute();
+    await t.db
+      .insertInto("scim_users")
+      .values({
+        id: "scim-row",
+        provider_id: provider,
+        user_id: id,
+        external_id: null,
+        user_name: "scim@example.com",
+        given_name: null,
+        family_name: null,
+        display_name: null,
+        active: toDbBoolean(true, t.dialect),
+        created_at: toDbDate(new Date(), t.dialect),
+        updated_at: toDbDate(new Date(), t.dialect),
+        deleted_at: null,
+      } as never)
+      .execute();
+    await expect(adminResetPassword(asRoot, id, "a typed passphrase", app)).rejects.toThrowError(
+      ScimResetNeedsConfirmError,
+    );
+    expect(await canSignIn("scim@example.com", "a typed passphrase")).toBe(false);
+    expect(await events("user.password_reset")).toEqual([]);
+    await adminResetPassword(asRoot, id, "a typed passphrase", app, true, true);
+    expect(await canSignIn("scim@example.com", "a typed passphrase")).toBe(true);
+    const [event] = await events("user.password_reset");
+    expect(event).toMatchObject({ targetId: id, metadata: { via: "web", scimManaged: true } });
+    // SCIM turned off, the link still live: as Admin › Users shows it, still managed (witness).
+    await t.db
+      .updateTable("identity_providers")
+      .set({ scim_enabled_at: null } as never)
+      .execute();
+    await expect(adminResetPassword(asRoot, id, "a third passphrase", app)).rejects.toThrowError(
+      ScimResetNeedsConfirmError,
+    );
+    // A tombstone manages nothing: reset as before, no box.
+    await t.db
+      .updateTable("scim_users")
+      .set({ user_name: null, deleted_at: toDbDate(new Date(), t.dialect) } as never)
+      .execute();
+    await adminResetPassword(asRoot, id, "another typed passphrase", app);
+    expect(await canSignIn("scim@example.com", "another typed passphrase")).toBe(true);
+  });
+
   it("gives a password to an account that has none, made by a provider's sign-in or SCIM (108)", async () => {
     const repo = kyselyIdentityRepository(t.db, t.dialect);
     const id = await repo.createUserWithoutPassword(
@@ -649,6 +715,61 @@ describe("resetPassword", () => {
   // Two at once add one password row between them: the user's row is locked first. Each
   // transaction holds on until the other has started, so only the servers run it (SQLite has one
   // connection, and the second would wait for the first forever).
+  it.skipIf(!onServer)(
+    "waits for SCIM's adoption, then asks for the box (192, witness)",
+    async () => {
+      const id = await createTestUser(app, { email: "race@example.com", password: rootPassword });
+      await t.db
+        .insertInto("identity_providers")
+        .values({
+          id: "scim-race",
+          type: "oidc",
+          preset: "okta",
+          name: "SCIM Race",
+          enabled: toDbBoolean(true, t.dialect),
+          config: "{}",
+          secret_enc: null,
+          domains: "[]",
+          link_by_email: toDbBoolean(false, t.dialect),
+          groups_claim: null,
+          created_at: toDbDate(new Date(), t.dialect),
+          updated_at: toDbDate(new Date(), t.dialect),
+          scim_enabled_at: toDbDate(new Date(), t.dialect),
+        } as never)
+        .execute();
+      let reset: Promise<unknown> | undefined;
+      // SCIM's adoption: holds the user row, adds the link, and commits while the reset waits.
+      await t.db.transaction().execute(async (trx) => {
+        await forUpdate(
+          trx.selectFrom("user").select("id").where("id", "=", id),
+          t.dialect,
+        ).execute();
+        reset = adminResetPassword(asRoot, id, "a typed passphrase", app);
+        reset.catch(() => {});
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await trx
+          .insertInto("scim_users")
+          .values({
+            id: "scim-race-row",
+            provider_id: "scim-race",
+            user_id: id,
+            external_id: null,
+            user_name: "race@example.com",
+            given_name: null,
+            family_name: null,
+            display_name: null,
+            active: toDbBoolean(true, t.dialect),
+            created_at: toDbDate(new Date(), t.dialect),
+            updated_at: toDbDate(new Date(), t.dialect),
+            deleted_at: null,
+          } as never)
+          .execute();
+      });
+      await expect(reset).rejects.toThrowError(ScimResetNeedsConfirmError);
+      expect(await canSignIn("race@example.com", "a typed passphrase")).toBe(false);
+    },
+  );
+
   it.skipIf(!onServer)("two password resets at once add one password row", async () => {
     const repo = kyselyIdentityRepository(t.db, t.dialect);
     let started = 0;

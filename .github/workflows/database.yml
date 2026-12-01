@@ -144,3 +144,36 @@ jobs:
         env:
           TEST_DATABASE_URL: ${{ matrix.url }}
           SCOPE: ${{ needs.changes.outputs.database }}
+
+  # The git client's tests against a real git server (152): a local Gitea, from Gitea's own registry
+  # (docker.gitea.com), so it costs no Docker Hub pull. Skipped like the others on documentation-only
+  # and draft pull requests.
+  git:
+    name: Git server tests
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Documentation only, nothing to check
+        if: needs.changes.outputs.code == 'false' || needs.changes.outputs.full == 'false'
+        run: echo "This pull request is documentation only, or a draft, so the checks are skipped."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.code != 'false' && needs.changes.outputs.full != 'false'
+        with:
+          persist-credentials: false
+      - name: Start the git server
+        if: needs.changes.outputs.code != 'false' && needs.changes.outputs.full != 'false'
+        run: docker compose -f docker/test-git-server.compose.yml up -d --wait
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: needs.changes.outputs.code != 'false' && needs.changes.outputs.full != 'false'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: needs.changes.outputs.code != 'false' && needs.changes.outputs.full != 'false'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: needs.changes.outputs.code != 'false' && needs.changes.outputs.full != 'false'
+      - name: Git server tests
+        if: needs.changes.outputs.code != 'false' && needs.changes.outputs.full != 'false'
+        run: pnpm test:git
