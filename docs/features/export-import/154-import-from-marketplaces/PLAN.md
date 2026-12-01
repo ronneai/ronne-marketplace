@@ -24,7 +24,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* unit tests cover each listed licence's text (with whitespace and copyright-line
     changes), a modified text (unknown), none, a disagreement, an item's own beside the repository's.
 
-- [ ] **3. The repository reader.**
+- [x] **3. The repository reader.**
   - `packages/core/src/read`: the places looked at, plugin folders, marketplace files, what can't be
     read; `native-readers.md`'s new section.
   - *Done when:* unit tests over fixture repositories (an Agent Skills repository as skills.sh lists them, with a `skills.sh.json`, a Claude Code

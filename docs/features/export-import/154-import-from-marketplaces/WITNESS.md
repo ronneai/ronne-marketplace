@@ -97,3 +97,67 @@ Witnessed: 2026-12-01 07:19 EST, by the same agent (blind). Commit: 1f0dd154 + w
 | 15 | docs:check, witness:check, typecheck, lint | yes | confirmed | all exit 0 |
 
 **Overall:** met. Every restriction tried is unknown or, for decision 8's residual, matched with the change shown; real files show only their notices.
+
+## Task 3 — The repository reader
+
+Witnessed: 2026-12-01 07:36 EST, by a fresh agent (blind). Commit: 2bc27e4c + working tree (`repository.ts`, `repository.test.ts`, `index.ts`, `native-readers.md`). Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Tests pass, the code typechecks | no | confirmed | 13 passed; `tsc --noEmit` clean |
+| 2 | Agent Skills fixture with `skills.sh.json`: containers, three levels, not inside a skill or `node_modules`, a root skill alone, the fallback search | no | confirmed | test expectations; probe with odd `paths` → nothing outside |
+| 3 | Skills found where the `skills` CLI looks | no | partly | **the CLI also walks the root at depth 1** (`pdf/SKILL.md` missed beside `skills/docx`); its fallback stops at depth 5 |
+| 4 | Claude Code marketplace fixture | no | confirmed | test passes; mutations fail it |
+| 5 | Cursor marketplace, Codex's, Agent Plugins root | no | confirmed | test passes; `pluginRoot: "/plugins"` stays inside |
+| 6 | Remote and command sources skipped, never run | no | confirmed | npm, url, github, git-subdir → remote-plugin; command → command-plugin |
+| 7 | Hooks, bin, scripts, other components skipped | no | confirmed | tests; removing the hooks skip → 3 fail |
+| 8 | No path leaves the repository or plugin | no | confirmed | `/etc`, `..` in sources, pluginRoot and components → outside |
+| 9 | Links never followed | no | confirmed | link SKILL.md, link folder, linked manifests → link |
+| 10 | Nothing runs or touches the file system, a process or the network | no | confirmed | no imports; source grep test |
+| 11 | Huge or malformed JSON, prototype keys | no | confirmed | invalid-manifest, no throw; no pollution |
+| 12 | What can't be read is listed with the reason | no | partly | **a marketplace plugin whose folder is missing vanishes silently**; a linked root manifest still made the root a plugin |
+| 13 | Dedupe | no | confirmed | found twice → listed once |
+| 14 | Deterministic, sorted | no | confirmed | 200 shuffles → same listing |
+| 15 | No quadratic slowdown | no | not met | **50k files: 20k folders → 13.4 s, ~50k folders → 65 s** (`foldersIn`/`filesIn` scan everything) |
+| 16 | §15 matches the code | no | confirmed | tables match the constants and `readPlugin` |
+| 17 | Vendor facts hold | no | partly | Claude Code's `commands` map ignored; `agents` folders accepted; a root entry's `skills` should replace `skills/` |
+| 18 | docs:check, witness:check | no | confirmed | both exit 0 |
+
+**Overall:** not met: quadratic on large trees, root-level skills missed, a missing plugin silent.
+
+### Re-check 1
+
+Witnessed: 2026-12-01 07:41 EST, by the same agent (blind). Commit: 2bc27e4c + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Tests, typecheck | yes | confirmed | 19 passed |
+| 2 | No quadratic slowdown | yes | confirmed | 50k files: 73–93 ms (was up to 13.4 s); deep tree 233 ms (was 65 s); the timing test fails on the old scan |
+| 3 | Root folders at depth 1; search to five levels | yes | confirmed | `["pdf","skills/docx"]`; depth 5 found, 6 not; mutations fail tests |
+| 4 | Missing plugin → `missing` | yes | confirmed | `./nope`, a pluginRoot name, a file source |
+| 5 | Linked root manifest isn't a plugin | yes | confirmed | only `link` skips |
+| 6 | Nothing under a linked folder is read | yes | partly | **`filesUnder` still returned `ref/x.md` under a linked `ref`** |
+| 7 | Commands map | yes | confirmed | only `c/st.md`; inline → not-an-item |
+| 8 | Agents folder refused | yes | confirmed | invalid-manifest; a missing file got the same reason |
+| 9 | Root entry's `skills` replace `skills/` | yes | partly | **no test fails without it**; the entry's own skill had no plugin |
+| 10 | §15 | yes | partly | the link sentence didn't hold for `filesUnder` |
+| 11–12 | Earlier rows, docs checks | no | confirmed | unchanged; exit 0 |
+
+**Overall:** not met: `filesUnder` through a linked folder; the root-entry rule unpinned.
+
+### Re-check 2
+
+Witnessed: 2026-12-01 07:43 EST, by the same agent (blind). Commit: 2bc27e4c + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Tests, typecheck | yes | confirmed | 22 passed; `tsc` clean |
+| 2 | `filesUnder` drops files under a linked folder | yes | confirmed | `["SKILL.md"]`; mutating `underLinkOf` → 2 tests fail |
+| 3 | A plugin's claim wins; a root entry's `skills` replace `skills/`, visibly | yes | confirmed | `skills/a [r]`, `skills/b []`; `rootEntry = false` → 2 tests fail; first-wins `add` → 1 fails |
+| 4 | A declared path not in the repository is `missing` | yes | confirmed | `missing agents/nope.md (agents)` |
+| 5 | Commands map: missing → `missing`, wrong extension → `not-an-item` | yes | confirmed | each; mutations fail tests |
+| 6 | §15 says these | yes | confirmed | diff read |
+| 7 | Earlier fixes and rows still hold | no | confirmed | 50k files 37–52 ms, deep tree 163 ms; every earlier probe and mutation unchanged |
+| 8 | docs:check, witness:check | no | confirmed | both exit 0 |
+
+**Overall:** met. Every bug is fixed and pinned by a test that fails without it.
