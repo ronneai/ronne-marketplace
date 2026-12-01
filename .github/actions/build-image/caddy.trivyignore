@@ -1,4 +1,4 @@
-# Vulnerabilities the proxy-image scan accepts for now: exceptions E-12 and E-15 in
+# Vulnerabilities the proxy-image scan accepts for now: exceptions E-12, E-15 and E-16 in
 # docs/policies/dependencies.md. Only the Caddy image's scan reads this file; ours stays strict.
 # Each line expires on its date, after which the scan fails on it again.
 
@@ -14,3 +14,10 @@ CVE-2026-78661 exp:2026-12-18
 # API; our Caddyfile has no `request_body` any more (matchers refuse a body with no length or one
 # over 28 MiB), and the admin API is local to the container (Docker) or off (native). Exception E-15.
 CVE-2026-97054 exp:2026-12-18
+
+# OpenSSL (libcrypto3 and libssl3 3.5.9-r0) in caddy:2.11.9's Alpine, first seen on 2026-12-01: a
+# denial of service through a memory leak in QUIC stream handling. Fixed in 3.5.9-r2, in no Caddy
+# image yet. The Caddy binary is static Go (CGO_ENABLED=0) with Go's own TLS and QUIC and never
+# loads OpenSSL; it's in the image only for the official image's curl, which nothing in
+# compose.yaml runs in the proxy's container. Exception E-16.
+CVE-2026-124709 exp:2026-12-18
