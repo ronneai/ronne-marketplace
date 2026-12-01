@@ -1,5 +1,6 @@
 // Checks the state witness records (docs/knowledge/state-witness.md): each WITNESS.md is in the
-// record format, and every ticked task in PLAN.md has a witness pass that met it.
+// record format, every ticked [risky] task in PLAN.md has an adversarial pass that met it, and any
+// other ticked task that has passes has a latest pass that met it.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -68,7 +69,7 @@ export const headingTasks = (heading) => {
 /**
  * Reads a WITNESS.md into sections (one per `## ` heading) and passes (one per `Witnessed:` line).
  * @returns {{ sections: { tasks: number[], line: number, passes: Pass[] }[], errors: string[] }}
- * @typedef {{ line: number, adversarial: boolean, rows: string[][], met: boolean | null }} Pass
+ * @typedef {{ line: number, adversarial: boolean, rerun: boolean, rows: string[][], met: boolean | null }} Pass
  */
 export const parseWitness = (text, file = "WITNESS.md") => {
   const errors = [];
@@ -105,7 +106,13 @@ export const parseWitness = (text, file = "WITNESS.md") => {
       if (!/\bCommit: [0-9a-f]{7,40}\b/.test(line)) {
         errors.push(`${at}: "Witnessed:" needs "Commit: <sha>", the commit the witness checked`);
       }
-      pass = { line: index + 1, adversarial: /\badversarial\b/i.test(line), rows: [], met: null };
+      // A probe re-run (the implementer reruns the witness's own probes after a fix) counts as the
+      // kind of the pass before it in the section.
+      const rerun = /\bprobe re-run\b/i.test(line);
+      const before = section.passes.at(-1);
+      if (rerun && !before) errors.push(`${at}: a probe re-run needs a witness pass above it`);
+      const adversarial = rerun ? Boolean(before?.adversarial) : /\badversarial\b/i.test(line);
+      pass = { line: index + 1, adversarial, rerun, rows: [], met: null };
       section.passes.push(pass);
       return;
     }
@@ -154,7 +161,9 @@ export const parseWitness = (text, file = "WITNESS.md") => {
 const passHolds = (pass) => pass.met === true && pass.rows.every((row) => row[3] === "confirmed");
 
 /**
- * Checks one feature: its WITNESS.md's format, and a witness that met every ticked task.
+ * Checks one feature: its WITNESS.md's format, an adversarial pass that met every ticked [risky]
+ * task, and, for any ticked task with passes, that its latest pass of each kind met it. A task
+ * that isn't risky needs no pass (owner, 2026-12-01).
  * @param {{ id: number, dir: string, plan: string, witness: string | null }} feature
  * @returns {string[]} errors, empty when it holds
  */
@@ -163,9 +172,12 @@ export const checkFeature = ({ dir, plan, witness }) => {
   const witnessFile = `${dir}/WITNESS.md`;
   const ticked = parsePlan(plan).filter((task) => task.ticked);
   if (witness === null) {
-    return ticked.map(
-      (task) => `${planFile}:${task.line}: task ${task.n} is ticked but there's no WITNESS.md`,
-    );
+    return ticked
+      .filter((task) => task.risky)
+      .map(
+        (task) =>
+          `${planFile}:${task.line}: task ${task.n} is [risky] and ticked but there's no WITNESS.md`,
+      );
   }
 
   const { sections, errors } = parseWitness(witness, witnessFile);
@@ -173,9 +185,7 @@ export const checkFeature = ({ dir, plan, witness }) => {
     const passes = sections.filter((s) => s.tasks.includes(task.n)).flatMap((s) => s.passes);
     const where = `${planFile}:${task.line}: task ${task.n}`;
     const blind = passes.filter((p) => !p.adversarial).at(-1);
-    if (!blind) {
-      errors.push(`${where} is ticked but WITNESS.md has no pass for it`);
-    } else if (!passHolds(blind)) {
+    if (blind && !passHolds(blind)) {
       errors.push(`${where} is ticked but its latest pass isn't met with every claim confirmed`);
     }
     if (task.risky) {

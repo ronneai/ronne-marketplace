@@ -7,8 +7,8 @@ from this list.
 
 ## How the work is checked
 
-- [state-witness.md](state-witness.md): how a task is checked by an agent that didn't do it before
-  it's ticked, and the `WITNESS.md` record.
+- [state-witness.md](state-witness.md): how a risky task is checked by an agent that didn't do it
+  before it's ticked, and the `WITNESS.md` record.
 - [test-runs.md](test-runs.md): which tests run where (commits, pull requests, `main`, nightly,
   releases) and why the database tests stay.
 - [skip-ci.md](skip-ci.md): the words that make GitHub skip every workflow, anywhere in a commit

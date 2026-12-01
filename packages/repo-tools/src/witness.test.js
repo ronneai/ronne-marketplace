@@ -123,20 +123,19 @@ describe("checkFeature", () => {
     expect(feature(plan("- [ ] **1. One.**"), null)).toEqual([]);
   });
 
-  it("fails a ticked task with no WITNESS.md", () => {
-    expect(feature(plan("- [x] **1. One.**"), null)).toEqual([
-      "docs/features/review/098-x/PLAN.md:5: task 1 is ticked but there's no WITNESS.md",
-    ]);
-  });
-
-  it("fails a ticked task with no pass", () => {
+  it("ticks a task that isn't risky with no WITNESS.md or no pass (2026-12-01)", () => {
+    expect(feature(plan("- [x] **1. One.**"), null)).toEqual([]);
     expect(
       feature(
         plan("- [x] **1. One.**", "- [x] **2. Two.**"),
         witness(`## Task 1 — One\n\n${pass()}`),
       ),
-    ).toEqual([
-      "docs/features/review/098-x/PLAN.md:7: task 2 is ticked but WITNESS.md has no pass for it",
+    ).toEqual([]);
+  });
+
+  it("fails a ticked risky task with no WITNESS.md", () => {
+    expect(feature(plan("- [x] **1. One.** [risky]"), null)).toEqual([
+      "docs/features/review/098-x/PLAN.md:5: task 1 is [risky] and ticked but there's no WITNESS.md",
     ]);
   });
 
@@ -164,13 +163,41 @@ describe("checkFeature", () => {
     ).toEqual([]);
   });
 
-  it("needs an adversarial pass for a risky task", () => {
+  it("needs an adversarial pass for a risky task, not a blind one", () => {
     const blindOnly = witness(`## Task 1 — One\n\n${pass()}`);
     expect(feature(plan("- [x] **1. One.** [risky]"), blindOnly).join()).toMatch(
       /no adversarial pass/,
     );
     const both = witness(`## Task 1 — One\n\n${pass()}\n${pass({ kind: " (adversarial)" })}`);
     expect(feature(plan("- [x] **1. One.** [risky]"), both)).toEqual([]);
+    const advOnly = witness(`## Task 1 — One\n\n${pass({ kind: " (adversarial)" })}`);
+    expect(feature(plan("- [x] **1. One.** [risky]"), advOnly)).toEqual([]);
+  });
+
+  it("counts a probe re-run as the kind of the pass before it", () => {
+    const failed = pass({
+      kind: " (adversarial)",
+      rows: ["| 1 | A | yes | partly | test misses it |"],
+      overall: "not met.",
+    });
+    const rerun = pass().replace("by a fresh agent", "by a probe re-run");
+    const text = witness(`## Task 1 — One\n\n${failed}\n### Re-check\n\n${rerun}`);
+    expect(feature(plan("- [x] **1. One.** [risky]"), text)).toEqual([]);
+    const brokenRerun = pass({
+      rows: ["| 1 | A | yes | partly | still |"],
+      overall: "not met.",
+    }).replace("by a fresh agent", "by a probe re-run");
+    const still = witness(`## Task 1 — One\n\n${failed}\n${brokenRerun}`);
+    expect(feature(plan("- [x] **1. One.** [risky]"), still).join()).toMatch(
+      /latest adversarial pass isn't met/,
+    );
+  });
+
+  it("refuses a probe re-run with no pass above it", () => {
+    const rerun = pass().replace("by a fresh agent", "by a probe re-run");
+    expect(parseWitness(witness(`## Task 1 — One\n\n${rerun}`)).errors.join()).toMatch(
+      /needs a witness pass above it/,
+    );
   });
 });
 
@@ -182,20 +209,20 @@ describe("checkAll", () => {
 
   it("checks features in scope under their domain and skips the legacy ones (199)", () => {
     const root = mkdtempSync(join(tmpdir(), "witness-"));
-    feature(root, "items/097-old", plan("- [x] **1. One.**"));
-    feature(root, "review/098-new", plan("- [x] **1. One.**"));
+    feature(root, "items/097-old", plan("- [x] **1. One.** [risky]"));
+    feature(root, "review/098-new", plan("- [x] **1. One.** [risky]"));
     mkdirSync(join(root, "docs", "features", "milestones"), { recursive: true });
     mkdirSync(join(root, "docs", "features", "_template"), { recursive: true });
     expect(checkAll(root)).toEqual([
-      "docs/features/review/098-new/PLAN.md:5: task 1 is ticked but there's no WITNESS.md",
+      "docs/features/review/098-new/PLAN.md:5: task 1 is [risky] and ticked but there's no WITNESS.md",
     ]);
   });
 
   it("reads a domain whose name has digits (199)", () => {
     const root = mkdtempSync(join(tmpdir(), "witness-"));
-    feature(root, "web2/098-new", plan("- [x] **1. One.**"));
+    feature(root, "web2/098-new", plan("- [x] **1. One.** [risky]"));
     expect(checkAll(root)).toEqual([
-      "docs/features/web2/098-new/PLAN.md:5: task 1 is ticked but there's no WITNESS.md",
+      "docs/features/web2/098-new/PLAN.md:5: task 1 is [risky] and ticked but there's no WITNESS.md",
     ]);
   });
 
@@ -221,14 +248,17 @@ describe("checkAll", () => {
     mkdirSync(join(root, "docs", "features"), { recursive: true });
     for (const name of ["7-small", "141-resolver"]) {
       mkdirSync(join(root, "docs", "issues", name), { recursive: true });
-      writeFileSync(join(root, "docs", "issues", name, "PLAN.md"), plan("- [x] **1. One.**"));
+      writeFileSync(
+        join(root, "docs", "issues", name, "PLAN.md"),
+        plan("- [x] **1. One.** [risky]"),
+      );
     }
     writeFileSync(
       join(root, "docs", "issues", "7-small", "WITNESS.md"),
-      witness(`## Task 1 — One\n\n${pass()}`),
+      witness(`## Task 1 — One\n\n${pass({ kind: " (adversarial)" })}`),
     );
     expect(checkAll(root)).toEqual([
-      "docs/issues/141-resolver/PLAN.md:5: task 1 is ticked but there's no WITNESS.md",
+      "docs/issues/141-resolver/PLAN.md:5: task 1 is [risky] and ticked but there's no WITNESS.md",
     ]);
   });
 
