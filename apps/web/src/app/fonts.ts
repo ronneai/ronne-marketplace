@@ -22,3 +22,16 @@ export const plexMono = localFont({
   weight: "400 600",
   display: "swap",
 });
+
+/**
+ * Google Sans Medium: only the text of the *Sign in with Google* button (192), as Google's branding
+ * guidelines ask (14/20). Latin subset, weight 500 only; not preloaded, as most pages don't use it.
+ */
+export const googleSans = localFont({
+  src: "./fonts/google-sans/GoogleSans-Medium-Latin.woff2",
+  variable: "--font-google-sans",
+  weight: "500",
+  display: "swap",
+  preload: false,
+  fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
+});

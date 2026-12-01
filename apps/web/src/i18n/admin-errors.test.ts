@@ -23,6 +23,7 @@ const CASES: [Error, string[]][] = [
   [new i.EraseConfirmationError(), []],
   [new i.EmailTakenError("a@b.c"), ["a@b.c"]],
   [new i.CannotModifySelfError(), []],
+  [new i.ScimResetNeedsConfirmError(), []],
   [new i.LastRootError(), []],
   [new i.InvalidRoleError("boss"), ["boss"]],
   [new i.InvalidProviderIdError("x"), ["32"]],

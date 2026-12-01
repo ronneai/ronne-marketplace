@@ -3,9 +3,10 @@
 > Spec: [SPEC.md](./SPEC.md)
 
 Tasks in build order. Each is small enough for one session and ends with a check. Tick a task in
-the same change that completes it, once the [state witness](../../../knowledge/state-witness.md) met
-it ([WITNESS.md](./WITNESS.md)). Put `[risky]` on a task's first line when it touches sign-in,
-tokens, roles, migrations, deleting data or security checks: it then needs an adversarial pass too.
+the same change that completes it. Put `[risky]` on a task's first line when it touches sign-in,
+tokens, roles, permissions, migrations, deleting data, secrets or security checks: it's then
+ticked only once the [state witness](../../../knowledge/state-witness.md) met it in an adversarial
+pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 ## Tasks
 

@@ -1,11 +1,12 @@
 import { BlockList, isIP, isIPv4, isIPv6 } from "node:net";
 
 /**
- * The checks on an LLM endpoint root sets in the web (136), so the field can't be used to reach
- * the server's own network: `https://` only, no user name or password in it, and every address the
- * host resolves to public. A host in the operator's `RONNE_SKILL_SCANNER_HTTP_HOSTS` skips them
- * (a local Ollama, say) and may use `http://`. Checked on save and again when a scan starts, as DNS
- * can change.
+ * The checks on an address root types in the web for an outside service, so the field can't be
+ * used to reach the server's own network: `https://` only, no user name or password in it, and
+ * every address the host resolves to public. For an LLM endpoint (136), whose operator's hosts are
+ * `RONNE_SKILL_SCANNER_HTTP_HOSTS` (a local Ollama, say), and the mail relays (189). An operator's
+ * host skips them and may use `http://`. Checked on save and again before each connection, as DNS
+ * can change. Git repositories (152) check only their shape (`checkGitUrl`, below).
  */
 export type EndpointProblem =
   | "not a url"
@@ -182,4 +183,53 @@ export const checkEndpoint = async (
   return addresses.some(isInternalAddress)
     ? { ok: false, problem: "internal address" }
     : { ok: true, url, addresses };
+};
+
+/**
+ * Why a git repository's URL is refused (152). Only its shape: where it points is never a reason
+ * (owner, 2026-11-30: a company's own git server on its network is expected).
+ */
+export type GitUrlProblem =
+  | "not a url"
+  | "credentials in url"
+  | "query or fragment"
+  | "no repository path";
+
+export type GitUrlCheck =
+  | { ok: true; url: URL; addresses: null }
+  | { ok: false; problem: GitUrlProblem };
+
+/**
+ * Checks a git repository's URL (152): `https://` or `http://`, on any host, without a user name
+ * or password (the credential has its own fields), a query or a fragment (git's smart HTTP never
+ * needs them and other parsers could read them differently), and with a path naming the
+ * repository. The URL comes back normalised (lower-case host without a trailing dot, no default
+ * port, no trailing slash), which is what is stored and connected to. Whether the host answers is
+ * the connection check's to say, on save. `addresses` is null: the system resolves the name.
+ */
+export const checkGitUrl = (value: string): GitUrlCheck => {
+  const typed = value.trim();
+  if (AMBIGUOUS.test(typed)) return { ok: false, problem: "not a url" };
+  // Before parsing: `new URL` drops an empty `?` or `#` without a trace.
+  if (/[?#]/.test(typed)) return { ok: false, problem: "query or fragment" };
+  let url: URL;
+  try {
+    url = new URL(typed);
+  } catch {
+    return { ok: false, problem: "not a url" };
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:")
+    return { ok: false, problem: "not a url" };
+  if (url.username !== "" || url.password !== "")
+    return { ok: false, problem: "credentials in url" };
+  const host = url.hostname.replace(/\.$/, "");
+  // An empty label (`github.com..`, `a..b`) is another spelling of a name, never a repository's.
+  if (host === "" || host.endsWith(".") || host.includes(".."))
+    return { ok: false, problem: "not a url" };
+  // The host as compared: `github.com.` and `github.com` are one repository.
+  url.hostname = host;
+  url.pathname = url.pathname.replace(/\/+$/, "");
+  if (url.pathname === "" || url.pathname === "/")
+    return { ok: false, problem: "no repository path" };
+  return { ok: true, url, addresses: null };
 };

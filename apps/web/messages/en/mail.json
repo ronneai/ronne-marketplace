@@ -51,6 +51,21 @@
       "subject": "A company sign-in was linked to your account",
       "body": "Your account on {host} can now be signed in to with {provider}.",
       "notYou": "If this wasn't you, contact your administrator at once."
+    },
+    "provider_linked": {
+      "subject": "A sign-in method was linked to your account",
+      "body": "Your account on {host} can now be signed in to with {provider}.",
+      "notYou": "If this wasn't you, sign in, unlink it on your Account page, and contact your administrator."
+    },
+    "provider_unlinked": {
+      "subject": "A sign-in method was removed from your account",
+      "body": "Your account on {host} can no longer be signed in to with {provider}.",
+      "notYou": "If this wasn't you, contact your administrator at once."
+    },
+    "password_set": {
+      "subject": "A password was set for your account",
+      "body": "Your account on {host} now has a password, set on its Account page. Your other ways to sign in still work.",
+      "notYou": "If this wasn't you, contact your administrator at once."
     }
   },
   "signUp": {

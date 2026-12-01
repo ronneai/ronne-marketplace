@@ -566,7 +566,26 @@ const withFrontmatter = async <F extends DraftFile>(
 export const MAX_API_DRAFTS = 50;
 
 /** Who uploads: the token's user, the token, and the caller's address. */
-export type UploadActor = DraftActor & { ip: string | null; token: { id: string; name: string } };
+/**
+ * Who uploads: the token's user, the token, and the caller's address; or, for an import (154), the
+ * signed-in person with no token.
+ */
+export type UploadActor = DraftActor & {
+  ip: string | null;
+  token: { id: string; name: string } | null;
+};
+
+/** How the audit names where a draft's files came from: the API with its token, or an import. */
+const via = (actor: UploadActor): Record<string, string> =>
+  actor.token
+    ? { via: "api", tokenId: actor.token.id, tokenName: actor.token.name }
+    : { via: "import" };
+
+/**
+ * More to do in the same transaction as the draft (154 records where an imported draft came from),
+ * with the transaction's repository: if it throws, the draft isn't saved either.
+ */
+export type UploadWithin = (repo: SubmissionRepository, draft: Draft) => Promise<void>;
 
 /**
  * An uploaded draft: 011's issues, and what Submit would refuse right now (013), as advice; for a
@@ -602,6 +621,7 @@ export const createDraftFromFiles = async (
     /** A published version of `@scope/name`: the draft is a change proposal to it (017, 042). */
     base?: string;
   },
+  within?: UploadWithin,
 ): Promise<UploadedDraft> => {
   requireSignedIn(actor);
   const authorId = actor.user?.id ?? "";
@@ -639,6 +659,7 @@ export const createDraftFromFiles = async (
       at,
       proposal,
     });
+    if (within) await within(repo, draft);
     await repo.recordAudit(
       {
         actorId: authorId,
@@ -647,9 +668,7 @@ export const createDraftFromFiles = async (
         metadata: {
           name: itemNameOf(draft),
           type,
-          via: "api",
-          tokenId: actor.token.id,
-          tokenName: actor.token.name,
+          ...via(actor),
           files: count,
           bytes,
           ...(proposal ? { proposal: true, baseVersion: proposal.baseVersion } : {}),
@@ -767,6 +786,7 @@ export const replaceDraftFromFiles = async (
     files: readonly UploadFile[];
     base?: string;
   },
+  within?: UploadWithin,
 ): Promise<UploadedDraft> => {
   requireSignedIn(actor);
   const name = itemNameFrom(input.name);
@@ -811,9 +831,7 @@ export const replaceDraftFromFiles = async (
         metadata: {
           name: itemNameOf(submission),
           type,
-          via: "api",
-          tokenId: actor.token.id,
-          tokenName: actor.token.name,
+          ...via(actor),
           files: count,
           bytes,
           status: submission.status,
@@ -824,7 +842,9 @@ export const replaceDraftFromFiles = async (
       },
       at,
     );
-    return { ...submission, updatedAt: at, files: sortByPath(fixed.files) };
+    const updated = { ...submission, updatedAt: at, files: sortByPath(fixed.files) };
+    if (within) await within(repo, updated);
+    return updated;
   });
   return uploaded(deps, draft, limits, rewritten);
 };

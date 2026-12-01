@@ -13,7 +13,9 @@ are built (040); Codex's and Cursor's own files (§9–10) are
 Antigravity's and Gemini CLI's (§13–14) are
 [029](../features/renderers/029-gemini-antigravity-renderers/SPEC.md)'s, checked on 2026-11-22;
 exporting an edited install as a change proposal is
-[042](../features/export-import/042-export-change-proposal/SPEC.md). §5–8 were checked against Claude Code's documentation (sub-agents, commands
+[042](../features/export-import/042-export-change-proposal/SPEC.md); listing what a git repository
+holds, for imports, is [154](../features/export-import/154-import-from-marketplaces/SPEC.md)'s
+(§15, checked on 2026-12-01). §5–8 were checked against Claude Code's documentation (sub-agents, commands
 and skills, memory and rules, MCP) and its renderer on **2026-09-30**. The readers' tool, model
 and placeholder tables are the renderer's (`packages/core/src/render/claude-code/mappings.ts`),
 reversed in code.
@@ -475,3 +477,62 @@ allows, can't be parsed, and `rmk` says so.
 
 **Not read for Gemini CLI:** hooks and policies (`settings.json`'s `hooks`, `~/.gemini/policies/`),
 for §12's reasons, and sections of `GEMINI.md`.
+
+## 15. Repositories (154)
+
+Importing from another marketplace (154) starts from a fetched git repository rather than the
+person's machine. `listRepository` (`@ronneai/core/read`) lists what the repository holds, and each
+item is then read by its format's reader above. It is pure like them: the fetched files in, a list
+out. It reads only manifests' JSON, never runs anything (no hook, script, install or command a
+marketplace names), and never follows a symbolic link. Checked on 2026-12-01 against the `skills`
+CLI 1.9.1 (vercel-labs/skills), Claude Code's plugin and marketplace references, Cursor's (now
+"Grok Build Plugins"), OpenAI's plugin guide and the Agent Plugins 1.0.0 homepage.
+
+**Skills**, where the `skills` CLI looks:
+
+- a `SKILL.md` at the root: the repository is that one skill, and nothing else is listed;
+- the root's own folders, one level down (`pdf/SKILL.md`);
+- `skills/`, `skills/.curated/`, `skills/.experimental/`, `skills/.system/` and every tool's own
+  skills folder (`.agents/skills/`, `.claude/skills/`, `.github/skills/`, … `SKILL_CONTAINERS`),
+  each down to three levels, a skill's folder not looked into;
+- the folders `skills.sh.json` names under `paths` (each `./…` inside the repository; anything
+  else is skipped as *outside*);
+- when none of these, nor a plugin, holds anything: every `SKILL.md` down to five levels.
+
+`node_modules`, `.git`, `dist`, `build` and `__pycache__` are never looked into.
+
+**Plugins**, named by a marketplace file or by the repository's own manifest:
+
+| Marketplace file | Plugin manifest | Format |
+|---|---|---|
+| `.claude-plugin/marketplace.json` | `.claude-plugin/plugin.json` | Claude Code's |
+| `.cursor-plugin/marketplace.json` | `.cursor-plugin/plugin.json` | Cursor's |
+| `.agents/plugins/marketplace.json` | `.codex-plugin/plugin.json` | Codex's (skills and MCP) |
+| — | `plugin.json` at the plugin's root | Agent Plugins (skills and MCP) |
+
+A marketplace entry's `source` is a `./path` in the repository (a bare name sits under
+`metadata.pluginRoot`, or at the root), or `{ "source": "local", "path": … }`. Any other source
+(`github`, `url`, `git-subdir`, `npm`, `archive`) is another repository or package, skipped as
+*remote-plugin* (import that one instead); `command` is skipped as *command-plugin* and never run.
+A path with `..`, or that leaves the repository, is *outside*; a folder or file a manifest names
+that isn't in the repository is *missing*, and a file that isn't the component's kind (a command
+`run.sh`) is *not-an-item*. An item found both by a plugin and by the repository's folders is listed
+once, as the plugin's.
+
+In each plugin folder:
+
+| What | Where | Type |
+|---|---|---|
+| Skills | `skills/<name>/SKILL.md`, plus the folders `skills` names (instead, in Cursor's and for a Claude Code marketplace entry at the repository's root); a root `SKILL.md` when there's neither | skill |
+| Agents | `agents/*.md` (Cursor's: `.md`, `.mdc`, `.markdown`), or the files `agents` names (Claude Code's: files only, a folder is refused) | agent |
+| Commands | `commands/*.md` (Cursor's: also `.txt`), or what `commands` names: paths, or Claude Code's map of names to `{ "source": … }` files (an inline `content` command isn't a file, and is skipped) | command |
+| Rules | Cursor's `rules/*.mdc` (`.md`, `.markdown`) | rule |
+| MCP servers | `.mcp.json` (Claude Code, Codex) or `mcp.json` (Cursor, Agent Plugins), each server under `mcpServers`; `mcpServers` in the manifest, inline or a `.json` path | mcp-server |
+
+**Never imported, and listed with the reason** so the person sees them: hooks (`hooks/`, a
+manifest's `hooks`), programs (`bin/`, `scripts/`), components Ronne has no type for (output
+styles, LSP servers, workflows, themes, monitors, apps, `assets/`), an Agent Plugins client's own
+folder (`com.example.client/`), manifests that aren't valid JSON, and links (a linked manifest
+isn't read, and nothing under a linked folder is). A skill's own files
+(its `scripts/` among them) travel with the skill as files, and nothing runs them.
+

@@ -295,3 +295,12 @@ body {
   width: 0;
   height: 0;
 }
+
+/* View transitions (192: the sub-tabs' sliding pill): none when reduced motion is asked for. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

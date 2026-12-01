@@ -21,6 +21,7 @@ import type { UsageSummary } from "@/server/domains/usage/models/usage-summary";
 import { fileHref, itemTabHref } from "../tabs";
 import { CopyChip } from "./CopyChip";
 import { DependencyGraph } from "./DependencyGraph";
+import { ImportedLine } from "./ImportedLine";
 import { dependencyHref } from "./links";
 import {
   bodyPathOf,
@@ -689,6 +690,7 @@ export const OverviewTab = ({
   const hrefOf = (path: string) => fileHref(item, path, version);
   return (
     <div className="grid gap-4">
+      <ImportedLine imported={shown.imported ?? null} />
       <Stats page={page} item={item} usage={usage} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="grid min-w-0 gap-4">

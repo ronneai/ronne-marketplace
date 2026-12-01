@@ -74,6 +74,18 @@ export const kyselySsoRepository = (
       ).execute();
     },
 
+    async scimManaged(userId) {
+      const row = await db
+        .selectFrom("scim_users")
+        .innerJoin("identity_providers", "identity_providers.id", "scim_users.provider_id")
+        .select("scim_users.id")
+        .where("scim_users.user_id", "=", userId)
+        .where("scim_users.user_name", "is not", null)
+        .where("identity_providers.scim_enabled_at", "is not", null)
+        .executeTakeFirst();
+      return row !== undefined;
+    },
+
     async scimEnabled(providerId) {
       const row = await db
         .selectFrom("identity_providers")

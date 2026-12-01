@@ -9,8 +9,10 @@ vi.mock("./actions", () => ({
   resendSignUpCodeFromForm: vi.fn(),
   anotherEmailFromForm: vi.fn(),
 }));
+vi.mock("@/features/sign-in/actions", () => ({ ssoFromForm: vi.fn() }));
 const { SignUpForm } = await import("./SignUpForm");
 const { CodeStep } = await import("./CodeStep");
+const { SignUpProviders } = await import("./SignUpProviders");
 const { inLocale } = await import("@/test/intl");
 const { englishLeaks } = await import("@/test/english-leak");
 
@@ -118,5 +120,42 @@ describe("in Portuguese and French (190)", () => {
       );
       expect(await englishLeaks(["auth", "common"], locale, page), locale).toEqual([]);
     }
+  });
+});
+
+describe("the sign-up page's social buttons (192)", () => {
+  const providers = [
+    { id: "google", name: "Google", preset: "google-account" },
+    { id: "linkedin", name: "LinkedIn", preset: "linkedin" },
+  ];
+  it.each([
+    ["en", "Or continue with", "Sign up with Google", "Sign up with LinkedIn"],
+    [
+      "pt",
+      "Ou continue com",
+      "Inscrever-se com o Google",
+      "Sign up with LinkedIn (criar conta com o LinkedIn)",
+    ],
+    [
+      "fr",
+      "Ou continuer avec",
+      "S’inscrire avec Google",
+      "Sign up with LinkedIn (s’inscrire avec LinkedIn)",
+    ],
+  ] as const)("shows both brands, worded Sign up with …, in %s", (locale, or, google, linkedin) => {
+    const html = inLocale(locale, () =>
+      renderToStaticMarkup(<SignUpProviders providers={providers} />),
+    );
+    expect(html).toContain(or);
+    expect(html).toContain(google);
+    expect(html).toContain(`aria-label="${linkedin}"`);
+    expect(html).not.toContain("Sign in with");
+    // Each brand's own tokens, set for the light and the dark theme in tokens.css.
+    expect(html).toContain("bg-(--brand-google-fill)");
+    expect(html).toContain("bg-(--brand-linkedin-fill)");
+  });
+
+  it("shows nothing when no social provider may create accounts", () => {
+    expect(renderToStaticMarkup(<SignUpProviders providers={[]} />)).toBe("");
   });
 });

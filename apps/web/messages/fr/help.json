@@ -327,6 +327,10 @@
     "question": "Que contient le fichier?",
     "answer": "Votre compte (jamais le hachage du mot de passe ni le secret de la double authentification), vos sessions, les noms de vos jetons, espaces de travail, demandes, portées, vos favoris, les commentaires que vous avez envoyés, vos notifications, vos choix de Pour commencer, les éléments que vous avez publiés, vos soumissions et commentaires, et les événements d’audit auxquels vous avez pris part. Les courriels des autres personnes sont remplacés. Ce n’est pas une sauvegarde : les fichiers et les données des autres n’y sont pas. Vous pouvez le télécharger une fois toutes les 10 minutes."
   },
+  "sign-in-methods": {
+    "question": "Comment fonctionnent les méthodes de connexion?",
+    "answer": "Un fournisseur lié vous connecte à ce compte, quel que soit le courriel qu’il y utilise. Lier demande d’abord votre mot de passe et votre code à deux facteurs (sans mot de passe, une connexion par un fournisseur lié dans les 10 dernières minutes), et un courriel vous avise de chaque liaison et retrait. Votre dernière façon de vous connecter ne peut pas être retirée. Avec les deux facteurs activés, Google et LinkedIn demandent aussi votre code."
+  },
   "download-user-data": {
     "question": "Quand télécharger les données de quelqu’un?",
     "answer": "Quand la personne a demandé ce que l’instance conserve sur elle et ne peut pas se connecter pour l’obtenir elle-même (compte désactivé ou double authentification perdue), et avant de l’effacer : un compte effacé n’a plus rien à donner. C’est le même fichier qu’elle obtiendrait, il compte comme son unique téléchargement par période de 10 minutes, et il est consigné dans le journal d’audit avec vous comme auteur."
@@ -402,5 +406,25 @@
   "reset-by-email": {
     "question": "De quoi la réinitialisation par courriel a-t-elle besoin d’abord?",
     "answer": "Le courriel configuré, un courriel de test de la configuration actuelle qui a fonctionné, et le contact de l’instance. Un code ne connecte jamais personne, et les comptes root se réinitialisent toujours sur le serveur."
+  },
+  "git-repositories": {
+    "question": "À quoi servent-ils ?",
+    "answer": "Des dépôts git chez votre hébergeur, pour que Ronne y pousse les marketplaces de plugins, ou en importe : des outils comme Codex et Cursor n’acceptent un marketplace que d’un dépôt git. Ronne garde le jeton de chacun chiffré et demande à l’hébergeur si le dépôt est privé."
+  },
+  "git-tokens": {
+    "question": "De quel jeton ai-je besoin ?",
+    "answer": "Un pour ce seul dépôt, avec le minimum : écriture pour pousser, lecture pour lire et, sur GitLab, aussi read_api, pour qu’il dise si le projet est privé. Ronne le garde chiffré et ne le montre plus jamais."
+  },
+  "import-licences": {
+    "question": "Pourquoi ne puis-je pas importer celui-ci?",
+    "answer": "Seuls les éléments sous une licence de la liste de cette instance entrent. Ronne lit le fichier de licence et le compare au texte de la licence elle-même; sans licence, l’auteur n’a pas permis la réutilisation. Root peut en importer un avec une note d’autorisation quand les notes sont activées."
+  },
+  "import-provenance": {
+    "question": "D’où cela vient-il?",
+    "answer": "Le dépôt, le dossier et le commit d’où il a été importé, la licence trouvée là et les lignes que la vérification de la licence a mises de côté. Une note d’autorisation indique qui a permis un élément sans licence, et comment."
+  },
+  "settings-imports": {
+    "question": "Qu’est-ce que l’activation des importations change?",
+    "answer": "Les personnes choisies peuvent importer des éléments de dépôts git et de marketplaces de plugins sur les hôtes listés, comme brouillons sous une licence de la liste. Chaque brouillon est révisé et analysé comme tout autre avant sa publication."
   }
 }

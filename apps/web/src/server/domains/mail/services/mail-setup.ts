@@ -1,5 +1,5 @@
+import type { Resolver } from "../../../net/endpoint";
 import { requirePermission } from "../../identity/models/permissions";
-import type { Resolver } from "../../scans/models/endpoint";
 import type { SettingsRepository } from "../../settings/repositories/settings-repository";
 import { turnOffPasswordResetForContact } from "../../settings/services/password-reset";
 import type { SettingsActor } from "../../settings/services/settings";

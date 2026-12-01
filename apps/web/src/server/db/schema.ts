@@ -817,6 +817,55 @@ export interface ScanDismissalTable {
 }
 
 /** Kysely table types for the whole app. Each migration that adds a table adds its interface here. */
+/**
+ * A git repository root linked (migration 0049, 152): for 153's pushes and 154's imports. `url` as
+ * checked; `token_enc` sealed to the row's id and the URL's origin, never returned to a page.
+ */
+export interface GitRepositoryTable {
+  id: string;
+  name: string;
+  url: string;
+  host_kind: string;
+  branch: string;
+  use: string;
+  username: string | null;
+  token_enc: string | null;
+  visibility: Generated<string>;
+  visibility_read_at: Timestamp | null;
+  created_by: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
+/**
+ * Where an imported draft came from (migration 0050_item_imports, feature 154): its source, commit
+ * and licence, and root's permission note for an item without a licence on the list.
+ */
+export interface ItemImportTable {
+  id: string;
+  submission_id: string;
+  version_id: string | null;
+  source_url: string;
+  source_path: string;
+  ref: string | null;
+  source_commit: string;
+  license: string | null;
+  license_sha256: string | null;
+  /** JSON: the lines the licence match set aside (decision 8). */
+  license_set_aside: string | null;
+  imported_by: string | null;
+  imported_at: Timestamp;
+  permission_from: string | null;
+  permission_how: string | null;
+  permission_text: string | null;
+  permission_url: string | null;
+  permission_file_key: string | null;
+  permission_by: string | null;
+  permission_at: Timestamp | null;
+  permission_withdrawn_at: Timestamp | null;
+  push_allowed_at: Timestamp | null;
+}
+
 export interface Database {
   user: UserTable;
   user_erasures: UserErasureTable;
@@ -833,6 +882,8 @@ export interface Database {
   pending_sign_ups: PendingSignUpTable;
   email_codes: EmailCodeTable;
   password_reset_flows: PasswordResetFlowTable;
+  git_repositories: GitRepositoryTable;
+  item_imports: ItemImportTable;
   challenges_used: ChallengeUsedTable;
   terms_acceptances: TermsAcceptanceTable;
   workspaces: WorkspaceTable;

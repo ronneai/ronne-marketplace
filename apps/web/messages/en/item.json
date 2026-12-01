@@ -307,6 +307,14 @@
       "started": "What started them",
       "ended": "How they ended",
       "counted": "Counted by rmk on machines that report to this instance; <sent>see what’s sent</sent>."
+    },
+    "imported": {
+      "flag": "Imported",
+      "permission": "Unlicensed — permission recorded",
+      "withdrawn": "Permission withdrawn",
+      "line": "From {source}, {path} at {commit}, {license}.",
+      "setAside": "Set aside by the licence match:",
+      "note": "Permission from {from}, {how, select, email {by email} agreement {by a written agreement} statement {by a public statement} other {}}:"
     }
   }
 }

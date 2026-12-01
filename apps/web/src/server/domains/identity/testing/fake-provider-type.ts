@@ -12,6 +12,7 @@ export const fakeProviderType = (
     emailVerified: true,
     name: "Ana",
     groups: [],
+    hostedDomain: null,
   },
 ): AuthProviderType => ({
   id: "fake",

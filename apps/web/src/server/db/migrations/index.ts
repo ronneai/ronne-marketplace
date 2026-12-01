@@ -46,6 +46,8 @@ import { mailOutbox } from "./0045_mail_outbox";
 import { selfRegistration } from "./0046_self_registration";
 import { accountRules } from "./0047_account_rules";
 import { passwordResetFlows } from "./0048_password_reset_flows";
+import { gitRepositories } from "./0049_git_repositories";
+import { itemImports } from "./0050_item_imports";
 import type { AppMigration } from "./types";
 
 /**
@@ -101,4 +103,6 @@ export const migrations: Record<string, AppMigration> = {
   "0046_self_registration": selfRegistration,
   "0047_account_rules": accountRules,
   "0048_password_reset_flows": passwordResetFlows,
+  "0049_git_repositories": gitRepositories,
+  "0050_item_imports": itemImports,
 };

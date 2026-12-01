@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { isInternalAddress, type Resolver } from "../../scans/models/endpoint";
+import { isInternalAddress, type Resolver } from "../../../net/endpoint";
 
 export type SmtpHostProblem = "not a host" | "internal address" | "unresolved";
 

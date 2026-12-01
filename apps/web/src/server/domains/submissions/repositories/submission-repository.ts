@@ -66,6 +66,60 @@ export type ReviewPageQuery = ReviewFilters & {
 };
 
 /** What the submission services need from storage. Implemented with Kysely in kysely-submission-repository.ts. */
+/** An imported draft's provenance (154, `item_imports`), as the importer records it. */
+export type ImportProvenance = {
+  id: string;
+  submissionId: string;
+  sourceUrl: string;
+  sourcePath: string;
+  ref: string | null;
+  commit: string;
+  license: string | null;
+  licenseSha256: string | null;
+  /** The lines the licence match set aside (decision 8). */
+  licenseSetAside: readonly string[];
+  importedBy: string;
+  importedAt: Date;
+  /** Root's permission note, for an item without a licence on the list (154, decision 3). */
+  permission?: {
+    from: string;
+    how: string;
+    text: string;
+    url: string | null;
+    /** The proof's key in storage, beside the draft. */
+    fileKey: string | null;
+    by: string;
+    at: Date;
+  } | null;
+};
+
+/** An imported submission's provenance as the review page and 153 read it (154). */
+export type ImportRecord = {
+  submissionId: string;
+  workspaceId: string;
+  sourceUrl: string;
+  sourcePath: string;
+  commit: string;
+  license: string | null;
+  licenseSetAside: string[];
+  permission: {
+    from: string;
+    how: string;
+    text: string;
+    url: string | null;
+    fileKey: string | null;
+    by: string | null;
+    at: Date;
+  } | null;
+  importedAt: Date;
+  withdrawnAt: Date | null;
+  pushAllowedAt: Date | null;
+};
+
+/** Whether the note applies to the import as it stands: recorded with it (154). */
+export const noteApplies = (record: ImportRecord): boolean =>
+  record.permission !== null && record.permission.at.getTime() === record.importedAt.getTime();
+
 export interface SubmissionRepository {
   transaction<T>(work: (repo: SubmissionRepository) => Promise<T>): Promise<T>;
   /** A scope by its name in its workspace (091, 118), with the workspace. */
@@ -154,6 +208,24 @@ export interface SubmissionRepository {
   /** Locks the submission's row until the transaction ends, so two decisions can't both pass. */
   lockSubmission(id: string): Promise<void>;
   recordAudit(event: NewAuditEvent, now: Date): Promise<void>;
+  /**
+   * The author's editable submission (a draft, or one sent back) imported from this source and path
+   * into this scope and name (154), to update rather than import again; null when there's none.
+   */
+  importedSubmission(
+    authorId: string,
+    sourceUrl: string,
+    sourcePath: string,
+    into: { scopeId: string; name: string },
+  ): Promise<string | null>;
+  /** Where an imported draft came from (154): written with it, or replaced when it's updated. */
+  saveImport(row: ImportProvenance): Promise<void>;
+  /** A submission's provenance (154), as the viewer may see it; null when it wasn't imported. */
+  importOf(submissionId: string): Promise<ImportRecord | null>;
+  /** Root withdraws the permission note (154): the time it was withdrawn. */
+  withdrawImportPermission(submissionId: string, at: Date): Promise<void>;
+  /** Root allows an item imported with a permission note to be pushed to git (153, 154). */
+  allowImportPush(submissionId: string, at: Date): Promise<void>;
   /** Tells people (139), beside the audit event and in the same transaction. */
   notify(notification: NewNotification, now: Date): Promise<void>;
   /** Moves a proposal to a newer base version, with the conflicts its rebase left (017). */

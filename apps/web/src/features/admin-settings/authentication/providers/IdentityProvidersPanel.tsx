@@ -4,6 +4,7 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { Table, Td, Th } from "@/components/ui/Table";
+import { ProviderIcon } from "@/features/sign-in/ProviderIcon";
 import type { ProviderRow } from "@/server/domains/identity/actions/identity-providers";
 import type { ProviderStatus } from "@/server/domains/identity/models/identity-provider";
 
@@ -59,8 +60,9 @@ export const IdentityProvidersPanel = ({ rows }: { rows: readonly ProviderRow[] 
                 <Td>
                   <Link
                     href={providerHref(row.id)}
-                    className="font-semibold text-link hover:underline"
+                    className="inline-flex items-center gap-2 font-semibold text-link hover:underline"
                   >
+                    <ProviderIcon preset={row.preset} />
                     {row.name}
                   </Link>
                   <div className="text-xs text-muted">

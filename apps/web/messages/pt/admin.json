@@ -245,6 +245,9 @@
     "isRoot": "{email} é root.",
     "enableBody": "A pessoa volta a poder entrar. Os tokens de acesso revogados continuam revogados.",
     "resetBody": "Isto encerra todas as sessões da pessoa e revoga os tokens de acesso.",
+    "resetScimTitle": "{provider} gerencia esta conta via SCIM",
+    "resetScimBody": "Uma senha permite que esta pessoa entre mesmo depois que {provider} a remover, até você desativar a conta aqui.",
+    "resetScimConfirm": "Entendo: redefinir a senha mesmo assim",
     "twoFactorBody": "Para quando o celular e os códigos de backup foram perdidos. Isto desliga a autenticação de dois fatores e encerra todas as sessões e revoga os tokens de acesso; a pessoa entra só com a senha e configura de novo se for exigido.",
     "scimTitle": "{provider} gerencia esta conta por SCIM.",
     "scimBody": "A próxima sincronização devolve a conta ao que o provedor diz: altere lá também.",
@@ -601,7 +604,8 @@
         "via": {
           "cli": "pela linha de comando",
           "api": "pelo rmk",
-          "scim": "pelo provisionamento SCIM"
+          "scim": "pelo provisionamento SCIM",
+          "import": "por uma importação"
         },
         "roles": {
           "root": "root",
@@ -692,7 +696,10 @@
           "lookalike_email": "o banco de dados o compara como igual ao endereço de uma conta (acentos, formas de letras ou caracteres invisíveis)",
           "link_off": "a conta existe, e o provedor não vincula por e-mail",
           "domain_not_listed": "a conta existe, mas o domínio não está na lista do provedor",
-          "linked_to_another": "a conta está vinculada a outra pessoa no provedor"
+          "linked_to_another": "a conta está vinculada a outra pessoa no provedor",
+          "not_authority": "a conta existe, e o provedor não é a autoridade do endereço",
+          "root_not_linked": "a conta é de um root e não está vinculada a este provedor",
+          "scim_managed": "a conta é gerenciada por um provedor via SCIM"
         },
         "twoFactorPolicies": {
           "optional": "ninguém (opcional)",
@@ -771,6 +778,18 @@
           "terms": "termos na versão {version}",
           "termsOff": "sem link para os termos",
           "askAgain": "todos aceitam de novo a versão {version}",
+          "nothing": "nada"
+        },
+        "imports": {
+          "on": "ativou as importações",
+          "off": "desativou as importações",
+          "who": "{who, select, creators {todos que podem criar rascunhos podem importar} moderators {moderadores e administradores podem importar} root {só o root pode importar} other {mudou quem pode importar}}",
+          "hostsAdded": "hosts adicionados: {list}",
+          "hostsRemoved": "hosts removidos: {list}",
+          "licencesAdded": "licenças adicionadas: {list}",
+          "licencesRemoved": "licenças removidas: {list}",
+          "notesOn": "notas de permissão ativadas",
+          "notesOff": "notas de permissão desativadas",
           "nothing": "nada"
         },
         "accountRules": {
@@ -858,6 +877,7 @@
           "password_change_requested": "{required, select, false {Deixou de pedir uma nova senha no próximo acesso de <name>{who}</name>{via}} other {Pediu uma nova senha no próximo acesso de <name>{who}</name>{via}}}",
           "two_factor_reset": "Desligou a autenticação de dois fatores de <name>{who}</name>{ended}{via}",
           "password_changed": "{required, select, true {Escolheu a própria senha, como o root pediu} other {Alterou a própria senha}}{ended}",
+          "password_set": "Definiu uma senha para a própria conta, que não tinha nenhuma, na página Conta",
           "created": "Criou <name>{email}</name> como {role}{change, select, true {, pedindo uma nova senha no primeiro acesso} other {}}{sso, select, true { no primeiro acesso com <code>{provider}</code>} other {}}",
           "sso_linked": "Vinculou <name>{email}</name> ao provedor de identidade <code>{provider}</code> (por e-mail verificado)",
           "role_changed": "Alterou <name>{who}</name> de {from} para {to}",
@@ -873,6 +893,8 @@
         "auth": {
           "signed_in": "{sso, select, true {Entrou com <code>{provider}</code>} other {{remember, select, true {Entrou (sessão lembrada por 30 dias)} other {Entrou}}}}",
           "sso_signed_in": "Entrou com o provedor de identidade <code>{provider}</code>",
+          "provider_linked": "Vinculou o provedor de login <code>{provider}</code> na página Conta",
+          "provider_unlinked": "Desvinculou o provedor de login <code>{provider}</code> na página Conta",
           "sso_failed": "Falha ao entrar com <code>{provider}</code>{hasEmail, select, true { de <name>{email}</name>} other {}}: {why}",
           "device_started": "Pediu um código de acesso para <name>{label}</name> ({clientId} login --web)",
           "device_approved": "Aprovou o código de acesso de <name>{label}</name>{hasIp, select, true {, pedido de {ip}} other {}}",
@@ -920,7 +942,11 @@
           "move_requested": "Pediu para mover <name>{item}</name> para <name>{to}</name>",
           "moved": "{direct, select, false {Aprovou a movimentação de} other {Moveu}} <name>{item}</name> para <name>{to}</name>{hasNewName, select, true {, como <name>{newName}</name>} other {}}",
           "move_declined": "Recusou a movimentação de <name>{item}</name> para <name>{to}</name>",
-          "move_cancelled": "Cancelou a movimentação de <name>{item}</name> para <name>{to}</name>{why, select, asker_lost_role { (quem pediu não está mais no espaço de trabalho)} target_moved { (esse escopo agora está em outro espaço de trabalho)} other {}}"
+          "move_cancelled": "Cancelou a movimentação de <name>{item}</name> para <name>{to}</name>{why, select, asker_lost_role { (quem pediu não está mais no espaço de trabalho)} target_moved { (esse escopo agora está em outro espaço de trabalho)} other {}}",
+          "imported": "{updated, select, yes {Atualizou <name>{item}</name> a partir de} other {Importou <name>{item}</name> de}} {host}, {path} em {commit}, sob {license}",
+          "import_permission": "Importou <name>{item}</name> com uma nota de permissão de {from}, {how, select, email {por e-mail} agreement {por um acordo escrito} statement {por uma declaração pública} other {}}{proof, select, yes {, com prova} other {}}",
+          "import_permission_withdrawn": "Retirou a permissão de {from} para {path}",
+          "import_push_allowed": "Permitiu enviar {path}, importado com permissão de {from}, ao git"
         },
         "submission": {
           "draft_created": "Criou um rascunho de <name>{item}</name> ({details}){via}",
@@ -974,10 +1000,16 @@
           "mail": "Alterou o envio de e-mail: {changes}",
           "sign_up_changed": "Alterou o cadastro de contas: {changes}",
           "account_rules_changed": "Alterou quem pode criar contas: {changes}",
-          "password_reset_changed": "{state, select, on {Ativou a redefinição de senha por e-mail} off {Desativou a redefinição de senha por e-mail} other {Alterou a redefinição de senha por e-mail}}{reason, select, contact_cleared {, porque o contato da instância foi apagado} other {}}"
+          "password_reset_changed": "{state, select, on {Ativou a redefinição de senha por e-mail} off {Desativou a redefinição de senha por e-mail} other {Alterou a redefinição de senha por e-mail}}{reason, select, contact_cleared {, porque o contato da instância foi apagado} other {}}",
+          "imports_changed": "Alterou as importações: {changes}"
         },
         "mail": {
           "test_sent": "Enviou um e-mail de teste{result, select, sent {, aceito pelo provedor} retry {, que ainda não foi ({reason})} failed {, que falhou ({reason})} other {}}"
+        },
+        "git_repository": {
+          "created": "Vinculou o repositório git <code>{repository}</code> em {host}{token, select, set {, com um token} other {}}",
+          "updated": "Alterou o repositório git <code>{repository}</code>{token, select, set {, e definiu seu token} replaced {, e substituiu seu token} removed {, e removeu seu token} other {}}",
+          "removed": "Removeu o repositório git <code>{repository}</code>{token, select, removed {, e seu token} other {}}"
         }
       }
     },
@@ -997,6 +1029,8 @@
       "feeds": "Feeds de plugins",
       "authentication": "Autenticação",
       "email": "E-mail",
+      "git": "Repositórios git",
+      "imports": "Importações",
       "privacy": "Privacidade",
       "notice": "Comunicado",
       "scan": "Verificação de segurança",
@@ -1157,6 +1191,7 @@
       "needsApprovalNoMail": "Configure primeiro o e-mail com o contato da instância: o dono de uma conta aguardando aprovação recebe a resposta de um root por e-mail.",
       "linkByEmail": "Vincular contas existentes por e-mail verificado, só nos domínios permitidos",
       "linkByEmailAny": "Desligado com Qualquer domínio: um provedor em que se confia para todos os domínios poderia assumir qualquer conta, inclusive a do root.",
+      "linkByEmailSocial": "Desativado para um provedor social: ele vincula uma conta existente por e-mail só para os endereços que são dele (Google: gmail.com, googlemail.com e os domínios do Workspace que ele confirma; LinkedIn: nenhum), nunca a de um root. Os demais o vinculam pela página Conta.",
       "groupsLegend": "Grupos",
       "groupsClaim": "Claim de grupos",
       "warnTitle": "O espaço de trabalho de um grupo foi excluído.",
@@ -1622,7 +1657,8 @@
       "warnings": {
         "blocked": "{domain} está bloqueado, então {way} não pode criar contas nele.",
         "approvalWithoutMail": "Com {way}, as contas novas aguardam aprovação, mas o e-mail não está configurado: ninguém receberá a resposta de um root."
-      }
+      },
+      "byAuthority": "Só os próprios endereços"
     },
     "signUp": {
       "title": "Cadastro de contas",
@@ -1686,6 +1722,172 @@
       "save": "Salvar",
       "done": {
         "saved": "Redefinição por e-mail salva.",
+        "unchanged": "Nada mudou."
+      }
+    },
+    "authSections": {
+      "label": "Autenticação",
+      "overview": "Visão geral",
+      "providers": "Provedores",
+      "accounts": "Contas",
+      "passwords": "Senhas",
+      "two-factor": "Dois fatores",
+      "tokens": "Tokens de acesso"
+    },
+    "git": {
+      "title": "Repositórios git",
+      "intro": "Vincule repositórios no GitHub, GitLab, Bitbucket, Azure DevOps ou em qualquer host git por HTTPS ou HTTP, para o Ronne enviar a eles os marketplaces de plugins, ou importar deles. Cada um guarda seu token criptografado; ninguém o vê de novo.",
+      "empty": "Nenhum repositório vinculado ainda.",
+      "add": "Adicionar repositório",
+      "addTitle": "Adicionar um repositório git",
+      "editTitle": "Editar {name}",
+      "edit": "Editar",
+      "editAria": "Editar {name}",
+      "remove": "Remover",
+      "removeAria": "Remover {name}",
+      "removeTitle": "Remover {name}?",
+      "removeBody": "O Ronne deixa de usá-lo e esquece seu token. O que foi enviado para ele continua no host.",
+      "removeSubmit": "Remover repositório",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "testButton": "Testar conexão",
+      "columns": {
+        "name": "Nome",
+        "host": "Host",
+        "branch": "Branch",
+        "use": "Usado para",
+        "token": "Token",
+        "visibility": "Visibilidade",
+        "actions": "Ações"
+      },
+      "uses": {
+        "push": "Enviar",
+        "read": "Ler",
+        "both": "Enviar e ler"
+      },
+      "hostKinds": {
+        "github": "GitHub",
+        "gitlab": "GitLab",
+        "bitbucket": "Bitbucket",
+        "azure-devops": "Azure DevOps",
+        "other": "Outro host"
+      },
+      "tokenStates": {
+        "set": "Token definido",
+        "none": "Sem token",
+        "unreadable": "O token guardado não pode ser lido: digite-o de novo"
+      },
+      "visibilities": {
+        "private": "Privado",
+        "internal": "Interno",
+        "public": "Público",
+        "unknown": "Desconhecida"
+      },
+      "visibilityRead": "lida <time></time>",
+      "fields": {
+        "name": "Nome",
+        "nameHint": "Letras minúsculas, dígitos e hífens, no máximo 40: aparece nesta lista e no log de auditoria.",
+        "url": "Endereço",
+        "urlHint": "O endereço https:// ou http:// do repositório, como https://github.com/acme/plugins.git ou o servidor git da sua empresa.",
+        "hostKind": "Host",
+        "hostKindGuess": "Pelo endereço ({kind})",
+        "branch": "Branch",
+        "use": "Usado para",
+        "username": "Nome de usuário",
+        "usernameHint": "Só se o seu host pedir um junto com o token. Vazio, o Ronne envia o que o seu host espera.",
+        "token": "Token",
+        "tokenHint": "Só de escrita: o Ronne o guarda criptografado e nunca o mostra de novo. Deixe vazio para um repositório público que você só lê.",
+        "tokenKept": "Há um token guardado. Deixe vazio para mantê-lo, ou digite um novo para substituí-lo.",
+        "tokenUnreadable": "O token guardado não pode ser lido com o AUTH_SECRET deste servidor: digite-o de novo.",
+        "removeToken": "Remover o token guardado"
+      },
+      "tokenHelp": {
+        "github": "GitHub: um token fine-grained só para este repositório, com Contents: leitura e escrita (só leitura, para ler).",
+        "gitlab": "GitLab: um token de acesso do projeto com write_repository (read_repository, para ler) e read_api, para o GitLab dizer se o projeto é privado.",
+        "bitbucket": "Bitbucket: um token de acesso do repositório com Repositories: write (read, para ler).",
+        "azure-devops": "Azure DevOps: um token de acesso pessoal desta organização, com Code: leitura e escrita (leitura, para ler) e Project and Team: leitura.",
+        "other": "Outro host: o que ele emitir para git por HTTPS ou HTTP."
+      },
+      "test": {
+        "found": "{host} alcançado, branch {branch} encontrada.",
+        "noBranch": "{host} alcançado; ainda não há a branch {branch}.",
+        "noBranchPush": "Tudo bem para um envio: o Ronne a cria.",
+        "refused": "O token foi recusado.",
+        "refusedNoToken": "O host recusou sem token: este repositório precisa de um.",
+        "notFound": "O repositório não foi encontrado, ou o token não consegue vê-lo.",
+        "unreachable": "Não foi possível alcançar {host}.",
+        "visibility": {
+          "private": "O host diz que este repositório é privado.",
+          "internal": "O host diz que este repositório é interno: todos com acesso ao host o veem.",
+          "public": "O host diz que este repositório é público.",
+          "unknown": "O Ronne não conseguiu ler se este repositório é privado."
+        }
+      }
+    },
+    "imports": {
+      "title": "Importações",
+      "intro": "As pessoas podem trazer habilidades, agentes, comandos, regras e servidores MCP de repositórios git de outros marketplaces, como rascunhos revisados como qualquer outro. Cada item guarda sua origem, commit e licença.",
+      "enabled": "Permitir importações",
+      "enabledHint": "Desativado por padrão: importar busca repositórios nos hosts abaixo.",
+      "who": {
+        "legend": "Quem pode importar",
+        "creators": "Todos que podem criar rascunhos",
+        "moderators": "Moderadores e administradores",
+        "root": "Só o root"
+      },
+      "hosts": {
+        "label": "Hosts de onde as importações podem buscar",
+        "hint": "Digite um host e pressione Enter, como github.com ou git.acme.internal:8443; de um endereço colado fica só o host. Só estes são buscados, inclusive o servidor git da sua empresa depois que você o adicionar.",
+        "listLabel": "Lista de hosts",
+        "remove": "Remover {host}",
+        "placeholder": "Adicionar um host",
+        "placeholderEmpty": "Nenhum host: nada pode ser buscado. Adicione um, como github.com"
+      },
+      "licences": {
+        "legend": "Licenças que permitem reutilização",
+        "intro": "Um item só entra com uma licença marcada aqui. Um item sem licença só entra com uma nota de permissão registrada pelo root.",
+        "allowed": "{count, plural, =0 {Nenhuma permitida ainda.} one {# permitida.} other {# permitidas.}}",
+        "conditions": "Licenças com condições",
+        "conditionsTicked": "{ticked} de {count} permitidas",
+        "conditionsHint": "Licenças copyleft, não comerciais e sem derivados impõem condições ao uso por uma empresa. Permita-as só se o seu jurídico concordar.",
+        "otherLabel": "Outros ids SPDX",
+        "otherHint": "Separados por espaços, como LicenseRef-acme. Um id de cada vez, nunca uma expressão."
+      },
+      "kinds": {
+        "permissive": {
+          "name": "Permissivas",
+          "means": "Use, altere e compartilhe; mantenha o aviso."
+        },
+        "public-domain": {
+          "name": "Domínio público",
+          "means": "Nenhuma condição."
+        },
+        "attribution": {
+          "name": "Atribuição",
+          "means": "Use livremente; dê crédito ao autor."
+        },
+        "weak-copyleft": {
+          "name": "Copyleft fraco",
+          "means": "Mudanças nestes arquivos são compartilhadas sob a mesma licença."
+        },
+        "copyleft": {
+          "name": "Copyleft forte",
+          "means": "Tudo o que for feito a partir dele passa a mesma licença a todos para quem for copiado."
+        },
+        "non-commercial": {
+          "name": "Não comercial",
+          "means": "Proíbe uso comercial: uma empresa em geral não pode usá-lo."
+        },
+        "no-derivatives": {
+          "name": "Sem derivações",
+          "means": "Proíbe alterá-lo: nenhuma edição, nem pequena."
+        }
+      },
+      "notes": "Notas de permissão",
+      "notesHint": "O root pode importar um item sem uma licença da lista registrando quem deu a permissão e como.",
+      "save": "Salvar",
+      "done": {
+        "saved": "Importações salvas.",
         "unchanged": "Nada mudou."
       }
     }

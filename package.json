@@ -21,6 +21,7 @@
     "hooks:install": "git config core.hooksPath .githooks",
     "witness:check": "node packages/repo-tools/src/check-witness.js",
     "data:disposable-domains": "node packages/repo-tools/src/disposable-domains.js",
+    "data:licence-texts": "node packages/repo-tools/src/licence-texts.js",
     "docs:check": "node packages/repo-tools/src/check-docs-index.js",
     "i18n:review": "node packages/repo-tools/src/i18n-review.js",
     "docs:links": "node packages/repo-tools/src/docs-links.js",
@@ -39,6 +40,9 @@
     "reset-setup": "pnpm --filter @ronneai/web run reset-setup",
     "test:runtime": "RONNE_TEST_SCOPE=runtime turbo run test --filter=!@ronneai/repo-tools",
     "test:db": "pnpm --filter @ronneai/web test:db",
+    "test:git": "pnpm --filter @ronneai/web test:git",
+    "test:git:up": "docker compose -f docker/test-git-server.compose.yml up -d --wait",
+    "test:git:down": "docker compose -f docker/test-git-server.compose.yml down -v",
     "test:db:core": "pnpm --filter @ronneai/web test:db src/server/db/ /repositories/ src/server/setup/ src/server/backup/ scripts/",
     "test:db:up": "docker compose -f docker/test-databases.compose.yml up -d --wait",
     "test:db:down": "docker compose -f docker/test-databases.compose.yml down -v",
@@ -54,7 +58,7 @@
     "test:install": "dash scripts/install/test-install.sh && bash scripts/install/test-install.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.9",
     "@ronneai/config": "workspace:*",
     "@ronneai/rmk": "workspace:*",
     "@types/node": "22.20.7",

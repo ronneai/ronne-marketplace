@@ -423,6 +423,18 @@
     "empty": "Sent a test email",
     "rich": "Sent a test email"
   },
+  "git_repository.created": {
+    "empty": "Linked the git repository  on ",
+    "rich": "Linked the git repository @team/tools on "
+  },
+  "git_repository.updated": {
+    "empty": "Changed the git repository ",
+    "rich": "Changed the git repository @team/tools"
+  },
+  "git_repository.removed": {
+    "empty": "Removed the git repository ",
+    "rich": "Removed the git repository @team/tools"
+  },
   "settings.sign_up_changed": {
     "empty": "Changed self-registration: nothing",
     "rich": "Changed self-registration: nothing"
@@ -434,6 +446,26 @@
   "settings.password_reset_changed": {
     "empty": "Changed password reset by email",
     "rich": "Changed password reset by email"
+  },
+  "settings.imports_changed": {
+    "empty": "Changed imports: nothing",
+    "rich": "Changed imports: nothing"
+  },
+  "item.imported": {
+    "empty": "Imported an item from ,  at , under ",
+    "rich": "Imported @team/tools from ,  at , under "
+  },
+  "item.import_permission": {
+    "empty": "Imported an item with a permission note from , ",
+    "rich": "Imported @team/tools with a permission note from user, "
+  },
+  "item.import_permission_withdrawn": {
+    "empty": "Withdrew the permission from  for ",
+    "rich": "Withdrew the permission from user for "
+  },
+  "item.import_push_allowed": {
+    "empty": "Allowed , imported with permission from , to be pushed to git",
+    "rich": "Allowed , imported with permission from user, to be pushed to git"
   },
   "auth.sign_up_requested": {
     "empty": "Asked to create an account for an unknown email: not recorded",
@@ -470,5 +502,17 @@
   "user.declined": {
     "empty": "Declined the account of an unknown email, and deleted it",
     "rich": "Declined the account of ana@example.com, and deleted it"
+  },
+  "auth.provider_linked": {
+    "empty": "Linked the sign-in provider  on their Account page",
+    "rich": "Linked the sign-in provider acme on their Account page"
+  },
+  "auth.provider_unlinked": {
+    "empty": "Unlinked the sign-in provider  on their Account page",
+    "rich": "Unlinked the sign-in provider acme on their Account page"
+  },
+  "user.password_set": {
+    "empty": "Set a password for their account, which had none, on their Account page",
+    "rich": "Set a password for their account, which had none, on their Account page"
   }
 }

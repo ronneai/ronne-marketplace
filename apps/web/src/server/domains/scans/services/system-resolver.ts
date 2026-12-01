@@ -1,5 +1,5 @@
 import { lookup } from "node:dns/promises";
-import type { Resolver } from "../models/endpoint";
+import type { Resolver } from "../../../net/endpoint";
 
 /** How long a lookup may take before the endpoint counts as unresolved. */
 export const RESOLVE_TIMEOUT_MS = 5000;

@@ -25,11 +25,14 @@ import {
 } from "@/server/domains/identity/exceptions/errors";
 import { requestHeaders } from "@/server/http/request-headers";
 import { serverAction } from "@/server/http/server-action";
+import { authHref } from "../sections";
 import type { ConnectionTestState, ProviderFormState, ScimActionState } from "./types";
 
 /** The provider's page in Admin › Settings › Authentication. */
 const page = (id?: string) =>
-  `/admin/settings?tab=authentication${id ? `&provider=${encodeURIComponent(id)}` : ""}`;
+  id
+    ? `/admin/settings?tab=authentication&provider=${encodeURIComponent(id)}`
+    : authHref("providers");
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "");
 

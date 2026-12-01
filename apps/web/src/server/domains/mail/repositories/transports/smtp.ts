@@ -1,6 +1,6 @@
 import { lookup } from "node:dns/promises";
 import nodemailer from "nodemailer";
-import type { Resolver } from "../../../scans/models/endpoint";
+import type { Resolver } from "../../../../net/endpoint";
 import { composeMime } from "../../models/compose";
 import type { MailFailureReason, MailTransport, SendResult } from "../../models/message";
 import { checkSmtpHost } from "../../models/smtp-host";

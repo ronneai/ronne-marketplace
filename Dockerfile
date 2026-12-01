@@ -6,12 +6,16 @@
 
 # Node.js 26 LTS on Debian 13 (trixie), pinned by digest (docs/policies/dependencies.md §2).
 # Written in FROM directly, not through an ARG, so Dependabot can update the digest.
-FROM node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS base
+FROM node:26-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS base
 ENV NEXT_TELEMETRY_DISABLED=1 \
     TURBO_TELEMETRY_DISABLED=1
 # Debian's security updates: a fix Debian publishes before the Node image is rebuilt with it still
 # gets in, so the Trivy scan (docs/policies/dependencies.md §3) doesn't block every build meanwhile.
-RUN apt-get update \
+# CI's build cache keeps this layer until the base digest or this line changes: move the date to
+# take in a fix while the newer digest is still in its cooldown (docs/knowledge/image-security-updates.md).
+ARG SECURITY_UPDATES=2026-12-01
+RUN echo "Debian security updates as of ${SECURITY_UPDATES}" \
+ && apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 

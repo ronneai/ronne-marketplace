@@ -277,6 +277,21 @@ export const HELP = {
   "email-notices": {
     href: docsHref("email", "notices"),
   },
+  "git-repositories": {
+    href: docsHref("git-repositories", "git-repositories"),
+  },
+  "git-tokens": {
+    href: docsHref("git-repositories", "tokens"),
+  },
+  "import-licences": {
+    href: docsHref("import", "licences"),
+  },
+  "import-provenance": {
+    href: docsHref("import", "provenance"),
+  },
+  "settings-imports": {
+    href: docsHref("settings", "imports"),
+  },
   "notice-tone": {
     href: docsHref("notice", "notice"),
   },
@@ -291,6 +306,9 @@ export const HELP = {
   },
   "your-data": {
     href: docsHref("privacy", "your-data"),
+  },
+  "sign-in-methods": {
+    href: docsHref("account", "sign-in-methods"),
   },
   "download-user-data": {
     href: docsHref("privacy", "your-data"),

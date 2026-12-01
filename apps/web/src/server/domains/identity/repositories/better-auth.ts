@@ -13,7 +13,7 @@ import { COOKIE_PREFIX } from "../models/session-cookie";
 import { argon2PasswordHasher } from "./argon2-password-hasher";
 import { changePasswordPlugin } from "./better-auth-change-password";
 import { betterAuthLogger } from "./better-auth-logger";
-import { ssoSessionPlugin } from "./better-auth-sso-session";
+import { PENDING_PROVIDER_PREFIX, ssoSessionPlugin } from "./better-auth-sso-session";
 import { kyselyIdentityRepository } from "./kysely-identity-repository";
 import {
   checkedAPassword,
@@ -51,11 +51,12 @@ const CHANGE_PASSWORD_PATHS: ReadonlySet<string> = new Set([
 const TWO_FACTOR_COOKIE = "two_factor";
 /** The row beside a pending two-factor sign-in that keeps its first step's password (200). */
 const PENDING_PASSWORD_PREFIX = "2fa-password-";
-/** Better Auth's pending two-factor sign-in, not its attempts counter or Ronne's row. */
+/** Better Auth's pending two-factor sign-in, not its attempts counter or Ronne's rows. */
 const isTwoFactorChallenge = (identifier: string) =>
   identifier.startsWith("2fa-") &&
   !identifier.startsWith("2fa-attempts-") &&
-  !identifier.startsWith(PENDING_PASSWORD_PREFIX);
+  !identifier.startsWith(PENDING_PASSWORD_PREFIX) &&
+  !identifier.startsWith(PENDING_PROVIDER_PREFIX);
 
 /** A refusal that looks exactly like a wrong password: the same 401 and code. */
 const invalidCredentials = () =>
@@ -189,6 +190,23 @@ export const createAuth = ({
               const current = context?.context.session?.session;
               if (current && session.expiresAt > current.expiresAt)
                 return { data: { ...session, expiresAt: current.expiresAt } };
+              // A social provider's second step (192) opens a provider's session: 24 hours at most,
+              // whatever the request's cookies say (Better Auth reads "Remember me" from one).
+              if (!current && context?.path?.startsWith("/two-factor/verify-")) {
+                const cookie = context.context.createAuthCookie(TWO_FACTOR_COOKIE);
+                const identifier = await context.getSignedCookie(
+                  cookie.name,
+                  context.context.secret,
+                );
+                const viaProvider = identifier
+                  ? await context.context.internalAdapter.findVerificationValue(
+                      `${PENDING_PROVIDER_PREFIX}${identifier}`,
+                    )
+                  : null;
+                const cap = new Date(Date.now() + DAY * 1000);
+                if (viaProvider && session.expiresAt > cap)
+                  return { data: { ...session, expiresAt: cap } };
+              }
             },
             // Kept only while what opened it still holds (200), checked once it's written, holding
             // the account's row: the password the request checked (or two-factor's first step did,
@@ -207,13 +225,24 @@ export const createAuth = ({
                   cookie.name,
                   context.context.secret,
                 );
+                const { internalAdapter } = context.context;
                 const pending = identifier
-                  ? await context.context.internalAdapter.consumeVerificationValue(
+                  ? await internalAdapter.consumeVerificationValue(
                       `${PENDING_PASSWORD_PREFIX}${identifier}`,
                     )
                   : null;
+                // Opened by a social provider's sign-in (192), not a password: no password to
+                // compare, as for a provider's session. Without either row, refused as before.
+                const viaProvider =
+                  !pending && identifier
+                    ? await internalAdapter.consumeVerificationValue(
+                        `${PENDING_PROVIDER_PREFIX}${identifier}`,
+                      )
+                    : null;
                 const kept = pending?.value.split(",") ?? [];
-                knows = (fingerprint) => kept.some((known) => sameFingerprint(known, fingerprint));
+                knows = viaProvider
+                  ? null
+                  : (fingerprint) => kept.some((known) => sameFingerprint(known, fingerprint));
               } else if ((path && PASSWORD_PATHS.has(path)) || checkedAPassword()) {
                 knows = checkedPassword;
               }

@@ -97,9 +97,23 @@ export const TOPICS = [
       { id: "many", title: "Submitting many at once" },
       { id: "dependencies", title: "Dependencies in review" },
       { id: "reviewing", title: "What reviewers look at" },
+      { id: "imported", title: "Imported items" },
       { id: "decisions", title: "Decisions" },
       { id: "approve-many", title: "Approving many at once" },
       { id: "security-scan", title: "The security scan" },
+    ],
+  },
+  {
+    slug: "import",
+    title: "Importing items",
+    summary:
+      "Bringing skills, agents and plugins in from git repositories and plugin marketplaces as drafts: where from, the licences that allow it, permission notes, and what's recorded.",
+    sections: [
+      { id: "sources", title: "What can be imported, and from where" },
+      { id: "licences", title: "Licences" },
+      { id: "permission", title: "Permission notes" },
+      { id: "provenance", title: "What's recorded" },
+      { id: "review", title: "Review and the scan" },
     ],
   },
   {
@@ -164,6 +178,7 @@ export const TOPICS = [
       { id: "signing-up", title: "Signing up" },
       { id: "forgot", title: "Forgot your password" },
       { id: "two-factor", title: "Two-factor sign-in" },
+      { id: "sign-in-methods", title: "Sign-in methods" },
       { id: "language", title: "Language" },
     ],
   },
@@ -190,9 +205,10 @@ export const TOPICS = [
     slug: "settings",
     title: "Settings",
     summary:
-      "Root's settings for the instance, in nine tabs: usage reporting, the plugin feeds, how people sign in, how email leaves the server, how long personal data is kept, the notice, the security scan, updates, and languages.",
+      "Root's settings for the instance, in eleven tabs: usage reporting, the plugin feeds, how people sign in, how email leaves the server, git repositories, imports, how long personal data is kept, the notice, the security scan, updates, and languages.",
     sections: [
       { id: "settings", title: "Settings" },
+      { id: "imports", title: "Imports" },
       { id: "languages", title: "Languages" },
     ],
   },
@@ -208,6 +224,20 @@ export const TOPICS = [
       { id: "relays", title: "Internal relays" },
       { id: "notices", title: "Security notices" },
       { id: "troubleshooting", title: "When email fails" },
+    ],
+  },
+  {
+    slug: "git-repositories",
+    title: "Git repositories",
+    summary:
+      "The git repositories root links to the instance: adding one, the token each host needs, the addresses Ronne may reach, the visibility it reads from the host, and what Test connection's answers mean.",
+    sections: [
+      { id: "git-repositories", title: "What they're for" },
+      { id: "add", title: "Adding a repository" },
+      { id: "tokens", title: "Which token to make" },
+      { id: "network", title: "Allowed addresses" },
+      { id: "visibility", title: "Private or public" },
+      { id: "troubleshooting", title: "When the connection fails" },
     ],
   },
   {
@@ -273,7 +303,7 @@ export const TOPICS = [
     slug: "provider-guides",
     title: "Provider guides",
     summary:
-      "The steps at each identity provider the presets cover: Google Workspace, Microsoft Entra ID, Okta, Keycloak, authentik, Auth0, and any other OpenID Connect provider.",
+      "The steps at each identity provider the presets cover: Google Workspace, Microsoft Entra ID, Okta, Keycloak, authentik, Auth0, Google and LinkedIn, and any other OpenID Connect provider.",
     sections: [
       { id: "google", title: "Google Workspace" },
       { id: "entra", title: "Microsoft Entra ID" },
@@ -281,6 +311,8 @@ export const TOPICS = [
       { id: "keycloak", title: "Keycloak" },
       { id: "authentik", title: "authentik" },
       { id: "auth0", title: "Auth0" },
+      { id: "google-account", title: "Google" },
+      { id: "linkedin", title: "LinkedIn" },
       { id: "other-oidc", title: "Other OpenID Connect" },
     ],
   },
@@ -514,6 +546,7 @@ export const TOPIC_GROUPS: { label: string; topics: readonly TopicSlug[] }[] = [
       "admin",
       "settings",
       "email",
+      "git-repositories",
       "security-scan",
       "notice",
       "start-here",
@@ -537,7 +570,7 @@ export const TOPIC_GROUPS: { label: string; topics: readonly TopicSlug[] }[] = [
     ],
   },
   { label: "Organising", topics: ["workspaces", "scopes", "items"] },
-  { label: "Publishing", topics: ["export", "review", "versions", "changes"] },
+  { label: "Publishing", topics: ["import", "export", "review", "versions", "changes"] },
   {
     label: "Running Ronne",
     topics: ["security", "incidents", "backups", "logs", "monitoring", "privacy"],

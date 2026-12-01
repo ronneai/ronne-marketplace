@@ -7,8 +7,8 @@ from this list.
 
 ## How the work is checked
 
-- [state-witness.md](state-witness.md): how a task is checked by an agent that didn't do it before
-  it's ticked, and the `WITNESS.md` record.
+- [state-witness.md](state-witness.md): how a risky task is checked by an agent that didn't do it
+  before it's ticked, and the `WITNESS.md` record.
 - [test-runs.md](test-runs.md): which tests run where (commits, pull requests, `main`, nightly,
   releases) and why the database tests stay.
 - [skip-ci.md](skip-ci.md): the words that make GitHub skip every workflow, anywhere in a commit
@@ -33,6 +33,8 @@ from this list.
 
 ## CodeQL
 
+- [codeql-redirect.md](codeql-redirect.md): a value from a request reaching a `Location` header,
+  test servers included.
 - [codeql-regex.md](codeql-regex.md): regular expressions CodeQL flags as slow, and how to write
   them so it doesn't.
 - [codeql-dom-text.md](codeql-dom-text.md): text from the page reaching a link's address.
@@ -65,7 +67,7 @@ from this list.
 - [better-auth-in-tests.md](better-auth-in-tests.md): Better Auth's schema check in tests that make
   many instances.
 - [fake-timers.md](fake-timers.md): don't fake timers in a database test while it talks to the
-  database.
+  database, and inject the clock a wait is measured with instead of asserting on real milliseconds.
 - [unhandled-rejections.md](unhandled-rejections.md): expect a rejection before awaiting anything
   else.
 - [turbo-test-inputs.md](turbo-test-inputs.md): a test that reads a file outside its package needs

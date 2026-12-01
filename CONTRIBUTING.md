@@ -69,16 +69,17 @@ milestone's file in [`docs/features/milestones/`](docs/features/milestones/READM
 - **`SPEC.md`**: what it does and why, its edge cases, its acceptance criteria, and what the
   Documentation should say. If your work changes the behaviour, update the spec in the same change.
 - **`PLAN.md`**: the tasks in order, each with a *Done when:* check. Work through them in order.
-- **`WITNESS.md`**: the record of an independent check of each task (below).
+- **`WITNESS.md`**: the record of an independent check of each risky task (below).
 
 If a change touches a design decision, check [MVP.md](docs/MVP/MVP.md) first; a change to a
 decision updates MVP.md and its decision log in the same change.
 
 ### Tasks and the witness: leave the boxes unticked
 
-Before a task in a `PLAN.md` is ticked, a reviewer that didn't do the work (the `state-witness`
-agent, [`state-witness.md`](docs/knowledge/state-witness.md)) checks it against the repository and
-records a pass in `WITNESS.md`. `pnpm witness:check` fails a ticked task without one.
+Before a `[risky]` task in a `PLAN.md` is ticked (sign-in, permissions, migrations, deleting data,
+secrets, security checks), a reviewer that didn't do the work (the `state-witness` agent,
+[`state-witness.md`](docs/knowledge/state-witness.md)) tries to break it against the repository and
+records a pass in `WITNESS.md`. `pnpm witness:check` fails a ticked risky task without one.
 
 **As an outside contributor, leave the tasks unticked**, and say in your pull request which tasks it
 does. The maintainer runs the witness on your branch, adds the record and ticks the tasks before
@@ -208,22 +209,25 @@ here.
 
 | Command | What it does |
 |---|---|
-| `pnpm test` | Runs every Vitest suite; `pnpm --filter @ronneai/core test` for one package |
+| `pnpm test` | Runs every Vitest suite but the git server's (`pnpm test:git`); `pnpm --filter @ronneai/core test` for one package |
 | `pnpm test:runtime` | The tests of the code that runs on a person's Node.js: every suite but the component tests (`*.test.tsx`) and `repo-tools`. CI runs it on exactly the oldest supported Node.js, `MIN_NODE` (22.14.0) |
 | `pnpm test:db` | Only the database tests (`*.db.test.ts`), on in-memory SQLite or `TEST_DATABASE_URL` |
 | `pnpm test:db:core` | Only the database code's own tests (`db/`, migrations, repositories, setup, backup, scripts) |
 | `pnpm test:db:up` / `pnpm test:db:down` | Starts or stops local PostgreSQL, MySQL and MariaDB test servers at the minimum versions (Docker) |
 | `pnpm test:db:postgres`, `pnpm test:db:mysql`, `pnpm test:db:mariadb` | The database tests against one of those servers (`-- <paths>` for some files) |
-| `pnpm test:e2e` | Builds the web app and runs the Playwright tests (`apps/web/e2e`) against a throwaway SQLite instance (`--shard=1/2` runs half, as CI does) |
+| `pnpm test:git:up` / `pnpm test:git:down` | Starts or stops a local Gitea git server for the git client's tests (Docker, from Gitea's own registry) |
+| `pnpm test:git` | Only the tests that need a git server (`*.git.test.ts`), against that local Gitea |
+| `pnpm test:e2e` | Builds the web app and runs the Playwright tests (`apps/web/e2e`) against a throwaway SQLite instance (`--shard=1/2` runs half, as CI does); the git repositories test needs `pnpm test:git:up` first |
 | `pnpm test:install` | The install script's tests (`scripts/install/test-install.sh`) under dash and bash |
 
 **Checks**
 
 | Command | What it does |
 |---|---|
-| `pnpm witness:check` | Checks every `WITNESS.md`, and that each ticked task has a pass that met it |
+| `pnpm witness:check` | Checks every `WITNESS.md`, and that each ticked `[risky]` task has an adversarial pass that met it |
 | `pnpm docs:check` | Checks that every root script has a row in this table and that the [knowledge index](docs/knowledge/README.md) lists every note |
 | `pnpm data:disposable-domains` | Refreshes the bundled throwaway email domains (190) from the CC0 `disposable-email-domains` list at its newest commit, checked before it's written; `-- --check` only validates the copy in the repository |
+| `pnpm data:licence-texts` | Refreshes the licence texts imports match LICENSE files against (154), each from its steward (apache.org, gnu.org, creativecommons.org, mozilla.org, unlicense.org, boost.org), checked before it's written; `-- --check` only validates the copy in the repository |
 | `pnpm licenses:check` | Checks every installed package's license against `license-policy.json` |
 | `pnpm audit --audit-level high` | Fails on known high or critical vulnerabilities |
 | `pnpm docs:links` | Checks that the app's Documentation links match the website's topics (skipped unless the private website repository is next to this one; `RONNE_WEB_DIR=../ronne-web-190` points it, and the test, at another checkout, such as a feature's website worktree) |

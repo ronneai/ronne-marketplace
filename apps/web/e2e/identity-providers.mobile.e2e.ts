@@ -64,5 +64,5 @@ test("the identity provider form fits a phone: cards, fields, steps, group rows 
   // Leave the instance as it was.
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Delete provider" }).click();
-  await expect(page).toHaveURL(/tab=authentication$/);
+  await expect(page).toHaveURL(/tab=authentication&section=providers$/);
 });
