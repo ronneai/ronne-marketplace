@@ -143,7 +143,7 @@ describe("runRotateSecret (098)", () => {
     );
     // Nor the secrets in Admin › Settings (136).
     await expect(rotate({ RONNE_RUNTIME: "docker" })).rejects.toThrow(
-      "Nor were the secrets in Admin › Settings, such as the security scan's API key: enter them again there.",
+      "Nor were the secrets in Admin › Settings, such as the security scan's API key and the git repositories' tokens: enter them again there.",
     );
     await expect(rotate({ RONNE_RUNTIME: "npm", RONNE_SERVICE: "1" })).rejects.toThrow(
       "Run `sudo rmk-server revoke-access --everyone --sessions-only`.",

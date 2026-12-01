@@ -423,6 +423,18 @@
     "empty": "Sent a test email",
     "rich": "Sent a test email"
   },
+  "git_repository.created": {
+    "empty": "Linked the git repository  on ",
+    "rich": "Linked the git repository @team/tools on "
+  },
+  "git_repository.updated": {
+    "empty": "Changed the git repository ",
+    "rich": "Changed the git repository @team/tools"
+  },
+  "git_repository.removed": {
+    "empty": "Removed the git repository ",
+    "rich": "Removed the git repository @team/tools"
+  },
   "settings.sign_up_changed": {
     "empty": "Changed self-registration: nothing",
     "rich": "Changed self-registration: nothing"
@@ -470,5 +482,17 @@
   "user.declined": {
     "empty": "Declined the account of an unknown email, and deleted it",
     "rich": "Declined the account of ana@example.com, and deleted it"
+  },
+  "auth.provider_linked": {
+    "empty": "Linked the sign-in provider  on their Account page",
+    "rich": "Linked the sign-in provider acme on their Account page"
+  },
+  "auth.provider_unlinked": {
+    "empty": "Unlinked the sign-in provider  on their Account page",
+    "rich": "Unlinked the sign-in provider acme on their Account page"
+  },
+  "user.password_set": {
+    "empty": "Set a password for their account, which had none, on their Account page",
+    "rich": "Set a password for their account, which had none, on their Account page"
   }
 }

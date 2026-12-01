@@ -73,6 +73,12 @@ export interface TwoFactorStore {
    */
   challengeUser(headers: Headers): Promise<string | null>;
   /**
+   * The provider whose sign-in opened the request's pending challenge (192), or null when a
+   * password did (or there's no valid challenge). Read before the code is checked: the session
+   * check uses the row up.
+   */
+  challengeProvider(headers: Headers): Promise<string | null>;
+  /**
    * The second step at sign-in: a TOTP code or a backup code for the request's challenge. A right
    * one creates the session (Remember me as chosen at the first step).
    */

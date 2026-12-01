@@ -1,5 +1,6 @@
 import { version } from "../../../../../package.json";
 import { loadConfig } from "../../../config";
+import { parseAllowedHosts, type Resolver } from "../../../net/endpoint";
 import { runUpdateCheck, updateCheckOffByEnv } from "../../../updates/update-check";
 import { hasUsableProvider } from "../../identity/actions/password-policy";
 import { getCurrentUser } from "../../identity/actions/session";
@@ -7,7 +8,6 @@ import { clientIp } from "../../identity/models/client-ip";
 import { can } from "../../identity/models/permissions";
 import { type AppAuth, getAppAuth } from "../../identity/repositories/auth-instance";
 import { scanSetupNow } from "../../scans/actions/scans";
-import { parseAllowedHosts, type Resolver } from "../../scans/models/endpoint";
 import {
   checkScanService,
   type ServiceCheck,

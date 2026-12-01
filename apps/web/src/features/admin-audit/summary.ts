@@ -247,6 +247,9 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     remember: flag(Boolean(m.remember)),
   }),
   "auth.sso_signed_in": (m) => ({ provider: text(m.provider) }),
+  "auth.provider_linked": (m) => ({ provider: text(m.provider) }),
+  "user.password_set": () => ({}),
+  "auth.provider_unlinked": (m) => ({ provider: text(m.provider) }),
   "auth.sso_failed": (m, _e, h) => ({
     provider: text(m.provider),
     hasEmail: flag(Boolean(text(m.email))),
@@ -596,6 +599,22 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     // `{ result: sent | retry | failed, reason? }` (189): never the address or the answer.
     result: ["sent", "retry", "failed"].includes(text(m.result)) ? text(m.result) : "other",
     reason: h.word("mailReasons", text(m.reason)),
+  }),
+  // `{ name, host, branch, use, tokenChange? }` (152): never the token, and of the URL only its host.
+  "git_repository.created": (m) => ({
+    repository: text(m.name),
+    host: text(m.host),
+    token: text(m.tokenChange) === "set" ? "set" : "other",
+  }),
+  "git_repository.updated": (m) => ({
+    repository: text(m.name),
+    token: ["set", "replaced", "removed"].includes(text(m.tokenChange))
+      ? text(m.tokenChange)
+      : "other",
+  }),
+  "git_repository.removed": (m) => ({
+    repository: text(m.name),
+    token: text(m.tokenChange) === "removed" ? "removed" : "other",
   }),
   "settings.skill_scan": (m, _e, h) => {
     // `{ from: { enabled, types, analysis }, to: { … } }` (135): only what changed.

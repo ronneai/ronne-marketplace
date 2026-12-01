@@ -26,10 +26,13 @@ safety first, and the standards followed.
   - **`linkedin`, "LinkedIn"** (Sign In with LinkedIn using OpenID Connect). Scopes `openid profile
     email`. Two quirks are handled in the preset, never by loosening a check:
     - **Where discovery lives.** LinkedIn serves its discovery document at
-      `https://www.linkedin.com/oauth/.well-known/openid-configuration`, but the issuer it names is
-      `https://www.linkedin.com` (vendor documentation and reports, 2026-11-20). The OIDC type
-      therefore gets an optional `discoveryUrl` that only a preset sets (root never types it). The
-      issuer check against the discovery document and against the ID token's `iss` stays exact.
+      `https://www.linkedin.com/oauth/.well-known/openid-configuration`, and it names the issuer
+      `https://www.linkedin.com/oauth` (fetched 2026-11-29; the 2026-11-20 reading had
+      `https://www.linkedin.com`), so the preset's issuer is that, and discovery sits under it. The
+      OIDC type still gets an optional `discoveryUrl` that only a preset sets (root never types it),
+      for a provider whose document isn't under its issuer. The issuer check against the discovery
+      document and against the ID token's `iss` stays exact. Whether LinkedIn's ID tokens carry that
+      `iss` waits for a sign-in through a real LinkedIn app (task 2).
     - **How the client signs in.** The discovery document doesn't list token endpoint
       authentication methods. The preset names the one LinkedIn accepts, checked at build.
   - LinkedIn's `email_verified` is optional. Without it the sign-in is refused, as 106's decision 6
@@ -50,40 +53,69 @@ safety first, and the standards followed.
   - disabled and erased accounts refused;
   - a known link signs in.
 
+  The authority counts only while the provider's issuer is exactly the preset's own
+  (`https://accounts.google.com`): a provider saved with the Google preset but another issuer
+  vouches for no address, so it links nobody by email. The authority alone decides, whatever the
+  provider's *link by email* and allowed domains say
+  (191's settings for company providers): the provider form shows *link by email* off and disabled
+  for a social preset, with why, and 191's overview says *Its own addresses* for Google under
+  Google's issuer, and *No* for LinkedIn or any other issuer. The `hd` claim counts only when it is exactly the address's domain
+  (`alice@eu.acme.com` with `hd = acme.com` is refused), and only for a preset that allows it.
+
   A new account is created only when 191's rules for this way in allow it, approval included.
-- **Root accounts and social providers:** a social provider never links to, or signs in as, a root
-  account on its own. Root can link one on their own Account page, like anyone else. A company
-  provider (106) keeps its decision 9.
+- **Root accounts and social providers:** a social provider never links a root account by email
+  (`root_not_linked`), even for an address it is the authority for. Root links one on their own
+  Account page, like anyone else. A link that already exists signs in, root or not, including one
+  made by email before the account became root (owner, 2026-11-29): that person proved the
+  provider's account then, and Ronne's two-factor is asked after it. A company provider (106) keeps
+  its decision 9.
 - **Two-factor after a social provider:** 106 doesn't ask for Ronne's two-factor after a company
   provider, which has its own MFA, and company providers keep skipping it. After Google or LinkedIn,
   Ronne asks for the person's own two-factor code whenever their account has two-factor on (105's
   second step), before any session exists.
-- **Account › Sign-in methods** (a new section on `/account`, `features/account/`):
-  - **The list:** the password (*Set* or *Not set*), and each linked provider with its name and when
-    it was linked.
+- **Account › Sign-in methods** (a new tab of the Account pages, `/account/sign-in-methods`,
+  `features/account/`):
+  - **The list:** the password (*Set* or *Not set*, and whether it signs in under *Root only*), and
+    each linked provider with its name and when it was linked (and whether root has it off).
   - **Link** for each enabled provider not yet linked. The person enters their password, and their
-    two-factor code if they have it. People with no password re-authenticate through a provider
-    they've already linked. The provider's sign-in then runs in *link mode*:
+    two-factor code if they have it (the same checks, limit and spent codes as turning two-factor
+    off). People with no password re-authenticate through a provider they've already linked: they
+    sign in with it again from the page, then link within 10 minutes of that sign-in. The provider's
+    sign-in then runs in *link mode*, and comes back to the page:
+    - only in the browser of the account that started it (its session must still be that account's);
     - its subject is attached to the signed-in account, whatever its email;
-    - it is refused if that subject is already linked to another account.
-  - **Unlink**, only while another way to sign in remains (a password, or another provider that
-    policy allows).
-  - Each link and unlink is audited (`auth.provider_linked`, `auth.provider_unlinked`) and sends
-    189's security notice.
+    - it is refused if that subject is already linked to another account (`linked_to_another`), or
+      the account already has another subject of this provider (`already_linked`); nobody is signed
+      in.
+  - **Unlink**, only while another way to sign in remains: a password that signs in (under *Root
+    only*, only root's), or another linked provider that root has on. One change to an account's
+    links at a time (its row held), so two unlinks at once can't remove both ways in. The button is
+    disabled on the last way in, with the reason.
+  - Each link and unlink is audited (`auth.provider_linked`, `auth.provider_unlinked`, `via:
+    "account"` and the provider) and sends 189's security notice (`provider_linked`,
+    `provider_unlinked`, naming the provider). Google's link by its own address at sign-in sends
+    `provider_linked` too; a company provider's keeps 106's `sso_linked`.
 - **Brand buttons:**
   - **The assets:** each brand's standard button (Google's *Sign in with Google*, light in the light
-    theme and dark in the dark one; LinkedIn's *Sign in with LinkedIn*). They are static assets from
-    the vendors' official downloads, kept in `apps/web`, the logos unchanged. No vendor script loads
-    and the content security policy doesn't change.
+    theme and dark in the dark one; LinkedIn's *Sign in with LinkedIn*), built in `apps/web` to each
+    brand's rules (`features/sign-in/BrandButton.tsx`) with the logos unchanged as inline marks, so
+    the words can be translated. No vendor script loads and the content security policy doesn't
+    change.
   - **The words** (checked 2026-11-20):
     - **Google:** its download (`signin-assets.zip`) has the buttons in English only, and its
       guidelines say translating the text "is permitted and encouraged". So the Google button is
       built to Google's rules (the standard colour "G" unchanged, its colours, Google Sans Medium
       14/20, its padding), with *Sign in with Google*, *Sign up with Google* or *Continue with
       Google* translated in Ronne's messages for Brazilian Portuguese and Canadian French.
+    - **The font:** Google Sans Medium, self-hosted (owner, 2026-11-29): OFL-1.1 on Google Fonts
+      (`googlefonts/googlesans`), only weight 500 and the Latin subset, only on this button, listed
+      in the dependency policy's fonts and the third-party notices. Google's colours for each theme
+      are tokens (`--brand-google-*`); the "G" sits on white in the dark theme, as Google asks.
     - **LinkedIn:** no translated official buttons were found, and LinkedIn's brand site refuses
-      automated reading. The button stays in English for now (owner, 2026-11-20); task 6 checks
-      the brand resources by hand and switches if LinkedIn offers translations.
+      automated reading. The button stays in English for now (owner, 2026-11-20), built to
+      LinkedIn's published colours: its blue with the white "in" mark (owner, 2026-11-29, rather
+      than wait for the hand check); the check of the brand resources by hand is still owed, and
+      switches to translated buttons if LinkedIn offers them.
     - Ronne's messages hold the accessible name in all three languages.
   - **The layout:** social buttons sit together under "Or continue with". All are the same size, as
     each brand's guidelines ask, 44px tall on a coarse pointer. 157's marks stay on company provider
@@ -94,7 +126,43 @@ safety first, and the standards followed.
     only for errors and warnings). It is recorded in `CLAUDE.md` and MVP §15.
   - **Notices:** the logos are trademarks used under the vendors' guidelines, not MIT code. The
     third-party notices name them, with each guideline's address.
-- **Sessions:** 24 hours, never extended, like every provider's (106's decision 12).
+- **Authentication in sub-tabs** (owner, 2026-11-29): with the social providers, Admin › Settings ›
+  Authentication grows too long for one page. It becomes six sub-tabs, each with its own address
+  (`?tab=authentication&section=<id>`) and working without JavaScript: *Overview* (the sign-in
+  methods summary), *Providers*, *Accounts* (who may create accounts, self-registration),
+  *Passwords* (password sign-in, forgot password), *Two-factor* and *Tokens*. Links into the tab
+  land on the sub-tab that holds their panel. They are a segmented control (pills in a track), not
+  a second row of Settings' underlined tabs, the current pill's highlight sliding to the next one
+  (the View Transitions API; none under reduced motion) (owner, 2026-11-30).
+- **Brand marks in the settings** (owner, 2026-11-29): Google's and LinkedIn's marks also show
+  beside the provider wherever it's listed: the preset cards and the providers list in Admin ›
+  Settings › Authentication, and Account › Sign-in methods.
+- **A password, then two-factor, for accounts without one** (owner, 2026-11-29): an account a social
+  provider created has no password, and two-factor's setup asks for one. On Account › Sign-in
+  methods it may set a password within 10 minutes of a sign-in through a linked provider (the
+  linking proof), then turn two-factor on as anyone does. Only an account whose every linked
+  provider is social (owner, 2026-11-30): one with any company provider's link keeps the company's
+  protection, SCIM or not, as a password would outlive its removal there. Its links keep signing in. An account a
+  SCIM-enabled provider manages may neither set a password nor link a social provider, on the Account
+  page or by email at sign-in (`scim_managed`): the company decides how it signs in, and a password
+  or a Google link would outlive its removal there. A password's 128 at most counts UTF-16 units
+  too, as Better Auth does at sign-in, so a password of emoji is never stored that can't sign in
+  (every place a password is set shares the rule). The
+  Two-factor page tells an account without a password to set one first, rather than that it signs in
+  through its company, unless the company manages it.
+- **Root's Reset password on a SCIM-managed account** (owner, 2026-11-30): Admin › Users warns that
+  the password would outlive the account's removal at the company, and asks root to tick a box;
+  without it the reset is refused. The audit row records that root confirmed.
+- **The sign-in page** (owner, 2026-11-29): a refusal because the provider isn't the address's
+  authority, or the account is a root's, says an account already uses the address and points to
+  linking on Account › Sign-in methods (its own code, `link_first`); the other refusals keep the
+  general message. With both kinds on, the company providers sit under *With your organization* and
+  the social ones under *Or continue with*.
+- **Sessions:** 24 hours, never extended, like every provider's (106's decision 12). Known limit,
+  inherited from 106 and tracked in [#337](https://github.com/ronneai/ronne-marketplace/issues/337)
+  (owner, 2026-11-29): "never extended" rests on Better Auth's `dont_remember` cookie, so someone
+  who deletes it from their own browser gets a provider session extended to 30 days. 192's second
+  step caps its session's first 24 hours on the server, whatever the cookies say.
 
 **Out** (and where it goes instead):
 - **Sign in with Apple:** its own provider type (193).
@@ -121,8 +189,9 @@ safety first, and the standards followed.
 **A visitor signs in with Google.** On the sign-in page they choose **Sign in with Google** and
 pick their account at Google. Their address is `bob@gmail.com`, verified, with no account in Ronne.
 191's rules allow it, so Ronne creates a `user` in `global` with a personal workspace and no
-password, and lands on the home page. Once Bob turns two-factor on, every later Google sign-in asks
-for his code too.
+password, and lands on the home page. To turn two-factor on, Bob first sets a password on Account ›
+Sign-in methods (within 10 minutes of signing in with Google); from then on every Google sign-in
+asks for his code too.
 
 **Alice already has a password account, `alice@acme.com`**, and her Google account uses that
 address, but `acme.com` isn't Google's (no `hd` claim). **Sign in with Google** is refused. She
@@ -150,23 +219,34 @@ email, only from the Account page.
 - **The subject is already linked to another account:** link mode refuses (`linked_to_another`) and
   says so on the Account page. Nothing changes.
 - **Unlinking the last way in:** the button is disabled, with the reason.
-- **Root removes a provider:** its links go with it (106). People with no other way in ask root to
-  set a password for them (008/059's reset), or use forgot password if they have a password (194).
+- **Root removes a provider:** its links stay as rows but sign in no more and leave Account ›
+  Sign-in methods (106 keeps the `account` rows). People with no other way in ask root to set a
+  password for them (008/059's reset), or use forgot password if they have a password (194).
 - **LinkedIn sends no `email_verified`, or `false`:** refused (`unverified_email`), audited, and
   shown by *Test sign-in*.
 - **LinkedIn's discovery address or issuer changes:** the next sign-in fails as a provider error
   (106's *Failing* badge). The preset is data, so a patch release fixes it.
 - **A disabled account, or one awaiting approval (190):** refused as in 106, with the same
   messages.
-- **Root's own account:** never linked or signed in by a social provider unless root linked it
-  from Account.
+- **Root's own account:** never linked by email through a social provider; root links it from
+  Account. Someone linked by email as a user and later made root keeps signing in through that link
+  (owner, 2026-11-29), with two-factor after it when they have it on.
 - **A dark theme:** the dark variant of each brand's button. When the theme changes, the buttons
   change with it.
 - **No JavaScript:** the buttons are forms that post to the start action, as 106's are.
 
 ## Data
 
-- **No new table.**
+- **No new table.** Two-factor after a social provider adds one `verification` row per pending
+  second step, `2fa-provider-<identifier>`, beside Better Auth's own `2fa-<identifier>` and its
+  attempts counter: the provider's id, nothing personal, expiring with the challenge (10 minutes)
+  and used up by the session it opens. The session check (200) reads it in place of the password
+  fingerprint row; a second step with neither row is refused. Under *Root only* password sign-in
+  (106), a provider's second step still finishes: the policy is for passwords. While root has the
+  provider off, its second step is refused (checked when the code arrives, as *Root only* is). The session it opens is capped at 24 hours on the server,
+  whatever cookies the browser sends back. Its `auth.signed_in`
+  row says `via: "sso"` and the provider, and `auth.sso_signed_in` follows it, as without
+  two-factor.
   - A link is a Better Auth `account` row (`provider_id` = the provider's id, `account_id` = the
     subject), as in 106 (`kysely-sso-repository.ts`). *Linked on* is that row's `created_at`.
   - The `kind`, `authority`, `discoveryUrl` and the token authentication method are preset data, not
@@ -174,13 +254,14 @@ email, only from the Account page.
 - **Audit:**
   - New events `auth.provider_linked` and `auth.provider_unlinked` (`via: "account"`, the
     provider).
-  - New refusal reasons for `auth.sso_refused` and *Test sign-in*: `not_authority` and
+  - New refusal reasons for `auth.sso_failed` and *Test sign-in*: `not_authority` and
     `root_not_linked`.
 
 ## Documentation
 
-- **Authentication** (`authentication#google`, `authentication#linkedin`): setting up each, the
-  consent screen and the verification Google asks for, LinkedIn's limits, and how linking works.
+- **Provider guides** (`provider-guides#google-account`, `provider-guides#linkedin`): setting up
+  each, the consent screen and the verification Google asks for, LinkedIn's limits, and how
+  linking works (each preset links to its own section from the provider form, as 106's do).
 - **Signing in** (`account#signing-in`): the social buttons, two-factor after them, and why an
   existing account must be linked first.
 - **Your account** (`account#sign-in-methods`, new): the list, Link, Unlink and the emails.
@@ -196,8 +277,9 @@ email, only from the Account page.
 - [ ] A social provider links by email only for its authority's domains: Google with `gmail.com`,
   and a Workspace domain only with a matching `hd`. Otherwise it refuses `not_authority`; LinkedIn
   never links by email.
-- [ ] A social provider never links to, or signs in as, a root account it wasn't linked to from
-  Account. Company providers are unchanged.
+- [ ] A social provider never links a root account by email; a link that already exists signs
+  in. Company providers are unchanged.
+- [ ] A provider with a social preset but another issuer than the preset's links nobody by email.
 - [ ] After a social provider, two-factor is asked whenever the account has it on, before any
   session; company providers still skip it.
 - [ ] Account › Sign-in methods lists, links (after the password and two-factor) and unlinks. It
@@ -216,7 +298,9 @@ email, only from the Account page.
    a provider that once verified someone's address could take over that account.
 3. **Social providers never claim a root account by themselves** (owner, 2026-11-20). A consumer
    account is outside the company's control. Root links one on purpose, after their password and
-   two-factor.
+   two-factor. A link made by email while the account was a user's still signs in after it becomes
+   root (owner, 2026-11-29): dropping it, or recording how each link was made, would lock out a root
+   whose only way in is that provider, and Ronne's two-factor still follows it.
 4. **Two-factor is asked after a social provider** (owner, 2026-11-20). A company provider applies
    the company's MFA; a consumer account's protection is unknown, so Ronne's own applies.
 5. **Brand buttons as static assets** (owner, 2026-11-20, "their standard buttons with their

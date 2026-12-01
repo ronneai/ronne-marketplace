@@ -245,6 +245,9 @@
     "isRoot": "{email} est un root.",
     "enableBody": "La personne peut se reconnecter. Ses jetons d’accès révoqués le restent.",
     "resetBody": "Cela déconnecte la personne partout et révoque ses jetons d’accès.",
+    "resetScimTitle": "{provider} gère ce compte au moyen de SCIM",
+    "resetScimBody": "Un mot de passe permet à cette personne de se connecter même après que {provider} l’a retirée, jusqu’à ce que vous désactiviez le compte ici.",
+    "resetScimConfirm": "Je comprends : réinitialiser le mot de passe quand même",
     "twoFactorBody": "En cas de téléphone perdu et de codes de secours perdus. Cela désactive la double authentification et déconnecte la personne partout et révoque ses jetons d’accès; elle se connecte avec son seul mot de passe et la configure de nouveau si on l’exige d’elle.",
     "scimTitle": "{provider} gère ce compte par SCIM.",
     "scimBody": "Sa prochaine synchronisation remet le compte comme le dit le fournisseur : modifiez-le là aussi.",
@@ -692,7 +695,10 @@
           "lookalike_email": "la base de données la juge égale à l’adresse d’un compte (accents, formes de lettres ou caractères invisibles)",
           "link_off": "le compte existe, et le fournisseur ne lie pas par courriel",
           "domain_not_listed": "le compte existe, mais son domaine n’est pas dans la liste du fournisseur",
-          "linked_to_another": "le compte est lié à une autre personne chez le fournisseur"
+          "linked_to_another": "le compte est lié à une autre personne chez le fournisseur",
+          "not_authority": "le compte existe, et le fournisseur n’est pas l’autorité de son adresse",
+          "root_not_linked": "le compte est celui d’un root et n’est pas lié à ce fournisseur",
+          "scim_managed": "le compte est géré par un fournisseur au moyen de SCIM"
         },
         "twoFactorPolicies": {
           "optional": "personne (facultatif)",
@@ -858,6 +864,7 @@
           "password_change_requested": "{required, select, false {A cessé de demander un nouveau mot de passe à la prochaine connexion de <name>{who}</name>{via}} other {A demandé un nouveau mot de passe à la prochaine connexion de <name>{who}</name>{via}}}",
           "two_factor_reset": "A désactivé la double authentification de <name>{who}</name>{ended}{via}",
           "password_changed": "{required, select, true {A choisi son propre mot de passe, comme root l’a demandé} other {A changé son mot de passe}}{ended}",
+          "password_set": "A défini un mot de passe pour son compte, qui n’en avait pas, sur sa page Compte",
           "created": "A créé <name>{email}</name> comme {role}{change, select, true {, en demandant un nouveau mot de passe à sa première connexion} other {}}{sso, select, true { à sa première connexion avec <code>{provider}</code>} other {}}",
           "sso_linked": "A lié <name>{email}</name> au fournisseur d’identité <code>{provider}</code> (par courriel vérifié)",
           "role_changed": "A fait passer <name>{who}</name> du rôle {from} au rôle {to}",
@@ -873,6 +880,8 @@
         "auth": {
           "signed_in": "{sso, select, true {Connexion avec <code>{provider}</code>} other {{remember, select, true {Connexion (mémorisée pendant 30 jours)} other {Connexion}}}}",
           "sso_signed_in": "Connexion avec le fournisseur d’identité <code>{provider}</code>",
+          "provider_linked": "A lié le fournisseur de connexion <code>{provider}</code> sur sa page Compte",
+          "provider_unlinked": "A retiré le fournisseur de connexion <code>{provider}</code> sur sa page Compte",
           "sso_failed": "Échec de connexion avec <code>{provider}</code>{hasEmail, select, true { pour <name>{email}</name>} other {}} : {why}",
           "device_started": "A demandé un code de connexion pour <name>{label}</name> ({clientId} login --web)",
           "device_approved": "A approuvé le code de connexion de <name>{label}</name>{hasIp, select, true {, demandé depuis {ip}} other {}}",
@@ -978,6 +987,11 @@
         },
         "mail": {
           "test_sent": "A envoyé un courriel d’essai{result, select, sent {, accepté par le fournisseur} retry {, pas encore parti ({reason})} failed {, qui a échoué ({reason})} other {}}"
+        },
+        "git_repository": {
+          "created": "A lié le dépôt git <code>{repository}</code> sur {host}{token, select, set {, avec un jeton} other {}}",
+          "updated": "A modifié le dépôt git <code>{repository}</code>{token, select, set {, et défini son jeton} replaced {, et remplacé son jeton} removed {, et retiré son jeton} other {}}",
+          "removed": "A retiré le dépôt git <code>{repository}</code>{token, select, removed {, et son jeton} other {}}"
         }
       }
     },
@@ -997,6 +1011,7 @@
       "feeds": "Flux de plugins",
       "authentication": "Authentification",
       "email": "Courriel",
+      "git": "Dépôts git",
       "privacy": "Confidentialité",
       "notice": "Avis",
       "scan": "Analyse de sécurité",
@@ -1157,6 +1172,7 @@
       "needsApprovalNoMail": "Configurez d’abord le courriel avec le contact de l’instance : le titulaire d’un compte en attente reçoit la réponse d’un root par courriel.",
       "linkByEmail": "Lier les comptes existants par courriel vérifié, dans les domaines permis seulement",
       "linkByEmailAny": "Désactivé avec N’importe quel domaine : un fournisseur auquel on se fie pour tous les domaines pourrait s’approprier n’importe quel compte, y compris celui du root.",
+      "linkByEmailSocial": "Désactivé pour un fournisseur social : il ne lie un compte existant par courriel que pour les adresses qui lui appartiennent (Google : gmail.com, googlemail.com et les domaines Workspace qu’il confirme; LinkedIn : aucune), jamais celui d’un root. Les autres le lient depuis leur page Compte.",
       "groupsLegend": "Groupes",
       "groupsClaim": "Claim des groupes",
       "warnTitle": "L’espace de travail d’un groupe a été supprimé.",
@@ -1622,7 +1638,8 @@
       "warnings": {
         "blocked": "{domain} est bloqué, donc {way} ne peut pas y créer de comptes.",
         "approvalWithoutMail": "Avec {way}, les nouveaux comptes attendent l’approbation, mais le courriel n’est pas configuré : personne ne recevra la réponse d’un root."
-      }
+      },
+      "byAuthority": "Ses propres adresses"
     },
     "signUp": {
       "title": "Inscription",
@@ -1687,6 +1704,105 @@
       "done": {
         "saved": "Mot de passe oublié par courriel enregistré.",
         "unchanged": "Rien n’a changé."
+      }
+    },
+    "authSections": {
+      "label": "Authentification",
+      "overview": "Aperçu",
+      "providers": "Fournisseurs",
+      "accounts": "Comptes",
+      "passwords": "Mots de passe",
+      "two-factor": "Deux facteurs",
+      "tokens": "Jetons"
+    },
+    "git": {
+      "title": "Dépôts git",
+      "intro": "Liez des dépôts sur GitHub, GitLab, Bitbucket, Azure DevOps ou tout hébergeur git en HTTPS ou HTTP, pour que Ronne y pousse les marketplaces de plugins, ou en importe. Chacun garde son jeton chiffré ; personne ne le revoit.",
+      "empty": "Aucun dépôt n’est encore lié.",
+      "add": "Ajouter un dépôt",
+      "addTitle": "Ajouter un dépôt git",
+      "editTitle": "Modifier {name}",
+      "edit": "Modifier",
+      "editAria": "Modifier {name}",
+      "remove": "Retirer",
+      "removeAria": "Retirer {name}",
+      "removeTitle": "Retirer {name} ?",
+      "removeBody": "Ronne cesse de l’utiliser et oublie son jeton. Ce qui y a été poussé reste chez l’hébergeur.",
+      "removeSubmit": "Retirer le dépôt",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "testButton": "Tester la connexion",
+      "columns": {
+        "name": "Nom",
+        "host": "Hébergeur",
+        "branch": "Branche",
+        "use": "Sert à",
+        "token": "Jeton",
+        "visibility": "Visibilité",
+        "actions": "Actions"
+      },
+      "uses": {
+        "push": "Pousser",
+        "read": "Lire",
+        "both": "Pousser et lire"
+      },
+      "hostKinds": {
+        "github": "GitHub",
+        "gitlab": "GitLab",
+        "bitbucket": "Bitbucket",
+        "azure-devops": "Azure DevOps",
+        "other": "Un autre hébergeur"
+      },
+      "tokenStates": {
+        "set": "Jeton défini",
+        "none": "Aucun jeton",
+        "unreadable": "Le jeton enregistré ne peut pas être lu : saisissez-le de nouveau"
+      },
+      "visibilities": {
+        "private": "Privé",
+        "internal": "Interne",
+        "public": "Public",
+        "unknown": "Inconnue"
+      },
+      "visibilityRead": "lue <time></time>",
+      "fields": {
+        "name": "Nom",
+        "nameHint": "Lettres minuscules, chiffres et traits d’union, 40 au plus : affiché dans cette liste et le journal d’audit.",
+        "url": "Adresse",
+        "urlHint": "L’adresse https:// ou http:// du dépôt, comme https://github.com/acme/plugins.git ou le serveur git de votre entreprise.",
+        "hostKind": "Hébergeur",
+        "hostKindGuess": "D’après l’adresse ({kind})",
+        "branch": "Branche",
+        "use": "Sert à",
+        "username": "Nom d’utilisateur",
+        "usernameHint": "Seulement si votre hébergeur en demande un avec le jeton. Vide, Ronne envoie celui qu’attend votre hébergeur.",
+        "token": "Jeton",
+        "tokenHint": "En écriture seule : Ronne le garde chiffré et ne le montre plus jamais. Laissez vide pour un dépôt public que vous ne faites que lire.",
+        "tokenKept": "Un jeton est enregistré. Laissez vide pour le garder, ou saisissez-en un nouveau pour le remplacer.",
+        "tokenUnreadable": "Le jeton enregistré ne peut pas être lu avec l’AUTH_SECRET de ce serveur : saisissez-le de nouveau.",
+        "removeToken": "Retirer le jeton enregistré"
+      },
+      "tokenHelp": {
+        "github": "GitHub : un jeton à portée fine pour ce seul dépôt, avec Contents : lecture et écriture (lecture seule, pour lire).",
+        "gitlab": "GitLab : un jeton d’accès de projet avec write_repository (read_repository, pour lire) et read_api, pour que GitLab dise si le projet est privé.",
+        "bitbucket": "Bitbucket : un jeton d’accès de dépôt avec Repositories : write (read, pour lire).",
+        "azure-devops": "Azure DevOps : un jeton d’accès personnel de cette organisation, avec Code : lecture et écriture (lecture, pour lire) et Project and Team : lecture.",
+        "other": "Un autre hébergeur : ce qu’il délivre pour git en HTTPS ou HTTP."
+      },
+      "test": {
+        "found": "{host} atteint, branche {branch} trouvée.",
+        "noBranch": "{host} atteint ; il n’y a pas encore de branche {branch}.",
+        "noBranchPush": "C’est bien pour une poussée : Ronne la crée.",
+        "refused": "Le jeton a été refusé.",
+        "refusedNoToken": "L’hébergeur a refusé sans jeton : ce dépôt en demande un.",
+        "notFound": "Le dépôt est introuvable, ou le jeton ne le voit pas.",
+        "unreachable": "Impossible d’atteindre {host}.",
+        "visibility": {
+          "private": "L’hébergeur dit que ce dépôt est privé.",
+          "internal": "L’hébergeur dit que ce dépôt est interne : tous ceux qui ont accès à l’hébergeur le voient.",
+          "public": "L’hébergeur dit que ce dépôt est public.",
+          "unknown": "Ronne n’a pas pu lire si ce dépôt est privé."
+        }
       }
     }
   },

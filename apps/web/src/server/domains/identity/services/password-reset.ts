@@ -62,6 +62,8 @@ export type PasswordResetDeps = {
   minimumMs?: number;
   /** Waits; tests pass their own. */
   wait?: (ms: number) => Promise<void>;
+  /** A monotonic clock in milliseconds for the floor (`performance.now`); tests pass their own. */
+  clock?: () => number;
   /** Hashes the new password as sign-in reads it (argon2id). */
   hasher: PasswordHasher;
   /** The account's two-factor (105), checked with no session at the reset's two-factor step. */
@@ -106,12 +108,13 @@ export const requestReset = async (
   deps: PasswordResetDeps,
   input: ResetRequest,
 ): Promise<ResetRequested> => {
-  const started = performance.now();
+  const clock = deps.clock ?? (() => performance.now());
+  const started = clock();
   try {
     return await answer(deps, input);
   } finally {
     // Every answer, refusals included, at the same moment after the request began.
-    const left = (deps.minimumMs ?? RESET_ANSWER_MS) - (performance.now() - started);
+    const left = (deps.minimumMs ?? RESET_ANSWER_MS) - (clock() - started);
     if (left > 0) await (deps.wait ?? sleep)(left);
   }
 };
@@ -350,11 +353,12 @@ export const checkResetCode = async (
   deps: PasswordResetDeps,
   input: { token: string | null; code: unknown; ip: string | null },
 ): Promise<StepChecked> => {
-  const started = performance.now();
+  const clock = deps.clock ?? (() => performance.now());
+  const started = clock();
   try {
     return await codeAnswer(deps, input);
   } finally {
-    const left = (deps.minimumMs ?? RESET_ANSWER_MS) - (performance.now() - started);
+    const left = (deps.minimumMs ?? RESET_ANSWER_MS) - (clock() - started);
     if (left > 0) await (deps.wait ?? sleep)(left);
   }
 };

@@ -48,13 +48,18 @@ export const betterAuthSessionStore = (auth: Auth): SessionStore => {
       }
     },
 
-    async startSession(headers, userId) {
+    async startSession(headers, userId, options) {
       try {
         const { headers: responseHeaders, response } = await auth.api.ronneSsoSession({
-          body: { userId },
+          body: {
+            userId,
+            ...(options?.twoFactor ? { twoFactor: true, provider: options.provider } : {}),
+          },
           headers,
           returnHeaders: true,
         });
+        if (response.challenge) return { headers: responseHeaders, challenge: true as const };
+        if (!response.sessionId) return null;
         return { headers: responseHeaders, session: { userId, sessionId: response.sessionId } };
       } catch (error) {
         if (isRefusal(error)) return null;

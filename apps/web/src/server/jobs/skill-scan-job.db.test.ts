@@ -17,8 +17,8 @@ import { toDbDate } from "../db/dates";
 import { newId } from "../db/ids";
 import { GLOBAL_WORKSPACE_ID } from "../db/migrations/0019_workspaces";
 import { createTestDb, type TestDb } from "../db/testing/test-db";
-import type { Resolver } from "../domains/scans/models/endpoint";
 import { sealScanKey } from "../domains/settings/models/scan-key";
+import type { Resolver } from "../net/endpoint";
 import { runSkillScansOn, SKILL_SCAN_JOB } from "./skill-scan-job";
 
 // Runs on the database in TEST_DATABASE_URL (in-memory SQLite by default; 004 runs all of them).

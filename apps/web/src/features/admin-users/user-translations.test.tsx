@@ -301,3 +301,28 @@ describe("erase, download and workspaces in three languages (132)", () => {
     });
   }
 });
+
+describe("root's reset of a SCIM-managed account (192)", () => {
+  it.each([
+    ["en", "SCIM Co manages this account through SCIM", "I understand: reset the password anyway"],
+    ["pt", "SCIM Co gerencia esta conta via SCIM", "Entendo: redefinir a senha mesmo assim"],
+    [
+      "fr",
+      "SCIM Co gère ce compte au moyen de SCIM",
+      "Je comprends : réinitialiser le mot de passe quand même",
+    ],
+  ] as const)("warns and asks for the box, in %s", (locale, title, confirm) => {
+    const html = render(
+      <ActionForm kind="reset" user={{ ...row, managedBy: "SCIM Co" }} onDone={() => {}} />,
+      locale,
+    );
+    expect(html).toContain(title);
+    expect(html).toContain(confirm);
+    expect(html).toMatch(/<input[^>]*required=""[^>]*name="scimConfirm"/);
+  });
+
+  it("asks nothing for an account SCIM doesn't manage", () => {
+    const html = render(<ActionForm kind="reset" user={row} onDone={() => {}} />, "en");
+    expect(html).not.toContain("scimConfirm");
+  });
+});

@@ -3,8 +3,10 @@ import { getTranslations } from "next-intl/server";
 import { AuthShell } from "@/components/auth-shell/AuthShell";
 import { Help } from "@/components/help/Help";
 import { SignUpForm } from "@/features/sign-up/SignUpForm";
+import { SignUpProviders } from "@/features/sign-up/SignUpProviders";
 import { currentPath, requestChoosableLocales, requestLocale } from "@/i18n/server";
 import { loadConfig } from "@/server/config";
+import { signUpProviders } from "@/server/domains/identity/actions/password-policy";
 import { getCurrentUser } from "@/server/domains/identity/actions/session";
 import { signUpOpenness } from "@/server/domains/identity/actions/sign-up";
 import { formStamp, issueChallenge } from "@/server/domains/identity/models/sign-up-guard";
@@ -27,6 +29,8 @@ const SignUp = async () => {
   const policy = await signUpOpenness(app);
   if (!policy.open) notFound();
   const t = await getTranslations("auth.signUp");
+  // The social providers that may create accounts (192), worded *Sign up with …*.
+  const providers = await signUpProviders(app);
   const now = new Date();
   return (
     <AuthShell here={await currentPath()} languages={await requestChoosableLocales()}>
@@ -46,6 +50,7 @@ const SignUp = async () => {
         termsVersion={policy.termsVersion}
         locale={await requestLocale()}
       />
+      <SignUpProviders providers={providers} />
       <p className="text-sm text-muted">
         {t("haveAccount")}{" "}
         <a href="/sign-in" className="text-link underline-offset-2 hover:underline">

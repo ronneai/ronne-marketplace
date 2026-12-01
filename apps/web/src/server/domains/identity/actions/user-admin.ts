@@ -109,6 +109,7 @@ export const adminResetPassword = async (
   password?: string,
   app: AppAuth = getAppAuth(),
   requireChange = true,
+  scimConfirmed = false,
 ) => {
   return service.resetPassword(
     deps(app),
@@ -116,6 +117,7 @@ export const adminResetPassword = async (
     userId,
     password,
     requireChange,
+    scimConfirmed,
   );
 };
 

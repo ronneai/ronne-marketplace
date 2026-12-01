@@ -5,6 +5,7 @@ import { ProviderFlowError, ProviderSecretUnreadableError } from "../exceptions/
 import type { ProviderWithSecret } from "../models/auth-provider-type";
 import { clientIp } from "../models/client-ip";
 import { type IdentityProvider, redirectUriFor } from "../models/identity-provider";
+import { type OidcPreset, oidcPreset } from "../models/oidc-presets";
 import type { ProviderTypeRegistry } from "../models/provider-types";
 import { safeNextPath } from "../models/route-guard";
 import { COOKIE_PREFIX } from "../models/session-cookie";
@@ -16,6 +17,7 @@ import { decryptSecret } from "../repositories/provider-secrets";
 import { PROVIDER_TYPES } from "../repositories/provider-type-registry";
 import type { SsoSignInState } from "../repositories/sso-repository";
 import { type SsoNotAllowed, signInWithProvider } from "../services/sso-sign-in";
+import { finishLink } from "./sso-link";
 import { finishTestSignIn } from "./test-sign-in";
 
 /**
@@ -39,7 +41,9 @@ export type SsoErrorCode =
   | "provider_error"
   | "unavailable"
   | "expired"
-  | "rate_limited";
+  | "rate_limited"
+  /** An account already uses the address and the provider may not claim it: link it first (192). */
+  | "link_first";
 
 const log = logger.child({ domain: "identity" });
 
@@ -60,6 +64,8 @@ export type SsoOptions = {
   /** The instance's bucket for requests whose client address isn't known. */
   sharedLimiter?: RateLimiter;
   now?: () => Date;
+  /** The preset for a provider's preset id; tests make the fake provider a social preset's issuer. */
+  presets?: (id: string) => OidcPreset;
 };
 
 /** Whether this start or callback may go on: per client IP, or the shared bucket without one. */
@@ -141,7 +147,12 @@ export type StartResult =
  */
 export const startSsoSignIn = async (
   headers: Headers,
-  input: { provider: string; next?: string | null; test?: SsoSignInState["test"] },
+  input: {
+    provider: string;
+    next?: string | null;
+    test?: SsoSignInState["test"];
+    link?: SsoSignInState["link"];
+  },
   app: AppAuth = getAppAuth(),
   options: SsoOptions = {},
 ): Promise<StartResult> => {
@@ -186,6 +197,7 @@ export const startSsoSignIn = async (
       keep: started.keep,
       next: safeNextPath(input.next),
       test: input.test ?? null,
+      link: input.link ?? null,
     },
     now,
     new Date(now.getTime() + STATE_TTL_SECONDS * 1000),
@@ -239,7 +251,7 @@ export const completeSsoSignIn = async (
 
   const fail = async (
     reason: SsoErrorCode,
-    extra: { email?: string; detail?: string; why?: SsoNotAllowed } = {},
+    extra: { email?: string; detail?: string; why?: SsoNotAllowed; shown?: SsoErrorCode } = {},
   ) => {
     log.event("auth.sso_failed", { provider: providerId, reason, detail: extra.detail });
     await sso.recordAudit(
@@ -257,7 +269,7 @@ export const completeSsoSignIn = async (
       },
       now,
     );
-    const query = new URLSearchParams({ error: reason });
+    const query = new URLSearchParams({ error: extra.shown ?? reason });
     if (next !== "/") query.set("next", next);
     return redirect(`${baseURL}/sign-in?${query}`);
   };
@@ -273,15 +285,31 @@ export const completeSsoSignIn = async (
   next = safeNextPath(taken.state.next);
 
   const stored = await providers.find(providerId);
+  const run = () => {
+    if (!stored) throw new Error("no provider");
+    return (options.types ?? PROVIDER_TYPES)
+      .get(stored.provider.type)
+      .complete(withSecret(stored.provider, stored.secretEnc, secret), {
+        url,
+        redirectUri: redirectUriFor(baseURL, providerId),
+        keep: taken.state.keep,
+      });
+  };
+  // Link mode (192): back to Account › Sign-in methods, signing nobody in.
+  if (taken.state.link) {
+    const location = await finishLink({
+      app,
+      headers,
+      provider: stored?.provider.enabled ? stored.provider : null,
+      userId: taken.state.link.userId,
+      run,
+      ip,
+      now,
+    });
+    return redirect(`${baseURL}${location}`);
+  }
   if (!stored || (!stored.provider.enabled && !taken.state.test)) return fail("unavailable");
   const type = (options.types ?? PROVIDER_TYPES).get(stored.provider.type);
-
-  const run = () =>
-    type.complete(withSecret(stored.provider, stored.secretEnc, secret), {
-      url,
-      redirectUri: redirectUriFor(baseURL, providerId),
-      keep: taken.state.keep,
-    });
 
   // A *Test sign-in* (106): shows what came back, changes nothing, opens no session.
   if (taken.state.test) {
@@ -309,7 +337,13 @@ export const completeSsoSignIn = async (
     return fail(error.reason, { detail: error.detail });
   }
 
-  const outcome = await signInWithProvider(sso, stored.provider, identity, { ip, now });
+  const outcome = await signInWithProvider(
+    sso,
+    stored.provider,
+    identity,
+    { ip, now },
+    options.presets,
+  );
   // Created and waiting for a root's approval (191): said, as sign-up says it, with no session.
   if (!outcome.ok && outcome.reason === "awaiting_approval") {
     await providers.recordSignIn(providerId, now);
@@ -317,11 +351,34 @@ export const completeSsoSignIn = async (
     if (next !== "/") query.set("next", next);
     return redirect(`${baseURL}/sign-in?${query}`);
   }
-  if (!outcome.ok) return fail(outcome.reason, { email: identity.email, why: outcome.why });
+  if (!outcome.ok)
+    return fail(outcome.reason, {
+      email: identity.email,
+      why: outcome.why,
+      // Not the provider's to claim (192): the page says to link it from the account first. The
+      // audit keeps the reason.
+      ...(outcome.why === "not_authority" || outcome.why === "root_not_linked"
+        ? { shown: "link_first" as const }
+        : {}),
+    });
 
-  const session = await betterAuthSessionStore(app.auth).startSession(headers, outcome.userId);
-  // Disabled between the decision and the session: the same answer as a disabled account.
+  // After a social provider, Ronne's own two-factor when the account has it on (192): a consumer
+  // account's protection is unknown. A company provider applies the company's (106).
+  const social = (options.presets ?? oidcPreset)(stored.provider.preset).kind === "social";
+  const session = await betterAuthSessionStore(app.auth).startSession(headers, outcome.userId, {
+    twoFactor: social,
+    provider: providerId,
+  });
+  // Disabled between the decision and the session: the same answer as a disabled account (with
+  // two-factor, the second step refuses it instead, before any session).
   if (!session) return fail("disabled", { email: identity.email });
+  // The second step, as after a password: no session until the code is right. The provider
+  // answered, so its last sign-in is now, whether or not the code follows.
+  if ("challenge" in session) {
+    await providers.recordSignIn(providerId, now);
+    const step = next === "/" ? "" : `?${new URLSearchParams({ next })}`;
+    return redirect(`${baseURL}/sign-in/two-factor${step}`, session.headers.getSetCookie());
+  }
   await sso.recordAudit(
     {
       actorId: outcome.userId,

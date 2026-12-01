@@ -11,6 +11,11 @@ const { include = [], ...shared } = testDefaults;
 const dbInclude = include.map((pattern) =>
   pattern.replace(/\.test\.\{ts,tsx\}$/, ".db.test.{ts,tsx}"),
 );
+// The tests that need a git server (152): *.git.test.ts, run only by `pnpm test:git`, against the
+// local Gitea of `pnpm test:git:up` (docker/test-git-server.compose.yml).
+const gitInclude = include.map((pattern) =>
+  pattern.replace(/\.test\.\{ts,tsx\}$/, ".git.test.{ts,tsx}"),
+);
 // `pnpm test:runtime` (188) runs what runs on a person's Node.js, on the oldest version we support:
 // the component tests (`*.test.tsx`) render markup the same on every version, so they run only in
 // the full `pnpm test`, on the target. Both projects leave them out, should a `*.db.test.tsx` appear.
@@ -47,7 +52,7 @@ export default defineConfig({
         test: {
           name: "unit",
           include,
-          exclude: [...dbInclude, ...runtimeExclude],
+          exclude: [...dbInclude, ...gitInclude, ...runtimeExclude],
           env: { RONNE_ENV_FILE: ".env.unit-tests-have-none", DATABASE_URL: "", AUTH_SECRET: "" },
           // next-intl's hooks read the real message files, in English unless a test says otherwise (129).
           setupFiles: ["./src/test/intl-setup.ts"],
@@ -67,6 +72,19 @@ export default defineConfig({
           globalSetup: ["./src/server/db/testing/db-global-setup.ts"],
           // Real schema changes on MySQL, MariaDB and PostgreSQL can take longer than Vitest's 5s
           // default on a shared CI machine (a MySQL migration test timed out there in PR #11).
+          testTimeout: 30_000,
+          hookTimeout: 30_000,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "git",
+          include: gitInclude,
+          env: {
+            RONNE_ENV_FILE: ".env.git-tests-have-none",
+            TEST_GIT_SERVER_URL: process.env.TEST_GIT_SERVER_URL ?? "http://127.0.0.1:53000",
+          },
           testTimeout: 30_000,
           hookTimeout: 30_000,
         },

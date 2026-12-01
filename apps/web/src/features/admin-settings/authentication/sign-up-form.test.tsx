@@ -88,7 +88,7 @@ describe("the Self-registration panel (190)", () => {
     expect(links).toEqual([
       "/admin/settings?tab=email",
       "/admin/settings?tab=email",
-      "/admin/settings?tab=authentication",
+      "/admin/settings?tab=authentication&section=passwords#password-sign-in",
     ]);
     expect(blockersOf({ mail: true, contact: false, password: true })).toEqual(["contact"]);
   });

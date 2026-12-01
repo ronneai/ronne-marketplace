@@ -1,6 +1,6 @@
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
-import { isIPv6, type LookupFunction } from "node:net";
+import { pinnedLookup } from "../../../net/pinned-lookup";
 
 /**
  * Test connection (136): one GET to the provider's list of models, with the key, saying only
@@ -20,21 +20,6 @@ export type Probe = (target: ProbeTarget) => Promise<ProbeResult>;
 
 /** How long Test connection waits for an answer. */
 export const PROBE_TIMEOUT_MS = 10_000;
-
-/** A lookup that gives the checked addresses whatever DNS says now, so a changed answer can't redirect it. */
-const pinnedLookup =
-  (addresses: readonly string[]): LookupFunction =>
-  (_hostname, options, callback) => {
-    const all = addresses.map((address) => ({ address, family: isIPv6(address) ? 6 : 4 }));
-    const first = all[0];
-    if (!first) {
-      callback(Object.assign(new Error("no address"), { code: "ENOTFOUND" }), "", 0);
-      return;
-    }
-    if (typeof options === "object" && options.all)
-      (callback as unknown as (e: null, a: typeof all) => void)(null, all);
-    else callback(null, first.address, first.family);
-  };
 
 export const providerProbe =
   (timeoutMs = PROBE_TIMEOUT_MS): Probe =>

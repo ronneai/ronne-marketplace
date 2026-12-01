@@ -89,7 +89,9 @@ the repository.
   - **On / Off** (off by default: it fetches from the internet);
   - **Who may import:** everyone who may create drafts, moderators and admins, or root only;
   - **Hosts:** the hosts imports may fetch from, `github.com` and `gitlab.com` by default; any other
-    must be added, and 152's URL checks apply (no internal addresses unless in `RONNE_GIT_HOSTS`);
+    must be added, and 136's address checks apply to what a person types here (no internal
+    addresses): a repository on the company's own network is imported through one root linked in
+    152, which takes any git URL (152's decision 5, owner, 2026-11-30);
   - **skills.sh search:** off by default; when on, searches go from the server to skills.sh and the
     page says so;
   - **Licences:** the list above;

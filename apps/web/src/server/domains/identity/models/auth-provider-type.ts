@@ -32,6 +32,11 @@ export type VerifiedIdentity = {
   name: string | null;
   /** The values of the groups claim, or null when the claim was missing. */
   groups: string[] | null;
+  /**
+   * The ID token's `hd` (the Google Workspace domain the account belongs to), lowercased; null when
+   * absent. Read only by a preset whose authority covers hosted domains (192).
+   */
+  hostedDomain: string | null;
 };
 
 /** A provider with its secret decrypted, for the type's network calls only. */

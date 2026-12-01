@@ -29,12 +29,15 @@ export const AUDIT_ACTIONS = [
   "auth.sign_in_failed",
   "auth.signed_out",
   "user.password_changed",
+  "user.password_set",
   "auth.two_factor_enabled",
   "auth.two_factor_disabled",
   "auth.backup_codes_regenerated",
   "auth.two_factor_failed",
   "auth.sso_signed_in",
   "auth.sso_failed",
+  "auth.provider_linked",
+  "auth.provider_unlinked",
   "auth.sign_up_requested",
   "auth.sign_up_code_failed",
   "auth.device_started",
@@ -124,6 +127,9 @@ export const AUDIT_ACTIONS = [
   "feedback.handled",
   "feedback.deleted",
   "mail.test_sent",
+  "git_repository.created",
+  "git_repository.updated",
+  "git_repository.removed",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -144,6 +150,7 @@ export const AUDIT_ACTION_GROUPS = [
   "feedback",
   "settings",
   "mail",
+  "git_repository",
   "instance",
   "scim",
 ] as const;

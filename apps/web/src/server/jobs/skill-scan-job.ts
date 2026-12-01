@@ -1,5 +1,4 @@
 import type { AppConfig } from "../config";
-import { checkEndpoint, parseAllowedHosts, type Resolver } from "../domains/scans/models/endpoint";
 import type { ScanError } from "../domains/scans/models/scan";
 import {
   kyselyContentScanRepository,
@@ -17,6 +16,7 @@ import { systemResolver } from "../domains/scans/services/system-resolver";
 import { kyselySettingsRepository } from "../domains/settings/repositories/kysely-settings-repository";
 import { skillScanPolicy } from "../domains/settings/services/settings";
 import { storedScanSetup } from "../domains/settings/services/skill-scan-setup";
+import { checkEndpoint, parseAllowedHosts, type Resolver } from "../net/endpoint";
 import { type JobDeps, type JobRun, runJob } from "./run-job";
 
 /** The security scan of submissions as a job (135): the queue, one scan at a time, under the lease. */

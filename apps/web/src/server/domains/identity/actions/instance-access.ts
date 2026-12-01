@@ -1,6 +1,7 @@
 import { reseal } from "../../../crypto/sealed";
 import type { Db } from "../../../db/create-db";
 import type { DatabaseDialect } from "../../../db/url";
+import { resealToken } from "../../git/models/git-repository";
 import { outboxBodyPurpose } from "../../mail/models/outbox";
 import { resealSetting } from "../../settings/models/instance-secrets";
 import { ProviderSecretUnreadableError } from "../exceptions/errors";
@@ -50,6 +51,9 @@ export const endSessionsForNewSecret = (
     secrets ? (key, stored) => resealSetting(secrets.from, secrets.to, key, stored) : undefined,
     secrets
       ? (id, stored) => reseal(secrets.from, secrets.to, outboxBodyPurpose(id), stored)
+      : undefined,
+    secrets
+      ? (id, url, stored) => resealToken(secrets.from, secrets.to, id, new URL(url).origin, stored)
       : undefined,
   );
 
