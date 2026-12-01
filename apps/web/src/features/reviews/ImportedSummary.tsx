@@ -1,6 +1,8 @@
 import { useTranslations } from "next-intl";
+import { Help } from "@/components/help/Help";
 import type { ImportFlag } from "@/server/domains/imports/models/import-permission";
 import type { ImportView } from "@/server/domains/submissions/services/review-page";
+import { WithdrawPermission } from "./WithdrawPermission";
 
 /** `github.com/acme/skills`: the source's host and path, never a token (there's none stored). */
 const sourceOf = (url: string): string => {
@@ -37,6 +39,7 @@ export const ImportedSummary = ({
         <h2 id="imported-heading" className="text-sm font-semibold text-fg">
           {t("heading")}
         </h2>
+        <Help id="import-provenance" />
         {flags.map((flag) => (
           <span
             key={flag}
@@ -47,6 +50,11 @@ export const ImportedSummary = ({
             {t(`flags.${flag}`)}
           </span>
         ))}
+        {imported.notScanned ? (
+          <span className="rounded-control bg-warning-subtle px-2 py-0.5 text-xs font-semibold text-fg">
+            {t("notScanned", { why: imported.notScanned })}
+          </span>
+        ) : null}
       </div>
       <p className="text-sm text-fg">
         {t("line", {
@@ -96,6 +104,7 @@ export const ImportedSummary = ({
               {t("note.proof")}
             </a>
           ) : null}
+          {imported.canWithdraw ? <WithdrawPermission id={submissionId} /> : null}
         </div>
       ) : null}
     </section>

@@ -28,6 +28,8 @@ export type ImportPayload = ImportSourceFields & {
   items: {
     key: string;
     name: string;
+    /** Written by the person when the source gives none (053). */
+    description?: string;
     permission?: { from: string; how: string; text: string; url: string; confirmed: boolean };
   }[];
 };

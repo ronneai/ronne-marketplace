@@ -219,10 +219,37 @@ describe("a permission note's life (154)", () => {
 
   it("puts the flags on the review page's data, through getReview", async () => {
     await importedWithNote();
-    const review = () => getReview({ repo: deps().drafts.repo }, as(root), submissionId);
+    const review = (who = as(root), scanGate?: Parameters<typeof getReview>[0]["scanGate"]) =>
+      getReview({ repo: deps().drafts.repo, ...(scanGate ? { scanGate } : {}) }, who, submissionId);
     expect((await review()).importFlags).toEqual(["imported", "permission"]);
+    // Root alone is offered Withdraw, while a note applies; the moderators read the proof.
+    // (Moderators review it once it's submitted: a draft is its author's.)
+    await t.db
+      .updateTable("submissions")
+      .set({ status: "submitted" })
+      .where("id", "=", submissionId)
+      .execute();
+    expect((await review()).imported).toMatchObject({ canWithdraw: true, canReadProof: true });
+    expect((await review(as(member("moderator")))).imported).toMatchObject({
+      canWithdraw: false,
+      canReadProof: true,
+    });
+    // The scan off, or not looking at skills: the flag says it wasn't scanned.
+    expect(
+      (await review(as(root), { enabled: false, types: ["skill"], blockScore: null })).imported,
+    ).toMatchObject({ notScanned: "off" });
+    expect(
+      (await review(as(root), { enabled: false, types: [], blockScore: null })).imported,
+    ).toMatchObject({ notScanned: "off" });
+    expect(
+      (await review(as(root), { enabled: true, types: ["skill"], blockScore: null })).imported,
+    ).toMatchObject({ notScanned: null });
+    expect(
+      (await review(as(root), { enabled: true, types: ["agent"], blockScore: null })).imported,
+    ).toMatchObject({ notScanned: "type" });
     await withdrawImportPermission(deps(), as(root), submissionId);
     expect((await review()).importFlags).toEqual(["imported", "permission_withdrawn"]);
+    expect((await review()).imported).toMatchObject({ canWithdraw: false });
   });
 
   it("keeps the note and its withdrawal on record when the source gains a licence", async () => {

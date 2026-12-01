@@ -706,6 +706,13 @@
         "by": "Permission from {from}, {how, select, email {by email} agreement {by a written agreement} statement {by a public statement} other {}}:",
         "link": "Where it was given",
         "proof": "Download the proof"
+      },
+      "notScanned": "{why, select, type {Not scanned: the security scan doesn't look at this item type here} other {Not scanned: the security scan is off on this instance}}",
+      "withdraw": {
+        "label": "Withdraw the permission",
+        "confirm": "The author asked to withdraw it: the item won't be pushed again, and I'll deprecate or yank its versions.",
+        "button": "Withdraw permission",
+        "unconfirmed": "Tick the box first: the author asked to withdraw it."
       }
     }
   },
@@ -955,7 +962,9 @@
       "choose": "Import {path}",
       "via": "found by {where}",
       "name": "Name",
-      "notImported": "{count, plural, one {# thing isn't imported} other {# things aren't imported}}"
+      "notImported": "{count, plural, one {# thing isn't imported} other {# things aren't imported}}",
+      "description": "Description",
+      "describe": "The source doesn't describe it: say in a sentence what it does, as people will read it in the catalogue."
     },
     "licence": {
       "ok": "Licence: {license}",

@@ -140,6 +140,10 @@ export type ImportView = {
   hasProof: boolean;
   /** Whether the viewer may download the proof: root and the workspace's moderators. */
   canReadProof?: boolean;
+  /** Whether the viewer may withdraw the note that applies: root alone (154). */
+  canWithdraw?: boolean;
+  /** Why the security scan doesn't look at it here, so the flag says it wasn't scanned: off, or not its type. */
+  notScanned?: "off" | "type" | null;
   withdrawnAt: Date | null;
 };
 
@@ -256,7 +260,23 @@ export const getReview = async (
       // The proof is root's and the workspace's moderators' to read (154): the reviewers here.
       return {
         importFlags: imported.flags,
-        imported: imported.view ? { ...imported.view, canReadProof: reviewer } : null,
+        imported: imported.view
+          ? {
+              ...imported.view,
+              canReadProof: reviewer,
+              canWithdraw:
+                actor.user?.role === "root" &&
+                imported.view.permission !== null &&
+                imported.view.withdrawnAt === null,
+              notScanned: !deps.scanGate
+                ? null
+                : !deps.scanGate.enabled
+                  ? "off"
+                  : !deps.scanGate.types.includes(submission.type)
+                    ? "type"
+                    : null,
+            }
+          : null,
       };
     })()),
     issues: latest ? await allIssues(deps, deps.repo, submission, files) : [],

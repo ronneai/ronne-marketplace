@@ -83,6 +83,16 @@ export const importPage = async (headers: Headers, app: AppAuth = getAppAuth()) 
   return service.importPage(await deps(app, actor.user), actor);
 };
 
+/** Root withdraws the permission note that applies to an imported submission (154). */
+export const withdrawImportPermission = async (
+  headers: Headers,
+  submissionId: string,
+  app: AppAuth = getAppAuth(),
+) => {
+  const actor = await actorOf(headers, app);
+  return service.withdrawImportPermission(await deps(app, actor.user), actor, submissionId);
+};
+
 /** A permission note's proof (154), for root and the item's moderators only. */
 export const importPermissionProof = async (
   headers: Headers,

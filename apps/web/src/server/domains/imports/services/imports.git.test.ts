@@ -287,6 +287,83 @@ describe("importing from a git repository (154)", () => {
     expect(dump).not.toContain(token);
   });
 
+  it("asks for a description the source doesn't give, and makes nothing without it", async () => {
+    const bare = "---\nname: bare\n---\n";
+    const url = await seed({
+      "skills/pdf/SKILL.md": SKILL,
+      "skills/bare/SKILL.md": bare,
+      LICENSE: MIT,
+    });
+    const preview = await previewImport(deps(), actor(), { source: url });
+    const needs = Object.fromEntries(preview.items.map((i) => [i.key, i.needsDescription]));
+    expect(needs).toEqual({ "skill:skills/bare": true, "skill:skills/pdf": false });
+    const take = (description?: string) =>
+      importItems(deps(), actor(), {
+        source: url,
+        commit: preview.commit,
+        scope: "team",
+        items: [
+          { key: "skill:skills/pdf", name: "pdf" },
+          { key: "skill:skills/bare", name: "bare", ...(description ? { description } : {}) },
+        ],
+      });
+    const refused = await take().catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(ImportItemRefusedError);
+    expect((refused as ImportItemRefusedError).reason).toBe("description");
+    // Refused before any draft: the described one wasn't made either.
+    expect(await t.db.selectFrom("submissions").select("id").execute()).toEqual([]);
+    const done = await take("Strips bare text.");
+    expect(done).toHaveLength(2);
+    const manifest = await t.db
+      .selectFrom("submission_files")
+      .select("content")
+      .where("path", "=", "ronne.yaml")
+      .execute();
+    expect(manifest.map((m) => String(m.content)).join("\n")).toContain("Strips bare text.");
+  });
+
+  it("reads root's repository on its own branch unless a ref is asked for", async () => {
+    const url = await seed({ "skills/pdf/SKILL.md": SKILL, LICENSE: MIT }, true);
+    const name = url.slice(url.lastIndexOf("/") + 1, -".git".length);
+    await api(`/repos/${ADMIN.username}/${name}/branches`, {
+      method: "POST",
+      body: { new_branch_name: "plugins", old_branch_name: "main" },
+    });
+    await api(`/repos/${ADMIN.username}/${name}/contents/skills/docx/SKILL.md`, {
+      method: "POST",
+      body: {
+        content: Buffer.from(SKILL.replace("name: pdf", "name: docx")).toString("base64"),
+        branch: "plugins",
+        message: "docx",
+      },
+    });
+    const { id } = await addGitRepository(
+      {
+        repo: kyselyGitRepositoryRepository(t.db, t.dialect),
+        authSecret: AUTH_SECRET,
+        remote: (target) => isomorphicGitRemote(target),
+      },
+      actor(),
+      {
+        name: "plugins",
+        url,
+        hostKind: "other",
+        branch: "plugins",
+        use: "read",
+        username: ADMIN.username,
+        token,
+      },
+    );
+    const onBranch = await previewImport(deps(), actor(), { repository: id });
+    expect(onBranch.ref).toBe("refs/heads/plugins");
+    expect(onBranch.items.map((item) => item.key).sort()).toEqual([
+      "skill:skills/docx",
+      "skill:skills/pdf",
+    ]);
+    const asked = await previewImport(deps(), actor(), { repository: id, ref: "main" });
+    expect(asked.items.map((item) => item.key)).toEqual(["skill:skills/pdf"]);
+  });
+
   it("never fetches from a host off root's list, and fetches an internal one once it's listed", async () => {
     const url = await seed({ "skills/pdf/SKILL.md": SKILL, LICENSE: MIT }, false);
     await policy("github.com gitlab.com");

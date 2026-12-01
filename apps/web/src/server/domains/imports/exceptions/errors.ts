@@ -91,14 +91,16 @@ export class ImportItemRefusedError extends ImportError {
   override readonly name: string = "ImportItemRefusedError";
   constructor(
     readonly item: string,
-    readonly reason: "missing" | "licence" | "unreadable",
+    readonly reason: "missing" | "licence" | "unreadable" | "description",
   ) {
     super(
       reason === "missing"
         ? `${item} isn't in the repository any more.`
         : reason === "licence"
           ? `${item} has no licence this instance accepts.`
-          : `${item} can't be read as an item.`,
+          : reason === "description"
+            ? `${item} has no description: write one to import it.`
+            : `${item} can't be read as an item.`,
     );
   }
 }

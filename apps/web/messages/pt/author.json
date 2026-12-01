@@ -706,6 +706,13 @@
         "by": "Permissão de {from}, {how, select, email {por e-mail} agreement {por um acordo escrito} statement {por uma declaração pública} other {}}:",
         "link": "Onde foi dada",
         "proof": "Baixar a prova"
+      },
+      "notScanned": "{why, select, type {Não verificado: a verificação de segurança não analisa este tipo de item aqui} other {Não verificado: a verificação de segurança está desativada nesta instância}}",
+      "withdraw": {
+        "label": "Retirar a permissão",
+        "confirm": "O autor pediu para retirá-la: o item não será mais enviado, e vou marcar as versões dele como obsoletas ou retirá-las.",
+        "button": "Retirar a permissão",
+        "unconfirmed": "Marque a caixa primeiro: o autor pediu para retirá-la."
       }
     }
   },
@@ -955,7 +962,9 @@
       "choose": "Importar {path}",
       "via": "encontrado por {where}",
       "name": "Nome",
-      "notImported": "{count, plural, one {# coisa não é importada} other {# coisas não são importadas}}"
+      "notImported": "{count, plural, one {# coisa não é importada} other {# coisas não são importadas}}",
+      "description": "Descrição",
+      "describe": "A origem não o descreve: diga em uma frase o que ele faz, como as pessoas vão ler no catálogo."
     },
     "licence": {
       "ok": "Licença: {license}",

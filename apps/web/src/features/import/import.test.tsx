@@ -8,6 +8,7 @@ import type { ImportPreview } from "@/server/domains/imports/services/imports";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("./actions", () => ({ lookAtSource: vi.fn(), importChosen: vi.fn() }));
+vi.mock("../reviews/actions", () => ({ withdrawPermissionAction: vi.fn() }));
 const { ImportFlow } = await import("./ImportFlow");
 const { ImportedSummary } = await import("../reviews/ImportedSummary");
 const { ImportedLine } = await import("../item-page/overview/ImportedLine");
@@ -30,6 +31,7 @@ const PREVIEW: ImportPreview = {
       plugin: null,
       foundBy: "skills/",
       name: "pdf",
+      needsDescription: false,
       licence: {
         importable: true,
         license: "MIT",
@@ -47,6 +49,7 @@ const PREVIEW: ImportPreview = {
       plugin: null,
       foundBy: "skills/",
       name: "docx",
+      needsDescription: false,
       licence: { importable: false, reason: "none" },
     },
     {
@@ -57,6 +60,7 @@ const PREVIEW: ImportPreview = {
       plugin: "review",
       foundBy: ".claude-plugin/marketplace.json › review",
       name: "gpl",
+      needsDescription: false,
       licence: {
         importable: false,
         reason: "not-listed",
@@ -181,6 +185,24 @@ describe("the import page (154)", () => {
     });
   });
 
+  it("asks for a description when the source gives none, and sends it", async () => {
+    const undescribed = {
+      ...PREVIEW,
+      items: [{ ...PREVIEW.items[0], needsDescription: true } as (typeof PREVIEW.items)[number]],
+    };
+    await mount(flow({ initialLook: { ...LOOKED, preview: undescribed } }));
+    expect($('textarea[id="import-description-skill:skills/pdf"]')).toBeNull();
+    await click($('input[aria-label="Import skills/pdf"]'));
+    const field = host.querySelector(
+      'textarea[id="import-description-skill:skills/pdf"]',
+    ) as HTMLTextAreaElement;
+    expect(field.required).toBe(true);
+    expect(host.textContent).toContain("The source doesn't describe it");
+    const payload = () =>
+      JSON.parse((host.querySelector('input[name="payload"]') as HTMLInputElement).value);
+    expect(payload().items[0].description).toBe("");
+  });
+
   it("links the drafts made or updated", async () => {
     await mount(
       flow({
@@ -252,6 +274,42 @@ describe("where an imported item came from (154)", () => {
       />,
     );
     expect(html).toContain("Permission withdrawn");
+  });
+
+  it("offers root a way to withdraw the note, and says when the scan didn't look", () => {
+    const html = renderToStaticMarkup(
+      <ImportedSummary
+        submissionId="s1"
+        flags={["imported", "permission"]}
+        imported={{
+          ...imported,
+          license: "NOASSERTION",
+          permission: { from: "Jane Doe", how: "email", text: "You may use it.", url: null },
+          canWithdraw: true,
+          notScanned: "off",
+        }}
+      />,
+    );
+    expect(html).toContain("Not scanned: the security scan is off on this instance");
+    expect(html).toContain("Withdraw permission");
+    expect(html).toContain("The author asked to withdraw it");
+    const plain = renderToStaticMarkup(
+      <ImportedSummary submissionId="s1" flags={["imported"]} imported={imported} />,
+    );
+    expect(plain).not.toContain("Withdraw permission");
+    expect(plain).not.toContain("Not scanned");
+  });
+
+  it("says when the scan is on but doesn't look at this type", () => {
+    const html = renderToStaticMarkup(
+      <ImportedSummary
+        submissionId="s1"
+        flags={["imported"]}
+        imported={{ ...imported, notScanned: "type" }}
+      />,
+    );
+    expect(html).toContain("the security scan doesn");
+    expect(html).toContain("look at this item type here");
   });
 
   it("shows nothing for an item that wasn't imported", () => {

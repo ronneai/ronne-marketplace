@@ -118,6 +118,8 @@ export type ImportCandidate = {
   foundBy: string;
   /** The name the source gives it, as an item name. */
   name: string;
+  /** The source gives it no description: the person writes one before importing it (053). */
+  needsDescription: boolean;
   licence: LicenceVerdict;
 };
 
@@ -152,13 +154,14 @@ const remoteFor = async (
   deps: ImportDeps,
   hosts: readonly string[],
   input: ImportSourceInput,
-): Promise<{ url: URL; remote: GitRemote }> => {
+): Promise<{ url: URL; remote: GitRemote; branch: string | null }> => {
   if (input.repository) {
     const { repository, remote } = await gitRemoteFor(deps.git, input.repository);
     if (repository.use === "push") throw new ImportRepositoryNotReadableError();
     const url = new URL(repository.url);
     if (!hostListed(hosts, url)) throw new ImportHostNotListedError(hostOf(url));
-    return { url, remote };
+    // Root's repository reads its own branch unless a ref is asked for.
+    return { url, remote, branch: repository.branch };
   }
   const parsed = parseImportSource(input.source ?? "");
   if (!parsed.ok)
@@ -167,6 +170,7 @@ const remoteFor = async (
   return {
     url: parsed.url,
     remote: deps.git.remote({ url: parsed.url, addresses: null, credential: null }),
+    branch: null,
   };
 };
 
@@ -241,8 +245,8 @@ const listSource = async (
 ): Promise<Listed> => {
   const path = importPath(input.path);
   if (path === null) throw new ImportPathInvalidError();
-  const { url, remote } = await remoteFor(deps, hosts, input);
-  const snapshot = await fetchSnapshot(deps, remote, input.ref?.trim() || null);
+  const { url, remote, branch } = await remoteFor(deps, hosts, input);
+  const snapshot = await fetchSnapshot(deps, remote, input.ref?.trim() || branch);
   const prefix = path === "" ? "" : `${path}/`;
   const leftOut: ImportPreview["leftOut"] = [];
   const files: RepositoryFile[] = [];
@@ -294,6 +298,13 @@ const listSource = async (
       plugin: item.plugin ?? null,
       foundBy: item.foundBy,
       name: itemNameFrom(source || baseName(url.pathname).replace(/\.git$/, "")),
+      needsDescription: (() => {
+        try {
+          return readItem({ files }, item, "@scope/item").descriptionSource === "none";
+        } catch {
+          return false;
+        }
+      })(),
       licence: licenceVerdict(finding, licences),
     });
   }
@@ -353,7 +364,11 @@ export type ImportItemsInput = ImportSourceInput & {
 export type ImportedItem = { key: string; draft: UploadedDraft; updated: boolean };
 
 /** The item read by its format's reader, as `@scope/name`. */
-const readItem = (listed: Listed, item: RepositoryItem, itemName: string): ReadResult => {
+const readItem = (
+  listed: Pick<Listed, "files">,
+  item: RepositoryItem,
+  itemName: string,
+): ReadResult => {
   const file = listed.files.find((f) => f.path === item.path && !f.link);
   const packageFile = file ? { path: baseName(file.path), bytes: file.bytes } : null;
   const options = { itemName };
@@ -490,6 +505,11 @@ export const importItems = async (
     chosen.map(({ choice, item }) => [item.key ?? baseName(item.path), choice.name]),
   );
 
+  // An item the source doesn't describe comes in only with the description the person wrote (053):
+  // checked for all before any draft is made, so a refusal leaves nothing half done.
+  for (const { choice, candidate } of chosen)
+    if (candidate.needsDescription && !choice.description?.trim())
+      throw new ImportItemRefusedError(candidate.path, "description");
   const imported: ImportedItem[] = [];
   for (const { choice, candidate, item, licence, permission } of chosen) {
     let read: ReadResult;
@@ -498,7 +518,7 @@ export const importItems = async (
     } catch {
       throw new ImportItemRefusedError(candidate.path, "unreadable");
     }
-    const given = choice.description ? givenDescription(choice.description).text : null;
+    const given = choice.description?.trim() ? givenDescription(choice.description).text : null;
     const described = given ? { ...read, ...withDescription(read, given) } : read;
     const dependencies: Record<string, string> = {};
     for (const reference of read.references) {

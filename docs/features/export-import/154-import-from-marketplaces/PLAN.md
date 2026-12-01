@@ -63,7 +63,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* component tests cover each state; an end-to-end test imports a skill from the local
     git server, submits it and sees the flag and the provenance in review; the phone sweep passes.
 
-- [ ] **8. Documentation.** The topics, sections and helpers in the spec's Documentation section,
+- [x] **8. Documentation.** The topics, sections and helpers in the spec's Documentation section,
   in ronne-web's `feat/154-import-from-marketplaces` branch.
   *Done when:* the docs render tests pass, and every new helper's link lands on a real section.
 

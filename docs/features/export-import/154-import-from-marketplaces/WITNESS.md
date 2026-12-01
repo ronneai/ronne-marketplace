@@ -481,3 +481,53 @@ Witnessed: 2026-12-01 10:24 EST, by a fresh agent (blind). Commit: caceb4a1 + wo
 | 10c | The db test checks real set-aside lines and a note no longer applying after a licensed re-import | yes | confirmed | 1 passed on SQLite, PostgreSQL, MySQL, MariaDB; set-aside always `[]` → fails; `applies &&` removed → fails |
 
 **Overall:** met.
+
+### Re-check 3
+
+Witnessed: 2026-12-01 10:50 EST, by a fresh agent (blind). Commit: db5c3abc + working tree. Four gaps the documentation found, fixed after task 7 was ticked.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| A | A linked `read` repository is fetched on its own branch unless a ref is given | yes | confirmed | `imports.git.test.ts` → 20 passed; on the branch: docx and pdf, with `ref: "main"`: pdf only; mutation `\|\| null` → fails |
+| B | A description is asked for when the source gives none; the server refuses every chosen item before any draft | yes | confirmed | required textarea and payload; refused → `reason: "description"`, no submissions; with one → 2 drafts, text in `ronne.yaml`; removing the throw → fails |
+| C | Root withdraws a note from the review page, only while it applies | yes | confirmed | `canWithdraw` root, note applies, not withdrawn; `permissions.db.test.ts` 7 passed; dropping the root check → fails |
+| D | *Not scanned* shows when the scan is off or doesn't scan the type | yes | partly | behaviour right by reading; the test doesn't separate the two causes |
+
+**Overall:** not met (row D). Note: the withdraw confirmation was checked in the browser only.
+
+### Re-check 4
+
+Witnessed: 2026-12-01 10:53 EST, by a fresh agent (blind). Commit: db5c3abc + working tree.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| D | *Not scanned* for each cause, with its own words | yes | confirmed | `permissions.db.test.ts` 7 passed on SQLite, PostgreSQL, MySQL, MariaDB; removing either branch → 1 failed |
+| N1 | The withdraw confirmation is required on the server | yes | confirmed | `withdraw-action.test.ts` passed; mutation `if (false)` → fails |
+| N2 | 153 carries root's per-item *Allow push* switch | yes | confirmed | 153 SPEC line ~39 and PLAN task 5 |
+
+**Overall:** met.
+
+## Task 8 — Documentation
+
+Witnessed: 2026-12-01 10:54 EST, by a fresh agent (blind). Commit: db5c3abc + working tree (marketplace); ronne-web-154 at 027518f + uncommitted docs. Machine: macOS 27.2.1, Node v26.13.1 (marketplace), v24.0.0 (www).
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The website's tests, lint and typecheck pass | no | confirmed | `www`: `pnpm test` → 226 passed; lint 322 files, no fixes; typecheck passes; `docs.test.ts` covers every topic and section per locale |
+| 2 | `docs:links` and `docs:check` pass | no | confirmed | `RONNE_WEB_DIR=../ronne-web-154 pnpm docs:links` → "Compared 43 topics"; mutation removing `provenance` → exit 1 |
+| 3 | Topic `import` (five sections) in Publishing before Export, `settings#imports`, `review#imported`, in both topics.ts | no | confirmed | same ids and group in the app and website; marked "Coming in 0.8.0" |
+| 4 | Each helper links to a section that exists in en, pt, fr | no | confirmed | `Help.tsx`: `import#licences`, `import#provenance`, `settings#imports`; typed section records enforce them |
+| 5 | Each helper is on its screen | no | confirmed | `ImportFlow.tsx`, `ImportsForm.tsx`, `ImportedSummary.tsx` |
+| 6 | Each helper's question and answer in help.json, three languages | no | confirmed | node dump of the three files |
+| 7 | Default hosts, licences and the 23 known licences match the code | no | confirmed | `import-policy.ts`, `catalogue.ts` |
+| 8 | Hourly limits: 60 looks, 20 imports | no | confirmed | `actions/imports.ts`; `errors.json` |
+| 9 | Who may import | no | confirmed | `import-policy.ts`, `permissions.ts` |
+| 10 | The proof only for root and the workspace's moderators and admins, as a download | no | confirmed | `services/imports.ts`, `review-page.ts`, `import-proof/route.ts` |
+| 11 | Withdraw: root only, while a note applies, confirmation checked on the server | no | confirmed | `review-page.ts`, `features/reviews/actions.ts`, audit `item.import_permission_withdrawn` |
+| 12 | The two *Not scanned* wordings and when each applies | no | confirmed | `author.json` select; `review-page.ts` |
+| 13 | A linked repository reads its own branch unless a ref is typed | no | confirmed | `services/imports.ts` |
+| 14 | A description up to 300 characters asked for; the whole import refused before any draft | no | confirmed | `services/imports.ts`; `ImportFlow.tsx` `maxLength` |
+| 15 | The allow-push switch described as planned with 153 | no | confirmed | `import.tsx` *Pushing*; `git-repositories.tsx` |
+| 16 | Quoted UI strings match the messages in each language | no | confirmed | probe over 145 quoted strings per language; misses are lead-ins, menu paths or filled placeholders |
+
+**Overall:** met. Facts were sampled, not every sentence (discovery paths, the fetch folder and the licence-file matching rules weren't compared).

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
 import { inputClasses, Label } from "@/components/ui/Field";
 import { useKeptActionState } from "@/components/ui/kept-form";
 import { Notice } from "@/components/ui/Notice";
 import { TypeBadge } from "@/components/ui/TypeBadge";
 import type { ImportCandidate } from "@/server/domains/imports/services/imports";
+import { DESCRIPTION_MAX_LENGTH } from "../draft-editor/manifest-fields";
 import type { ScopeOption } from "../submissions/types";
 import { importChosen, lookAtSource } from "./actions";
 import type { ImportPayload, ImportState, LookState } from "./types";
@@ -66,6 +68,7 @@ export const ImportFlow = ({
   const [from, setFrom] = useState<"url" | "repository">("url");
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const [names, setNames] = useState<Record<string, string>>({});
+  const [descriptions, setDescriptions] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, Note>>({});
   const [scope, setScope] = useState(initialScope ?? scopes[0]?.name ?? "");
   const preview = look.state.preview;
@@ -82,6 +85,7 @@ export const ImportFlow = ({
           items: picked.map((item) => ({
             key: item.key,
             name: names[item.key] ?? item.name,
+            ...(item.needsDescription ? { description: descriptions[item.key] ?? "" } : {}),
             ...(item.licence.importable ? {} : { permission: notes[item.key] ?? EMPTY_NOTE }),
           })),
         }
@@ -183,7 +187,10 @@ export const ImportFlow = ({
           noValidate
         >
           <div className="grid gap-1">
-            <h2 className="text-base font-semibold text-fg">{t("found.title")}</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold text-fg">{t("found.title")}</h2>
+              <Help id="import-licences" />
+            </div>
             <p className="text-sm text-muted">
               {t("found.at", {
                 ref: preview.ref.replace(/^refs\/(heads|tags)\//, ""),
@@ -269,6 +276,25 @@ export const ImportFlow = ({
                           }
                           spellCheck={false}
                           className={`${inputClasses} font-mono`}
+                        />
+                      </div>
+                    ) : null}
+                    {chosen[item.key] && item.needsDescription ? (
+                      <div className="grid gap-1">
+                        <Label htmlFor={`import-description-${item.key}`}>
+                          {t("found.description")}
+                        </Label>
+                        <p className="text-xs text-muted">{t("found.describe")}</p>
+                        <textarea
+                          id={`import-description-${item.key}`}
+                          value={descriptions[item.key] ?? ""}
+                          onChange={(event) =>
+                            setDescriptions({ ...descriptions, [item.key]: event.target.value })
+                          }
+                          rows={2}
+                          maxLength={DESCRIPTION_MAX_LENGTH}
+                          required
+                          className={inputClasses}
                         />
                       </div>
                     ) : null}

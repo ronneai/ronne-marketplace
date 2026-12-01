@@ -47,11 +47,13 @@ So one importer covers them all: **import from a git repository**. skills.sh its
 ## Scope
 
 **In:**
-- **Import** (`/import`, and "Import from a repository" in + Propose item), for anyone who may create
+- **Import** (`/import`, linked as "Import from a repository" on the New item page that + Propose item
+  opens), for anyone who may create
   drafts, when root has turned imports on:
   1. **Where from:** a repository URL or `owner/repo` (GitHub's shorthand), with an optional branch,
      tag or commit (a commit some branch points at: a shallow fetch reaches no other) and a path
-     inside it; or one of root's `read` repositories (152), for a private one. Either way the host
+     inside it; or one of root's `read` repositories (152), for a private one, on its own branch
+     unless a ref is given. Either way the host
      must be on root's list (decision 5).
   2. **What's there:** Ronne fetches the repository (a shallow clone through 152's `GitRemote`, with
      limits) and lists what it found, by type, read with the export readers (038, 040, 043) at the
@@ -103,9 +105,11 @@ So one importer covers them all: **import from a git repository**. skills.sh its
   - recorded in `item_imports` with the note, who recorded it and when, and audited
     (`item.import_permission`);
   - the review page and the item page show a risk flag, *Unlicensed — permission recorded*, with
-    the note (proof visible to root and the item's moderators only);
+    the note; the proof is a download on the review page, for root and the workspace's moderators
+    and admins only (the item page shows the note, never the proof);
   - **not pushed to git repositories** (153) unless root turns that on for the item, as a separate,
-    audited choice: a permission to use inside the company isn't always a permission to publish;
+    audited choice: a permission to use inside the company isn't always a permission to publish
+    (the rule and its audit are built here; the switch on the screen comes with 153, which pushes);
   - the permission covers the **commit imported**; a later upstream change (155) needs root to
     confirm the permission again before it comes in;
   - imported again with a new note, the new one replaces it (root's push allowance and any
@@ -116,8 +120,9 @@ So one importer covers them all: **import from a git repository**. skills.sh its
   - the licence file is copied into the draft's files and the manifest's `license` is set to the id,
     so the notice the licence asks for travels with every version; with no licence, or one that
     can't be read, `license` is SPDX's `NOASSERTION` (never the instance's default);
-  - withdrawn by root when the author asks: the flag says *permission withdrawn* and the item is
-    never pushed again; deprecating or yanking its versions is root's next step (016).
+  - withdrawn by root when the author asks (*Withdraw permission* on the review page, confirmed
+    first): the flag says *permission withdrawn* and the item is never pushed again; deprecating or
+    yanking its versions is root's next step (016).
 - **Provenance**, recorded with each draft and kept on every version released from it: the source
   (normalised URL, never a token), the path, the ref asked for, the **commit**, the licence id and the
   licence file's sha256, what its match set aside (decision 8), who imported it and when. Shown on
@@ -128,7 +133,8 @@ So one importer covers them all: **import from a git repository**. skills.sh its
     137's gate applies, as for any other;
   - a **risk flag** (014), *Imported*, on every revision with provenance, so reviewers read it as
     third-party content;
-  - when the scan is off, the flag says "Not scanned: the security scan is off on this instance".
+  - when the scan is off, or doesn't scan the item's type, the flag says "Not scanned: the security
+    scan is off on this instance".
 - **Admin › Settings › Imports** (`?tab=imports`), root:
   - **On / Off** (off by default: it fetches from the internet);
   - **Who may import:** everyone who may create drafts, moderators and admins, or root only;
@@ -205,16 +211,17 @@ scope is shown, and the person renames or picks another scope.
 
 ## Documentation
 
-- **Importing items**, a new topic in the Authoring group (`import`): what can be imported and from
+- **Importing items**, a new topic in the Publishing group, before Exporting (`import`): what can be imported and from
   where (`sources`: git repositories, Agent Skills repositories such as those skills.sh lists, plugin
   marketplaces), licences and why
   some items can't come in (`licences`), permission notes for unlicensed items (`permission`), what's recorded (`provenance`), and that imports are
   reviewed and scanned like anything else (`review`).
 - **Settings** (`settings#imports`): the Imports tab.
-- **Reviewing** (`reviews#imported`): the *Imported* risk flag and the provenance line.
-- **Helpers:** the import page's "Why can't I import this one?" → `import#licences`; the Imports
-  tab's "What does turning imports on do?" → `settings#imports`; the provenance line's "Where did
-  this come from?" → `import#provenance`.
+- **Submitting and review** (`review#imported`): the *Imported* risk flag and the provenance line.
+- **Helpers:** on the import page's *What's there*, "Why can't I import this one?" → `import#licences`
+  (`import-licences`); on the Imports tab, "What does turning imports on do?" → `settings#imports`
+  (`settings-imports`); on the review page's provenance, "Where did this come from?" →
+  `import#provenance` (`import-provenance`).
 - `apps/web/src/components/help/topics.ts` and ronne-web's `topics.ts` gain the topic together.
 
 ## Acceptance criteria

@@ -214,7 +214,7 @@
     "checked": "Dans l’éditeur, ronne.yaml et ses fichiers sont vérifiés pendant la saisie, avec les mêmes vérifications que le serveur lors de l’enregistrement.",
     "scopeWord": "portée",
     "nameWord": "nom",
-    "importInstead": "Ou <link>importez-en un depuis le dépôt d’une autre marketplace</link>."
+    "importInstead": "Ou <link>importez-en un depuis le dépôt d’un autre marketplace</link>."
   },
   "form": {
     "none": "(aucun)",
@@ -706,6 +706,13 @@
         "by": "Autorisation de {from}, {how, select, email {par courriel} agreement {par un accord écrit} statement {par une déclaration publique} other {}} :",
         "link": "Où elle a été donnée",
         "proof": "Télécharger la preuve"
+      },
+      "notScanned": "{why, select, type {Non analysé : l’analyse de sécurité ne couvre pas ce type d’élément ici} other {Non analysé : l’analyse de sécurité est désactivée sur cette instance}}",
+      "withdraw": {
+        "label": "Retirer l’autorisation",
+        "confirm": "L’auteur a demandé de la retirer : l’élément ne sera plus poussé, et je vais marquer ses versions comme obsolètes ou les retirer.",
+        "button": "Retirer l’autorisation",
+        "unconfirmed": "Cochez d’abord la case : l’auteur a demandé de la retirer."
       }
     }
   },
@@ -932,7 +939,7 @@
   },
   "import": {
     "title": "Importer depuis un dépôt",
-    "description": "Importez des compétences, agents, commandes, règles et serveurs MCP depuis le dépôt git d’une autre marketplace. Chacun arrive comme votre brouillon, avec sa source, son commit et sa licence enregistrés, et est révisé comme les autres.",
+    "description": "Importez des compétences, agents, commandes, règles et serveurs MCP depuis le dépôt git d’un autre marketplace. Chacun arrive comme votre brouillon, avec sa source, son commit et sa licence enregistrés, et est révisé comme les autres.",
     "off": "Les importations sont désactivées sur cette instance : demandez à root de les activer.",
     "notAllowed": "Vous ne pouvez pas importer sur cette instance : demandez à root qui peut importer.",
     "where": {
@@ -955,7 +962,9 @@
       "choose": "Importer {path}",
       "via": "trouvé par {where}",
       "name": "Nom",
-      "notImported": "{count, plural, one {# élément n’est pas importé} other {# éléments ne sont pas importés}}"
+      "notImported": "{count, plural, one {# élément n’est pas importé} other {# éléments ne sont pas importés}}",
+      "description": "Description",
+      "describe": "La source ne le décrit pas : dites en une phrase ce qu’il fait, comme on le lira dans le catalogue."
     },
     "licence": {
       "ok": "Licence : {license}",

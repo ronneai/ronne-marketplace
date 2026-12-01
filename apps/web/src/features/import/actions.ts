@@ -60,6 +60,7 @@ export const importChosen = serverAction(
           return {
             key: item.key,
             name: item.name,
+            ...(item.description ? { description: item.description } : {}),
             ...(item.permission ? { permission: { ...item.permission, proof } } : {}),
           };
         }),

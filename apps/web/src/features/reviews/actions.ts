@@ -5,6 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { errorText } from "@/i18n/errors";
 import { whyText } from "@/i18n/why-server";
 import { IdentityError } from "@/server/domains/identity/exceptions/errors";
+import { withdrawImportPermission } from "@/server/domains/imports/actions/imports";
+import { ImportError } from "@/server/domains/imports/exceptions/errors";
 import { type PublishInput, publishSubmission } from "@/server/domains/submissions/actions/publish";
 import {
   approveMany,
@@ -176,6 +178,23 @@ export const approveSelectedAction = serverAction(
 );
 
 /** Adds a comment from the conversation's form. */
+/** Root withdraws an imported item's permission note when its author asks (154). */
+export const withdrawPermissionAction = serverAction(
+  async (id: string, _previous: ReviewActionState, form: FormData): Promise<ReviewActionState> => {
+    // The confirmation is the server's to require too, not only the browser's.
+    if (form.get("confirm") !== "on")
+      return { error: (await getTranslations("author.review.imported.withdraw"))("unconfirmed") };
+    try {
+      await withdrawImportPermission(await requestHeaders(), id);
+    } catch (error) {
+      if (error instanceof ImportError) return { error: await errorText(error) };
+      return { error: await message(error) };
+    }
+    refresh(id);
+    return { done: true };
+  },
+);
+
 export const commentFromForm = serverAction(
   async (id: string, _previous: ReviewActionState, form: FormData): Promise<ReviewActionState> => {
     try {
