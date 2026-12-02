@@ -102,8 +102,11 @@ three engines are released together, with M22 (owner, 2026-12-02).
   are; nothing is written.
 - **Credentials rejected (401, 403):** the update stops and retries at most once a minute; the tab
   shows "The engine refused the credentials".
-- **Restore (099):** `search_state` is restored with the database; the next update compares
-  fingerprints, so an external index ahead of or behind the restored database is corrected.
+- **Restore (099):** `search_state` is restored with the database, so its revision matches the
+  restored catalogue revision while the external index still holds what it had before the restore;
+  a revision check alone would never update it. So the first lease holder after a process starts
+  always compares every fingerprint once, whatever the revisions say, and corrects the index
+  (found in 142's task 3).
 - **Erase a user (103):** nothing personal is indexed beyond published content and item names.
 
 ## Data

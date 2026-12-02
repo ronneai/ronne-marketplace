@@ -111,3 +111,20 @@ install scripts). Adding it also let pnpm settle Vite's `postcss` on 8.5.34, the
 of the tree already used (8.5.33 dropped from the lockfile). `pnpm install --frozen-lockfile`,
 `pnpm licenses:check` (385 packages) and `pnpm audit --audit-level high` (none high or critical:
 3 low, 10 moderate, as before) pass.
+
+**Task 3, revision coverage (2026-12-02).** Every write that changes a searched field already raises
+the catalogue revision in its own transaction: `insertVersion`, `setTag`, `removeTag`,
+`setDeprecated`, `setYanked` and `updateDescription` in the item repository (all through
+`refreshListing` where the listing changes), and `rename`, `setVisibility`, `applyMove` (scope
+moves) and `applyItemMove` in the workspace repositories; erasing a person renames their personal
+workspace through `renameLockedWorkspace`, so through `rename`. Each already had a test
+(`catalogue-revision.db.test.ts`, and the rename, visibility, scope-move and item-move action
+tests). Nothing needed adding: there is no scope rename (a scope's name changes only by a move),
+an item's name and type never change, and old names (`setAliases`) are written only beside a
+rename or a move. What was missing was a guard: `src/server/db/catalogue-revision.guard.test.ts`
+finds every write to `items`, `item_versions`, `item_aliases`, `scopes` and `workspaces` outside
+the migrations and tests, names the function it's in, and fails unless that function raises the
+revision or is listed with why it needn't (new and empty workspaces and scopes, descriptions of
+scopes and workspaces, the download count, the reviewed flag, empty workspaces deleted, the
+test and benchmark seeds). A restore (099) needs the server stopped, so the built-in index is
+rebuilt after one; an external index isn't, which 205's Restore edge case now covers.
