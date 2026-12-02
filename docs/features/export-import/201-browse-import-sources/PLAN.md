@@ -10,10 +10,10 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 ## Tasks
 
-- [ ] **1. The stored listing.** [risky] Migration for `import_source_listings` (repository id
+- [x] **1. The stored listing.** [risky] Migration for `import_source_listings` (repository id
   unique, commit, read at, read by, last error and when, rows as JSON), its repository interface and
   Kysely repository; 152's repository update forgets the listing when the URL, host kind or branch
-  changes, and its delete deletes it.
+  changes, or the Read use is taken away, and its delete deletes it.
   *Done when:* `*.db.test.ts` on SQLite and the three servers: save, read, replace, forget on each
   of the three changes, kept on a name or token change, gone with the repository.
 

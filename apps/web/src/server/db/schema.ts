@@ -866,6 +866,21 @@ export interface ItemImportTable {
   push_allowed_at: Timestamp | null;
 }
 
+/**
+ * The last listing of an import source (migration 0051_import_source_listings, feature 201): what a
+ * `read` git repository held when it was last read, and the last read that failed.
+ */
+export interface ImportSourceListingTable {
+  repository_id: string;
+  source_commit: string | null;
+  read_at: Timestamp | null;
+  read_by: string | null;
+  /** JSON: the items read, each with its licence as found (never whether it can be imported). */
+  items: string | null;
+  last_error: string | null;
+  last_error_at: Timestamp | null;
+}
+
 export interface Database {
   user: UserTable;
   user_erasures: UserErasureTable;
@@ -884,6 +899,7 @@ export interface Database {
   password_reset_flows: PasswordResetFlowTable;
   git_repositories: GitRepositoryTable;
   item_imports: ItemImportTable;
+  import_source_listings: ImportSourceListingTable;
   challenges_used: ChallengeUsedTable;
   terms_acceptances: TermsAcceptanceTable;
   workspaces: WorkspaceTable;

@@ -449,7 +449,15 @@ export const updateGitRepository = async (
       const { token: _typed, ...stored } = fields;
       // Another URL or host is another repository: what was read of the old one doesn't hold.
       const moved = fields.url !== row.url || fields.hostKind !== row.hostKind;
-      await repo.update(id, { ...stored, tokenEnc }, now, moved);
+      // What an import source listed (201) was this repository's branch, read while it had the Read
+      // use: another branch is another listing, and a repository no longer read isn't a source.
+      await repo.update(
+        id,
+        { ...stored, tokenEnc },
+        now,
+        moved,
+        moved || fields.branch !== row.branch || fields.use === "push",
+      );
       await repo.recordAudit(
         {
           actorId: root.id,

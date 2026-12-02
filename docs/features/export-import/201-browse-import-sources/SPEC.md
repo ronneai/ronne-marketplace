@@ -67,7 +67,8 @@ read it once; the second waits for the first's listing.
 **The stored listing.** A new table, `import_source_listings`: the repository id (unique), the
 commit, when it was read and by whom, the error of the last failed read and when, and the rows as
 JSON (type, name, path, licence id, licence file sha256, what was set aside). Changing a
-repository's URL, host kind or branch (152) forgets its listing; deleting the repository deletes
+repository's URL, host kind or branch (152), or taking its Read use away, forgets its listing (a read
+still running then keeps nothing); deleting the repository deletes
 it. *Imported* and *Changed at the source* come from `item_imports` (154), matched by normalised
 source URL and path, never stored here.
 
@@ -112,7 +113,8 @@ with a notice, never trusted from the URL.
   link, changed at the source), filtered and searched, paged at 50.
 - [ ] The listing is stored and shown without fetching; Refresh fetches and counts against the
   60 looks an hour; a failed read keeps the last listing and says why.
-- [ ] Changing a repository's URL, host kind or branch forgets its listing; deleting it deletes it.
+- [ ] Changing a repository's URL, host kind or branch, or taking its Read use away, forgets its
+  listing; deleting it deletes it.
 - [ ] Whether an item can be imported follows the licence list at view time.
 - [ ] Import… opens `/import` at step 3 with the ticked items; the server checks each path against
   the listing and permissions, and leaves out what isn't allowed with a notice.

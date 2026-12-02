@@ -73,7 +73,9 @@ export const kyselyGitRepositoryRepository = (
         .execute();
     },
 
-    update: async (id, fields, now, resetVisibility = false) => {
+    update: async (id, fields, now, resetVisibility = false, forgetListing = false) => {
+      if (forgetListing)
+        await db.deleteFrom("import_source_listings").where("repository_id", "=", id).execute();
       await db
         .updateTable("git_repositories")
         .set({
