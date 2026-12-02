@@ -441,4 +441,26 @@ describe("the search service (142)", () => {
       await ids(deps, await viewerOf({ id: root, role: "root" }), { q: "kubernetes" }),
     ).toEqual([s.shared, s.labItem].sort());
   });
+
+  it("drops a hit whose listed version went away, from an index a step behind", async () => {
+    const s = await seed();
+    const deps = depsWith();
+    await ready(deps);
+    deps.state.failedAt = clock;
+    await t.db
+      .updateTable("items")
+      .set({ listed_version_id: null })
+      .where("id", "=", s.shared)
+      .execute();
+    await bumpCatalogueRevision(t.db);
+    const rootViewer = await viewerOf({ id: root, role: "root" });
+    expect(
+      await deps.state.index?.search({
+        text: "deploy",
+        workspaceIds: [GLOBAL_WORKSPACE_ID],
+        limit: 10,
+      }),
+    ).toHaveLength(1);
+    expect(await ids(deps, rootViewer, { q: "deploy" })).toEqual([s.labItem]);
+  });
 });

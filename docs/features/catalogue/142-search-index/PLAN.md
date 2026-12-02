@@ -42,7 +42,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     database and update it after an edit, a rename, a move, a new item and an unlisted one (only
     those items re-indexed).
 
-- [ ] **5. The search service.** [risky]
+- [x] **5. The search service.** [risky]
   - The process's index, its revision check, one background update at a time, the `LIKE` fallback
     before the first build, and a failed update keeping the index as it is.
   - Visibility: the allowed workspaces in the engine's query, then the ids read again through the
@@ -165,4 +165,8 @@ The db tests passed on SQLite, PostgreSQL 15, MySQL 8.4 and MariaDB 10.11 (`pnpm
 - New log events: `search.built`, `search.updated`, `search.update_failed` (never the query); the
   Documentation's events table gets them in task 8.
 The db tests passed on SQLite, PostgreSQL 15, MySQL 8.4 and MariaDB 10.11.
+After the witness (2026-12-02): the second read keeps to the workspaces the search allows (root's
+listed ones, or the one named), not only the viewer's, so an item just moved into another user's
+personal workspace isn't shown to root from a stale index; a failed revision read waits a minute
+like a failed update (once-a-minute logs), and a clock set back retries rather than waiting.
 
