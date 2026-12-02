@@ -268,19 +268,20 @@ export const SourceItems = ({ view }: { view: SourceView }) => {
                     <TypeBadge type={row.type} />
                   </Td>
                   <Td mono className="py-2">
-                    <span className="inline-flex items-center gap-1.5">
-                      {row.name}
-                      {row.webUrl ? (
+                    {row.name}
+                  </Td>
+                  <Td mono className="py-2 break-all">
+                    {row.path}
+                    {row.webUrl ? (
+                      // After the path's last word, so a long path wraps with the icon beside it.
+                      <span className="ml-1.5 inline-block align-middle">
                         <NewTab
                           href={row.webUrl}
                           label={t("openItem", { path: row.path })}
                           size={14}
                         />
-                      ) : null}
-                    </span>
-                  </Td>
-                  <Td mono className="py-2 break-all">
-                    {row.path}
+                      </span>
+                    ) : null}
                   </Td>
                   <Td className="py-2">
                     <Licence row={row} />

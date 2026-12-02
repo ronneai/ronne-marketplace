@@ -191,7 +191,7 @@ describe("a source (201)", () => {
     expect(out).not.toContain("A permission note would let it in.");
   });
 
-  it("links an item on its host beside its name, when the host is one Ronne knows", () => {
+  it("links an item on its host beside its path, when the host is one Ronne knows", () => {
     const page = document.createElement("div");
     page.innerHTML = html();
     const link = page.querySelector(
@@ -200,7 +200,7 @@ describe("a source (201)", () => {
     expect(link.getAttribute("href")).toBe("https://github.com/acme/skills/tree/main/skills/pdf");
     expect(link.target).toBe("_blank");
     expect(link.rel).toBe("noopener noreferrer");
-    expect(link.closest("td")?.textContent).toBe("pdf");
+    expect(link.closest("td")?.textContent).toBe("skills/pdf");
     // Without a link (an unknown host), just the name.
     expect(page.querySelector('a[aria-label^="Open skills/raw"]')).toBeNull();
   });

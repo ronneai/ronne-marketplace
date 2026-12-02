@@ -45,7 +45,7 @@ registered repository is only a choice in its first step.
   under it, fetches again (one of 154's 60 looks an hour, per person); a source never read is read
   when first opened. Beside the source's name, a bare icon (as the sidebar's Documentation) opens
   the repository on its host in a new tab (its address without `.git` or any credentials). Each
-  item's name has the same icon, opening the item itself at the source's branch (a skill's folder,
+  item's path has the same icon after it, opening the item itself at the source's branch (a skill's folder,
   any other item's file) on GitHub, GitLab, Bitbucket and Azure DevOps; on another host there is
   none, as its addresses can't be known. Whether an item can be imported is worked out when the
   page is shown, against root's licence list as it is then, never stored.
