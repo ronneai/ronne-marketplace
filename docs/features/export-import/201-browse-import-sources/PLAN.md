@@ -41,7 +41,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   entry, the translation tests, and an end-to-end run: open a source, tick two items, Import…,
   land on step 3 with both.
 
-- [ ] **5. Documentation.** The Import topic's **Sources** section (website and both `topics.ts`),
+- [x] **5. Documentation.** The Import topic's **External sources** section (`#browse`) (website and both `topics.ts`),
   the Git repositories sentence in Settings, the helper on `/sources`, the New item line.
   *Done when:* the docs render tests pass, `docs-links` finds the section, and the helper's link
   lands on it.

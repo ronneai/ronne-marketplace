@@ -110,6 +110,7 @@ export const TOPICS = [
       "Bringing skills, agents and plugins in from git repositories and plugin marketplaces as drafts: where from, the licences that allow it, permission notes, and what's recorded.",
     sections: [
       { id: "sources", title: "What can be imported, and from where" },
+      { id: "browse", title: "External sources" },
       { id: "licences", title: "Licences" },
       { id: "permission", title: "Permission notes" },
       { id: "provenance", title: "What's recorded" },

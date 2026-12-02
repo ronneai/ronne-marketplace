@@ -117,12 +117,12 @@ if it moved since the listing ("The repository changed since you looked").
 
 ## Documentation
 
-- The website's **Import** topic (`import`): a new section, **External sources** (`#sources`): what the page
-  shows, who sees it, the states, refreshing, and importing from there. `topics.ts` here and in
-  ronne-web get the section.
-- The **Settings** topic's *Git repositories* section: one sentence that a repository with the Read
-  use appears under External sources.
-- Inline helpers: on `/sources`, beside the title, "What are sources?" → `import#sources`.
+- The website's **Import** topic (`import`): a new section, **External sources** (`#browse`, as
+  `#sources` is the topic's first section): what the page shows, who sees it, the states,
+  refreshing, and importing from there. `topics.ts` here and in ronne-web get the section.
+- The **Git repositories** topic's first section (`git-repositories`): one sentence that a
+  repository with the Read use appears under External sources.
+- Inline helpers: on `/sources`, beside the title, "What are external sources?" → `import#browse`.
 - The New item page's "Import from a repository" line names External sources.
 
 ## Acceptance criteria

@@ -1019,15 +1019,15 @@
       "missing": "{key}: não está na última listagem da fonte. Atualize a fonte e tente de novo.",
       "refused": "{key}: sem uma licença que esta instância aceite.",
       "unread": "{key}: {name} ainda não foi lido, ou a última leitura falhou. Abra-o em Fontes externas para ver por quê.",
-      "tooMany": "{key}: mais de 500 itens de uma vez. Importe estes em outra vez.",
+      "tooMany": "{key}: mais de 500 itens de uma vez. Importe estes em outra importação.",
       "tooLong": "{key}: não é um item desta fonte."
     }
   },
   "sources": {
     "title": "Fontes externas",
-    "description": "Os repositórios git do root com o uso Leitura, e o que cada um contém. Abra um, marque o que quer e importe.",
-    "empty": "Ainda não há repositórios de onde importar. O root os adiciona em Admin › Configurações › Repositórios git, com o uso Leitura.",
-    "emptyRoot": "Adicione um em <link>Repositórios git</link>, com o uso Leitura.",
+    "description": "Os repositórios git do root com o uso Ler, e o que cada um contém. Abra um, marque o que quer e importe.",
+    "empty": "Ainda não há repositórios de onde importar. O root os adiciona em Admin › Configurações › Repositórios git, com o uso Ler.",
+    "emptyRoot": "Adicione um em <link>Repositórios git</link>, com o uso Ler.",
     "columns": {
       "name": "Repositório",
       "where": "Endereço",
@@ -1050,9 +1050,9 @@
       "token": "o token não pode ser lido: peça ao root para salvá-lo de novo"
     },
     "crumb": "Fontes externas",
-    "readAt": "Lido <time></time>, commit {commit}.",
+    "readAt": "Lido em <time></time>, commit {commit}.",
     "notRead": "Ainda não lido: Atualizar o lê.",
-    "couldntRead": "Não foi possível ler este repositório <time></time>: {reason}.",
+    "couldntRead": "Não foi possível ler este repositório em <time></time>: {reason}.",
     "refresh": "Atualizar",
     "refreshed": "Lido de novo.",
     "open": "Abrir {name} no host (abre em uma nova aba)",

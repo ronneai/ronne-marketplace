@@ -423,6 +423,10 @@
     "question": "D’où cela vient-il?",
     "answer": "Le dépôt, le dossier et le commit d’où il a été importé, la licence trouvée là et les lignes que la vérification de la licence a mises de côté. Une note d’autorisation indique qui a permis un élément sans licence, et comment."
   },
+  "import-browse": {
+    "question": "Que sont les sources externes?",
+    "answer": "Les dépôts git de root avec l’usage Lire. Chacun montre ce que Ronne a trouvé à sa dernière lecture : chaque élément avec sa licence, si vous pouvez l’importer, et ce qui est déjà importé, marqué Mise à jour disponible quand ses fichiers ont changé à la source. Cochez des éléments et cliquez sur Importer… pour les faire entrer comme brouillons."
+  },
   "settings-imports": {
     "question": "Qu’est-ce que l’activation des importations change?",
     "answer": "Les personnes choisies peuvent importer des éléments de dépôts git et de marketplaces de plugins sur les hôtes listés, comme brouillons sous une licence de la liste. Chaque brouillon est révisé et analysé comme tout autre avant sa publication."

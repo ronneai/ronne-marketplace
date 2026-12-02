@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { Help } from "@/components/help/Help";
 import { PageHeader, Panel } from "@/components/ui/Panel";
 import { ImportUnavailable } from "@/features/import/ImportUnavailable";
 import { SourcesTable } from "@/features/sources/SourcesTable";
@@ -34,7 +35,11 @@ const Sources = async () => {
   const { view, why } = await load(await requestHeaders());
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={<Help id="import-browse" />}
+      />
       <Panel padding="lg">
         {view ? <SourcesTable sources={view.sources} root={view.root} /> : null}
         {why ? <ImportUnavailable why={why} /> : null}

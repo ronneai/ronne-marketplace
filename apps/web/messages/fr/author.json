@@ -1019,15 +1019,15 @@
       "missing": "{key} : absent de la dernière liste de la source. Actualisez la source, puis réessayez.",
       "refused": "{key} : aucune licence que cette instance accepte.",
       "unread": "{key} : {name} n’a pas encore été lu, ou sa dernière lecture a échoué. Ouvrez-le sous Sources externes pour voir pourquoi.",
-      "tooMany": "{key} : plus de 500 éléments à la fois. Importez ceux-ci en une autre fois.",
+      "tooMany": "{key} : plus de 500 éléments à la fois. Importez ceux-ci lors d’une autre importation.",
       "tooLong": "{key} : pas un élément de cette source."
     }
   },
   "sources": {
     "title": "Sources externes",
-    "description": "Les dépôts git de root avec l’usage Lecture, et ce que chacun contient. Ouvrez-en un, cochez ce que vous voulez et importez-le.",
-    "empty": "Aucun dépôt d’où importer pour l’instant. Root les ajoute sous Admin › Paramètres › Dépôts git, avec l’usage Lecture.",
-    "emptyRoot": "Ajoutez-en un sous <link>Dépôts git</link>, avec l’usage Lecture.",
+    "description": "Les dépôts git de root avec l’usage Lire, et ce que chacun contient. Ouvrez-en un, cochez ce que vous voulez et importez-le.",
+    "empty": "Aucun dépôt d’où importer pour l’instant. Root les ajoute sous Admin › Réglages › Dépôts git, avec l’usage Lire.",
+    "emptyRoot": "Ajoutez-en un sous <link>Dépôts git</link>, avec l’usage Lire.",
     "columns": {
       "name": "Dépôt",
       "where": "Adresse",
@@ -1050,9 +1050,9 @@
       "token": "son jeton ne peut pas être lu : demandez à root de l’enregistrer à nouveau"
     },
     "crumb": "Sources externes",
-    "readAt": "Lu <time></time>, commit {commit}.",
+    "readAt": "Lu le <time></time>, commit {commit}.",
     "notRead": "Pas encore lu : Actualiser le lit.",
-    "couldntRead": "Impossible de lire ce dépôt <time></time> : {reason}.",
+    "couldntRead": "Impossible de lire ce dépôt le <time></time> : {reason}.",
     "refresh": "Actualiser",
     "refreshed": "Lu à nouveau.",
     "open": "Ouvrir {name} sur son hôte (s’ouvre dans un nouvel onglet)",
@@ -1082,7 +1082,7 @@
       "state": "État"
     },
     "choose": "Choisir {path}",
-    "noteWouldAdmit": "Une note de permission le laisserait entrer.",
+    "noteWouldAdmit": "Une note d’autorisation le laisserait entrer.",
     "importedAs": "Importé comme {name}",
     "released": "publié comme {name}",
     "none": "Rien ici : aucun skill, agent, commande, règle ou serveur MCP là où on les cherche.",
@@ -1094,7 +1094,7 @@
     "next": "Suivante",
     "pages": "Pages",
     "gone": {
-      "title": "Plus dans le dépôt",
+      "title": "N’est plus dans le dépôt",
       "intro": "Importés depuis des chemins que le dépôt n’a plus : renommés, déplacés ou supprimés là-bas."
     },
     "fromImport": "Ou parcourez les <link>Sources externes</link> de root, les dépôts qu’il a liés pour la lecture.",
