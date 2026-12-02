@@ -54,8 +54,9 @@ search on it. 144 adds the files' contents and measures it at scale.
   changes.
 - **`GET /api/v1/items?q=`** answers from the same search (no new endpoint): with `q`, the default
   order is `sort=relevance` and each item carries `matches`, where it matched (`name`, `alias`,
-  `keywords`, `description`). Both are additions, so `rmk search` and MCP `search_items` get the
-  ranking at once, and an older `rmk` reads the answer as before.
+  `keywords`, `description`). `sort` accepts `relevance` beside today's `recent` and `name`. Both
+  are additions, so `rmk search` and MCP `search_items` get the ranking at once, and an older `rmk`
+  reads the answer as before.
 - **Matches and filters together:** the engine answers the best 1,000 matching ids (in the allowed
   workspaces, and the workspace and types when given); the catalogue repository reads them with
   every filter and the viewer, keeping the engine's order for Best match and ordering them itself
@@ -97,7 +98,8 @@ anything the viewer can't open.
 
 **Searching.** The catalogue service (`browseCatalogue`, and the read API's list over the same
 action) does this when `q` isn't empty:
-1. Trim `q`; one longer than 200 characters is refused as `invalid_query` (the field stops there).
+1. Trim `q`; as today (`api-query.ts`), one longer than 100 characters is refused as
+   `invalid_request` in the API, and the catalogue's field stops at 100.
 2. Work out the allowed workspaces from the viewer (none signed out; nothing is public).
 3. Ask the engine for the best 1,000 ids, with `where` on the allowed workspaces, and the workspace
    and types when given.
@@ -125,7 +127,8 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
 - **A query of only punctuation or `@`:** no words, so no results, not an error.
 - **More than 1,000 matches:** only the best 1,000 are listed, in any sort; the page says
   "Showing the best 1,000 matches" so a narrower query or a filter is the way on.
-- **A `?sort=relevance` without a query:** the default sort (Recent), as an unknown sort is today.
+- **A `sort=relevance` without a query:** Recent, the default without one, in the catalogue and in
+  the API (accepted, not refused).
 - **Root naming another user's personal workspace** (`workspace=`): searched, as the catalogue does.
 - **Memory:** the index holds metadata only here (a few hundred bytes per item); 144 measures it
   with contents.

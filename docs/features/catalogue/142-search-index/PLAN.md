@@ -9,7 +9,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 ## Tasks
 
-- [ ] **1. Decision.**
+- [x] **1. Decision.**
   - MVP.md §9.4's "Search" row, §11's `GET /items?q=` and §15's "Search" row say what SPEC.md's
     Decisions say (the catalogue is where items are searched; 143 on hold).
   - `docs/features/README.md` lists 142 in M22 with its dependencies.
@@ -57,7 +57,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     default with a query, the other sorts over the matches; `matches` in the API's items.
   - No query text in any log line.
   - *Done when:* db and route tests cover each sort with a query and its paging, every filter with a
-    query, `invalid_query`, an unknown workspace, a token whose user sees nothing, more than 1,000
+    query, `relevance` without a query, a query past 100 characters, an unknown workspace, a token whose user sees nothing, more than 1,000
     matches, no `q` unchanged, and a log capture without the query.
 
 - [ ] **7. The catalogue's screen.**
