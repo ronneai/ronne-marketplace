@@ -16,14 +16,16 @@ measured the feeds, so its limits are numbers rather than guesses.
 - **Text kept for search, in the database.** When a version is published (015, `publish.ts`), in
   the same transaction, Ronne writes its text files into `search_texts`: one row per version, the
   files' paths and text, at most 64 KiB in all (configurable, below). The index is built from these
-  rows, never from the artifacts, so a rebuild costs a database read on every replica and works the
+  rows, never from the artifacts, so building or updating costs a database read on every replica and works the
   same with S3 storage (110).
 - **Which files:** valid UTF-8 without NUL bytes, in path order, `ronne.yaml` and the body file
   first; binaries and files past the cap are skipped and the row says how many were left out.
 - **Backfill:** versions published before this feature get their row from their artifact (044's
   `artifactFiles`, checked against its sha256), in batches of 50 in the background after start;
   any process may do it, as rows are upserted (`db/upsert.ts`) and a version already done is
-  skipped. A missing or damaged artifact gets an empty row and a `warn` line.
+  skipped. A missing or damaged artifact gets an empty row and a `warn` line. Its progress is in
+  the log only (owner, 2026-12-02): an `info` line when it starts with the count left, one every
+  20 batches with the count done, and one when it ends.
 - **The index:** each item's listed version adds a `contents` field, ranked below the description
   (142's order).
 - **Snippets:** a result that matched in a file shows the file's path and up to 160 characters around
@@ -38,13 +40,14 @@ measured the feeds, so its limits are numbers rather than guesses.
   at start, listed in the install guide.
 - **The benchmark:** `pnpm --filter @ronneai/web bench:search [--items 1000,5000,10000]
   [--db sqlite|postgres|mysql] [--contents-kib 2,16,64]` (`apps/web/scripts/search-benchmark.ts`,
-  079's throwaway database and seeding). It prints, per size: the full rebuild time, heap after
+  079's throwaway database and seeding). It prints, per size: the first build time, an update after one release, heap after
   build, the median and 95th-percentile query time for one-word, three-word, prefix and typo
   queries, with a 1- and a 50-workspace viewer.
 - **Targets the numbers are judged against** (at 10,000 items with 16 KiB of text each, on the CI
-  runner): a query's 95th percentile under 50 ms, a rebuild under 10 s, the index under 512 MiB of
-  heap. If one is missed, the fix (a lower default cap, rebuilding only changed items, contents
-  off by default) is chosen with the numbers and recorded here before release.
+  runner): a query's 95th percentile under 50 ms, the first build under 10 s, an update after one
+  release under 1 s, the index under 512 MiB of heap. The default cap is then set from the numbers
+  (64 KiB until then); if a target is still missed, the fix (a lower cap, contents off by default)
+  is chosen with the numbers and recorded here before release.
 
 **Out** (and where it goes instead):
 - **Older versions' contents:** only the listed version is searched; the item page's Files viewer
@@ -59,9 +62,11 @@ measured the feeds, so its limits are numbers rather than guesses.
   `searchText(files, maxBytes)` function in the search domain and inserts the row with the version.
   A failure to build the row fails the release, as any other insert would; the text step can't
   throw on content (a file that can't be decoded is skipped).
-- **Rebuilding (142):** the builder joins `search_texts` on the listed version; a version without a
-  row (backfill not reached it) is indexed without contents until it has one, and the backfill's
-  batch raises the catalogue revision so the next search rebuilds.
+- **Building and updating (142):** the first build joins `search_texts` on the listed version; an
+  update reads `search_texts` only for the items it re-indexes. A version without a row (the
+  backfill hasn't reached it) is indexed without contents until it has one: whether it has one is
+  part of the item's fingerprint, and the backfill's batch raises the catalogue revision, so the
+  next update picks those items up.
 - **Matching:** words in `contents` are matched as in other fields (prefix on the last word, one
   typo from five letters). A query that matches the name and a file shows the name match first and
   the file's snippet under it.
@@ -72,7 +77,7 @@ measured the feeds, so its limits are numbers rather than guesses.
 
 - **An item whose text is mostly one huge file:** the cap cuts it; the row counts it as truncated,
   and words past the cap aren't found (documented).
-- **A version yanked and the listed version changed:** the next rebuild indexes the new listed
+- **A version yanked and the listed version changed:** the next update indexes the new listed
   version's row.
 - **`RONNE_SEARCH_CONTENTS=off`:** rows are still written (so turning it on needs no backfill),
   only the index leaves them out.
@@ -133,6 +138,9 @@ measured the feeds, so its limits are numbers rather than guesses.
    searching for an item gain the most from contents; `matches` is an addition, so a new `rmk`
    works against an instance not yet upgraded with no fallback.
 
+5. **The backfill's progress in the log, not in Admin** (owner, 2026-12-02): it runs once per
+   instance and resumes on its own; search works meanwhile, with contents arriving as it goes.
+
 ## Open questions
 
-- Should root see the backfill's progress in Admin (a line in Settings), or is the log enough?
+None.

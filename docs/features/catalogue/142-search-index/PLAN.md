@@ -33,19 +33,22 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 - [ ] **4. The port, the adapter and the builder.**
   - `server/domains/search/`: `SearchIndex` and its documents in `models`, the Orama adapter and a
-    fake in `repositories`, `buildSearchIndex` reading listed items in keyset pages.
+    fake in `repositories`, `buildSearchIndex` reading listed items in keyset pages, and
+    `updateSearchIndex` changing only the items whose fingerprint differs.
   - Ranking, prefix, one typo, accent and case folding as SPEC.md says.
   - *Done when:* unit tests on the adapter cover ranking order, prefix, typo, accents, aliases and
-    the `where` filter; a db test builds from a seeded database on the four databases.
+    the `where` filter, and no stemming; db tests on the four databases build from a seeded
+    database and update it after an edit, a rename, a move, a new item and an unlisted one (only
+    those items re-indexed).
 
 - [ ] **5. The search service.** [risky]
-  - The process's index, its revision check, one background rebuild at a time, the `LIKE` fallback
-    before the first build, and a failed rebuild keeping the old index.
+  - The process's index, its revision check, one background update at a time, the `LIKE` fallback
+    before the first build, and a failed update keeping the index as it is.
   - Visibility: the allowed workspaces in the engine's query, then the ids read again through the
     catalogue repository with the viewer.
   - *Done when:* db tests cover a member, a non-member, root and a signed-out viewer; a stale index
     after a member is removed, a workspace made private and a scope moved out (nothing leaks); root
-    and another user's personal workspace named and not; the fallback; a failed rebuild; the cursor
+    and another user's personal workspace named and not; the fallback; a failed update; the cursor
     across a revision change.
 
 - [ ] **6. The catalogue and `GET /api/v1/items?q=` on the search.** [risky]

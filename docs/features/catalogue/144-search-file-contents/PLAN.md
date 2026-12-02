@@ -28,7 +28,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 - [ ] **4. The backfill.**
   - Batches of 50 from the artifacts, upserted, resumable, a revision raise per batch, `warn` for a
-    missing or damaged artifact.
+    missing or damaged artifact, the progress lines at `info`.
   - *Done when:* db tests cover a fresh instance, a restart mid-way, two processes at once (no
     duplicate rows, no error) and a damaged artifact.
 
@@ -54,7 +54,8 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 - [ ] **8. The benchmark.**
   - `apps/web/scripts/search-benchmark.ts` and the `bench:search` script, reusing 079's seeding.
-  - Run on SQLite and PostgreSQL at 1,000, 5,000 and 10,000 items with 2, 16 and 64 KiB of text.
+  - Run on SQLite and PostgreSQL at 1,000, 5,000 and 10,000 items with 2, 16 and 64 KiB of text,
+    measuring the first build and an update after one release; the default cap is set from them.
   - *Done when:* the numbers are in Notes, each target is met or SPEC.md records the chosen fix, and
     the fix (if any) is built and measured again.
 

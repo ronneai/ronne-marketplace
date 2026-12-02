@@ -29,9 +29,10 @@ search on it. 144 adds the files' contents and measures it at scale.
   - its type, description and keywords;
   - the workspace's id and whether it's personal and whose (114), stored but never searched.
 - **Kept current with the catalogue revision** (079): each search reads the revision (one row);
-  when it differs from the index's, a rebuild starts in the background and the search is answered
-  from the index it has. Every process builds its own index from the database, so replicas (M17)
-  need nothing shared.
+  when it differs from the index's, an update starts in the background and the search is answered
+  from the index it has. The update changes only the items that changed (owner, 2026-12-02); the
+  whole index is built once, when the process starts. Every process builds its own index from the
+  database, so replicas (M17) need nothing shared.
 - **Visibility, twice** ([risky]):
   - the engine's query is limited to the workspaces the viewer sees (093), and for root to all but
     other users' personal workspaces unless one is named (114), as `inVisibleWorkspace` and
@@ -41,7 +42,9 @@ search on it. 144 adds the files' contents and measures it at scale.
     can't show anything the database wouldn't. A result the database drops is dropped, not shown.
 - **Ranking:** name and aliases first, then keywords, then description; prefix matching on the last
   word (for typing as you go); one typo allowed in words of five letters or more; accents and case
-  folded alike on every database, unlike `LIKE` on SQLite (092).
+  folded alike on every database, unlike `LIKE` on SQLite (092). Words match as written, whole or
+  by their start, with no word forms (stemming) in any language: `deploy` finds "deploying",
+  `deploying` doesn't find "deploy" (owner, 2026-12-02).
 - **Until the first build ends** (a cold start), the search falls back to today's `LIKE` query, so
   results never disappear while the server starts.
 - **The catalogue's search uses the index** (owner, 2026-12-02): `?q=` on `/catalogue`, which
@@ -57,7 +60,7 @@ search on it. 144 adds the files' contents and measures it at scale.
   workspaces, and the workspace and types when given); the catalogue repository reads them with
   every filter and the viewer, keeping the engine's order for Best match and ordering them itself
   for the other sorts.
-- **Logs:** a rebuild logs its revision, item count and time at `info` (100); the query text is
+- **Logs:** the build and each update log their revision, item count (and items changed) and time at `info` (100); the query text is
   never logged.
 
 **Out** (and where it goes instead):
@@ -66,8 +69,9 @@ search on it. 144 adds the files' contents and measures it at scale.
 - **Files' contents, `rmk search` and the MCP server, the benchmark:** 144.
 - **Other lists' search boxes** (Admin › Users, the audit log, submissions, reviews, feedback, a
   workspace's scopes) keep `LIKE`: they filter records, not items.
-- **Drafts and submissions** (the author's own, or those in review): not indexed. They change all
-  the time and their readers differ per submission (091); a later feature, if asked.
+- **Drafts and submissions** (the author's own, or those in review): not indexed in M22 (owner,
+  2026-12-02). They change all the time and their readers differ per submission (091); the jump
+  box (143) is where they may come, from the database rather than the index.
 - **Workspaces, scopes, users, the Documentation:** not indexed here (143's jump box, later).
 - **A separate engine** (Meilisearch, Typesense, OpenSearch) or the databases' own full-text
   search: not chosen (Decisions 1 and 2). The port leaves room for one later.
@@ -76,12 +80,20 @@ search on it. 144 adds the files' contents and measures it at scale.
 
 ## Behaviour
 
-**Building.** `buildSearchIndex(db)` reads every listed item with its scope, workspace, listed
-version and aliases in pages of 500 (keyset, 060), and inserts them into a new Orama database; when
-it's done it replaces the old one in one assignment, with the revision it was read under. One build
-runs at a time per process; a second revision change during a build starts one more after it.
-Building reads the revision first and the rows after, so a change that lands mid-build raises the
-revision again and is picked up by the next build.
+**Building.** At start, `buildSearchIndex(db)` reads every listed item with its scope, workspace,
+listed version and aliases in pages of 500 (keyset, 060), and inserts them into a new Orama
+database; when it's done it replaces the empty one in one assignment, with the revision it was read
+under, and keeps each item's fingerprint (its listed version id and a hash of its indexed fields).
+
+**Updating.** When the revision moves, `updateSearchIndex(db)` reads the same rows in the same pages
+and works out each item's fingerprint, then, in the index it has: removes and inserts again the
+items whose fingerprint differs, inserts the new ones and removes those no longer listed. Reading
+every listed item's metadata is cheap; what an update saves is re-indexing what didn't change (144's
+file contents are read only for the items that changed). One update runs at a time per process; a
+revision change during one starts one more after it. It reads the revision first and the rows
+after, so a change that lands mid-update raises the revision again and is picked up by the next.
+A search during an update can see some items old and some new; step 4 below keeps it from showing
+anything the viewer can't open.
 
 **Searching.** The catalogue service (`browseCatalogue`, and the read API's list over the same
 action) does this when `q` isn't empty:
@@ -102,12 +114,14 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
 ## Edge cases
 
 - **A workspace made private, or a member removed:** the next search still uses the old index until
-  its rebuild ends, but step 4 drops anything the viewer no longer sees (tested).
+  its update ends, but step 4 drops anything the viewer no longer sees (tested).
 - **An item moved or renamed** (113, 115, 134, 118): the revision is raised; the old name finds it
   as an alias once rebuilt, and through the catalogue's alias lookup in the fallback.
 - **A yanked or deprecated version:** the listed version decides, as in the catalogue.
-- **A rebuild that fails** (the database is down): logged at `error`, the old index keeps
-  answering, and the next search tries again (at most once a minute).
+- **An update or the first build that fails** (the database is down): logged at `error`, the
+  index keeps answering as it is (the `LIKE` fallback before a first build), and the next search
+  tries again (at most once a minute). An update that fails halfway leaves its revision unchanged,
+  so the next one goes over every item again.
 - **A query of only punctuation or `@`:** no words, so no results, not an error.
 - **More than 1,000 matches:** only the best 1,000 are listed, in any sort; the page says
   "Showing the best 1,000 matches" so a narrower query or a filter is the way on.
@@ -142,7 +156,7 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
 - [ ] Nobody finds an item in a workspace they don't see; root doesn't find other users' personal
   items unless the workspace is named. Tests cover a stale index after a member is removed, a
   workspace made private and a scope moved out.
-- [ ] A change to an indexed field is found after the rebuild that its revision starts, on every
+- [ ] A change to an indexed field is found after the update that its revision starts, on every
   process; before the first build, the `LIKE` fallback answers.
 - [ ] The catalogue with a query lists Best match first by default, the other sorts and every filter
   still work, and paging works in each sort; without a query it is unchanged.
@@ -173,9 +187,10 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
 4. **The database checks every result again** (Claude): the index is a cache and can lag; the
    visibility rule lives in one place (`visible.ts`), and search never becomes a second
    implementation of it.
-5. **Rebuild whole, not in steps** (Claude): the catalogue revision says *that* something changed,
-   not *what*. A full metadata rebuild at 10,000 items is expected well under a second; 144 measures
-   it with contents and adds steps only if the numbers ask for them.
+5. **Update in steps, not rebuild whole** (owner, 2026-12-02): with 144's file contents, a whole
+   rebuild on every release, on every process, would re-index up to 64 KiB per item to change one.
+   The catalogue revision says *that* something changed, not *what*, so the update compares each
+   item's fingerprint, read with the metadata; nothing new is written at publish to track changes.
 
 6. **The catalogue is where items are searched, not a box on every page** (owner, 2026-12-02): a
    box that finds only items repeats the catalogue's; one search, ranked the same everywhere, is
@@ -187,7 +202,10 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
 8. **The best 1,000 matches** (Claude): filters the engine can't apply (scope, tool, favorites) run
    in the database over a bounded list, and the other sorts order a bounded list; past 1,000, a
    ranked list is no longer useful to scroll. 144's benchmark checks the number.
+9. **Words as written, no word forms** (owner, 2026-12-02): item content is in English,
+   Portuguese, French and more, and a stemmer is per language; matching words and their starts
+   behaves the same in every language and is predictable while typing.
 
 ## Open questions
 
-- Should the search find the reader's own drafts and the submissions they can review?
+None.
