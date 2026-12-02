@@ -17,7 +17,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* `*.db.test.ts` on SQLite and the three servers: save, read, replace, forget on each
   of the three changes, kept on a name or token change, gone with the repository.
 
-- [ ] **2. Reading a source.** [risky] An `imports` service: list the `read` repositories with
+- [x] **2. Reading a source.** [risky] An `imports` service: list the `read` repositories with
   their stored listing and counts; read one source (stored, or fetched when none); refresh through
   154's reader (hosts list, limits, the 60 looks an hour), one read at a time per repository; a
   failed read kept with its error; each row's state worked out at view time from the licence list

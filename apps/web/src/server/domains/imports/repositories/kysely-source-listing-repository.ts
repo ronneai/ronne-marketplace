@@ -12,7 +12,7 @@ import {
   type SourceListing,
   type SourceReadError,
 } from "../models/source-listing";
-import type { SourceListingRepository } from "./source-listing-repository";
+import type { SourceImport, SourceListingRepository } from "./source-listing-repository";
 
 const toListing = (r: Selectable<ImportSourceListingTable>): SourceListing => ({
   repositoryId: r.repository_id,
@@ -77,6 +77,69 @@ export const kyselySourceListingRepository = (
 
     all: async () =>
       (await db.selectFrom("import_source_listings").selectAll().execute()).map(toListing),
+
+    importsFrom: async (urls) => {
+      if (urls.length === 0) return [];
+      const rows = await db
+        .selectFrom("item_imports")
+        .innerJoin("submissions", "submissions.id", "item_imports.submission_id")
+        .innerJoin("scopes", "scopes.id", "submissions.scope_id")
+        .innerJoin("workspaces", "workspaces.id", "scopes.workspace_id")
+        .leftJoin("item_versions", "item_versions.submission_id", "submissions.id")
+        .leftJoin("items", "items.id", "item_versions.item_id")
+        .leftJoin("scopes as item_scopes", "item_scopes.id", "items.scope_id")
+        .leftJoin("workspaces as item_workspaces", "item_workspaces.id", "item_scopes.workspace_id")
+        .select([
+          "item_imports.submission_id",
+          "item_imports.source_url",
+          "item_imports.source_path",
+          "item_imports.ref",
+          "item_imports.source_commit",
+          "item_imports.source_fingerprint",
+          "item_imports.imported_at",
+          "submissions.author_id",
+          "submissions.status",
+          "submissions.name",
+          "scopes.name as scope",
+          "scopes.workspace_id",
+          "workspaces.name as workspace",
+          "items.name as item_name",
+          "item_scopes.name as item_scope",
+          "item_workspaces.name as item_workspace",
+        ])
+        .where("item_imports.source_url", "in", [...urls])
+        .orderBy("item_imports.imported_at", "desc")
+        .orderBy("item_imports.submission_id")
+        .execute();
+      const wanted = new Set(urls);
+      const seen = new Set<string>();
+      const imports: SourceImport[] = [];
+      for (const row of rows) {
+        // One per draft (a proposal's versions share it), and the URL exactly as asked.
+        if (!wanted.has(row.source_url) || seen.has(row.submission_id)) continue;
+        seen.add(row.submission_id);
+        imports.push({
+          submissionId: row.submission_id,
+          authorId: row.author_id,
+          status: row.status,
+          workspaceId: row.workspace_id,
+          workspace: row.workspace,
+          scope: row.scope,
+          name: row.name,
+          sourceUrl: row.source_url,
+          sourcePath: row.source_path,
+          ref: row.ref,
+          commit: row.source_commit,
+          fingerprint: row.source_fingerprint,
+          importedAt: fromDbDate(row.imported_at),
+          item:
+            row.item_name && row.item_scope && row.item_workspace
+              ? { workspace: row.item_workspace, scope: row.item_scope, name: row.item_name }
+              : null,
+        });
+      }
+      return imports;
+    },
 
     saveRead: (repositoryId, read, readFor) =>
       whileStill(repositoryId, readFor, async (trx) => {

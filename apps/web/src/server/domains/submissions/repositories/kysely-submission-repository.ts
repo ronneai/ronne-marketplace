@@ -487,6 +487,7 @@ export const kyselySubmissionRepository = (
         source_path: row.sourcePath,
         ref: row.ref,
         source_commit: row.commit,
+        source_fingerprint: row.fingerprint ?? null,
         license: row.license,
         license_sha256: row.licenseSha256,
         license_set_aside: JSON.stringify(row.licenseSetAside),

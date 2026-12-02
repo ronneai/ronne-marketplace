@@ -849,6 +849,8 @@ export interface ItemImportTable {
   source_path: string;
   ref: string | null;
   source_commit: string;
+  /** The sha256 of the item's own files at that commit (migration 0052, feature 201); null before it. */
+  source_fingerprint: string | null;
   license: string | null;
   license_sha256: string | null;
   /** JSON: the lines the licence match set aside (decision 8). */

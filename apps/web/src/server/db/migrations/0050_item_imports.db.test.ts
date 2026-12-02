@@ -71,6 +71,8 @@ const row = (submissionId: string) => ({
   source_path: "skills/pdf",
   ref: "main",
   source_commit: "3f2a9c1e0b6d4a7f8c9e1d2b3a4f5e6d7c8b9a0f",
+  // 0052 (201): the item's own files' sha256.
+  source_fingerprint: "b".repeat(64),
   license: "MIT",
   license_sha256: "a".repeat(64),
   license_set_aside: JSON.stringify(["Copyright (c) 2026 Jane Doe"]),

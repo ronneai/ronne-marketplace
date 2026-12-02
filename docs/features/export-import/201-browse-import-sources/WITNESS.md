@@ -47,3 +47,57 @@ Witnessed: 2026-12-02 00:52 EST, by the same agent (adversarial). Commit: 02aefe
 | 10 | (Spec, Edge cases) "Root removes the Read use … the listing is gone" | no | confirmed | `whileStill` selects `use` and refuses unless `read` or `both`; on all 4: `after use->push listing: gone`, `stale save after use->push: wrote=false errorWrote=false listing=gone`; races still 0/15 stale and 0/10 left; mutation replacing the use condition with `false` → "keeps nothing read before the repository lost the Read use" fails |
 
 **Overall:** met: losing the Read use forgets the listing and a late read can't bring it back, `last_error` holds only known codes (an unknown one reads as none), and both new tests fail without their fixes and hold on all four databases. Not a finding: a read that began with Read, finishing after root went to push and back to read on the same URL, host kind and branch, is still saved; it is that repository's real content.
+
+## Task 2 — Reading a source
+
+Witnessed: 2026-12-02 08:58 EST, by a fresh agent (adversarial). Commit: c2206676 + working tree (12 modified files, the untracked 0052 migration, services/sources.ts and its db test). Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | `sourcesPage` lists every `read` or `both` repository by name with its listing and counts; push-only ones aren't listed; counts are null before a read that worked | no | confirmed | `isSource` (`sources.ts`); mutation accepting push fails the listing test; probe: a failed first read → counts null, `lastError` refused |
+| 2 | A source with no listing is read when first opened, then shown without fetching; a first read that failed isn't read again on opening | no | confirmed | probe: second open after the remote recovers → still refused, snapshots 1; the licence-list test keeps snapshots at 1 over three views |
+| 3 | Refresh goes through 154's reader (own token and branch, host list, limits); a host off the list can't be refreshed, and the source says so | no | confirmed | `readSourceItems` → `listSource` → `remoteFor` → `fetchSnapshot`; test → `{kept:true, error:"hostNotListed"}`, 3 rows kept |
+| 4 | Each refresh and first open spends one of the 60 looks; past them Refresh is refused and the listing still shows; no read without a look | no | confirmed | `spendLook` before every `readNow`; both rate-limit tests pass; "Not a source" and imports off refuse before a look is spent |
+| 5 | One read at a time per repository; the entry is cleared after an error | no | partly | the two-at-once test passes and fails without the single flight; a thrown error clears the entry; **but** a refresh made after root changed the URL joins the read of the old URL: both get `{kept:false}`, the new URL is never read, the second caller lost a look (keyed by id only) |
+| 6 | A failed refresh keeps the last listing and records why and when | no | confirmed | test → `{kept:true, error:"refused"}`, 3 rows, `lastErrorAt` a Date, cleared by the next good read |
+| 7 | A read that ends after root moved the repository or took its Read use away keeps nothing | no | confirmed | test after a URL change; probe with use→push mid-read → `{kept:false}`, listing null |
+| 8 | Each row's state is worked out at view time from the licence list, never stored | no | confirmed | `verdictOf` on each view; xlsx cant→can and pdf can→cant with snapshots 1; root's `noteWouldAdmit` tested |
+| 9 | *Imported* and *Changed* match `item_imports` by URL (with or without `.git` or `/`), path (`#name` for an MCP server) and the source's branch; case differences don't match on MySQL | no | partly | URL spellings and case probes hold on SQLite, MySQL and PostgreSQL; **but** an import from the `main` registration records `ref` null, so it shows as imported on a `dev` registration of the same URL |
+| 10 | The fingerprint covers only the item's own files; an MCP server's is its own entry | no | confirmed | sibling folder and README changes → not changed, a new file in the item's folder → changed; reordered keys and a sibling server's edit → not changed, own args → changed |
+| 11 | An import shows only to its author and, once not a draft, to whoever reviews in its workspace | no | confirmed | `maySee` matches `getReview`; mutation making it always true fails the visibility test; another person's draft adds nothing to counts or gone rows |
+| 12 | Every call checks imports on and *Who may import*; a refused or signed-out person gets the same answer for an existing and a missing repository | no | confirmed | `allowed()` runs before any lookup; tests for `who: moderators`, signed out and imports off; snapshots 0 |
+| 13 | "Not a source" is the same for push-only, missing and malformed ids, with no look spent | no | confirmed | ids push, missing, `../etc`, empty → the same error with a constant message, snapshots 0 |
+| 14 | Migration 0052 adds `item_imports.source_fingerprint`, and imports write it | no | confirmed | a probe import records 64 hex characters; the 0050 test writes the column on all 4 |
+| 15 | The tests cover what *Done when* lists | no | partly | covered; **but** removing the branch check and hashing the whole `.mcp.json` both leave every test passing |
+| 16 | Filters, search and paging at 50 handle edge inputs | no | confirmed | 120 items → 3 pages; page 99 → 3, -1 → 1, NaN → 1; search trimmed and case-insensitive; unknown filters → none |
+| 17 | Works on SQLite, PostgreSQL, MySQL and MariaDB, and 154's git path still works | no | confirmed | 42/42 on each server, 328/328 on SQLite, the git project's import tests 20/20 |
+
+**Overall:** not met: access checks, "Not a source", the looks, failures, the licence list at view time and fingerprints hold; a refresh after a repository change joins the old read, imports from one branch's registration show on another's, and two matching rules have no test.
+
+### Re-check 1
+
+Witnessed: 2026-12-02 09:03 EST, by a fresh agent (adversarial). Commit: c2206676 + working tree (the fixes to sources.ts, imports.ts and sources.db.test.ts). Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 5 | A refresh after root changed the repository's URL, host kind or branch mid-read starts a new read and keeps its listing | no | confirmed | the single flight is keyed on id, URL, host kind and branch, cleared on both outcomes; 20/20 on all 4; key back to id → the new test fails; probe with a branch change mid-read → `[{kept:false},{kept:true}]`, 3 snapshots; a delete mid-read settles; **test gap:** keying on `[id, url]` alone still passes every test |
+| 9 | An import from a registered repository records the branch read, and shows only on that branch's source | no | partly | `ref` = the ref asked for, else the repository's branch; mutation back → the two-registrations test fails; `ref: "dev"` from the main registration → shows on dev only; a URL import with no ref → shows on both, as SPEC says; 154's update of the same draft unaffected, git tests 20/20; **but** `ref: "refs/heads/main"` from the main registration → `can` on the main source |
+| 15a | A test fails when an import whose ref names another branch is shown | no | confirmed | removing the branch check → the two-registrations test fails |
+| 15b | A test fails when the MCP fingerprint hashes the whole `.mcp.json` or ignores key order | no | confirmed | both mutations → the sibling-server test fails |
+
+**Overall:** not met: the single flight and the test gaps are fixed on all 4, but an import from a source's own branch named `refs/heads/<branch>` doesn't show as imported there, and no test changes the branch or host kind mid-read.
+
+### Re-check 2
+
+Witnessed: 2026-12-02 09:07 EST, by a fresh agent (adversarial). Commit: c2206676 + working tree (`branchOf` in sources.ts, the new tests in sources.db.test.ts). Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 9 | An import from a registered repository with `refs/heads/main` shows as imported on the `main` source; other branches' refs don't match | no | confirmed | probe with a `dev` registration of the same URL: `refs/heads/main`, ` refs/heads/main ` and `main` → main imported, dev can; `refs/heads/dev` and `dev` → the other way; mutation back to the plain compare → the full-ref test fails |
+| 9b | A ref that doesn't name the source's branch doesn't match it | no | confirmed | `refs/tags/main`, `refs/remotes/origin/main`, `heads/main`, `refs/heads/main/`, `REFS/HEADS/main` and nested refs → can on both; **test gap:** widening `branchOf` to any `refs/<x>/` still passed 23/23 |
+| 5 | Changing the URL, the branch or the host kind mid-read makes the next refresh read again, each with a test | no | confirmed | the key without the URL, the branch or the host kind each fails its own case; `[id, url]` fails two |
+| 17 | The tests pass on every database | no | confirmed | 23/23 on SQLite, PostgreSQL, MySQL and MariaDB |
+
+**Overall:** met: a full `refs/heads/<branch>` counts as that branch and nothing else does, and each part of the single-flight key has a test that fails without it. Note outside this task: 154's real git reader resolves `main` as `refs/heads/main` or `refs/tags/main`, so `/import` refuses a typed `refs/heads/main` before anything is recorded; 201's handling of a full ref only matters if 154 starts accepting one.
+
+Test gap 9b closed by a probe re-run (2026-12-02 09:12 EST): `doesn't take an import read at %s for one from the main branch` for `refs/tags/main`, `refs/heads/dev` and `heads/main` → 26/26; the same mutation (`branchOf` stripping any `refs/<x>/`) → `refs/tags/main` fails, 25/26; file restored.

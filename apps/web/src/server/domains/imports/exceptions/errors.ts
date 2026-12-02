@@ -150,3 +150,14 @@ export class InvalidImportPermissionError extends ImportError {
     );
   }
 }
+
+/**
+ * Not one of root's repositories to read from (201): it never existed, was deleted, or is linked
+ * for pushing only. The same answer for each, so it says nothing about which.
+ */
+export class ImportSourceNotFoundError extends ImportError {
+  override readonly name: string = "ImportSourceNotFoundError";
+  constructor() {
+    super("Not a source: root hasn't linked that repository for reading.");
+  }
+}

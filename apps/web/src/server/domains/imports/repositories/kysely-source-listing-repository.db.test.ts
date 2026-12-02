@@ -45,6 +45,7 @@ const item = (name: string): ListedItem => ({
   plugin: null,
   name,
   needsDescription: false,
+  fingerprint: "f".repeat(64),
   licence: {
     from: "repository",
     expression: { kind: "id", id: "MIT" },

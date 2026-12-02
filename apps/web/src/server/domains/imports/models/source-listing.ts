@@ -19,6 +19,11 @@ export type ListedItem = {
   name: string;
   /** The source gives it no description: the person writes one when importing it (053). */
   needsDescription: boolean;
+  /**
+   * The sha256 of its own files (154's `item_imports` keeps it too): an imported item whose
+   * fingerprint differs from the listing's *Changed at the source*.
+   */
+  fingerprint: string;
   licence: {
     from: LicenceFinding["from"];
     expression: LicenceExpression | null;

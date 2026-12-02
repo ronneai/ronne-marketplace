@@ -27,8 +27,10 @@ registered repository is only a choice in its first step.
   - **Can't be imported**, with 154's reason (no licence, a licence off the list, one that can't be
     read; root sees that a permission note would let it in);
   - **Imported**, with a link to the draft, submission or item it became, and **Changed at the
-    source** when the repository's commit for that path differs from the one recorded (155 later
-    follows these);
+    source** when the item's own files at the source differ from those imported: each import
+    records a fingerprint of them (owner, 2026-12-02), so a change elsewhere in the repository
+    doesn't count; items imported before 201 have none and never show it (155 later follows
+    these);
   - filters by type and state, and a search by name or path, for a repository with many items.
 - **Import from a source:** tick rows that can be imported (or, for root, rows a permission note
   would let in) and press **Import…**. It opens `/import` at step 3 (*Into*) with that repository
@@ -62,15 +64,22 @@ source", the same whether it never existed or the person can't see it.
 its branch, 154's limits and the hosts list): a host taken off root's list can't be refreshed, and
 the source says so. A failed read keeps the last listing and says why and when ("Couldn't read this
 repository at 10:42: the host refused the token"). Two refreshes of the same repository at once
-read it once; the second waits for the first's listing.
+read it once; the second waits for the first's listing (each still counts as a look). A source
+whose first read failed isn't read again on opening: Refresh reads it.
 
 **The stored listing.** A new table, `import_source_listings`: the repository id (unique), the
 commit, when it was read and by whom, the error of the last failed read and when, and the rows as
 JSON (type, name, path, licence id, licence file sha256, what was set aside). Changing a
 repository's URL, host kind or branch (152), or taking its Read use away, forgets its listing (a read
 still running then keeps nothing); deleting the repository deletes
-it. *Imported* and *Changed at the source* come from `item_imports` (154), matched by normalised
-source URL and path, never stored here.
+it. *Imported* and *Changed at the source* come from `item_imports` (154), matched by source URL
+(with or without `.git` or a closing `/`) and path (an MCP server's with `#name`), read at the
+source's branch or with no ref named, never stored here. An import shows only to whom may see its
+draft, as the review page decides: the person who imported it, and, once it isn't a draft,
+whoever reviews in its workspace. Each import keeps the **fingerprint** of the item's own files
+(`item_imports.source_fingerprint`, a sha256 of each file's path, length and bytes; an MCP server's
+entry in its config), and the listing keeps each item's: *Changed at the source* is the two
+differing.
 
 **The handoff to `/import`.** `/import?source=<repository id>&path=<path>&path=…` opens at step 3
 with those items. The server reads the repository's listing again (or fetches when there is none)
