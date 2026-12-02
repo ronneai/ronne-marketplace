@@ -52,7 +52,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     and another user's personal workspace named and not; the fallback; a failed update; the cursor
     across a revision change.
 
-- [ ] **6. The catalogue and `GET /api/v1/items?q=` on the search.** [risky]
+- [x] **6. The catalogue and `GET /api/v1/items?q=` on the search.** [risky]
   - `browseCatalogue` and the read API's list use the search service when `q` isn't empty: the best
     1,000 ids, then the repository with the viewer and every filter; Best match (`relevance`) by
     default with a query, the other sorts over the matches; `matches` in the API's items.

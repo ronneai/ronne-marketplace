@@ -77,3 +77,45 @@ Witnessed: 2026-12-02 17:25 EST, by a fresh agent (adversarial). Commit: da60e23
 
 **Overall:** met. The N2 gap is closed by the test "drops a hit whose listed version went away" (N2 now fails it: 1 failed, 12 passed).
 
+## Task 6 — The catalogue and the API on the search
+
+Witnessed: 2026-12-02 18:01 EST, by a fresh agent (adversarial). Commit: 7382860. Machine: macOS 27.2.1, Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | With a query, the catalogue and the API take the engine's best 1,000 ids, then the repository with the viewer and every filter | no | confirmed | `services/catalogue.ts`: `ids` and `filterOf(query)` go to `catalogue.list`; dropping the filters fails "keeps every filter"; `catalogue-search.db.test.ts` 11/11 on all 4 dialects |
+| 2 | Best match is the default with a query; the other sorts order the matches; every sort pages each item once | no | confirmed | Test "pages every sort"; probe P8 (Best match, `scope=team`, `limit=1`) → each item once; `orderOf` always relevance → 2 tests fail |
+| 3 | `sort=relevance` without a query is Recent; old sorts work; no `q` unchanged | no | confirmed | Tests "orders `relevance` without a query" and "leaves a list without a query"; `parseSort` refuses other values as before |
+| 4 | `matches` only when the index answered | no | confirmed | P3 before the build → no `matches` key; after it, an old name → `["alias"]` |
+| 5 | Ranking: name and aliases, then keywords, then description, then score | no | confirmed | Removing the tier comparison → 2 tests fail |
+| 6 | Cursors across sorts and across the `LIKE` and index paths don't break | no | confirmed | P3: a `LIKE` cursor reused after the build continues (Recent) or restarts (Best match); a hit cursor on `LIKE` → top |
+| 7 | Every filter with a query: type, types, scope, workspace, tool, favorites | no | confirmed | Test passes on 4 dialects; P8 |
+| 8 | Type counts agree with what's listed | no | partly | P2: 1,001 skills and one agent; `type=agent` lists the agent but counts 0: counts took the best 1,000 of every type |
+| 9 | Only the best 1,000 listed; `capped` only past 1,000 | no | partly | 1,001 → 1,000 listed; but exactly 1,000 → `capped: true` (P1), `hits.length >= SEARCH_LIMIT` |
+| 10 | Over 100 characters refused in the API, cut in the catalogue | no | confirmed | Test; P11 (50 emoji → 200, 51 → 400) |
+| 11 | Unknown workspace, one the caller isn't in, a token seeing none of the matches → nothing | no | confirmed | Tests |
+| 12 | Nobody finds items in a workspace they don't see; root finds other users' personal items only when named | no | confirmed | P5 on SQLite, PostgreSQL, MySQL |
+| 13 | Punctuation, `@`, `%`, `_`, NUL, CRLF, full and old names | no | confirmed | P4 on SQLite, PostgreSQL, MySQL |
+| 14 | The index state is per database handle | no | partly | P7 shows it holds; no repository test fails with one shared state |
+| 15 | No query text in any log line | no | confirmed | Test; logging the query in `searchItems` → it fails; `api-route.ts` logs the route template |
+| 16 | The pickers keep `LIKE` | no | confirmed | `composer.ts` gives no `search` |
+| 17 | `catalogueHref`: Best match left out with a query, Recent written, cleared query drops the sort | no | confirmed | `href-probe.test.ts`; reverting the condition fails `catalogue.test.tsx` |
+
+**Overall:** not met: rows 8 and 9 (counts against the list past the cap; `capped` at exactly 1,000), and row 14's missing test. For task 7: the sort summary reads Recent on a Best match page, and the search form drops Recent chosen with a query.
+
+### Re-check after the counts and cap fix
+
+Witnessed: 2026-12-02 18:14 EST, by a fresh agent (adversarial). Commit: f661f97. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Each type's count equals what choosing it lists, past the cap | no | confirmed | Probe R1: agents matching only in descriptions → listed 3, counted 3, skill 1000. Mutation (types dropped in `matchedIdsByType`) → the repository test fails |
+| 2 | Counts agree with the list under every filter and viewer | no | confirmed | R2: 12 combinations (root and a member; scope, tool, favorites, workspaces named, several types) → no mismatch |
+| 3 | Counts never include an item the viewer can't see | no | confirmed | R3: private and personal workspaces, named and not; the count query applies `inVisibleWorkspace` and `inListedWorkspace` or the named workspace |
+| 4 | A stale index leaks nothing into the counts | no | confirmed | R4: scope moved into a personal workspace and into a private one after the build |
+| 5 | `capped` false at exactly 1,000, true at 1,001 | no | confirmed | The test asserts both; `>` → `>=` fails it |
+| 6 | The per-type counts cost only in-memory searches | no | confirmed | One workspace query, 11 engine searches, the one count query; ~100 pages in 1.7 s on SQLite |
+| 7 | One database's index never answers another's, and a test fails otherwise | no | confirmed | `search/actions/search.db.test.ts` passes; one shared state → it fails |
+
+**Overall:** met. Run on SQLite only (no new SQL). Remarks: past the cap a scope filter can't reach items below the best 1,000 (as the spec says); with several types chosen, the counts can add up to more than the list, as each type counts what choosing it alone lists.
+
