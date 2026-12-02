@@ -1,4 +1,4 @@
-# 205 — Plan
+# 207 — Plan
 
 > Spec: [SPEC.md](./SPEC.md)
 
@@ -25,7 +25,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   query (operators, field names, wildcards, `{!...}`) is searched as words and the workspace filter
   is always sent.
 
-- [ ] **4. CI.** Solr in 204's search job, the image pinned by tag and digest in the dependency
+- [ ] **4. CI.** Solr in 206's search job, the image pinned by tag and digest in the dependency
   policy's table.
   *Done when:* the job passes on a branch.
 

@@ -1,4 +1,4 @@
-# 203 — Search engine settings and a shared index
+# 205 — Search engine settings and a shared index
 
 > Milestone: M22 · Depends on: 142, 144, 136, 098, 100 · Design: [MVP §9.4](../../../MVP/MVP.md#94-database) ("Search"), [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Global search") · Contracts: none changed (the read API answers as 142 says, whatever the engine)
 
@@ -8,7 +8,7 @@ Ronne searches with its built-in engine (142), and some organisations already ru
 cluster they want it to use: Elasticsearch, OpenSearch or Solr (owner, 2026-12-02). This feature is
 the switch: root (or the operator) chooses the engine in Admin › Settings › Search, connects it and
 rebuilds it, and Ronne keeps one shared index current, falls back when it's down, and still checks
-every result itself. The connectors are 204 (OpenSearch and Elasticsearch) and 205 (Solr); all
+every result itself. The connectors are 206 (OpenSearch and Elasticsearch) and 207 (Solr); all
 three engines are released together, with M22 (owner, 2026-12-02).
 
 ## Scope
@@ -54,7 +54,7 @@ three engines are released together, with M22 (owner, 2026-12-02).
 - **The port, as 142 defines it, with a shared conformance suite**: `searchIndexContract(adapter)`
   runs the same tests against every adapter (ranking order, the last word by its start, one typo
   from five letters, accents and case, no word forms, workspace and type filters, update, remove,
-  matches, snippets), so 204 and 205 prove they behave as the built-in engine; differences an
+  matches, snippets), so 206 and 207 prove they behave as the built-in engine; differences an
   engine can't avoid are listed in its spec and the Documentation.
 - **Falling back.** A search the external engine doesn't answer within 2 s, or answers with an
   error, is answered by the built-in engine if this process has one built, else by 142's `LIKE`;
@@ -67,7 +67,7 @@ three engines are released together, with M22 (owner, 2026-12-02).
   reader can't open.
 
 **Out** (and where it goes instead):
-- **The connectors themselves:** 204 (OpenSearch, Elasticsearch) and 205 (Solr).
+- **The connectors themselves:** 206 (OpenSearch, Elasticsearch) and 207 (Solr).
 - **Other engines** (Meilisearch, Typesense, Vespa, a database's own full-text search): later, if
   asked; the port and the conformance suite are what a new connector needs.
 - **Managed clouds' own sign-in** (AWS SigV4 and IAM roles for Amazon OpenSearch Service, Azure
@@ -116,7 +116,7 @@ three engines are released together, with M22 (owner, 2026-12-02).
 
 - **Admin**, a new section `admin#search` ("Search engine"): Built-in and the external engines,
   what switching copies where, Test connection, Rebuild, Status, falling back, what each engine
-  does differently (from 204 and 205).
+  does differently (from 206 and 207).
 - **Install guide** and the **Settings** runbook: the `RONNE_SEARCH_*` variables,
   `RONNE_SEARCH_HTTP_HOSTS` for a cluster on a private network, `NODE_EXTRA_CA_CERTS`, and the
   memory the built-in fallback takes.
@@ -136,7 +136,7 @@ three engines are released together, with M22 (owner, 2026-12-02).
   over when it stops (db tests with two holders).
 - [ ] With the external engine down or slow, searches are answered by the built-in engine or
   `LIKE`, root sees the warning, and nothing is shown that the database wouldn't.
-- [ ] The conformance suite passes on the built-in adapter (and, in 204 and 205, on theirs).
+- [ ] The conformance suite passes on the built-in adapter (and, in 206 and 207, on theirs).
 - [ ] Every word is a message in the three languages; the Documentation and the helper say what the
   feature does.
 

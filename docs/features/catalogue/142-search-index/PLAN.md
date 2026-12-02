@@ -33,7 +33,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 - [ ] **4. The port, the adapter and the builder.**
   - `server/domains/search/`: `SearchIndex` (async, engine-neutral, saying what it supports and
-    whether its index is per process or shared, so 203–205 fit) and its documents in `models`, the MiniSearch adapter and a
+    whether its index is per process or shared, so 205–207 fit) and its documents in `models`, the MiniSearch adapter and a
     fake in `repositories`, `buildSearchIndex` reading listed items in keyset pages, and
     `updateSearchIndex` changing only the items whose fingerprint differs.
   - Ranking, prefix, one typo, accent and case folding as SPEC.md says.

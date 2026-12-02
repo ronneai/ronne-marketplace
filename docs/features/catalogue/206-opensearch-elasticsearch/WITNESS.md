@@ -1,4 +1,4 @@
-# 204 — Witness
+# 206 — Witness
 
 > Plan: [PLAN.md](./PLAN.md) · Spec: [SPEC.md](./SPEC.md)
 

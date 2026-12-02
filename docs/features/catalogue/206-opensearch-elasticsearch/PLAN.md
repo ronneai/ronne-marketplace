@@ -1,4 +1,4 @@
-# 204 — Plan
+# 206 — Plan
 
 > Spec: [SPEC.md](./SPEC.md)
 
