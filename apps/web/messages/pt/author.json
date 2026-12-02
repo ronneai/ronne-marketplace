@@ -1047,7 +1047,8 @@
       "protocol": "o host não respondeu como um servidor git",
       "tooLarge": "passa dos limites: no máximo 5.000 arquivos e 50 MiB",
       "hostNotListed": "o host não está na lista de onde as importações podem buscar",
-      "token": "o token não pode ser lido: peça ao root para salvá-lo de novo"
+      "token": "o token não pode ser lido: peça ao root para salvá-lo de novo",
+      "address": "o endereço dele agora é recusado: o root pode conferi-lo em Repositórios git"
     },
     "crumb": "Fontes externas",
     "readAt": "Lido em <time></time>, commit {commit}.",
@@ -1055,6 +1056,7 @@
     "couldntRead": "Não foi possível ler este repositório em <time></time>: {reason}.",
     "refresh": "Atualizar",
     "refreshed": "Lido de novo.",
+    "notKept": "O root alterou este repositório enquanto ele era lido, então nada foi guardado. Atualize de novo.",
     "open": "Abrir {name} no host (abre em uma nova aba)",
     "openItem": "Abrir {path} no host (abre em uma nova aba)",
     "filters": {

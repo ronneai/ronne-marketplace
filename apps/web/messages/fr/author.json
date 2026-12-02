@@ -1047,7 +1047,8 @@
       "protocol": "l’hôte n’a pas répondu comme un serveur git",
       "tooLarge": "il dépasse les limites : au plus 5 000 fichiers et 50 Mio",
       "hostNotListed": "son hôte n’est pas sur la liste d’où les importations peuvent récupérer",
-      "token": "son jeton ne peut pas être lu : demandez à root de l’enregistrer à nouveau"
+      "token": "son jeton ne peut pas être lu : demandez à root de l’enregistrer à nouveau",
+      "address": "son adresse est maintenant refusée : root peut la vérifier sous Dépôts git"
     },
     "crumb": "Sources externes",
     "readAt": "Lu le <time></time>, commit {commit}.",
@@ -1055,6 +1056,7 @@
     "couldntRead": "Impossible de lire ce dépôt le <time></time> : {reason}.",
     "refresh": "Actualiser",
     "refreshed": "Lu à nouveau.",
+    "notKept": "Root a modifié ce dépôt pendant sa lecture, donc rien n’a été gardé. Actualisez à nouveau.",
     "open": "Ouvrir {name} sur son hôte (s’ouvre dans un nouvel onglet)",
     "openItem": "Ouvrir {path} sur son hôte (s’ouvre dans un nouvel onglet)",
     "filters": {

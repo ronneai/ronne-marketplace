@@ -79,7 +79,7 @@ whose first read failed isn't read again on opening: Refresh reads it.
 commit, when it was read and by whom, the error of the last failed read and when, and the rows as
 JSON (type, name, path, licence id, licence file sha256, what was set aside). Changing a
 repository's URL, host kind or branch (152), or taking its Read use away, forgets its listing (a read
-still running then keeps nothing); deleting the repository deletes
+still running then keeps nothing, and its Refresh says so); deleting the repository deletes
 it. *Imported* and *Update available* come from `item_imports` (154), matched by source URL
 (with or without `.git` or a closing `/`) and path (an MCP server's with `#name`), read at the
 source's branch or with no ref named, never stored here. An import shows only to whom may see its

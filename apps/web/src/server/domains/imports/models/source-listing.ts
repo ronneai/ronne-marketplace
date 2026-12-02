@@ -38,7 +38,8 @@ export type ListedItem = {
 
 /**
  * Why a source's last read failed (201), kept as a code the page says in the person's language:
- * 154's fetch reasons, a host off root's list, or a token that can't be opened.
+ * 154's fetch reasons, a host off root's list, a token that can't be opened, or an address the
+ * address checks refuse now.
  */
 export const SOURCE_READ_ERRORS = [
   "refused",
@@ -48,6 +49,7 @@ export const SOURCE_READ_ERRORS = [
   "tooLarge",
   "hostNotListed",
   "token",
+  "address",
 ] as const;
 export type SourceReadError = (typeof SOURCE_READ_ERRORS)[number];
 

@@ -8,6 +8,7 @@ import { ImportUnavailable } from "@/features/import/ImportUnavailable";
 import { allScopes } from "@/features/submissions/all-scopes";
 import { errorText } from "@/i18n/errors";
 import { pageTitle } from "@/i18n/page-title";
+import { GitError } from "@/server/domains/git/exceptions/errors";
 import { importPage } from "@/server/domains/imports/actions/imports";
 import { sourceHandoff } from "@/server/domains/imports/actions/sources";
 import { ImportError } from "@/server/domains/imports/exceptions/errors";
@@ -29,7 +30,8 @@ const handedOver = async (headers: Headers, source: string, items: readonly stri
   try {
     return { handoff: await sourceHandoff(headers, source, items), error: null };
   } catch (error) {
-    if (error instanceof ImportError) return { handoff: null, error: await errorText(error) };
+    if (error instanceof ImportError || error instanceof GitError)
+      return { handoff: null, error: await errorText(error) };
     throw error;
   }
 };

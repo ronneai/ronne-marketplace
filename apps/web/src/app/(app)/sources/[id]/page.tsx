@@ -8,6 +8,7 @@ import { RefreshButton } from "@/features/sources/RefreshButton";
 import { OpenRepository, ReadLine, SourceItems } from "@/features/sources/SourceItems";
 import { errorText } from "@/i18n/errors";
 import { pageTitle } from "@/i18n/page-title";
+import { GitError } from "@/server/domains/git/exceptions/errors";
 import { sourcePage } from "@/server/domains/imports/actions/sources";
 import {
   ImportError,
@@ -35,7 +36,8 @@ const load = async (headers: Headers, id: string, query: SourceQuery) => {
     if (error instanceof ImportsOffError) return { view: null, why: "off" as const, error: null };
     if (error instanceof ImportNotAllowedError)
       return { view: null, why: "notAllowed" as const, error: null };
-    if (error instanceof ImportError)
+    // A git error a read didn't turn into a reason (as the repository changing meanwhile).
+    if (error instanceof ImportError || error instanceof GitError)
       return { view: null, why: null, error: await errorText(error) };
     throw error;
   }

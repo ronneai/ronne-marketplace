@@ -1,5 +1,10 @@
 import { isId } from "../../../db/ids";
-import { GitRepositoryNotFoundError, GitTokenUnreadableError } from "../../git/exceptions/errors";
+import {
+  GitConnectionFailedError,
+  GitRepositoryNotFoundError,
+  GitTokenUnreadableError,
+  GitUrlRefusedError,
+} from "../../git/exceptions/errors";
 import type { GitRepositoryRow } from "../../git/repositories/git-repository-repository";
 import { can } from "../../identity/models/permissions";
 import type { CurrentUser } from "../../identity/models/user";
@@ -338,6 +343,10 @@ const readErrorOf = (error: unknown): SourceReadError | null => {
   if (error instanceof ImportFetchFailedError) return error.reason;
   if (error instanceof ImportHostNotListedError) return "hostNotListed";
   if (error instanceof GitTokenUnreadableError) return "token";
+  // Its stored address no longer passes the address checks (as after root narrowed them).
+  if (error instanceof GitUrlRefusedError) return "address";
+  if (error instanceof GitConnectionFailedError)
+    return error.reason === "notFound" || error.reason === "unreachable" ? error.reason : "refused";
   return null;
 };
 
@@ -447,7 +456,8 @@ export const sourcePage = async (
     for (const state of SOURCE_STATES) if (inState(item, state)) states[state] += 1;
   }
 
-  const type = query.type && types[query.type] !== undefined ? query.type : null;
+  // Own keys only: `?type=constructor` is no type.
+  const type = query.type && Object.hasOwn(types, query.type) ? query.type : null;
   const state = sourceStateOf(query.state);
   const q = (query.q ?? "").trim().slice(0, 200);
   const needle = q.toLowerCase();
@@ -567,7 +577,7 @@ export const sourceHandoff = async (
       continue;
     }
     if (!shownRow.selectable) {
-      left.push({ key, reason: "refused" });
+      left.push({ key: shownKey(key), reason: "refused" });
       continue;
     }
     items.push({

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { errorText } from "@/i18n/errors";
 import { GitError } from "@/server/domains/git/exceptions/errors";
 import { refreshSource } from "@/server/domains/imports/actions/sources";
@@ -21,7 +22,10 @@ export const refreshSourceAction = serverAction(
       const outcome = await refreshSource(await requestHeaders(), id);
       revalidatePath(`/sources/${id}`);
       revalidatePath("/sources");
-      return { done: outcome.error === null && outcome.kept, at: Date.now() };
+      // Root changed or removed the repository while it was read: nothing was kept, so say so.
+      if (!outcome.kept)
+        return { error: (await getTranslations("author.sources"))("notKept"), at: Date.now() };
+      return { done: outcome.error === null, at: Date.now() };
     } catch (error) {
       if (error instanceof ImportError || error instanceof GitError)
         return { error: await errorText(error), at: Date.now() };

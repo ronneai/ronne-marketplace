@@ -394,6 +394,43 @@ describe("import sources (201)", () => {
     expect((await rowOf("mcp-server:plugins/gh/.mcp.json#github"))?.changed).toBe(true);
   });
 
+  it("imports an MCP server written in a plugin manifest's mcpServers list, and marks it changed", async () => {
+    files[".claude-plugin/marketplace.json"] = JSON.stringify({
+      name: "acme",
+      owner: { name: "Acme" },
+      plugins: [{ name: "gh", source: "./plugins/gh" }],
+    });
+    const manifest = (args: string[]) =>
+      JSON.stringify({ name: "gh", mcpServers: [{ github: { command: "npx", args } }] });
+    files["plugins/gh/.claude-plugin/plugin.json"] = manifest(["a"]);
+    const key = "mcp-server:plugins/gh/.claude-plugin/plugin.json#github";
+    expect((await rowOf(key))?.state).toBe("can");
+    await importAs(member, [key], "github");
+    files["plugins/gh/.claude-plugin/plugin.json"] = manifest(["b"]);
+    commit = 2;
+    await refreshSource(deps(member), as(member), repositoryId);
+    expect((await rowOf(key))?.changed).toBe(true);
+  });
+
+  it("marks an MCP server changed when its config falls back to servers", async () => {
+    files[".claude-plugin/marketplace.json"] = JSON.stringify({
+      name: "acme",
+      owner: { name: "Acme" },
+      plugins: [{ name: "gh", source: "./plugins/gh" }],
+    });
+    files["plugins/gh/.claude-plugin/plugin.json"] = JSON.stringify({ name: "gh" });
+    const config = (args: string[]) =>
+      JSON.stringify({ mcpServers: "elsewhere", servers: { github: { command: "npx", args } } });
+    files["plugins/gh/.mcp.json"] = config(["a"]);
+    const key = "mcp-server:plugins/gh/.mcp.json#github";
+    expect((await rowOf(key))?.state).toBe("can");
+    await importAs(member, [key], "github");
+    files["plugins/gh/.mcp.json"] = config(["b"]);
+    commit = 2;
+    await refreshSource(deps(member), as(member), repositoryId);
+    expect((await rowOf(key))?.changed).toBe(true);
+  });
+
   it("keeps two registrations of one URL apart: an import shows on its own branch's source only", async () => {
     const dev = (
       await addGitRepository(git(), as(root), {
@@ -464,6 +501,22 @@ describe("import sources (201)", () => {
     });
     expect((await sourcePage(deps(member), as(member), repositoryId)).rows).toHaveLength(3);
     expect(snapshots).toBe(1);
+  });
+
+  it("says why when a source's stored address is refused now, instead of failing the page", async () => {
+    await t.db
+      .updateTable("git_repositories")
+      .set({ url: "https://github.com/acme/skills.git?ref=main" })
+      .where("id", "=", repositoryId)
+      .execute();
+    const view = await sourcePage(deps(member), as(member), repositoryId);
+    expect(view.source.lastError).toBe("address");
+    expect(view.rows).toEqual([]);
+    expect(snapshots).toBe(0);
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      "skill:skills/pdf",
+    ]);
+    expect(handoff.left).toEqual([{ key: "skill:skills/pdf", reason: "unread" }]);
   });
 
   it("refuses a refresh past the 60 looks an hour, and still shows the stored listing", async () => {
@@ -575,6 +628,10 @@ describe("import sources (201)", () => {
       state: "everything",
     });
     expect(unknown.filters).toEqual({ type: null, state: null, q: "" });
+    for (const type of ["constructor", "toString", "__proto__"])
+      expect(
+        (await sourcePage(deps(member), as(member), repositoryId, { type })).filters.type,
+      ).toBeNull();
     expect(unknown.facets.types).toEqual({ skill: 120 });
   });
 
@@ -667,6 +724,13 @@ describe("Import… from a source (201)", () => {
       { key: "skill:skills/nowhere", reason: "missing" },
       { key: "skill:skills/xlsx", reason: "refused" },
     ]);
+  });
+
+  it("cuts a refused key short, as every other key left out", async () => {
+    const path = `skills/${"x".repeat(100)}`;
+    files[`${path}/SKILL.md`] = skill("long", "Apache-2.0");
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [`skill:${path}`]);
+    expect(handoff.left).toEqual([{ key: `skill:${path}`.slice(0, 80) + "…", reason: "refused" }]);
   });
 
   it("hands root an item off the list for a permission note, while notes are on", async () => {

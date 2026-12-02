@@ -1047,7 +1047,8 @@
       "protocol": "the host didn't answer as a git server does",
       "tooLarge": "it's over the limits: at most 5,000 files and 50 MiB",
       "hostNotListed": "its host isn't on the list imports may fetch from",
-      "token": "its token can't be read: ask root to save it again"
+      "token": "its token can't be read: ask root to save it again",
+      "address": "its address is refused now: root can check it under Git repositories"
     },
     "crumb": "External sources",
     "readAt": "Read <time></time>, commit {commit}.",
@@ -1055,6 +1056,7 @@
     "couldntRead": "Couldn't read this repository <time></time>: {reason}.",
     "refresh": "Refresh",
     "refreshed": "Read again.",
+    "notKept": "Root changed this repository while it was being read, so nothing was kept. Refresh again.",
     "open": "Open {name} on its host (opens in a new tab)",
     "openItem": "Open {path} on its host (opens in a new tab)",
     "filters": {

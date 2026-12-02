@@ -275,6 +275,27 @@ const canonical = (value: unknown): string =>
           .join(",")}}`
       : JSON.stringify(value ?? null);
 
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+/**
+ * An MCP server's entry, found where the reader found it (`packages/core/src/read/repository.ts`):
+ * `mcpServers` when it's an object, else `servers`; or, in a plugin manifest, one of the objects of
+ * an `mcpServers` list. Null when it isn't there.
+ */
+const mcpEntryOf = (config: unknown, key: string): unknown => {
+  if (!isPlainObject(config)) return null;
+  const map = isPlainObject(config.mcpServers)
+    ? config.mcpServers
+    : isPlainObject(config.servers)
+      ? config.servers
+      : undefined;
+  if (map && Object.hasOwn(map, key)) return map[key];
+  for (const value of [config.mcpServers].flat())
+    if (isPlainObject(value) && Object.hasOwn(value, key)) return value[key];
+  return null;
+};
+
 /**
  * An item's fingerprint (201): the sha256 of its own files, each with its path from the item's
  * folder, length and bytes, in path order; an MCP server's is its entry in the config, keys sorted.
@@ -287,9 +308,7 @@ const fingerprintOf = (files: readonly RepositoryFile[], item: RepositoryItem): 
     const file = files.find((f) => f.path === item.path && !f.link);
     let entry: unknown = null;
     try {
-      const config = file ? (JSON.parse(text(file.bytes)) as Record<string, unknown>) : {};
-      const servers = (config.mcpServers ?? config.servers ?? {}) as Record<string, unknown>;
-      entry = servers[item.key ?? ""] ?? null;
+      entry = mcpEntryOf(file ? JSON.parse(text(file.bytes)) : null, item.key ?? "");
     } catch {
       entry = null;
     }
@@ -505,9 +524,8 @@ const readItem = (
   const options = { itemName };
   if (item.type === "skill") return readSkill(filesUnder(listed.files, item.path), options);
   if (item.type === "mcp-server") {
-    const config = file ? (JSON.parse(text(file.bytes)) as Record<string, unknown>) : {};
-    const servers = (config.mcpServers ?? config.servers ?? {}) as Record<string, unknown>;
-    return readMcpServer(item.key ?? "", servers[item.key ?? ""], options);
+    const key = item.key ?? "";
+    return readMcpServer(key, mcpEntryOf(file ? JSON.parse(text(file.bytes)) : null, key), options);
   }
   if (!packageFile) throw new Error("no file");
   if (item.type === "agent")
