@@ -45,7 +45,7 @@ export const SystemPage = ({ initial }: { initial: SystemRead }) => {
         {failed ? <Notice kind="warn">{t("readFailed")}</Notice> : null}
         {status ? <Vitals status={status} /> : null}
         {status ? (
-          <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="grid items-stretch gap-4 lg:grid-cols-2">
             <InstanceCard result={status.instance} />
             <HostCard result={status.host} />
             <DatabaseCard result={status.database} />

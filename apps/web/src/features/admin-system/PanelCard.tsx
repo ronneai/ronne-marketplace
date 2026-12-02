@@ -24,8 +24,8 @@ export const PanelCard = <T, L extends string>({
 }) => {
   const t = useTranslations("adminSystem");
   return (
-    <Panel padding="lg" className="min-w-0">
-      <section aria-labelledby={`system-${id}`} className="grid gap-4">
+    <Panel padding="lg" className="h-full min-w-0">
+      <section aria-labelledby={`system-${id}`} className="grid h-full content-start gap-4">
         <div className="flex items-center gap-3 border-b border-hairline pb-3">
           <span
             aria-hidden="true"
