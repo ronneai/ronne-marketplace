@@ -11,6 +11,7 @@ import { ProviderPage } from "@/features/admin-settings/authentication/providers
 import { EmailTab } from "@/features/admin-settings/email/EmailTab";
 import { PluginFeedsPanel } from "@/features/admin-settings/feeds/PluginFeedsPanel";
 import { GitTab } from "@/features/admin-settings/git/GitTab";
+import { ImportsTab } from "@/features/admin-settings/imports/ImportsTab";
 import { LanguagesTab } from "@/features/admin-settings/languages/LanguagesTab";
 import { NoticeTab } from "@/features/admin-settings/notice/NoticeTab";
 import { PrivacyTab } from "@/features/admin-settings/privacy/PrivacyTab";
@@ -64,6 +65,7 @@ const AdminSettings = async ({ searchParams }: { searchParams: Promise<SearchPar
     if (tab === "authentication") return await AuthenticationTab({ section: one(query.section) });
     if (tab === "email") return await EmailTab();
     if (tab === "git") return await GitTab();
+    if (tab === "imports") return await ImportsTab();
     if (tab === "privacy") return await PrivacyTab();
     if (tab === "notice") return await NoticeTab();
     if (tab === "scan") return await ScanTab();

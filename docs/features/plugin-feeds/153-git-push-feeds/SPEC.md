@@ -36,7 +36,9 @@ tools and the workspaces, and the instance commits and pushes on every change.
       show each one's items to the other's members. It goes in only with its admins' consent or
       root's (below), and only to a repository the host reports private (below);
     - **personal** workspaces (114) never;
-    - an item imported with a permission note (154) only once root allowed it for that item;
+    - an item imported with a permission note (154) only once root allowed it for that item: root's
+      *Allow push* switch for that item (on its review page, beside *Withdraw permission*) is built
+      here, over 154's `allowImportPush` (root only, audited `item.import_push_allowed`);
   - **only reviewed versions** (owner, 2026-11-23): a version released without a review
     (`item_versions.reviewed` false: a personal workspace's, 114, brought along by a scope move,
     115) is never pushed. The plugin is left out while its `latest` version isn't reviewed, and

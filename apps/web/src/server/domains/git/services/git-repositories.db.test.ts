@@ -49,6 +49,7 @@ const fakeRemote = (target: GitTarget): GitRemote => {
     checkout: async () => ({ created: false }),
     commitAll: async () => null,
     push: async () => {},
+    snapshot: async () => ({ ref: "", commit: "", entries: [] }),
   };
 };
 const actor = (user: CurrentUser | null = root) => ({ user, ip: "203.0.113.9" });

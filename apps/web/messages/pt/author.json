@@ -213,7 +213,8 @@
     "checkedTitle": "Verificado enquanto você digita",
     "checked": "No editor, o ronne.yaml e os arquivos dele são verificados enquanto você digita, com as mesmas verificações que o servidor faz ao salvar.",
     "scopeWord": "escopo",
-    "nameWord": "nome"
+    "nameWord": "nome",
+    "importInstead": "Ou <link>importe um do repositório de outro marketplace</link>."
   },
   "form": {
     "none": "(nenhum)",
@@ -691,7 +692,29 @@
       "scan": "Verificação de segurança",
       "scanCount": "Verificação de segurança ({count, number})"
     },
-    "staleApproved": "Ela altera a {version}, então lançá-la agora desfaria o que a {stale} mudou. Ela não pode ser lançada até o autor fazer o rebase sobre a {stale}."
+    "staleApproved": "Ela altera a {version}, então lançá-la agora desfaria o que a {stale} mudou. Ela não pode ser lançada até o autor fazer o rebase sobre a {stale}.",
+    "imported": {
+      "heading": "Importado",
+      "flags": {
+        "imported": "Importado",
+        "permission": "Sem licença — permissão registrada",
+        "permission_withdrawn": "Permissão retirada"
+      },
+      "line": "Importado de {source}, {path} em {commit}, {license}.",
+      "setAside": "Deixado de lado pela verificação da licença, para você ler:",
+      "note": {
+        "by": "Permissão de {from}, {how, select, email {por e-mail} agreement {por um acordo escrito} statement {por uma declaração pública} other {}}:",
+        "link": "Onde foi dada",
+        "proof": "Baixar a prova"
+      },
+      "notScanned": "{why, select, type {Não verificado: a verificação de segurança não analisa este tipo de item aqui} other {Não verificado: a verificação de segurança está desativada nesta instância}}",
+      "withdraw": {
+        "label": "Retirar a permissão",
+        "confirm": "O autor pediu para retirá-la: o item não será mais enviado, e vou marcar as versões dele como obsoletas ou retirá-las.",
+        "button": "Retirar a permissão",
+        "unconfirmed": "Marque a caixa primeiro: o autor pediu para retirá-la."
+      }
+    }
   },
   "versions": {
     "intro": "As versões nunca mudam depois de publicadas. As tags apontam as instalações para elas; marcar como obsoleta avisa, e retirar impede novas instalações.",
@@ -912,6 +935,82 @@
       "restoreTitle": "Restaurar este achado?",
       "restoreBody": "A marcação e o motivo dela são removidos, e o achado volta a ficar aberto.",
       "findingName": "{title}{hasWhere, select, true {, {where}} other {}}, achado {number, number}"
+    }
+  },
+  "import": {
+    "title": "Importar de um repositório",
+    "description": "Traga habilidades, agentes, comandos, regras e servidores MCP do repositório git de outro marketplace. Cada um entra como seu rascunho, com origem, commit e licença registrados, e é revisado como qualquer outro.",
+    "off": "As importações estão desativadas nesta instância: peça ao root para ativá-las.",
+    "notAllowed": "Você não pode importar nesta instância: pergunte ao root quem pode importar.",
+    "where": {
+      "title": "De onde",
+      "from": "De onde",
+      "url": "Um endereço ou owner/repo",
+      "repository": "Um repositório vinculado pelo root",
+      "source": "Repositório",
+      "sourceHint": "Seu endereço, como https://github.com/acme/skills, ou owner/repo do GitHub.",
+      "ref": "Branch, tag ou commit",
+      "refPlaceholder": "O branch padrão",
+      "path": "Pasta dentro dele",
+      "pathPlaceholder": "O repositório inteiro",
+      "look": "Olhar"
+    },
+    "found": {
+      "title": "O que há",
+      "at": "Em {ref}, commit {commit}.",
+      "none": "Nada aqui pode ser importado: nenhuma habilidade, agente, comando, regra ou servidor MCP onde são procurados.",
+      "choose": "Importar {path}",
+      "via": "encontrado por {where}",
+      "name": "Nome",
+      "notImported": "{count, plural, one {# coisa não é importada} other {# coisas não são importadas}}",
+      "description": "Descrição",
+      "describe": "A origem não o descreve: diga em uma frase o que ele faz, como as pessoas vão ler no catálogo."
+    },
+    "licence": {
+      "ok": "Licença: {license}",
+      "notListed": "{license} não está na lista desta instância.",
+      "none": "Nenhuma licença encontrada: o autor não permitiu reutilização.",
+      "unknown": "A licença não pode ser lida como uma que o Ronne conhece.",
+      "setAside": "Deixado de lado pela verificação da licença, para você ler:",
+      "askRoot": "Este item não tem uma licença que esta instância aceite: pergunte ao root."
+    },
+    "note": {
+      "title": "Nota de permissão",
+      "intro": "Registre a permissão que esta instância tem para copiá-lo e distribuí-lo.",
+      "from": "Quem deu",
+      "how": "Como",
+      "ways": {
+        "email": "Por e-mail",
+        "agreement": "Um acordo escrito",
+        "statement": "Uma declaração pública"
+      },
+      "text": "O texto da permissão",
+      "url": "Um link para ela (opcional)",
+      "proof": "Prova (opcional): um PDF, uma imagem ou um arquivo de texto, de no máximo 5 MiB",
+      "confirm": "Tenho permissão para copiar e distribuir este conteúdo nesta instância."
+    },
+    "skipped": {
+      "link": "é um link simbólico, nunca seguido",
+      "hooks": "tem hooks, que executam comandos: nunca importados",
+      "programs": "tem programas, não itens",
+      "remotePlugin": "é um plugin em outro repositório: importe aquele",
+      "commandPlugin": "é um plugin feito executando um comando: nunca executado",
+      "invalidManifest": "não é o manifesto que sua ferramenta lê",
+      "outside": "aponta para fora do repositório",
+      "notAnItem": "não é um tipo de item que o Ronne tem",
+      "clientSpecific": "é a pasta própria de uma ferramenta",
+      "missing": "não está no repositório",
+      "submodule": "é outro repositório (um submódulo), nunca buscado",
+      "lfs": "é um ponteiro do Git LFS: o conteúdo está em outro lugar"
+    },
+    "into": {
+      "scope": "No escopo",
+      "import": "{count, plural, =0 {Importar} one {Importar # item} other {Importar # itens}}"
+    },
+    "done": {
+      "title": "{count, plural, one {# rascunho pronto} other {# rascunhos prontos}}: abra-os para conferir e enviar.",
+      "created": "(novo rascunho)",
+      "updated": "(rascunho atualizado)"
     }
   }
 }

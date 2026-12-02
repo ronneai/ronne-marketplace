@@ -150,6 +150,51 @@ describe("the email setup's sentence (189)", () => {
       "Changed self-registration: nothing",
     );
   });
+
+  it("says where an imported item came from (154)", () => {
+    const metadata = {
+      name: "@acme/team/pdf",
+      type: "skill",
+      host: "github.com",
+      path: "skills/pdf",
+      commit: "3f2a9c1e0b6d4a7f8c9e1d2b3a4f5e6d7c8b9a0f",
+      license: "MIT",
+      updated: false,
+    };
+    expect(line("en", "item.imported", metadata)).toBe(
+      "Imported @acme/team/pdf from github.com, skills/pdf at 3f2a9c1, under MIT",
+    );
+    expect(line("en", "item.imported", { ...metadata, updated: true })).toContain("Updated");
+    expect(line("pt", "item.imported", metadata)).toContain("Importou");
+    expect(line("fr", "item.imported", metadata)).toContain("A importé");
+  });
+
+  it("says what changed in the Imports settings (154): the switch, who, hosts and licences added and removed", () => {
+    const from = {
+      enabled: false,
+      who: "creators",
+      hosts: ["github.com", "gitlab.com"],
+      licences: ["MIT", "ISC"],
+      permissionNotes: true,
+    };
+    const to = {
+      enabled: true,
+      who: "moderators",
+      hosts: ["github.com", "git.acme.internal"],
+      licences: ["MIT", "Apache-2.0"],
+      permissionNotes: false,
+    };
+    expect(line("en", "settings.imports_changed", { from, to })).toBe(
+      "Changed imports: turned imports on, moderators and admins may import, hosts added: git.acme.internal, hosts removed: gitlab.com, licences added: Apache-2.0, licences removed: ISC, permission notes off",
+    );
+    expect(line("pt", "settings.imports_changed", { from, to })).toContain("ativou as importações");
+    expect(line("fr", "settings.imports_changed", { from, to })).toContain(
+      "a activé les importations",
+    );
+    expect(line("en", "settings.imports_changed", { from, to: from })).toBe(
+      "Changed imports: nothing",
+    );
+  });
 });
 
 describe("audit sentences in Portuguese and French (132)", () => {

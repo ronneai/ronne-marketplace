@@ -1,8 +1,10 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import nodeFs from "node:fs";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import git from "isomorphic-git";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { GitTarget } from "./git-http";
+import { type GitTarget, gitHttp } from "./git-http";
 import { GitRemoteError } from "./git-remote";
 import { isomorphicGitRemote } from "./isomorphic-git-remote";
 
@@ -148,5 +150,71 @@ describe("isomorphicGitRemote against a git server (152)", () => {
         ).listRefs(),
       ),
     ).toBe("not found");
+  });
+});
+
+describe("reading a commit without writing it (154)", () => {
+  /** A repository with a file, an executable, a link and nested files, tagged `v1` (annotated). */
+  const seeded = async () => {
+    const url = await repository();
+    const remote = isomorphicGitRemote(target(url));
+    const dir = await folder();
+    await remote.checkout(dir, "main");
+    await mkdir(join(dir, "skills", "pdf"), { recursive: true });
+    await writeFile(join(dir, "skills", "pdf", "SKILL.md"), "---\nname: pdf\n---\n# PDF\n");
+    await writeFile(join(dir, "skills", "pdf", "run.sh"), "#!/bin/sh\necho never\n");
+    await chmod(join(dir, "skills", "pdf", "run.sh"), 0o755);
+    await symlink("/etc/passwd", join(dir, "skills", "pdf", "escape"));
+    const commit = await remote.commitAll(dir, "Seed", AUTHOR);
+    await remote.push(dir, "main");
+    await git.annotatedTag({ fs: nodeFs, dir, ref: "v1", message: "One", tagger: AUTHOR });
+    await git.push({
+      fs: nodeFs,
+      http: gitHttp(target(url)),
+      dir,
+      url,
+      ref: "refs/tags/v1",
+      remoteRef: "refs/tags/v1",
+    });
+    return { url, remote, commit: commit ?? "" };
+  };
+
+  it("reads the default branch's files, a link and an executable, writing no working tree", async () => {
+    const { remote, commit } = await seeded();
+    const gitdir = await folder();
+    const snapshot = await remote.snapshot(gitdir, null, { maxFiles: 100, maxBytes: 1_000_000 });
+    expect(snapshot).toMatchObject({ ref: "refs/heads/main", commit });
+    const byPath = Object.fromEntries(snapshot.entries.map((e) => [e.path, e]));
+    expect(byPath["skills/pdf/escape"]).toEqual({ path: "skills/pdf/escape", kind: "link" });
+    expect(byPath["skills/pdf/run.sh"]).toMatchObject({ kind: "file", executable: true });
+    expect(byPath["skills/pdf/SKILL.md"]).toMatchObject({ kind: "file", executable: false });
+    const skill = byPath["skills/pdf/SKILL.md"];
+    expect(skill?.kind === "file" ? new TextDecoder().decode(skill.bytes) : "").toContain("# PDF");
+    // Only git's own folder was written: no `skills/`, no link on disk.
+    expect((await readdir(gitdir)).sort()).not.toContain("skills");
+  });
+
+  it("reads a branch, an annotated tag and a commit at a branch's tip", async () => {
+    const { remote, commit } = await seeded();
+    const limits = { maxFiles: 100, maxBytes: 1_000_000 };
+    expect((await remote.snapshot(await folder(), "main", limits)).commit).toBe(commit);
+    const tagged = await remote.snapshot(await folder(), "v1", limits);
+    expect(tagged).toMatchObject({ ref: "refs/tags/v1", commit });
+    expect((await remote.snapshot(await folder(), commit, limits)).commit).toBe(commit);
+  });
+
+  it("says not found for a ref the host doesn't have, and too large past the limits", async () => {
+    const { remote } = await seeded();
+    const limits = { maxFiles: 100, maxBytes: 1_000_000 };
+    expect(await problemOf(remote.snapshot(await folder(), "nope", limits))).toBe("not found");
+    expect(await problemOf(remote.snapshot(await folder(), "0".repeat(40), limits))).toBe(
+      "not found",
+    );
+    expect(
+      await problemOf(remote.snapshot(await folder(), null, { maxFiles: 2, maxBytes: 1_000_000 })),
+    ).toBe("too large");
+    expect(
+      await problemOf(remote.snapshot(await folder(), null, { maxFiles: 100, maxBytes: 10 })),
+    ).toBe("too large");
   });
 });

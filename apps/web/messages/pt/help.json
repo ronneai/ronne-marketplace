@@ -414,5 +414,17 @@
   "git-tokens": {
     "question": "De qual token preciso?",
     "answer": "Um só para este repositório, com o mínimo necessário: escrita para enviar, leitura para ler e, no GitLab, também read_api, para ele dizer se o projeto é privado. O Ronne o guarda criptografado e nunca o mostra de novo."
+  },
+  "import-licences": {
+    "question": "Por que não posso importar este?",
+    "answer": "Só entram itens com uma licença da lista desta instância. O Ronne lê o arquivo de licença e o compara com o texto da própria licença; sem licença, o autor não permitiu o reuso. O root pode importar um com uma nota de permissão quando as notas estão ativadas."
+  },
+  "import-provenance": {
+    "question": "De onde isto veio?",
+    "answer": "O repositório, a pasta e o commit de onde foi importado, a licença encontrada lá e as linhas que a verificação da licença deixou de lado. Uma nota de permissão mostra quem permitiu um item sem licença, e como."
+  },
+  "settings-imports": {
+    "question": "O que ativar as importações faz?",
+    "answer": "Quem você escolher pode importar itens de repositórios git e marketplaces de plugins nos hosts listados, como rascunhos com uma licença da lista. Cada rascunho é revisado e verificado como qualquer outro antes do lançamento."
   }
 }

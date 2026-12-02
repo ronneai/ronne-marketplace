@@ -21,6 +21,7 @@
     "hooks:install": "git config core.hooksPath .githooks",
     "witness:check": "node packages/repo-tools/src/check-witness.js",
     "data:disposable-domains": "node packages/repo-tools/src/disposable-domains.js",
+    "data:licence-texts": "node packages/repo-tools/src/licence-texts.js",
     "docs:check": "node packages/repo-tools/src/check-docs-index.js",
     "i18n:review": "node packages/repo-tools/src/i18n-review.js",
     "docs:links": "node packages/repo-tools/src/docs-links.js",
@@ -60,9 +61,9 @@
     "@biomejs/biome": "2.6.9",
     "@ronneai/config": "workspace:*",
     "@ronneai/rmk": "workspace:*",
-    "@types/node": "22.20.5",
+    "@types/node": "22.20.7",
     "turbo": "2.11.13",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

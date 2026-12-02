@@ -282,7 +282,7 @@ was planned:
 | [151](security-ai/151-triage-report/SPEC.md) | Triage report for a workspace and the instance | security-ai | M24 | specified |
 | [152](export-import/152-git-repositories/SPEC.md) | Git repositories and their credentials | export-import | M25 | done |
 | [153](plugin-feeds/153-git-push-feeds/SPEC.md) | Push the plugin marketplaces to git on every release | plugin-feeds | M25 | specified |
-| [154](export-import/154-import-from-marketplaces/SPEC.md) | Import items from other marketplaces | export-import | M26 | specified |
+| [154](export-import/154-import-from-marketplaces/SPEC.md) | Import items from other marketplaces | export-import | M26 | done |
 | [155](export-import/155-follow-upstream/SPEC.md) | Following an imported item's source | export-import | M26 | specified |
 | [156](security-ai/156-scanner-container/SPEC.md) | The security scanner as a ready-to-run container | security-ai | M20 | done, two acceptance checks left for after the merge |
 | [157](identity/157-sign-in-redesign/SPEC.md) | Sign-in screens redesign | identity | M27 | done |

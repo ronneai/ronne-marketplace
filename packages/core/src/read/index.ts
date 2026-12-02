@@ -26,6 +26,18 @@ export { geminiAgentName, readGeminiAgent } from "./gemini/agent.js";
 export { geminiCommandName, readGeminiCommand } from "./gemini/command.js";
 export { readGeminiMcpServer } from "./gemini/mcp-server.js";
 export { type FieldChange, type MergeResult, mergeChange } from "./merge.js";
+export {
+  filesUnder,
+  listRepository,
+  type RepositoryFile,
+  type RepositoryFormat,
+  type RepositoryItem,
+  type RepositoryItemType,
+  type RepositoryListing,
+  type RepositorySkipped,
+  type RepositorySkipReason,
+  SKILL_CONTAINERS,
+} from "./repository.js";
 export { readSkill, skillName } from "./skill.js";
 export { DESCRIPTION_MAX_LENGTH, fitDescription, toItemName } from "./text.js";
 export {

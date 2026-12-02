@@ -283,6 +283,15 @@ export const HELP = {
   "git-tokens": {
     href: docsHref("git-repositories", "tokens"),
   },
+  "import-licences": {
+    href: docsHref("import", "licences"),
+  },
+  "import-provenance": {
+    href: docsHref("import", "provenance"),
+  },
+  "settings-imports": {
+    href: docsHref("settings", "imports"),
+  },
   "notice-tone": {
     href: docsHref("notice", "notice"),
   },

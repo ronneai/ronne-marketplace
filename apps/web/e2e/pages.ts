@@ -132,6 +132,8 @@ export const SWEEP_PAGES: readonly SweepPage[] = [
   { route: "/notifications", roles: EVERYONE, urls: () => ["/notifications"] },
   { route: "/submissions", roles: EVERYONE, urls: () => ["/submissions"] },
   { route: "/submissions/new", roles: EVERYONE, urls: () => ["/submissions/new"] },
+  // Import from a repository (154): off by default, so its notice; the flow is imports.e2e.ts's.
+  { route: "/import", roles: EVERYONE, urls: () => ["/import"] },
   {
     route: "/submissions/[id]",
     roles: ["member"],
@@ -245,6 +247,8 @@ export const SWEEP_PAGES: readonly SweepPage[] = [
       "/admin/settings?tab=email",
       // The Git repositories tab (152), none linked: the list and Add.
       "/admin/settings?tab=git",
+      // The Imports tab (154): the switch, who, hosts and the licences by kind.
+      "/admin/settings?tab=imports",
       "/admin/settings?tab=privacy",
       // The Notice tab (124): the first tab written in messages.
       "/admin/settings?tab=notice",

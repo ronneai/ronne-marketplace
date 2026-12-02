@@ -13,6 +13,10 @@ const drafts = vi.hoisted(() => ({
   countMySubmissionsByStatus: vi.fn(),
 }));
 const scopes = vi.hoisted(() => ({ listScopes: vi.fn() }));
+// The import link (154): imports off, so New item shows none.
+const imports = vi.hoisted(() => ({
+  importPage: vi.fn(async () => ({ enabled: false, mayImport: false })),
+}));
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }));
 const bulk = vi.hoisted(() => ({
   checkManyDrafts: vi.fn(),
@@ -26,6 +30,7 @@ vi.mock("@/server/domains/submissions/actions/submissions", () => bulk);
 const publish = vi.hoisted(() => ({ prepareRelease: vi.fn(), releaseMany: vi.fn() }));
 vi.mock("@/server/domains/submissions/actions/publish", () => publish);
 vi.mock("@/server/domains/items/actions/scopes", () => scopes);
+vi.mock("@/server/domains/imports/actions/imports", () => imports);
 vi.mock("next/cache", () => cache);
 vi.mock("@/server/http/request-headers", () => ({ requestHeaders: async () => new Headers() }));
 // The current workspace (120): `shell.current` per test.

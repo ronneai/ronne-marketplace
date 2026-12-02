@@ -307,6 +307,14 @@
       "started": "O que as iniciou",
       "ended": "Como terminaram",
       "counted": "Contado pelo rmk em máquinas que informam a esta instância; <sent>veja o que é enviado</sent>."
+    },
+    "imported": {
+      "flag": "Importado",
+      "permission": "Sem licença — permissão registrada",
+      "withdrawn": "Permissão retirada",
+      "line": "De {source}, {path} em {commit}, {license}.",
+      "setAside": "Deixado de lado pela verificação da licença:",
+      "note": "Permissão de {from}, {how, select, email {por e-mail} agreement {por um acordo escrito} statement {por uma declaração pública} other {}}:"
     }
   }
 }

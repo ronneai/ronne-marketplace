@@ -97,9 +97,23 @@ export const TOPICS = [
       { id: "many", title: "Submitting many at once" },
       { id: "dependencies", title: "Dependencies in review" },
       { id: "reviewing", title: "What reviewers look at" },
+      { id: "imported", title: "Imported items" },
       { id: "decisions", title: "Decisions" },
       { id: "approve-many", title: "Approving many at once" },
       { id: "security-scan", title: "The security scan" },
+    ],
+  },
+  {
+    slug: "import",
+    title: "Importing items",
+    summary:
+      "Bringing skills, agents and plugins in from git repositories and plugin marketplaces as drafts: where from, the licences that allow it, permission notes, and what's recorded.",
+    sections: [
+      { id: "sources", title: "What can be imported, and from where" },
+      { id: "licences", title: "Licences" },
+      { id: "permission", title: "Permission notes" },
+      { id: "provenance", title: "What's recorded" },
+      { id: "review", title: "Review and the scan" },
     ],
   },
   {
@@ -191,9 +205,10 @@ export const TOPICS = [
     slug: "settings",
     title: "Settings",
     summary:
-      "Root's settings for the instance, in nine tabs: usage reporting, the plugin feeds, how people sign in, how email leaves the server, how long personal data is kept, the notice, the security scan, updates, and languages.",
+      "Root's settings for the instance, in eleven tabs: usage reporting, the plugin feeds, how people sign in, how email leaves the server, git repositories, imports, how long personal data is kept, the notice, the security scan, updates, and languages.",
     sections: [
       { id: "settings", title: "Settings" },
+      { id: "imports", title: "Imports" },
       { id: "languages", title: "Languages" },
     ],
   },
@@ -555,7 +570,7 @@ export const TOPIC_GROUPS: { label: string; topics: readonly TopicSlug[] }[] = [
     ],
   },
   { label: "Organising", topics: ["workspaces", "scopes", "items"] },
-  { label: "Publishing", topics: ["export", "review", "versions", "changes"] },
+  { label: "Publishing", topics: ["import", "export", "review", "versions", "changes"] },
   {
     label: "Running Ronne",
     topics: ["security", "incidents", "backups", "logs", "monitoring", "privacy"],
