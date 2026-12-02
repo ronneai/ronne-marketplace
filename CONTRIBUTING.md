@@ -217,7 +217,7 @@ here.
 | `pnpm test:db:postgres`, `pnpm test:db:mysql`, `pnpm test:db:mariadb` | The database tests against one of those servers (`-- <paths>` for some files) |
 | `pnpm test:git:up` / `pnpm test:git:down` | Starts or stops a local Gitea git server for the git client's tests (Docker, from Gitea's own registry) |
 | `pnpm test:git` | Only the tests that need a git server (`*.git.test.ts`), against that local Gitea |
-| `pnpm test:e2e` | Builds the web app and runs the Playwright tests (`apps/web/e2e`) against a throwaway SQLite instance (`--shard=1/2` runs half, as CI does); the git repositories test needs `pnpm test:git:up` first |
+| `pnpm test:e2e` | Builds the web app and runs the Playwright tests (`apps/web/e2e`) against a throwaway SQLite instance (`RONNE_E2E_HALF=desktop` or `phones` runs one of CI's two halves); the git repositories test needs `pnpm test:git:up` first |
 | `pnpm test:install` | The install script's tests (`scripts/install/test-install.sh`) under dash and bash |
 
 **Checks**

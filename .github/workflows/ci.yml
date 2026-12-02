@@ -148,6 +148,8 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     with:
       run: ${{ (needs.changes.outputs.code == 'false' || needs.changes.outputs.full == 'false') && 'false' || 'true' }}
+      # A pull request runs the phone tests on the iPhone only; main runs every device (test-runs.md).
+      devices: ${{ github.event_name == 'pull_request' && 'pull-request' || 'all' }}
 
   # rmk and rmk-mcp on Windows (121): only when a pull request changes them; always on main.
   clients-windows:

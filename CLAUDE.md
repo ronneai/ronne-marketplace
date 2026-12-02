@@ -44,7 +44,7 @@ Use Node.js 26 (`.nvmrc`) and pnpm installed directly (`npm install --global pnp
 Every root script is in the commands table in [`CONTRIBUTING.md`](CONTRIBUTING.md#commands), and `pnpm docs:check` fails when one has no row: add the row with the script. The ones easy to get wrong:
 
 - `pnpm run setup`, never `pnpm setup` (a pnpm built-in); the same for `setup-code`, `reset-setup`, `reset-root-password` and the other instance commands.
-- `pnpm test:e2e` first needs `pnpm --filter @ronneai/web exec playwright install chromium webkit`; `--shard=1/2` runs half, as CI does.
+- `pnpm test:e2e` first needs `pnpm --filter @ronneai/web exec playwright install chromium webkit`; `RONNE_E2E_HALF=desktop` (or `phones`) runs one of CI's two halves.
 - `pnpm packages:check` and `pnpm release:smoke` need `pnpm build` and `pnpm build:server` first.
 - `pnpm release:version <x.y.z>` is for a patch, a major or a pre-release: after each stable release the Release workflow pushes the next minor to `main` itself (`release-bump.js`). Then commit and push the tag `vX.Y.Z`, following [`docs/runbooks/release.md`](docs/runbooks/release.md).
 

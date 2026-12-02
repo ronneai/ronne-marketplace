@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sql } from "kysely";
@@ -23,12 +23,35 @@ const KEPT = new Set([MIGRATION_TABLE, MIGRATION_LOCK_TABLE]);
 const STALE_MS = 2 * 60 * 60 * 1000;
 
 /**
- * One migrated database per test file on a server (112): migrating a new database for every test
+ * The run's id, set by the global setup (`startTestDbRun`). With it, a worker keeps its migrated
+ * database from one test file to the next instead of migrating one per file: on CI's MySQL that
+ * was about 4 seconds a file, 60% of the run. Without it (a script calling `createTestDb()`), each
+ * file migrates its own, as before.
+ */
+const RUN_ENV = "RONNE_TEST_DB_RUN";
+const PREFIX = "ronne_test_";
+/** `ronne_test_<ULID>`: the ULID's time says when it was made (a run's databases share the run's). */
+const ULID_LENGTH = 26;
+
+const runId = () => process.env[RUN_ENV] || null;
+
+/**
+ * Where a worker leaves the name of its database, put back to just migrated, for its next file.
+ * A file takes the name away while it uses the database, so one that stops halfway leaves none and
+ * the next file migrates a new one; the run's teardown drops them all.
+ */
+const keptFile = (run: string) =>
+  join(tmpdir(), "ronne-test-dbs", run, `worker-${process.env.VITEST_POOL_ID ?? process.pid}`);
+
+/**
+ * One migrated database per worker on a server (112): migrating a new database for every test
  * made MySQL's run three times PostgreSQL's (DDL is slow there). Each `createTestDb()` after the
  * first puts it back to just migrated: tables emptied, the rows the migrations inserted (such as
  * the `global` workspace) put back, and, if a test changed the schema, dropped and migrated again.
  * Each test gets a new connection pool, closed by its `cleanup()`, so nothing a test sets on a
- * connection reaches the next. `dropSharedTestDb()` drops it after the file (`db-setup.ts`).
+ * connection reaches the next. After the file, `releaseSharedTestDb()` (`db-setup.ts`) puts it
+ * back to just migrated for the worker's next file, so a worker migrates once per run, not once
+ * per file; the run's teardown drops it.
  *
  * A test must end every transaction it starts: one left open holds its connection and locks, so
  * the next test gets a newly migrated database, and that one is left to the next run (a warning
@@ -83,14 +106,23 @@ const closePools = async (state: Shared) => {
   }
 };
 
-/** A new, empty database on the server of `baseUrl`; `admin` (a pool on the server) drops it. */
-const serverDb = async (baseUrl: string, dialect: DatabaseDialect) => {
-  const name = `ronne_test_${newId().toLowerCase()}`;
-  const admin = createDb(baseUrl).db;
-  await sql`create database ${sql.id(name)}`.execute(admin);
+/** The URL of database `name` on the server of `baseUrl`. */
+const urlOf = (baseUrl: string, name: string) => {
   const url = new URL(baseUrl);
   url.pathname = `/${name}`;
-  return { name, url: url.toString(), dialect, admin };
+  return url.toString();
+};
+
+/**
+ * A new, empty database on the server of `baseUrl`; `admin` (a pool on the server) drops it. A
+ * run's shared ones are `ronne_test_<run>_<id>`, so its teardown finds them.
+ */
+const serverDb = async (baseUrl: string, dialect: DatabaseDialect, run: string | null = null) => {
+  const id = newId().toLowerCase();
+  const name = run ? `${PREFIX}${run}_${id.slice(-10)}` : `${PREFIX}${id}`;
+  const admin = createDb(baseUrl).db;
+  await sql`create database ${sql.id(name)}`.execute(admin);
+  return { name, url: urlOf(baseUrl, name), dialect, admin };
 };
 
 /** The rows of a query as sorted JSON: a part of the schema's fingerprint. */
@@ -149,12 +181,18 @@ const schemaOf = async (db: Db, dialect: DatabaseDialect) => {
   return JSON.stringify({ tables, ...extra });
 };
 
-/** Migrated, with the rows the migrations left: what each test starts from. */
-const prepare = async (baseUrl: string, dialect: DatabaseDialect): Promise<Shared> => {
-  const created = await serverDb(baseUrl, dialect);
+/**
+ * What each test starts from, read from a database just migrated: its tables, the rows the
+ * migrations left and the schema's fingerprint.
+ */
+const describeDb = async (
+  created: Pick<Shared, "name" | "url" | "dialect" | "admin">,
+  migrate: boolean,
+): Promise<Shared> => {
+  const { dialect } = created;
   const { db } = createDb(created.url);
   try {
-    await migrateToLatest(db, dialect);
+    if (migrate) await migrateToLatest(db, dialect);
     const tables = (await db.introspection.getTables())
       .filter((t) => !t.isView && !KEPT.has(t.name))
       .map((t) => t.name);
@@ -169,6 +207,34 @@ const prepare = async (baseUrl: string, dialect: DatabaseDialect): Promise<Share
     return { ...created, schema: await schemaOf(db, dialect), tables, baseline, pools: new Set() };
   } finally {
     await db.destroy();
+  }
+};
+
+/** Migrated, with the rows the migrations left: what each test starts from. */
+const prepare = async (baseUrl: string, dialect: DatabaseDialect): Promise<Shared> =>
+  describeDb(await serverDb(baseUrl, dialect, runId()), true);
+
+/**
+ * The database this worker's last file left just migrated, if it left one: taken, so a file that
+ * stops halfway can't hand a used database to the next.
+ */
+const takeKept = async (baseUrl: string, dialect: DatabaseDialect): Promise<Shared | null> => {
+  const run = runId();
+  if (!run) return null;
+  let name: string;
+  try {
+    name = readFileSync(keptFile(run), "utf8").trim();
+  } catch {
+    return null;
+  }
+  rmSync(keptFile(run), { force: true });
+  const admin = createDb(baseUrl).db;
+  try {
+    return await describeDb({ name, url: urlOf(baseUrl, name), dialect, admin }, false);
+  } catch {
+    // Gone (dropped by hand, say): a new one is migrated instead.
+    await admin.destroy();
+    return null;
   }
 };
 
@@ -221,17 +287,13 @@ const reset = async (state: Shared): Promise<boolean> => {
   try {
     if ((await schemaOf(db, state.dialect)) !== state.schema) return false;
     await db.connection().execute(async (connection) => {
-      if (state.dialect === "postgres") {
-        // Foreign keys aren't checked while the rows go back in (the test user is a superuser).
+      // Foreign keys aren't checked while tables are emptied and the rows go back in (the test
+      // user is a superuser on PostgreSQL). `delete`, not `truncate`: on tables this small,
+      // PostgreSQL's truncate took 179 ms a reset against 47 ms (it replaces every table's files).
+      if (state.dialect === "postgres")
         await sql`set session_replication_role = replica`.execute(connection);
-        await sql`truncate table ${sql.join(state.tables.map((t) => sql.id(t)))} cascade`.execute(
-          connection,
-        );
-      } else {
-        await sql`set foreign_key_checks = 0`.execute(connection);
-        for (const table of state.tables)
-          await sql`delete from ${sql.id(table)}`.execute(connection);
-      }
+      else await sql`set foreign_key_checks = 0`.execute(connection);
+      for (const table of state.tables) await sql`delete from ${sql.id(table)}`.execute(connection);
       for (const { table, rows } of state.baseline)
         await connection
           .insertInto(table as never)
@@ -245,12 +307,69 @@ const reset = async (state: Shared): Promise<boolean> => {
   }
 };
 
-/** Drops this file's shared database, if one was made: after the file (`db-setup.ts`). */
-export const dropSharedTestDb = async () => {
+/** Drops this file's shared database, if one was made. */
+const dropSharedTestDb = async () => {
   const done = shared;
   shared = null;
   if (done) await drop(done);
 };
+
+/**
+ * After each file (`db-setup.ts`): during a run, the shared database is put back to just migrated
+ * and left to this worker's next file; otherwise, or when it can't be put back, it's dropped.
+ */
+export const releaseSharedTestDb = async () => {
+  const done = shared;
+  shared = null;
+  if (!done) return;
+  const run = runId();
+  if (run && (await reset(done))) {
+    await done.admin.destroy();
+    mkdirSync(join(keptFile(run), ".."), { recursive: true });
+    writeFileSync(keptFile(run), done.name);
+    return;
+  }
+  await drop(done);
+};
+
+/**
+ * The global setup's start of a run, on a server: names the run, so workers keep their databases
+ * across files. Returns the teardown, which drops every database of the run.
+ */
+export const startTestDbRun = (baseUrl = process.env.TEST_DATABASE_URL ?? "") => {
+  if (!baseUrl || parseDatabaseUrl(baseUrl).dialect === "sqlite") return async () => {};
+  const run = newId().toLowerCase();
+  // Set before the workers start, so each one has it.
+  process.env[RUN_ENV] = run;
+  return async () => {
+    const { dialect } = parseDatabaseUrl(baseUrl);
+    const admin = createDb(baseUrl).db;
+    try {
+      // The workers are gone, so nothing holds a connection to these any more.
+      for (const name of await testDbNames(admin, dialect))
+        if (name.startsWith(`${PREFIX}${run}_`)) await dropDatabase(admin, dialect, name);
+    } finally {
+      await admin.destroy();
+      rmSync(join(tmpdir(), "ronne-test-dbs", run), { recursive: true, force: true });
+    }
+  };
+};
+
+/** The names of the test databases on the server of `admin`. */
+const testDbNames = async (admin: Db, dialect: DatabaseDialect) =>
+  dialect === "postgres"
+    ? (
+        await sql<{
+          name: string;
+        }>`select datname as name from pg_database where datname like 'ronne_test_%'`.execute(admin)
+      ).rows.map((r) => r.name)
+    : (
+        await sql<{
+          name: string;
+        }>`select schema_name as name from information_schema.schemata where schema_name like 'ronne_test_%'`.execute(
+          admin,
+        )
+      ).rows.map((r) => r.name);
 
 /**
  * Drops test databases left by runs that were interrupted (older than two hours, by the time in
@@ -261,26 +380,11 @@ export const dropStaleTestDbs = async (baseUrl = process.env.TEST_DATABASE_URL ?
   const { dialect } = parseDatabaseUrl(baseUrl);
   const admin = createDb(baseUrl).db;
   try {
-    const names =
-      dialect === "postgres"
-        ? (
-            await sql<{
-              name: string;
-            }>`select datname as name from pg_database where datname like 'ronne_test_%'`.execute(
-              admin,
-            )
-          ).rows.map((r) => r.name)
-        : (
-            await sql<{
-              name: string;
-            }>`select schema_name as name from information_schema.schemata where schema_name like 'ronne_test_%'`.execute(
-              admin,
-            )
-          ).rows.map((r) => r.name);
-    for (const name of names) {
+    for (const name of await testDbNames(admin, dialect)) {
       let made: number;
       try {
-        made = decodeTime(name.slice("ronne_test_".length).toUpperCase());
+        // A run's shared database carries the run's id first, then its own.
+        made = decodeTime(name.slice(PREFIX.length, PREFIX.length + ULID_LENGTH).toUpperCase());
       } catch {
         continue;
       }
@@ -308,7 +412,8 @@ export const createTestDb = async (
 
   if (dialect !== "sqlite" && migrate && !options.fresh) {
     if (shared && !(await reset(shared))) await dropSharedTestDb();
-    shared ??= await prepare(baseUrl, dialect);
+    // A file's first test takes the database this worker's last file left just migrated.
+    shared ??= (await takeKept(baseUrl, dialect)) ?? (await prepare(baseUrl, dialect));
     // A pool of its own for this test; the database stays for the next one.
     const { db } = createDb(shared.url);
     const pools = shared.pools;

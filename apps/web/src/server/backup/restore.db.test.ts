@@ -339,7 +339,10 @@ const applied = async (db: Kysely<unknown>) =>
     }>`select name from ${sql.table(MIGRATION_TABLE)} order by name`.execute(db)
   ).rows.map((r) => r.name);
 
-describe("rmk-server restore (099)", () => {
+// Each restore migrates a new database, about 4 seconds on CI's MySQL, and some tests restore
+// seven times: Vitest's 30 seconds failed them on a busy runner (two-factor's, at 33.9 s, on
+// 2026-12-01). Two minutes is what they need, not a hidden hang: a stuck one still fails.
+describe("rmk-server restore (099)", { timeout: 120_000 }, () => {
   it("restores a SQLite archive into an empty database of this kind, with every row and file", async () => {
     const source = await sqliteSource();
     await seed(source.db, "sqlite", source.dir);
