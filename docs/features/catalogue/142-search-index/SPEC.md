@@ -1,16 +1,18 @@
 # 142 — Search index in the server
 
-> Milestone: M22 · Depends on: 018, 019, 079, 093, 114, 118 · Design: [MVP §9.4](../../../MVP/MVP.md#94-database) ("Search"), [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Search") · Contracts: [MVP §11](../../../MVP/MVP.md#11-rest-api-sketch-apiv1) (`GET /api/v1/search`, new)
+> Milestone: M22 · Depends on: 018, 019, 079, 093, 114, 118 · Design: [MVP §9.4](../../../MVP/MVP.md#94-database) ("Search"), [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Search") · Contracts: [MVP §11](../../../MVP/MVP.md#11-rest-api-sketch-apiv1) (`GET /api/v1/items?q=` ranked, with `matches` and `sort=relevance`)
 
 ## Goal
 
 Today the catalogue finds items with a case-insensitive `LIKE` on the name, scope, description and
 keywords (`db/search.ts`, MVP §9.4), which knows nothing about relevance, typos or how words are
-written. The owner wants a search that finds any content of any item, from every page, with the
-engine shipped inside Ronne: no new Docker image, no second process (owner, 2026-10-29). This
-feature is the engine and the rules every caller relies on: what is indexed, how it stays current
-on one replica or many, and that nobody ever finds an item they couldn't open. 143 puts it on every
-page; 144 adds the files' contents and measures it at scale.
+written. The owner wants a search that finds any content of any item, with the engine shipped
+inside Ronne: no new Docker image, no second process (owner, 2026-10-29). Items are searched in one
+place, the catalogue, and the same search answers `rmk search` and the MCP server; a box on every
+page comes later, as a jump box over more than items (143, on hold; owner, 2026-12-02). This
+feature is the engine, the rules every caller relies on (what is indexed, how it stays current on
+one replica or many, and that nobody ever finds an item they couldn't open) and the catalogue's
+search on it. 144 adds the files' contents and measures it at scale.
 
 ## Scope
 
@@ -42,21 +44,31 @@ page; 144 adds the files' contents and measures it at scale.
   folded alike on every database, unlike `LIKE` on SQLite (092).
 - **Until the first build ends** (a cold start), the search falls back to today's `LIKE` query, so
   results never disappear while the server starts.
-- **`GET /api/v1/search?q=&workspace=&type=&limit=&cursor=`** (bearer, as the read API, 019): items
-  in rank order with where they matched (`name`, `alias`, `keywords`, `description`), and a cursor.
-  Same errors and limits as `GET /api/v1/items`. `GET /api/v1/items?q=` is unchanged.
-- **A web action**, `searchEverywhere`, the same service behind a session, for 143.
+- **The catalogue's search uses the index** (owner, 2026-12-02): `?q=` on `/catalogue`, which
+  Home's search box leads to. With a query, a new sort, **Best match**, is the default and comes
+  first in the sort menu; Recent, Most installed and Name still order the matches. Every filter
+  keeps working as it does (type, scope, workspace, tool, favorites). Without a query, nothing
+  changes.
+- **`GET /api/v1/items?q=`** answers from the same search (no new endpoint): with `q`, the default
+  order is `sort=relevance` and each item carries `matches`, where it matched (`name`, `alias`,
+  `keywords`, `description`). Both are additions, so `rmk search` and MCP `search_items` get the
+  ranking at once, and an older `rmk` reads the answer as before.
+- **Matches and filters together:** the engine answers the best 1,000 matching ids (in the allowed
+  workspaces, and the workspace and types when given); the catalogue repository reads them with
+  every filter and the viewer, keeping the engine's order for Best match and ordering them itself
+  for the other sorts.
 - **Logs:** a rebuild logs its revision, item count and time at `info` (100); the query text is
   never logged.
 
 **Out** (and where it goes instead):
-- **The search box on every page and the results page:** 143.
+- **A box on every page:** 143, on hold, to come back as a jump box over items, submissions and
+  reviews, workspaces, pages and the Documentation's topics.
 - **Files' contents, `rmk search` and the MCP server, the benchmark:** 144.
-- **The catalogue's own search box** keeps `LIKE` with its filters and sorting: it filters a list,
-  the global search finds things. Moving it over is an open question.
+- **Other lists' search boxes** (Admin › Users, the audit log, submissions, reviews, feedback, a
+  workspace's scopes) keep `LIKE`: they filter records, not items.
 - **Drafts and submissions** (the author's own, or those in review): not indexed. They change all
   the time and their readers differ per submission (091); a later feature, if asked.
-- **Workspaces, scopes, users, the Documentation:** not indexed here (143 lists pages to go to).
+- **Workspaces, scopes, users, the Documentation:** not indexed here (143's jump box, later).
 - **A separate engine** (Meilisearch, Typesense, OpenSearch) or the databases' own full-text
   search: not chosen (Decisions 1 and 2). The port leaves room for one later.
 - **Vector or semantic search:** later. Orama supports it, which 149 (overlap and redundancy) may
@@ -71,15 +83,18 @@ runs at a time per process; a second revision change during a build starts one m
 Building reads the revision first and the rows after, so a change that lands mid-build raises the
 revision again and is picked up by the next build.
 
-**Searching.** `searchItems(viewer, { q, workspace?, type?, limit, cursor? })`:
-1. Trim `q`; an empty query, or one longer than 200 characters, is refused as `invalid_query`.
+**Searching.** The catalogue service (`browseCatalogue`, and the read API's list over the same
+action) does this when `q` isn't empty:
+1. Trim `q`; one longer than 200 characters is refused as `invalid_query` (the field stops there).
 2. Work out the allowed workspaces from the viewer (none signed out; nothing is public).
-3. Ask the engine for up to `limit + 1` ids past the cursor, with `where` on the allowed
-   workspaces, the workspace and the type when given.
-4. Read those ids through the catalogue repository (visible, listed), keep the engine's order and
-   drop the ones it doesn't return.
-5. Answer the items with their match fields and `nextCursor` (the rank offset and the revision; a
-   cursor from another revision starts again at the top).
+3. Ask the engine for the best 1,000 ids, with `where` on the allowed workspaces, and the workspace
+   and types when given.
+4. Read those ids through the catalogue repository with the viewer and every other filter (visible,
+   listed, scope, tool, favorites); drop the ones it doesn't return.
+5. Order: Best match keeps the engine's order, paged by rank offset with the revision in the cursor
+   (a cursor from another revision starts again at the top); Recent, Most installed and Name order
+   in the database with today's keyset cursors.
+6. Answer the items with their match fields.
 
 **The port.** `SearchIndex` has `build(documents)`, `search(query, filter, page)` and `revision`.
 Tests run against the Orama adapter and an in-memory fake, so services stay engine-free.
@@ -94,6 +109,9 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
 - **A rebuild that fails** (the database is down): logged at `error`, the old index keeps
   answering, and the next search tries again (at most once a minute).
 - **A query of only punctuation or `@`:** no words, so no results, not an error.
+- **More than 1,000 matches:** only the best 1,000 are listed, in any sort; the page says
+  "Showing the best 1,000 matches" so a narrower query or a filter is the way on.
+- **A `?sort=relevance` without a query:** the default sort (Recent), as an unknown sort is today.
 - **Root naming another user's personal workspace** (`workspace=`): searched, as the catalogue does.
 - **Memory:** the index holds metadata only here (a few hundred bytes per item); 144 measures it
   with contents.
@@ -108,10 +126,13 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
 ## Documentation
 
 - **Items**, a new section `items#search` ("Searching"): what is searched, how results are ranked,
-  that only items you can open are found, and that results can lag a change by a few seconds.
-- **`rmk`** and **MCP**: nothing yet (144).
-- **API:** the website's API reference, if it lists endpoints, gets `GET /api/v1/search`.
-- Helpers: none here (143 adds the search box and its helper).
+  Best match and the other sorts, the 1,000-match limit, that only items you can open are found,
+  and that results can lag a change by a few seconds.
+- **`rmk`** (`rmk search`): results come best match first.
+- **MCP**: nothing yet (144 adds where each result matched).
+- **API:** the website's API reference, if it lists endpoints: `GET /api/v1/items?q=` gains
+  `sort=relevance` and `matches`.
+- Helpers: one beside the catalogue's search box, "What does search look in?" → `items#search`.
 
 ## Acceptance criteria
 
@@ -123,8 +144,11 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
   workspace made private and a scope moved out.
 - [ ] A change to an indexed field is found after the rebuild that its revision starts, on every
   process; before the first build, the `LIKE` fallback answers.
-- [ ] `GET /api/v1/search` answers ranked items with their match fields and a cursor, with the read
-  API's errors and limits; `GET /api/v1/items` is unchanged.
+- [ ] The catalogue with a query lists Best match first by default, the other sorts and every filter
+  still work, and paging works in each sort; without a query it is unchanged.
+- [ ] `GET /api/v1/items?q=` answers ranked items with their match fields by default, with the read
+  API's errors and limits; without `q` it is unchanged; `rmk search` lists best match first.
+- [ ] "Best match", the 1,000-match line and the helper are messages in the three languages.
 - [ ] No new image, process or service: the Docker image, `rmk-server` and the bundles run it as
   they are (the release smoke and the bundle smoke pass).
 - [ ] The query text is never logged.
@@ -153,7 +177,17 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
    not *what*. A full metadata rebuild at 10,000 items is expected well under a second; 144 measures
    it with contents and adds steps only if the numbers ask for them.
 
+6. **The catalogue is where items are searched, not a box on every page** (owner, 2026-12-02): a
+   box that finds only items repeats the catalogue's; one search, ranked the same everywhere, is
+   simpler to use and to explain. A box on every page is worth it when it finds more than items,
+   so 143 waits for that (on hold).
+7. **`GET /api/v1/items?q=`, not a new `/api/v1/search`** (Claude, following 6): the catalogue and
+   the read API are the same action, so they stay one search; the additions keep older `rmk`
+   versions working and give newer ones the ranking with no fallback to write.
+8. **The best 1,000 matches** (Claude): filters the engine can't apply (scope, tool, favorites) run
+   in the database over a bounded list, and the other sorts order a bounded list; past 1,000, a
+   ranked list is no longer useful to scroll. 144's benchmark checks the number.
+
 ## Open questions
 
-- Should the catalogue's search box use the index too (ranking, typos), keeping its filters?
 - Should the search find the reader's own drafts and the submissions they can review?

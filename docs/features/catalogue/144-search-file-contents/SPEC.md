@@ -1,6 +1,6 @@
 # 144 — File contents in search, at scale
 
-> Milestone: M22 · Depends on: 142, 143, 044, 015, 022, 027 · Design: [MVP §9.4](../../../MVP/MVP.md#94-database) ("Search"), [MVP §6](../../../MVP/MVP.md#6-cli--rmk), [MVP §7](../../../MVP/MVP.md#7-registry-mcp-server), [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Search") · Contracts: `GET /api/v1/search` (142) gains file matches; `rmk search` and the MCP `search_items` move to it
+> Milestone: M22 · Depends on: 142, 044, 015, 022, 027 · Design: [MVP §9.4](../../../MVP/MVP.md#94-database) ("Search"), [MVP §6](../../../MVP/MVP.md#6-cli--rmk), [MVP §7](../../../MVP/MVP.md#7-registry-mcp-server), [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Search") · Contracts: `GET /api/v1/items?q=` (142) gains file matches; `rmk search` and the MCP `search_items` show them
 
 ## Goal
 
@@ -27,13 +27,12 @@ measured the feeds, so its limits are numbers rather than guesses.
 - **The index:** each item's listed version adds a `contents` field, ranked below the description
   (142's order).
 - **Snippets:** a result that matched in a file shows the file's path and up to 160 characters around
-  the first match, with the matched words marked; in 143's dialog (one line) and on `/search` (up
-  to three per item). Snippets are made after 142's visibility check, from the version's row.
-- **`GET /api/v1/search`** adds `contents` matches: `{ field: "contents", path, snippet }`.
-- **`rmk search` and MCP `search_items` use `GET /api/v1/search`** (MVP §6, §7): same arguments as
-  now; each result says where it matched (`matched in SKILL.md`), and `--json` and the tool's output
-  carry the matches. A server without the endpoint (an older instance: `404`) gets today's
-  `GET /api/v1/items?q=` and the old output, so `rmk` keeps working against both.
+  the first match, with the matched words marked, in the catalogue's cards (one line in the grid,
+  up to three in the list). Snippets are made after 142's visibility check, from the version's row.
+- **`GET /api/v1/items?q=`** adds `contents` matches: `{ field: "contents", path, snippet }`.
+- **`rmk search` and MCP `search_items` show them** (MVP §6, §7): same arguments as now; each result
+  says where it matched (`matched in SKILL.md`), and `--json` and the tool's output carry the
+  matches. An older server answers without `matches`, and `rmk` prints what it does today.
 - **Settings for the operator:** `RONNE_SEARCH_CONTENTS` (`on` by default, `off` to index metadata
   only) and `RONNE_SEARCH_CONTENTS_MAX_KIB` (64, from 8 to 512), for servers short on memory; read
   at start, listed in the install guide.
@@ -102,18 +101,18 @@ measured the feeds, so its limits are numbers rather than guesses.
 - **MCP** (`mcp`): `search_items` returns where it matched.
 - **Install guide** and the **Settings** runbook: `RONNE_SEARCH_CONTENTS` and
   `RONNE_SEARCH_CONTENTS_MAX_KIB`, with the benchmark's memory numbers.
-- Helpers: none new (143's helper points at `items#search`).
+- Helpers: none new (142's helper beside the catalogue's search box points at `items#search`).
 
 ## Acceptance criteria
 
 - [ ] A word that appears only in an item's file finds the item, with the file's path and a snippet,
-  in the dialog, on `/search`, in `GET /api/v1/search`, in `rmk search` and in `search_items`.
+  in the catalogue, in `GET /api/v1/items?q=`, in `rmk search` and in `search_items`.
 - [ ] Every newly published version gets its `search_texts` row in the release's transaction;
   existing versions get theirs from the backfill, which resumes after a restart and is safe on
   several processes at once.
 - [ ] Binary files and text past the cap are left out and counted.
 - [ ] Contents never show for an item the reader can't open (142's tests extended to snippets).
-- [ ] `rmk search` and the MCP server work against a server with and without `GET /api/v1/search`.
+- [ ] `rmk search` and the MCP server work against a server with and without `matches`.
 - [ ] The benchmark runs on SQLite and PostgreSQL at 1,000, 5,000 and 10,000 items; its numbers are
   in PLAN.md's Notes, and the targets are met or the chosen fix is recorded in this spec.
 - [ ] `RONNE_SEARCH_CONTENTS` and `RONNE_SEARCH_CONTENTS_MAX_KIB` work as described.
@@ -130,9 +129,9 @@ measured the feeds, so its limits are numbers rather than guesses.
 3. **A cap per version, settable by the operator** (Claude): the index lives in memory on every
    process, so its size must be bounded; 64 KiB covers typical skills and agents whole (the
    benchmark checks this against the examples in `examples/items/`).
-4. **`rmk` and MCP move to the new endpoint, with a fallback** (Claude): AI tools searching for an
-   item gain the most from contents; the fallback keeps a new `rmk` working against an instance not
-   yet upgraded.
+4. **`rmk` and MCP show where they matched** (Claude; the endpoint is 142's Decision 7): AI tools
+   searching for an item gain the most from contents; `matches` is an addition, so a new `rmk`
+   works against an instance not yet upgraded with no fallback.
 
 ## Open questions
 

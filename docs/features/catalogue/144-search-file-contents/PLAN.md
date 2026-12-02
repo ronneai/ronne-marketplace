@@ -11,7 +11,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 - [ ] **1. Decision.**
   - MVP.md §9.4's "Search" row covers file contents and the cap, §6 and §7 say `rmk search` and
-    `search_items` use `GET /api/v1/search`, and §15's "Search" row is current.
+    `search_items` show where they matched, and §15's "Search" row is current.
   - `docs/features/README.md` lists 144 in M22 with its dependencies.
   - *Done when:* the docs say this, and `pnpm witness:check` passes.
 
@@ -35,21 +35,22 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 - [ ] **5. Contents in the index and the snippets.** [risky]
   - The builder joins `search_texts`; `contents` ranked below the description; snippets after the
     visibility check; `RONNE_SEARCH_CONTENTS` and `RONNE_SEARCH_CONTENTS_MAX_KIB`.
-  - `GET /api/v1/search` adds contents matches.
+  - `GET /api/v1/items?q=` adds contents matches.
   - *Done when:* db tests cover a word only in a file, the ranking against a name match, snippets with
     the path, the setting off, and no snippet for an item the viewer can't open (142's stale-index
     cases rerun with contents).
 
-- [ ] **6. Snippets in the dialog and the page.**
-  - One line in 143's dialog, up to three on `/search`, marks as `<mark>` with the theme's tokens.
-  - *Done when:* component tests show the path and the marked words, and the e2e search test finds an
-    item by a word in its file.
+- [ ] **6. Snippets in the catalogue.**
+  - One line in the grid's cards, up to three in the list's, marks as `<mark>` with the theme's
+    tokens.
+  - *Done when:* component tests show the path and the marked words in both layouts, and the
+    catalogue e2e test finds an item by a word in its file.
 
 - [ ] **7. `rmk search` and `search_items`.**
-  - Both on `GET /api/v1/search`, with the `404` fallback; "matched in" lines and the matches in
-    `--json` and the tool's output.
-  - *Done when:* CLI and MCP tests cover the new endpoint, the fallback against a server without it,
-    and the output; `pnpm release:smoke` passes after `pnpm build` and `pnpm build:server`.
+  - "matched in" lines from `GET /api/v1/items?q=`'s `matches`, and the matches in `--json` and the
+    tool's output.
+  - *Done when:* CLI and MCP tests cover an answer with matches, one without (an older server), and
+    the output; `pnpm release:smoke` passes after `pnpm build` and `pnpm build:server`.
 
 - [ ] **8. The benchmark.**
   - `apps/web/scripts/search-benchmark.ts` and the `bench:search` script, reusing 079's seeding.

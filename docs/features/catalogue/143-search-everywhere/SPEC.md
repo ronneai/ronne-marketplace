@@ -1,5 +1,12 @@
 # 143 — Search on every page
 
+> **On hold since 2026-12-02 (owner).** Items are searched in the catalogue (142, 144), so a box on
+> every page that finds only items would repeat it. This comes back as a **jump box**: `⌘K` from any
+> page over items, submissions and reviews (by item, title and author, each with its own readers),
+> workspaces, the pages and settings sections the reader can open, and the Documentation's topics.
+> Before work starts the spec below is rewritten for that, and re-checked against what was built
+> since; what it says about items now comes from 142.
+
 > Milestone: M22 · Depends on: 142, 119, 120, 066, 067, 129 · Design: [MVP §8](../../../MVP/MVP.md#8-web-application), [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Search") · Contracts: none changed
 
 ## Goal

@@ -10,8 +10,8 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 ## Tasks
 
 - [ ] **1. Decision.**
-  - MVP.md §9.4's "Search" row, §11's `GET /search` and §15's "Search" row say what SPEC.md's
-    Decisions say.
+  - MVP.md §9.4's "Search" row, §11's `GET /items?q=` and §15's "Search" row say what SPEC.md's
+    Decisions say (the catalogue is where items are searched; 143 on hold).
   - `docs/features/README.md` lists 142 in M22 with its dependencies.
   - *Done when:* the docs say this, and `pnpm witness:check` passes.
 
@@ -48,16 +48,24 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     and another user's personal workspace named and not; the fallback; a failed rebuild; the cursor
     across a revision change.
 
-- [ ] **6. `GET /api/v1/search` and the web action.** [risky]
-  - The route through `apiRoute` with the read API's bearer guard, errors and limits; `searchEverywhere`
-    as a server action over the same action.
+- [ ] **6. The catalogue and `GET /api/v1/items?q=` on the search.** [risky]
+  - `browseCatalogue` and the read API's list use the search service when `q` isn't empty: the best
+    1,000 ids, then the repository with the viewer and every filter; Best match (`relevance`) by
+    default with a query, the other sorts over the matches; `matches` in the API's items.
   - No query text in any log line.
-  - *Done when:* route tests cover the answer, `invalid_query`, an unknown workspace, a token whose
-    user sees nothing, the cursor, and a log capture without the query.
+  - *Done when:* db and route tests cover each sort with a query and its paging, every filter with a
+    query, `invalid_query`, an unknown workspace, a token whose user sees nothing, more than 1,000
+    matches, no `q` unchanged, and a log capture without the query.
 
-- [ ] **7. Documentation.**
-  - The `items#search` section (website, three languages) and the API reference, if it lists
-    endpoints; `topics.ts` here and in ronne-web.
+- [ ] **7. The catalogue's screen.**
+  - Best match in the sort menu (first, and the default with a query), the 1,000-match line, the
+    helper beside the search box; messages in the `catalogue` namespace in the three languages.
+  - *Done when:* component tests cover the sort menu with and without a query and the line; the
+    parity and raw-text tests pass; the catalogue e2e test finds an item by a typo.
+
+- [ ] **8. Documentation.**
+  - The `items#search` section (website, three languages), `rmk search`, and the API reference, if
+    it lists endpoints; `topics.ts` here and in ronne-web; the helper's link.
   - *Done when:* the docs render tests pass, and the section is reachable from `topics.ts`.
 
 ## Notes
