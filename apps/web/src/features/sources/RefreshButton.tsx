@@ -15,13 +15,10 @@ import type { RefreshState } from "./types";
  */
 export const RefreshButton = ({
   id,
-  before,
   status,
   initial = {},
 }: {
   id: string;
-  /** Beside the button, on its left: the link to the repository on its host. */
-  before?: ReactNode;
   /** Under the button: when the source was last read. */
   status?: ReactNode;
   /** Where it starts: what a refresh answered (the tests' way in). */
@@ -36,12 +33,9 @@ export const RefreshButton = ({
       className="flex max-w-sm flex-col items-end gap-1.5 text-right"
     >
       <input type="hidden" name="id" value={id} />
-      <div className="flex items-center gap-2">
-        {before}
-        <Button type="submit" variant="secondary" loading={refresh.pending}>
-          {t("refresh")}
-        </Button>
-      </div>
+      <Button type="submit" variant="secondary" loading={refresh.pending}>
+        {t("refresh")}
+      </Button>
       {status}
       {refresh.state.error ? <Notice kind="error" title={refresh.state.error} /> : null}
       {refresh.state.done ? (

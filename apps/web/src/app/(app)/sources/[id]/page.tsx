@@ -67,6 +67,7 @@ const Source = async ({ params, searchParams }: { params: Params; searchParams: 
       </nav>
       <PageHeader
         title={view ? view.source.name : t("title")}
+        titleAside={view ? <OpenRepository source={view.source} /> : undefined}
         description={
           view ? (
             <span className="font-mono text-xs">
@@ -79,11 +80,7 @@ const Source = async ({ params, searchParams }: { params: Params; searchParams: 
         }
         actions={
           view ? (
-            <RefreshButton
-              id={view.source.id}
-              before={<OpenRepository source={view.source} />}
-              status={<ReadLine source={view.source} />}
-            />
+            <RefreshButton id={view.source.id} status={<ReadLine source={view.source} />} />
           ) : undefined
         }
       />

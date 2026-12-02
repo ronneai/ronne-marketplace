@@ -2,8 +2,7 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button, buttonClasses } from "@/components/ui/Button";
-import { cn } from "@/components/ui/cn";
+import { Button } from "@/components/ui/Button";
 import { inputClasses, Label } from "@/components/ui/Field";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { Notice } from "@/components/ui/Notice";
@@ -106,8 +105,9 @@ export const ReadLine = ({ source }: { source: SourceView["source"] }) => {
 };
 
 /**
- * Beside Refresh: the repository on its host, in a new tab, as an icon. Its address never carries
- * a token (`webUrl`), and the new tab gets no opener or referrer.
+ * Beside the source's name: the repository on its host, in a new tab, as a bare icon like the
+ * sidebar's Documentation. Its address never carries a token (`webUrl`), and the new tab gets no
+ * opener or referrer.
  */
 export const OpenRepository = ({ source }: { source: SourceView["source"] }) => {
   const t = useTranslations("author.sources");
@@ -119,9 +119,9 @@ export const OpenRepository = ({ source }: { source: SourceView["source"] }) => 
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
-      className={cn(buttonClasses("secondary"), "w-9 px-0 pointer-coarse:w-11")}
+      className="touch-hit inline-flex shrink-0 rounded-sm text-muted outline-offset-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-focus"
     >
-      <ExternalLink size={16} aria-hidden="true" />
+      <ExternalLink size={18} aria-hidden="true" />
     </a>
   );
 };

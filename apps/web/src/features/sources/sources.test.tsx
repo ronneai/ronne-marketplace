@@ -286,25 +286,23 @@ describe("a source (201)", () => {
     expect(last).toContain('href="/submissions/01OLD"');
   });
 
-  it("puts the repository's link beside Refresh and when it was read under it", () => {
+  it("links the repository as a bare icon, and says when it was read under Refresh", () => {
+    const link = document.createElement("div");
+    link.innerHTML = renderToStaticMarkup(<OpenRepository source={SUMMARY} />);
+    const a = link.querySelector("a") as HTMLAnchorElement;
+    expect(a.getAttribute("href")).toBe("https://github.com/acme/skills");
+    expect(a.target).toBe("_blank");
+    expect(a.rel).toBe("noopener noreferrer");
+    expect(a.getAttribute("aria-label")).toBe("Open skills on its host (opens in a new tab)");
+    expect(a.textContent).toBe("");
+    // An icon, not a button: no box, as the sidebar's Documentation.
+    expect(a.className).not.toContain("border");
+    expect(a.querySelector("svg")).not.toBeNull();
     const header = document.createElement("div");
     header.innerHTML = renderToStaticMarkup(
-      <RefreshButton
-        id="01SRC"
-        before={<OpenRepository source={SUMMARY} />}
-        status={<ReadLine source={SUMMARY} />}
-      />,
+      <RefreshButton id="01SRC" status={<ReadLine source={SUMMARY} />} />,
     );
-    const link = header.querySelector("a") as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe("https://github.com/acme/skills");
-    expect(link.target).toBe("_blank");
-    expect(link.rel).toBe("noopener noreferrer");
-    expect(link.getAttribute("aria-label")).toBe("Open skills on its host (opens in a new tab)");
-    expect(link.textContent).toBe("");
-    // The link, then Refresh, on one line; the read line under them.
-    const row = header.querySelector("form > div") as HTMLElement;
-    expect(row.contains(link)).toBe(true);
-    expect(row.querySelector("button")?.textContent).toContain("Refresh");
+    expect(header.querySelector("form > button")?.textContent).toContain("Refresh");
     const line = header.querySelector("form > p") as HTMLElement;
     expect(line.innerHTML).toContain("Read <time");
     expect(line.textContent).toContain("commit 3f2a9c1.");
