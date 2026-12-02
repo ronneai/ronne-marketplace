@@ -48,7 +48,8 @@ export type NavIcon =
   | "docs"
   | "feedback"
   | "inbox"
-  | "propose";
+  | "propose"
+  | "sources";
 
 /** An item shows when it needs no permission, or the user holds it (the one permission map, 008). */
 export type NavItem = {
@@ -73,7 +74,12 @@ export type NavItem = {
   not?: string[];
   /** Shown only while its count is above 0: Requests (094), for moderators of a quiet workspace. */
   onlyWithCount?: true;
+  /** Shown only when the shell says so: Sources (201), while imports are on and the person may import. */
+  onlyWhen?: NavShown;
 };
+
+/** What the shell decides beyond permissions (201): `sources`, imports on and the person allowed. */
+export type NavShown = "sources";
 
 /**
  * The navigation, in the sidebar from `lg` and in the Menu below (119). Only pages that exist are
@@ -127,6 +133,15 @@ export const NAV: NavItem[] = [
     icon: "submissions",
     permission: "submissions.create",
     section: "/submissions",
+  },
+  // Root's read repositories and what they hold (201), for whom *Who may import* allows.
+  {
+    href: "/sources",
+    key: "sources",
+    group: "governance",
+    icon: "sources",
+    section: "/sources",
+    onlyWhen: "sources",
   },
   { href: DOCS_URL, key: "docs", group: "tools", icon: "docs", external: true },
   // Anyone signed in (127): a dialog in the sidebar, the /feedback page on a phone and without JS.
@@ -194,10 +209,17 @@ export const groupNav = (items: NavItem[]) =>
     items: items.filter((item) => item.group === group.id),
   })).filter((group) => group.items.length > 0);
 
-export const navFor = (user: ShellUser | null, counts: Record<string, number> = {}): NavItem[] => {
+export const navFor = (
+  user: ShellUser | null,
+  counts: Record<string, number> = {},
+  shown: Partial<Record<NavShown, boolean>> = {},
+): NavItem[] => {
   if (!user) return [];
   return NAV.filter(
-    (item) => (!item.onlyWithCount || (counts[item.href] ?? 0) > 0) && allowed(user, item),
+    (item) =>
+      (!item.onlyWithCount || (counts[item.href] ?? 0) > 0) &&
+      (!item.onlyWhen || shown[item.onlyWhen] === true) &&
+      allowed(user, item),
   );
 };
 

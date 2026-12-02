@@ -1,4 +1,5 @@
 import { scopeRefFrom } from "@ronneai/core";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader, Panel } from "@/components/ui/Panel";
@@ -40,6 +41,7 @@ const handedOver = async (headers: Headers, source: string, items: readonly stri
 const ImportItems = async ({ searchParams }: { searchParams: SearchParams }) => {
   await holdPage();
   const t = await getTranslations("author.import");
+  const s = await getTranslations("author.sources");
   const headers = await requestHeaders();
   const params = await searchParams;
   const source = list(params.source)[0] ?? "";
@@ -67,6 +69,17 @@ const ImportItems = async ({ searchParams }: { searchParams: SearchParams }) => 
           <ImportUnavailable why="notAllowed" />
         ) : (
           <div className="grid gap-4">
+            {view.repositories.length > 0 ? (
+              <p className="text-sm text-muted">
+                {s.rich("fromImport", {
+                  link: (chunks) => (
+                    <Link href="/sources" className="text-link underline">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
+              </p>
+            ) : null}
             {from?.error ? <Notice kind="error" title={from.error} /> : null}
             <ImportFlow
               scopes={scopes}

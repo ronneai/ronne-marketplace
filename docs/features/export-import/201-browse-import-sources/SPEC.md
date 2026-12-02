@@ -13,8 +13,8 @@ registered repository is only a choice in its first step.
 ## Scope
 
 **In:**
-- **Sources** (`/sources`), a page under **Governance & reviews** in the sidebar, after
-  Submissions, shown only while imports are on (154) and to whom root's *Who may import* allows
+- **Sources** (`/sources`), a page under **Governance & reviews** in the sidebar as **External
+  sources** (owner, 2026-12-02), after Submissions, shown only while imports are on (154) and to whom root's *Who may import* allows
   (owner, 2026-12-01: the same people as import; they see private repositories' contents too):
   - one row per repository root linked with the `read` use (152): its name, host and path, branch,
     when it was last read and at which commit, and what it holds (how many items by type, how many
@@ -41,8 +41,8 @@ registered repository is only a choice in its first step.
   without fetching. **Refresh** fetches again (one of 154's 60 looks an hour, per person); a source
   never read is read when first opened. Whether an item can be imported is worked out when the
   page is shown, against root's licence list as it is then, never stored.
-- Links: the New item page's "Import from a repository" line also names Sources; `/import`'s
-  step 1 links to Sources when there are any.
+- Links: the New item page's "Import from a repository" line also names Sources, and `/import`'s
+  step 1 links to Sources, when there are any.
 
 **Out** (and where it goes instead):
 - **Public repositories nobody registered.** Root registers a public one under Git repositories
@@ -122,7 +122,7 @@ if it moved since the listing ("The repository changed since you looked").
 
 ## Acceptance criteria
 
-- [ ] Sources is in the sidebar under Governance & reviews only while imports are on and for the
+- [ ] External sources is in the sidebar under Governance & reviews only while imports are on and for the
   people *Who may import* allows; the pages refuse everyone else with no repository names.
 - [ ] `/sources` lists every `read` repository, with its last read, commit and counts; a push-only
   one isn't listed.
@@ -141,7 +141,7 @@ if it moved since the listing ("The repository changed since you looked").
 
 ## Open questions
 
-- **The name:** *Sources* (short, and what 154 calls a repository it reads from) or *Import
-  sources*. Default: *Sources*.
+- **The name:** decided (owner, 2026-12-02): the sidebar says *External sources*; the pages keep
+  the title *Sources*.
 - **Imported items from repositories that aren't registered** (imported by URL): a section on
   `/sources` listing them by repository, read only? Default: not in this feature.

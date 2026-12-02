@@ -64,9 +64,14 @@ const NewItem = async () => {
       />
       {imports.mayImport ? (
         <p className="pb-4 text-sm text-muted">
-          {t.rich("importInstead", {
+          {t.rich(imports.repositories.length > 0 ? "importOrSources" : "importInstead", {
             link: (chunks) => (
               <Link href="/import" className="text-link underline">
+                {chunks}
+              </Link>
+            ),
+            sources: (chunks) => (
+              <Link href="/sources" className="text-link underline">
                 {chunks}
               </Link>
             ),

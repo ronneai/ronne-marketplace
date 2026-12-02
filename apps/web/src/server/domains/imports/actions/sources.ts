@@ -1,4 +1,5 @@
 import { type AppAuth, getAppAuth } from "../../identity/repositories/auth-instance";
+import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
 import { kyselySourceListingRepository } from "../repositories/kysely-source-listing-repository";
 import type { ImportActor } from "../services/imports";
 import * as service from "../services/sources";
@@ -47,3 +48,10 @@ export const sourceHandoff = async (
   const actor = await actorOf(headers, app);
   return service.sourceHandoff(await deps(app, actor.user), actor, repositoryId, keys);
 };
+
+/** Whether the sidebar shows Sources (201) to the signed-in user: reads the import settings only. */
+export const mayBrowseSources = async (user: ImportActor["user"], app: AppAuth = getAppAuth()) =>
+  service.mayBrowseSources(
+    { settings: kyselySettingsRepository(app.db, app.dialect) },
+    { user, ip: null },
+  );

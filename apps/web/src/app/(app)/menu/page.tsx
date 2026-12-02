@@ -15,7 +15,7 @@ export { generateMetadata } from "./metadata";
  */
 const MenuPage = async () => {
   await holdPage();
-  const { user, theme, navCounts, workspaces, current, closedGroups } = await loadShell();
+  const { user, theme, navCounts, navShown, workspaces, current, closedGroups } = await loadShell();
   const t = await getTranslations("shell.menu");
   return (
     <>
@@ -23,7 +23,7 @@ const MenuPage = async () => {
       <Panel padding="sm">
         <MenuList
           user={user}
-          items={navFor(user, navCounts)}
+          items={navFor(user, navCounts, navShown)}
           counts={navCounts}
           workspaces={workspaces}
           current={current}

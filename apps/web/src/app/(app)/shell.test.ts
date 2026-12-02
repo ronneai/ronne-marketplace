@@ -19,6 +19,10 @@ vi.mock("@/server/domains/submissions/actions/reviews", () => reviews);
 vi.mock("@/server/domains/feedback/actions/feedback", () => feedback);
 vi.mock("@/server/domains/notifications/actions/notifications", () => notifications);
 vi.mock("@/server/domains/workspaces/actions/workspaces", () => workspaces);
+// Whether Sources shows (201) reads the import settings: off here, as on a new instance.
+vi.mock("@/server/domains/imports/actions/sources", () => ({
+  mayBrowseSources: vi.fn(async () => false),
+}));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (name: string) => {

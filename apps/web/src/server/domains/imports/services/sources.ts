@@ -282,6 +282,16 @@ const summaryOf = (
   };
 };
 
+/**
+ * Whether the sidebar shows Sources (201): imports on and the person allowed, as `/import` checks.
+ * Never throws, and reads no repository.
+ */
+export const mayBrowseSources = async (deps: Pick<SourceDeps, "settings">, actor: ImportActor) => {
+  if (!actor.user) return false;
+  const policy = await importPolicy(deps.settings);
+  return policy.enabled && mayImportSomewhere(policy.who, actor.user);
+};
+
 /** Sources (`/sources`): every `read` repository, by name, with its last read and counts. */
 export const sourcesPage = async (deps: SourceDeps, actor: ImportActor): Promise<SourcesView> => {
   const { user, policy } = await allowed(deps, actor);

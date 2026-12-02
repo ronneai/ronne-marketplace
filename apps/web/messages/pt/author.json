@@ -214,7 +214,8 @@
     "checked": "No editor, o ronne.yaml e os arquivos dele são verificados enquanto você digita, com as mesmas verificações que o servidor faz ao salvar.",
     "scopeWord": "escopo",
     "nameWord": "nome",
-    "importInstead": "Ou <link>importe um do repositório de outro marketplace</link>."
+    "importInstead": "Ou <link>importe um do repositório de outro marketplace</link>.",
+    "importOrSources": "Ou <link>importe um do repositório de outro marketplace</link>, ou das <sources>Fontes</sources> do root."
   },
   "form": {
     "none": "(nenhum)",
@@ -1021,5 +1022,81 @@
       "tooMany": "{key}: mais de 500 itens de uma vez. Importe estes em outra vez.",
       "tooLong": "{key}: não é um item desta fonte."
     }
+  },
+  "sources": {
+    "title": "Fontes",
+    "description": "Os repositórios git do root com o uso Leitura, e o que cada um contém. Abra um, marque o que quer e importe.",
+    "empty": "Ainda não há repositórios de onde importar. O root os adiciona em Admin › Configurações › Repositórios git, com o uso Leitura.",
+    "emptyRoot": "Adicione um em <link>Repositórios git</link>, com o uso Leitura.",
+    "columns": {
+      "name": "Repositório",
+      "where": "Onde",
+      "branch": "Branch",
+      "read": "Última leitura",
+      "holds": "O que contém"
+    },
+    "neverRead": "Ainda não lido",
+    "commit": "commit {commit}",
+    "items": "{count, plural, one {# item} other {# itens}}",
+    "counts": "{importable} podem ser importados · {here} aqui",
+    "failed": "A última leitura falhou: {reason}",
+    "errors": {
+      "refused": "o host recusou, ou o token não vê o repositório",
+      "notFound": "o repositório ou o branch não foi encontrado",
+      "unreachable": "não foi possível alcançar o host",
+      "protocol": "o host não respondeu como um servidor git",
+      "tooLarge": "passa dos limites: no máximo 5.000 arquivos e 50 MiB",
+      "hostNotListed": "o host não está na lista de onde as importações podem buscar",
+      "token": "o token não pode ser lido: peça ao root para salvá-lo de novo"
+    },
+    "crumb": "Fontes",
+    "readAt": "Lido <time></time>, commit {commit}.",
+    "notRead": "Ainda não lido: Atualizar o lê.",
+    "couldntRead": "Não foi possível ler este repositório <time></time>: {reason}.",
+    "refresh": "Atualizar",
+    "refreshed": "Lido de novo.",
+    "filters": {
+      "label": "Filtrar os itens",
+      "type": "Tipo",
+      "allTypes": "Todos os tipos",
+      "state": "Situação",
+      "allStates": "Todas as situações",
+      "search": "Nome ou caminho",
+      "apply": "Filtrar",
+      "option": "{label} ({count})"
+    },
+    "states": {
+      "can": "Pode ser importado",
+      "cant": "Não pode ser importado",
+      "imported": "Importado",
+      "changed": "Mudou na fonte"
+    },
+    "table": {
+      "label": "Itens em {name}",
+      "choose": "Escolher",
+      "type": "Tipo",
+      "name": "Nome",
+      "path": "Caminho",
+      "licence": "Licença",
+      "state": "Situação"
+    },
+    "choose": "Escolher {path}",
+    "noteWouldAdmit": "Uma nota de permissão o deixaria entrar.",
+    "importedAs": "Importado como {name}",
+    "released": "lançado como {name}",
+    "none": "Nada aqui: nenhuma skill, agente, comando, regra ou servidor MCP onde são procurados.",
+    "noMatch": "Nenhum item corresponde a estes filtros.",
+    "import": "Importar…",
+    "importHint": "Os itens marcados abrem em Importar, na etapa do escopo. Cada um é verificado de novo lá.",
+    "page": "Página {page} de {pages}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "pages": "Páginas",
+    "gone": {
+      "title": "Não está mais no repositório",
+      "intro": "Importados de caminhos que o repositório não tem mais: renomeados, movidos ou removidos lá."
+    },
+    "fromImport": "Ou navegue pelas <link>Fontes</link> do root, os repositórios que ele vinculou para leitura.",
+    "where": "{where} · {branch}"
   }
 }

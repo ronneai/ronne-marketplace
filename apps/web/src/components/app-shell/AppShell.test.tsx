@@ -130,6 +130,29 @@ describe("Requests in the nav (094)", () => {
   });
 });
 
+describe("Sources in the nav (201)", () => {
+  it("is under Governance & reviews, after Submissions, only when the shell says imports allow it", () => {
+    const governance = (user: ShellUser, shown?: { sources?: boolean }) =>
+      groupNav(navFor(user, {}, shown))
+        .find((group) => group.id === "governance")
+        ?.items.map(nameOf);
+    expect(governance(ROOT)).toEqual(["Reviews", "Submissions"]);
+    expect(governance(ROOT, { sources: false })).toEqual(["Reviews", "Submissions"]);
+    expect(governance(ROOT, { sources: true })).toEqual([
+      "Reviews",
+      "Submissions",
+      "External sources",
+    ]);
+    expect(governance(member({ [GLOBAL]: "user" }), { sources: true })).toEqual([
+      "Submissions",
+      "External sources",
+    ]);
+    expect(navFor(null, {}, { sources: true })).toEqual([]);
+    const sources = NAV.find((item) => item.href === "/sources");
+    expect(sources && isCurrent(sources, "/sources/01ABC")).toBe(true);
+  });
+});
+
 describe("groupNav", () => {
   it("keeps the groups in order and leaves out an empty one", () => {
     const grouped = (user: ShellUser) =>

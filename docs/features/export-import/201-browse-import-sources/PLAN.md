@@ -33,7 +33,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* tests for a good handoff, an item not in the listing, one that can't be imported, a
   repository the person can't see, and root's permission-note rows.
 
-- [ ] **4. The pages.** Sidebar entry under Governance & reviews (shown by the same check),
+- [x] **4. The pages.** Sidebar entry under Governance & reviews (shown by the same check),
   `/sources` and `/sources/<id>` with states, filters, search, paging at 50, Refresh, *No longer
   in the repository*, Import…; the New item line and `/import`'s step 1 link to Sources; messages
   in en, pt and fr.

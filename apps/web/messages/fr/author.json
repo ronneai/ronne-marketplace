@@ -214,7 +214,8 @@
     "checked": "Dans l’éditeur, ronne.yaml et ses fichiers sont vérifiés pendant la saisie, avec les mêmes vérifications que le serveur lors de l’enregistrement.",
     "scopeWord": "portée",
     "nameWord": "nom",
-    "importInstead": "Ou <link>importez-en un depuis le dépôt d’un autre marketplace</link>."
+    "importInstead": "Ou <link>importez-en un depuis le dépôt d’un autre marketplace</link>.",
+    "importOrSources": "Ou <link>importez-en un depuis le dépôt d’un autre marketplace</link>, ou depuis les <sources>Sources</sources> de root."
   },
   "form": {
     "none": "(aucun)",
@@ -1021,5 +1022,81 @@
       "tooMany": "{key} : plus de 500 éléments à la fois. Importez ceux-ci en une autre fois.",
       "tooLong": "{key} : pas un élément de cette source."
     }
+  },
+  "sources": {
+    "title": "Sources",
+    "description": "Les dépôts git de root avec l’usage Lecture, et ce que chacun contient. Ouvrez-en un, cochez ce que vous voulez et importez-le.",
+    "empty": "Aucun dépôt d’où importer pour l’instant. Root les ajoute sous Admin › Paramètres › Dépôts git, avec l’usage Lecture.",
+    "emptyRoot": "Ajoutez-en un sous <link>Dépôts git</link>, avec l’usage Lecture.",
+    "columns": {
+      "name": "Dépôt",
+      "where": "Où",
+      "branch": "Branche",
+      "read": "Dernière lecture",
+      "holds": "Ce qu’il contient"
+    },
+    "neverRead": "Pas encore lu",
+    "commit": "commit {commit}",
+    "items": "{count, plural, one {# élément} other {# éléments}}",
+    "counts": "{importable} importables · {here} ici",
+    "failed": "La dernière lecture a échoué : {reason}",
+    "errors": {
+      "refused": "l’hôte a refusé, ou le jeton ne voit pas le dépôt",
+      "notFound": "le dépôt ou sa branche est introuvable",
+      "unreachable": "l’hôte est injoignable",
+      "protocol": "l’hôte n’a pas répondu comme un serveur git",
+      "tooLarge": "il dépasse les limites : au plus 5 000 fichiers et 50 Mio",
+      "hostNotListed": "son hôte n’est pas sur la liste d’où les importations peuvent récupérer",
+      "token": "son jeton ne peut pas être lu : demandez à root de l’enregistrer à nouveau"
+    },
+    "crumb": "Sources",
+    "readAt": "Lu <time></time>, commit {commit}.",
+    "notRead": "Pas encore lu : Actualiser le lit.",
+    "couldntRead": "Impossible de lire ce dépôt <time></time> : {reason}.",
+    "refresh": "Actualiser",
+    "refreshed": "Lu à nouveau.",
+    "filters": {
+      "label": "Filtrer les éléments",
+      "type": "Type",
+      "allTypes": "Tous les types",
+      "state": "État",
+      "allStates": "Tous les états",
+      "search": "Nom ou chemin",
+      "apply": "Filtrer",
+      "option": "{label} ({count})"
+    },
+    "states": {
+      "can": "Importable",
+      "cant": "Non importable",
+      "imported": "Importé",
+      "changed": "Modifié à la source"
+    },
+    "table": {
+      "label": "Éléments de {name}",
+      "choose": "Choisir",
+      "type": "Type",
+      "name": "Nom",
+      "path": "Chemin",
+      "licence": "Licence",
+      "state": "État"
+    },
+    "choose": "Choisir {path}",
+    "noteWouldAdmit": "Une note de permission le laisserait entrer.",
+    "importedAs": "Importé comme {name}",
+    "released": "publié comme {name}",
+    "none": "Rien ici : aucun skill, agent, commande, règle ou serveur MCP là où on les cherche.",
+    "noMatch": "Aucun élément ne correspond à ces filtres.",
+    "import": "Importer…",
+    "importHint": "Les éléments cochés s’ouvrent dans Importer, à l’étape de la portée. Chacun y est vérifié à nouveau.",
+    "page": "Page {page} sur {pages}",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "pages": "Pages",
+    "gone": {
+      "title": "Plus dans le dépôt",
+      "intro": "Importés depuis des chemins que le dépôt n’a plus : renommés, déplacés ou supprimés là-bas."
+    },
+    "fromImport": "Ou parcourez les <link>Sources</link> de root, les dépôts qu’il a liés pour la lecture.",
+    "where": "{where} · {branch}"
   }
 }
