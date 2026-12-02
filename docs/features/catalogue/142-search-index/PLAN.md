@@ -31,7 +31,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     catalogue revision in its transaction; add the ones that don't.
   - *Done when:* a db test per write shows the revision raised, and the existing feed tests pass.
 
-- [ ] **4. The port, the adapter and the builder.**
+- [x] **4. The port, the adapter and the builder.**
   - `server/domains/search/`: `SearchIndex` (async, engine-neutral, saying what it supports and
     whether its index is per process or shared, so 205–207 fit) and its documents in `models`, the MiniSearch adapter and a
     fake in `repositories`, `buildSearchIndex` reading listed items in keyset pages, and
@@ -129,3 +129,20 @@ raises the revision, comments aside, or is listed with why it needn't (new and e
 scopes and workspaces, the download count, the reviewed flag, empty workspaces deleted, the
 test and benchmark seeds). A restore (099) needs the server stopped, so the built-in index is
 rebuilt after one; an external index isn't, which 205's Restore edge case now covers.
+
+**Task 4, the port, the adapter and the builder (2026-12-02).** `server/domains/search/`:
+`models/search.ts` (`SearchDocument`, `SearchQuery`, `SearchHit`, the `SearchIndex` port and
+`fingerprintOf`), `repositories/minisearch-index.ts` (the adapter), `fake-search-index.ts` (for the
+service's tests, task 5), `kysely-search-source-repository.ts` (listed items in id order, 500 a
+page, with their old names) and `services/search-index.ts` (`buildSearchIndex`,
+`updateSearchIndex`). Choices made here:
+- Every word must match (`combineWith: "AND"`): a catalogue search narrows as words are added.
+- The viewer's workspaces reach the index as a list of ids, so the document carries no personal
+  owner (SPEC.md now says so); the service (task 5) works the list out from `visible.ts`.
+- The fingerprint is a SHA-256 of the listed version's id and every indexed field (old names
+  sorted), cut to 22 characters.
+- An item is listed once it has a version, yanked or not (`listingOf`); no path in the app unlists
+  one today, so the update's removal is tested by clearing `listed_version_id` directly.
+- Equal scores answer in name order, so the same query always answers in the same order.
+The db tests passed on SQLite, PostgreSQL 15, MySQL 8.4 and MariaDB 10.11 (`pnpm test:db:up`, then
+`pnpm test:db:<server> -- src/server/domains/search/`).

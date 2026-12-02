@@ -33,7 +33,9 @@ search on it. 144 adds the files' contents and measures it at scale.
   - its full name as people write it (118): `@scope/name` in `global`, `@workspace/scope/name`
     elsewhere, and each old name kept as an alias (`item_aliases`), so an old name still finds it;
   - its type, description and keywords;
-  - the workspace's id and whether it's personal and whose (114), stored but never searched.
+  - the workspace's id, filtered on but never searched. Which workspaces a viewer may search,
+    personal ones included (114), is worked out from the database for each search and passed as a
+    list of ids, so the index holds no rule about who sees what.
 - **Kept current with the catalogue revision** (079): each search reads the revision (one row);
   when it differs from the index's, an update starts in the background and the search is answered
   from the index it has. The update changes only the items that changed (owner, 2026-12-02); the

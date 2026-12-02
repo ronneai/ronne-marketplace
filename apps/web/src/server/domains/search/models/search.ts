@@ -1,0 +1,76 @@
+import { createHash } from "node:crypto";
+import type { ItemType } from "@ronneai/core";
+
+/**
+ * One listed item as the search index holds it (feature 142): its listed version's fields, its
+ * workspace for the filter, and a fingerprint that changes whenever any of them does, so an update
+ * re-indexes only what changed.
+ */
+export type SearchDocument = {
+  id: string;
+  /** Its full name as people write it (118): `@scope/name`, or `@workspace/scope/name`. */
+  name: string;
+  /** Its old names (`item_aliases`), so an old name still finds it. */
+  aliases: readonly string[];
+  type: ItemType;
+  description: string;
+  keywords: readonly string[];
+  /** Filtered on, never searched: which workspaces a viewer sees is the database's to say (093). */
+  workspaceId: string;
+  fingerprint: string;
+};
+
+/** Where a result matched, in rank order. */
+export type MatchField = "name" | "alias" | "keywords" | "description";
+export const MATCH_FIELDS: readonly MatchField[] = ["name", "alias", "keywords", "description"];
+
+export type SearchQuery = {
+  text: string;
+  /** Only items in these workspaces; none, no results. */
+  workspaceIds: readonly string[];
+  /** Only items of these types, when given. */
+  types?: readonly ItemType[];
+  limit: number;
+};
+
+export type SearchHit = { id: string; matches: readonly MatchField[] };
+
+/** The most ids a search answers (142, Decision 8). */
+export const SEARCH_LIMIT = 1000;
+
+/**
+ * The engine behind the search (142's port). Every call may wait on a network and may fail, so an
+ * external engine (205–207) fits as the built-in one does. `process` indexes live in each process
+ * and are built from the database at start; a `shared` one is updated by one process (205).
+ */
+export type SearchIndex = {
+  readonly kind: "process" | "shared";
+  readonly supports: { readonly snippets: boolean };
+  /** Adds the documents, replacing any with the same id. */
+  put(documents: readonly SearchDocument[]): Promise<void>;
+  remove(ids: readonly string[]): Promise<void>;
+  /** Every indexed item's fingerprint, by id. */
+  fingerprints(): Promise<ReadonlyMap<string, string>>;
+  /** Ranked best first, at most `limit`. */
+  search(query: SearchQuery): Promise<SearchHit[]>;
+};
+
+/** The fingerprint of a document's fields and its listed version. */
+export const fingerprintOf = (
+  document: Omit<SearchDocument, "fingerprint">,
+  listedVersionId: string,
+): string =>
+  createHash("sha256")
+    .update(
+      JSON.stringify([
+        listedVersionId,
+        document.name,
+        [...document.aliases].sort(),
+        document.type,
+        document.description,
+        document.keywords,
+        document.workspaceId,
+      ]),
+    )
+    .digest("base64url")
+    .slice(0, 22);
