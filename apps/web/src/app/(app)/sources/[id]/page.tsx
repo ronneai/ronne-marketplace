@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Notice } from "@/components/ui/Notice";
 import { PageHeader, Panel } from "@/components/ui/Panel";
 import { ImportUnavailable } from "@/features/import/ImportUnavailable";
+import { RefreshButton } from "@/features/sources/RefreshButton";
 import { SourceItems } from "@/features/sources/SourceItems";
 import { errorText } from "@/i18n/errors";
 import { pageTitle } from "@/i18n/page-title";
@@ -76,6 +77,7 @@ const Source = async ({ params, searchParams }: { params: Params; searchParams: 
             </span>
           ) : undefined
         }
+        actions={view ? <RefreshButton id={view.source.id} /> : undefined}
       />
       <Panel padding="lg">
         {view ? <SourceItems view={view} /> : null}

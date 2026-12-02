@@ -26,8 +26,11 @@ registered repository is only a choice in its first step.
   - **Can be imported**;
   - **Can't be imported**, with 154's reason (no licence, a licence off the list, one that can't be
     read; root sees that a permission note would let it in);
-  - **Imported**, with a link to the draft, submission or item it became, and **Changed at the
-    source** when the item's own files at the source differ from those imported: each import
+  - **Imported**, with a link to the draft, submission or item it became, and **Update
+    available** (named by the owner, 2026-12-02) when the item's own files at the source differ
+    from those imported, as of the source's last read (Refresh reads it again); such an item stays
+    tickable, and importing it again into the same scope and name updates its draft while it's
+    still editable (154): each import
     records a fingerprint of them (owner, 2026-12-02), so a change elsewhere in the repository
     doesn't count; items imported before 201 have none and never show it (155 later follows
     these);
@@ -38,8 +41,8 @@ registered repository is only a choice in its first step.
   provenance, audit, limits.
 - **The last listing is kept** per repository: the commit, when it was read, and each item's type,
   name, path, licence id, licence file sha256 and what its match set aside. A source's page shows it
-  without fetching. **Refresh** fetches again (one of 154's 60 looks an hour, per person); a source
-  never read is read when first opened. Whether an item can be imported is worked out when the
+  without fetching. **Refresh**, on the right of the source's name, fetches again (one of 154's 60
+  looks an hour, per person); a source never read is read when first opened. Whether an item can be imported is worked out when the
   page is shown, against root's licence list as it is then, never stored.
 - Links: the New item page's "Import from a repository" line also names External sources, and
   `/import`'s step 1 links to it, when there are any.
@@ -72,13 +75,13 @@ commit, when it was read and by whom, the error of the last failed read and when
 JSON (type, name, path, licence id, licence file sha256, what was set aside). Changing a
 repository's URL, host kind or branch (152), or taking its Read use away, forgets its listing (a read
 still running then keeps nothing); deleting the repository deletes
-it. *Imported* and *Changed at the source* come from `item_imports` (154), matched by source URL
+it. *Imported* and *Update available* come from `item_imports` (154), matched by source URL
 (with or without `.git` or a closing `/`) and path (an MCP server's with `#name`), read at the
 source's branch or with no ref named, never stored here. An import shows only to whom may see its
 draft, as the review page decides: the person who imported it, and, once it isn't a draft,
 whoever reviews in its workspace. Each import keeps the **fingerprint** of the item's own files
 (`item_imports.source_fingerprint`, a sha256 of each file's path, length and bytes; an MCP server's
-entry in its config), and the listing keeps each item's: *Changed at the source* is the two
+entry in its config), and the listing keeps each item's: *Update available* is the two
 differing.
 
 **The handoff to `/import`.** `/import?source=<repository id>&item=<key>&item=…` opens at step 3
@@ -127,7 +130,7 @@ if it moved since the listing ("The repository changed since you looked").
 - [ ] `/sources` lists every `read` repository, with its last read, commit and counts; a push-only
   one isn't listed.
 - [ ] A source shows each item with its licence and state (can, can't with why, imported with a
-  link, changed at the source), filtered and searched, paged at 50.
+  link, update available), filtered and searched, paged at 50.
 - [ ] The listing is stored and shown without fetching; Refresh fetches and counts against the
   60 looks an hour; a failed read keeps the last listing and says why.
 - [ ] Changing a repository's URL, host kind or branch, or taking its Read use away, forgets its

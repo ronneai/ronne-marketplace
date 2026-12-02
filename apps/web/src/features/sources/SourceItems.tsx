@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { inputClasses, Label } from "@/components/ui/Field";
 import { LocalTime } from "@/components/ui/LocalTime";
@@ -13,7 +13,6 @@ import {
   type SourceRow,
   type SourceView,
 } from "@/server/domains/imports/services/sources";
-import { RefreshButton } from "./RefreshButton";
 
 /** A link to what the import became: the item it was released as, else its draft or submission. */
 const ImportLink = ({ entry }: { entry: ShownImport }) => {
@@ -64,13 +63,23 @@ const Licence = ({ row }: { row: SourceRow }) => {
   );
 };
 
+/**
+ * Teal where there's something to import (an item, or an update to one: *Update available* is
+ * teal too), the soft fill for what's already here, amber for what can't come in.
+ */
+const STATE_TONES: Record<SourceRow["state"], BadgeTone> = {
+  can: "accent",
+  imported: "muted",
+  cant: "warning",
+};
+
 const State = ({ row }: { row: SourceRow }) => {
   const t = useTranslations("author.sources");
   return (
     <span className="grid gap-1">
       <span className="flex flex-wrap gap-1">
-        <Badge tone={row.state === "cant" ? "warning" : "muted"}>{t(`states.${row.state}`)}</Badge>
-        {row.changed ? <Badge tone="muted">{t("states.changed")}</Badge> : null}
+        <Badge tone={STATE_TONES[row.state]}>{t(`states.${row.state}`)}</Badge>
+        {row.changed ? <Badge tone="accent">{t("states.changed")}</Badge> : null}
       </span>
       {row.imports.map((entry) => (
         <ImportLink key={entry.submissionId} entry={entry} />
@@ -91,7 +100,8 @@ const hrefFor = (id: string, filters: SourceView["filters"], page: number) => {
 };
 
 /**
- * A source (201): when it was read and at which commit, Refresh, why the last read failed, the
+ * A source (201): when it was read and at which commit (Refresh is in the page's header), why the
+ * last read failed, the
  * filters and search, its items paged at 50 with their licence and state, and what was imported
  * from paths it no longer has. Ticked items go to `/import` as a plain form (`?source=…&item=…`),
  * which checks each again.
@@ -121,7 +131,6 @@ export const SourceItems = ({ view }: { view: SourceView }) => {
             })}
           />
         ) : null}
-        <RefreshButton id={source.id} />
       </section>
 
       {read ? (

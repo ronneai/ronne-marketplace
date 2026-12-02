@@ -23,7 +23,7 @@ export type ListedItem = {
   needsDescription: boolean;
   /**
    * The sha256 of its own files (154's `item_imports` keeps it too): an imported item whose
-   * fingerprint differs from the listing's *Changed at the source*.
+   * fingerprint differs from the listing's *Update available*.
    */
   fingerprint: string;
   licence: {

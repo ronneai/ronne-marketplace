@@ -1069,7 +1069,7 @@
       "can": "Pode ser importado",
       "cant": "Não pode ser importado",
       "imported": "Importado",
-      "changed": "Mudou na fonte"
+      "changed": "Atualização disponível"
     },
     "table": {
       "label": "Itens em {name}",

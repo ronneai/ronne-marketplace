@@ -1069,7 +1069,7 @@
       "can": "Can be imported",
       "cant": "Can't be imported",
       "imported": "Imported",
-      "changed": "Changed at the source"
+      "changed": "Update available"
     },
     "table": {
       "label": "Items in {name}",

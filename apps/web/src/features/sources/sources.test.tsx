@@ -171,7 +171,18 @@ describe("a source (201)", () => {
     expect(out).toContain("Can be imported");
     expect(out).toContain("Can&#x27;t be imported");
     expect(out).toContain("Imported");
-    expect(out).toContain("Changed at the source");
+    expect(out).toContain("Update available");
+    // Teal where there's something to import, the soft fill for what's here, amber for what can't.
+    const page = document.createElement("div");
+    page.innerHTML = out;
+    const tone = (text: string) =>
+      [...page.querySelectorAll("tbody span")].find(
+        (badge) => badge.children.length === 0 && badge.textContent === text,
+      )?.className;
+    expect(tone("Can be imported")).toContain("bg-accent-strong");
+    expect(tone("Update available")).toContain("bg-accent-strong");
+    expect(tone("Imported")).toContain("bg-tint");
+    expect(tone("Can't be imported")).toContain("bg-warning-subtle");
     expect(out).toContain('href="/submissions/01SUB"');
     expect(out).toContain("Imported as @team/docx");
     expect(out).toContain('href="/items/team/docx"');
@@ -217,7 +228,8 @@ describe("a source (201)", () => {
     expect(out).toContain("Not read yet: Refresh reads it.");
     expect(out).toContain("Couldn&#x27;t read this repository <time");
     expect(out).toContain("its host isn&#x27;t on the list imports may fetch from");
-    expect(out).toContain("Refresh");
+    // Refresh is in the page's header, not here.
+    expect(out).not.toContain("Refresh</button>");
     expect(out).not.toContain("Filter the items");
   });
 
@@ -240,7 +252,7 @@ describe("a source (201)", () => {
       "Can be imported (1)",
       "Can't be imported (2)",
       "Imported (1)",
-      "Changed at the source (1)",
+      "Update available (1)",
     ]);
     expect((form.querySelector("#source-q") as HTMLInputElement).value).toBe("pdf");
   });

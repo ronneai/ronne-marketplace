@@ -279,7 +279,7 @@ const canonical = (value: unknown): string =>
  * An item's fingerprint (201): the sha256 of its own files, each with its path from the item's
  * folder, length and bytes, in path order; an MCP server's is its entry in the config, keys sorted.
  * The same item's files give the same fingerprint whatever else moved in the repository, so
- * *Changed at the source* means this item changed.
+ * *Update available* means this item changed.
  */
 const fingerprintOf = (files: readonly RepositoryFile[], item: RepositoryItem): string => {
   const hash = createHash("sha256");

@@ -43,7 +43,10 @@ export type SourceDeps = ImportDeps & { listings: SourceListingRepository };
 /** 50 items a page (201). */
 export const SOURCE_PAGE_SIZE = 50;
 
-/** Each item's state on a source's page. `changed` is an imported item whose files moved since. */
+/**
+ * Each item's state on a source's page. `changed` (*Update available*) is an imported item whose
+ * files at the source differ from those imported: importing it again updates its draft.
+ */
 export const SOURCE_STATES = ["can", "cant", "imported", "changed"] as const;
 export type SourceState = (typeof SOURCE_STATES)[number];
 

@@ -1069,7 +1069,7 @@
       "can": "Importable",
       "cant": "Non importable",
       "imported": "Importé",
-      "changed": "Modifié à la source"
+      "changed": "Mise à jour disponible"
     },
     "table": {
       "label": "Éléments de {name}",

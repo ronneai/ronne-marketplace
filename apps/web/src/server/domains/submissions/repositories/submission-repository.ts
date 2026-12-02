@@ -74,7 +74,7 @@ export type ImportProvenance = {
   sourcePath: string;
   ref: string | null;
   commit: string;
-  /** The sha256 of the item's own files at that commit (201): what *Changed at the source* compares. */
+  /** The sha256 of the item's own files at that commit (201): what *Update available* compares. */
   fingerprint?: string | null;
   license: string | null;
   licenseSha256: string | null;
