@@ -17,7 +17,7 @@ collector. OpenTelemetry (101) stays the way to keep more, longer, in the operat
 - A **sampler job**, `system_sample`, that runs every minute in each replica. It writes one row per
   metric to a new `system_samples` table, and the replica's heartbeat to `system_replicas`.
 - **Retention:** 7 days. The retention job (102) purges older samples.
-- **A History section** on Admin › System, with a range of 1 h, 24 h or 7 d. It has a line chart
+- **A History tab** on Admin › System (202's `?tab=history`), with a range of 1 h, 24 h or 7 d. It has a line chart
   per metric, and a replica list with when each last reported.
 
 **Out** (and where it goes instead):
@@ -67,7 +67,7 @@ each a number:
 - **The purge:** the retention job (102) deletes `system_samples` older than 7 days, and replicas
   not seen for 7 days, in batches as it does for its other tables.
 
-### The History section
+### The History tab
 
 - **Range:** 1 h shows each minute. 24 h and 7 d are bucketed in the query, to 5 minutes and to
   1 hour, as the maximum of each bucket for latencies and the sum for counts.
@@ -82,7 +82,7 @@ each a number:
 
 - The sampler runs under the scheduler like the other jobs, but **per replica**: each process
   samples itself, so it doesn't take the shared lease.
-- `RONNE_JOBS=off` stops it. The section then says history isn't being recorded, and why.
+- `RONNE_JOBS=off` stops it. The tab then says history isn't being recorded, and why.
 
 ## Edge cases
 
@@ -98,7 +98,7 @@ each a number:
 
 ## Documentation
 
-- **Running Ronne › Monitoring**, *The System page*, gets a *History* part. It covers:
+- **Running Ronne › Monitoring**, *The System page*, gets a *History* part, for the tab. It covers:
   - what each chart means and its unit
   - that 7 days are kept and then purged
   - that nothing personal is recorded
@@ -107,7 +107,7 @@ each a number:
   - that OpenTelemetry is the way to keep longer history
 - **Backups** (`operations#backups`): a line that the archive also holds the last 7 days of system
   history.
-- **Inline helper** on the History heading: "Sampled each minute by every running copy of Ronne,
+- **Inline helper** on the History tab's heading: "Sampled each minute by every running copy of Ronne,
   kept for 7 days."
 
 ## Acceptance criteria

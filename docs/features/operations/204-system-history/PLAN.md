@@ -45,7 +45,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* the retention `*.db.test.ts` passes on the servers, and the restore test passes
   with samples present.
 
-- [ ] **5. The History section.**
+- [ ] **5. The History tab.**
   - The range reads bucket to 1 minute, 5 minutes or 1 hour, using the maximum for latencies and
     the sum for counts.
   - Add `components/ui/LineChart.tsx` (SVG, chart tokens, an accessible summary and a table view),

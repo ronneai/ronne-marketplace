@@ -90,6 +90,8 @@ export const realHooks = (): TelemetryHooks => {
       exists: (key) => storage.exists(key),
       size: (key) => storage.size(key),
       check: () => storage.check(),
+      // Admin › System's free space (202), when the adapter reports it.
+      ...(storage.usage ? { usage: storage.usage.bind(storage) } : {}),
     }),
     annotate: (key, value) => {
       trace.getActiveSpan()?.setAttribute(key, value);

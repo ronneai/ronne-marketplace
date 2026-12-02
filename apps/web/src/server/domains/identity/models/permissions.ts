@@ -24,6 +24,8 @@ export const INSTANCE_PERMISSIONS = {
   "pins.manage_global": ["root"],
   /** Read the feedback people send, mark it handled and delete it (feature 127). Sending is `account.manage_own`. */
   "feedback.manage": ["root"],
+  /** Admin › System: the instance's status, its services and their history (202–204). Read only. */
+  "system.view": ["root"],
 } as const satisfies Record<string, readonly Role[]>;
 
 /**

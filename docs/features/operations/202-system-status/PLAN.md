@@ -10,18 +10,18 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 ## Tasks
 
-- [ ] **1. `[risky]` The permission.**
+- [x] **1. `[risky]` The permission.**
   - Add `system.view: ["root"]` to `INSTANCE_PERMISSIONS`.
-  - Give the new `server/domains/operations/` domain its folders (`actions`, `services`, `models`,
-    `repositories`, `exceptions`).
-  - Add `operations` to the architecture guard tests if they list domains.
+  - Start the new `server/domains/operations/` domain: its folders arrive with their first files
+    (`models`, `repositories` and `services` in task 2, `actions` and `exceptions` in task 3).
+  - The architecture guard tests read the domains folder, so none lists domains to update.
 
   *Done when:* the permission tests show root alone has it, and every other role and a workspace
   admin is refused.
 
-- [ ] **2. The readers.** In `server/domains/operations/services/readers/`, one per panel, each
+- [x] **2. The readers.** In `server/domains/operations/services/readers/`, one per panel, each
   returning its model or throwing:
-  - Instance: `process.*`, `runtimeOf()`, `RONNE_SERVICE`, and an event-loop histogram started in
+  - Instance: `process.*`, `runtimeOf()`, the service manager (systemd's `INVOCATION_ID`, launchd's `XPC_SERVICE_NAME`), and an event-loop histogram started in
     `instrumentation.ts`'s `register()`.
   - Host: `node:os`, and cgroup v2 files read only when present.
   - Database:
@@ -57,10 +57,17 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   - `features/admin-system/`: one component per panel, levels in the design tokens (amber and red
     only for warnings and errors), Refresh, and a 30-second refresh while the tab is visible.
   - A nav entry in the admin group.
+  - The top bar's System link in `components/app-shell/AppShell.tsx`, beside `NotificationBell`,
+    on every screen size. The (app) layout passes whether the person holds `system.view`, as it
+    passes the nav counts. It is an icon button with an `aria-label`, current on
+    `/admin/system`.
   - `messages/{en,pt-BR,fr-CA}/adminSystem.json`.
 
-  *Done when:* the component tests pass, the i18n key tests pass, lint finds no raw text, and an
-  end-to-end test shows root sees the panels while a moderator gets a 404.
+  *Done when:*
+  - The component tests pass, including the top bar's link for each role.
+  - The i18n key tests pass, and lint finds no raw text.
+  - An end-to-end test shows root opens the page from the top bar's link and sees the panels,
+    while a moderator sees no link and gets a 404.
 
 - [ ] **5. Documentation.**
   - In a ronne-web worktree: *The System page* under Running Ronne › Monitoring, in three

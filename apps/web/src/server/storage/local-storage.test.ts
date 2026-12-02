@@ -91,3 +91,23 @@ it("keeps a key out of its errors' messages: it names an item (feature 100)", ()
     expect(error.message).not.toContain("secret-skill");
   }
 });
+
+describe("localStorage.usage (202)", () => {
+  it("reports the free and total bytes of the disk the folder is on", async () => {
+    const usage = await localStorage(root).usage?.();
+    expect(usage?.total).toBeGreaterThan(0);
+    expect(usage?.free).toBeGreaterThanOrEqual(0);
+    expect(usage?.free).toBeLessThanOrEqual(usage?.total ?? 0);
+  });
+
+  it("answers for the nearest existing parent while nothing is stored yet", async () => {
+    const usage = await localStorage(join(root, "not", "made", "yet")).usage?.();
+    expect(usage?.total).toBeGreaterThan(0);
+  });
+
+  it("fails as check() does when the folder is a file", async () => {
+    const file = join(root, "a-file");
+    await localStorage(root).put("a-file", bytes("x"));
+    await expect(localStorage(file).usage?.()).rejects.toThrow("isn't a folder");
+  });
+});

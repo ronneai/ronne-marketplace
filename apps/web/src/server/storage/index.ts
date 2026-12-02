@@ -3,7 +3,7 @@ import { hooks } from "../telemetry/hooks";
 import { localStorage } from "./local-storage";
 import type { StorageAdapter } from "./storage-adapter";
 
-export type { StorageAdapter } from "./storage-adapter";
+export type { StorageAdapter, StorageUsage } from "./storage-adapter";
 export { StorageConflictError, StorageError, StorageKeyError } from "./storage-adapter";
 
 // One adapter per path, kept on globalThis like the database pools: the settings are read per
@@ -33,4 +33,9 @@ export const instanceStorage: StorageAdapter = {
   exists: (key) => getStorage().exists(key),
   size: (key) => getStorage().size(key),
   check: () => getStorage().check(),
+  usage: async () => {
+    const storage = getStorage();
+    if (!storage.usage) throw new Error("This storage doesn't report its space.");
+    return storage.usage();
+  },
 };

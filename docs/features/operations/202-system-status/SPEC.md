@@ -40,7 +40,15 @@ design, 101). OpenTelemetry sends its numbers to a collector that root may not h
   (`server/domains/identity/models/permissions.ts`).
 - The page and its server action both call `requirePermission`. Anyone else gets a 404, as on
   `admin/settings`, so the page's existence isn't confirmed.
-- The sidebar entry sits in the admin group of `components/app-shell/nav.ts`, after Audit.
+- **Two ways in, both root's alone:**
+  - The **top bar** (139) gets a System link (owner, 2026-12-02). It's an icon button beside the
+    notification bell, on every screen size, with the label "System status" as its `aria-label`
+    and tooltip. It's marked current on `/admin/system`. It shows for `system.view` only, so
+    nobody else sees a sign that the page exists.
+  - The admin group of the sidebar (`components/app-shell/nav.ts`) also gets an entry, after
+    Audit, so the page is found where the rest of Admin is.
+- **The page has tabs** (`?tab=`, as Admin › Settings does): *Status*, the panels below and 203's
+  services, and *History*, which 204 adds. Before 204 there is only *Status*, and no tab bar.
 
 ### The panels
 
@@ -50,7 +58,7 @@ The server logs the reason (`system.panel_failed`, 100), never the page.
 
 | Panel | What it shows | Where it comes from |
 |---|---|---|
-| Instance | Version, how it was started (Docker, npm package, from source), whether it runs as an OS service, Node.js version, uptime, process memory (RSS, heap used of heap size), CPU use since the last read, event-loop delay (p50, p99) | `package.json`, `runtimeOf()` (`server/runtime.ts`), `RONNE_SERVICE`, `process.*`, `perf_hooks.monitorEventLoopDelay` (one histogram started at boot, reset each read) |
+| Instance | Version, how it was started (Docker, npm package, from source), the OS service manager running it (systemd or launchd), Node.js version, uptime, process memory (RSS, heap used of heap size), CPU use since the last read, event-loop delay (p50, p99) | `package.json`, `runtimeOf()` (`server/runtime.ts`), systemd's `INVOCATION_ID` and launchd's `XPC_SERVICE_NAME` (the running service doesn't get `RONNE_SERVICE`, which only its setup script has), `process.*`, `perf_hooks.monitorEventLoopDelay` (one histogram started at boot, reset each read) |
 | Host | Load averages, memory used and total, CPU count; inside a container, its memory and CPU limits, labelled "container limits" | `node:os`; cgroup v2 `memory.max`, `memory.current` and `cpu.max` when present (v1 isn't read) |
 | Database | Dialect, server version, one round-trip latency, migrations applied (the newest one's name), size where the dialect tells it (SQLite: page count × page size; PostgreSQL: `pg_database_size`; MySQL/MariaDB: the sum over `information_schema.tables` for the schema) | `serverVersion` exported from `server/db/checks.ts`; a new `db/size.ts` helper per dialect; Kysely's migration table |
 | Storage | Kind (local disk), whether it's writable (`check()`), free and total space, bytes of stored artifacts | `StorageAdapter.check()` and the new `usage()`; the sum of the `size` columns of stored artifacts in the database, never a walk of the disk |
@@ -113,6 +121,8 @@ uses those colours (032). The thresholds are fixed in code, not settings:
   - that it reads, never acts
   - that it doesn't replace the health endpoint or OpenTelemetry
   - what to do when storage is low or a job failed (links to backup, retention and the scan queue)
+- The top bar's System link, in the section that describes the top bar (139), if it lists what
+  the top bar holds.
 - **Inline helpers:**
   - beside the page title: "What Ronne and its machine are doing now. Only root sees this page."
   - on the Host panel's container limits: "Docker's limits for this container, not the whole
@@ -123,6 +133,8 @@ uses those colours (032). The thresholds are fixed in code, not settings:
 
 - [ ] `system.view` exists, is root's alone, and a test proves every other role and a moderator
       gets `notFound` from the page and a refusal from the action.
+- [ ] Root sees the System link in the top bar on desktop and on a phone, and it opens the page.
+      Nobody else sees it (a component test per role, and the end-to-end test).
 - [ ] The page shows the five panels with the sources above. A panel that throws or times out
       shows its own error, and the other panels still render (a test with a hanging fake).
 - [ ] Nothing in the page's data holds a database URL, a password, an environment value or a token
