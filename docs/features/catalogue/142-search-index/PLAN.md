@@ -25,7 +25,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* the numbers are in this plan's Notes, `pnpm install --frozen-lockfile`,
     `pnpm licenses:check` and `pnpm audit --audit-level high` pass.
 
-- [ ] **3. Revision coverage.** [risky]
+- [x] **3. Revision coverage.** [risky]
   - List every write that changes an indexed field (description, listed version, tags, deprecation,
     yank, item and scope moves, renames, aliases, workspace visibility) and check each raises the
     catalogue revision in its transaction; add the ones that don't.
@@ -122,9 +122,10 @@ workspace through `renameLockedWorkspace`, so through `rename`. Each already had
 tests). Nothing needed adding: there is no scope rename (a scope's name changes only by a move),
 an item's name and type never change, and old names (`setAliases`) are written only beside a
 rename or a move. What was missing was a guard: `src/server/db/catalogue-revision.guard.test.ts`
-finds every write to `items`, `item_versions`, `item_aliases`, `scopes` and `workspaces` outside
-the migrations and tests, names the function it's in, and fails unless that function raises the
-revision or is listed with why it needn't (new and empty workspaces and scopes, descriptions of
+finds every write to `items`, `item_versions`, `item_aliases`, `dist_tags`, `scopes` and
+`workspaces` outside the migrations and tests (Kysely with or without a table alias, `upsert`, raw
+SQL, and every `refreshListing` call), names the function it's in, and fails unless that function
+raises the revision, comments aside, or is listed with why it needn't (new and empty workspaces and scopes, descriptions of
 scopes and workspaces, the download count, the reviewed flag, empty workspaces deleted, the
 test and benchmark seeds). A restore (099) needs the server stopped, so the built-in index is
 rebuilt after one; an external index isn't, which 205's Restore edge case now covers.
