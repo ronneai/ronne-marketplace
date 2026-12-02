@@ -15,7 +15,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - `docs/features/README.md` lists 142 in M22 with its dependencies.
   - *Done when:* the docs say this, and `pnpm witness:check` passes.
 
-- [ ] **2. Engine check and the dependency.**
+- [x] **2. Engine check and the dependency.**
   - A throwaway script builds Orama and MiniSearch indexes from 10,000 generated items (names,
     descriptions, keywords) and prints build time, heap used, and the median and 95th-percentile
     query time with a workspace filter of 1 and of 50 workspaces.
@@ -32,7 +32,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* a db test per write shows the revision raised, and the existing feed tests pass.
 
 - [ ] **4. The port, the adapter and the builder.**
-  - `server/domains/search/`: `SearchIndex` and its documents in `models`, the Orama adapter and a
+  - `server/domains/search/`: `SearchIndex` and its documents in `models`, the MiniSearch adapter and a
     fake in `repositories`, `buildSearchIndex` reading listed items in keyset pages, and
     `updateSearchIndex` changing only the items whose fingerprint differs.
   - Ranking, prefix, one typo, accent and case folding as SPEC.md says.
@@ -75,3 +75,38 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 Things learned while building that the next person should know. Anything that changes behaviour
 goes into `SPEC.md` instead.
+
+**Task 2, the engine check (2026-12-02).** A throwaway script (not kept) built both engines from
+generated items: names, an alias on 5%, a type, a 12-word description and 4 keywords from a
+~100-word vocabulary (English, with a few Portuguese and French words), spread over 200 workspaces.
+Node.js 26.13.1 on the owner's Mac (Apple silicon); 30 runs of each query, median / 95th percentile,
+the workspace filter allowing 1 or 50 workspaces, at most 1,000 hits; boosts name and aliases 8,
+keywords 4, description 2.
+
+| 10,000 items, metadata only | Orama 3.1.18 | MiniSearch 7.2.0 |
+|---|---|---|
+| Build | 194 ms | 92 ms |
+| Heap after build | 27.3 MiB | 17.1 MiB |
+| One word, 1 / 50 workspaces | 1.8 / 3.5 ms; 2.5 / 4.1 ms | 0.8 / 1.7 ms; 0.9 / 1.9 ms |
+| Three words, 1 / 50 workspaces | 5.5 / 5.9 ms; 6.6 / 7.4 ms | 1.7 / 2.0 ms; 1.9 / 2.2 ms |
+| Prefix, 50 workspaces | 2.7 / 4.6 ms | 1.1 / 2.2 ms |
+| Typo (`deplyment`, `secruity`), 50 workspaces | no hits with `tolerance: 1` | 0.02 / 0.9 ms, found |
+| Change one item (remove, add) | 1.2 / 1.9 ms | 0.02 / 0.04 ms |
+
+With 16 KiB of generated text per item (2,000 items), MiniSearch built in 1.2 s (Orama 0.9 s),
+answered a word in 0.8 / 1.2 ms (Orama 3.4 / 6.3 ms) and changed one item in 0.6 ms (Orama
+1.4 ms). The heap numbers for contents mean little: the vocabulary is tiny, and real files have
+far more distinct words. 144's benchmark should seed real text (the `examples/items/` files and
+item-like prose), not words drawn from a short list.
+
+MiniSearch behaves as SPEC.md asks with `processTerm: (t) => t.normalize("NFD").replace(/\p{M}/gu,
+"").toLowerCase()`, `prefix` on the last term only and `fuzzy: 1` from five letters: `deploiement`
+finds "Déploiement", `deplying` finds "deploying", `deploy` finds "deploying", and `deploying`
+doesn't find "deploy". Its `combineWith` defaults to `OR`; `AND` is what a catalogue search
+expects when every word is typed (task 4 decides, with the ranking tests).
+
+`minisearch@7.2.0` was added exactly to `apps/web` (released 2025-09-16, no dependencies, no
+install scripts). Adding it also let pnpm settle Vite's `postcss` on 8.5.34, the version the rest
+of the tree already used (8.5.33 dropped from the lockfile). `pnpm install --frozen-lockfile`,
+`pnpm licenses:check` (385 packages) and `pnpm audit --audit-level high` (none high or critical:
+3 low, 10 moderate, as before) pass.

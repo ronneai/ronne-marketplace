@@ -19,9 +19,10 @@ search on it. 144 adds the files' contents and measures it at scale.
 **In:**
 - **An in-process engine behind a port.** `SearchIndex` in `server/domains/search/` (a new domain:
   `models`, `services`, `repositories`, `actions`), with one adapter on
-  [Orama](https://github.com/oramasearch/orama) (`@orama/orama`, Apache-2.0, no dependencies).
+  [MiniSearch](https://github.com/lucaong/minisearch) (`minisearch`, MIT, no dependencies).
   The engine runs inside the web app's Node.js process, so the Docker image (005, 035), the npm
-  server (082) and the bundles (084) need nothing new. Nothing outside the adapter imports Orama.
+  server (082) and the bundles (084) need nothing new. Nothing outside the adapter imports
+  MiniSearch.
 - **What is indexed, per item** (the listed version, `items.listed_version_id`, as the catalogue
   shows it):
   - its full name as people write it (118): `@scope/name` in `global`, `@workspace/scope/name`
@@ -76,14 +77,14 @@ search on it. 144 adds the files' contents and measures it at scale.
 - **Workspaces, scopes, users, the Documentation:** not indexed here (143's jump box, later).
 - **A separate engine** (Meilisearch, Typesense, OpenSearch) or the databases' own full-text
   search: not chosen (Decisions 1 and 2). The port leaves room for one later.
-- **Vector or semantic search:** later. Orama supports it, which 149 (overlap and redundancy) may
-  use; nothing here depends on it.
+- **Vector or semantic search:** later, if asked; 149 (overlap and redundancy) uses the text index.
+  The port leaves room for an engine that has it.
 
 ## Behaviour
 
 **Building.** At start, `buildSearchIndex(db)` reads every listed item with its scope, workspace,
-listed version and aliases in pages of 500 (keyset, 060), and inserts them into a new Orama
-database; when it's done it replaces the empty one in one assignment, with the revision it was read
+listed version and aliases in pages of 500 (keyset, 060), and inserts them into a new MiniSearch
+index; when it's done it replaces the empty one in one assignment, with the revision it was read
 under, and keeps each item's fingerprint (its listed version id and a hash of its indexed fields).
 
 **Updating.** When the revision moves, `updateSearchIndex(db)` reads the same rows in the same pages
@@ -111,7 +112,7 @@ action) does this when `q` isn't empty:
 6. Answer the items with their match fields.
 
 **The port.** `SearchIndex` has `build(documents)`, `search(query, filter, page)` and `revision`.
-Tests run against the Orama adapter and an in-memory fake, so services stay engine-free.
+Tests run against the MiniSearch adapter and an in-memory fake, so services stay engine-free.
 
 ## Edge cases
 
@@ -181,12 +182,16 @@ Tests run against the Orama adapter and an in-memory fake, so services stay engi
 2. **Not the databases' own full-text search** (Claude): SQLite FTS5, PostgreSQL `tsvector` and
    MySQL `FULLTEXT` rank, tokenize and fold differently, and MVP §9.4 keeps one behaviour on all
    three.
-3. **Orama over MiniSearch** (Claude, checked 2026-10-29): both have no dependencies and an allowed
-   licence (Orama Apache-2.0, 3.1.18; MiniSearch MIT, 7.2.0). Orama has typed `where` filters on
-   enum fields (the workspace filter runs inside the engine, before ranking and paging), BM25,
-   typo tolerance and a vector index 149 may use; MiniSearch filters after scoring and has no
-   vectors. Task 2 checks this choice with the benchmark's first numbers before the adapter
-   lands; MiniSearch is the fallback behind the same port.
+3. **MiniSearch, not Orama** (Claude, measured 2026-12-02 in task 2, numbers in PLAN.md's Notes;
+   first chosen the other way on 2026-10-29): both have no dependencies and an allowed licence
+   (MiniSearch MIT, 7.2.0; Orama Apache-2.0, 3.1.18). At 10,000 items MiniSearch built in half the
+   time with about 40% less heap, answered two to three times faster, and changed one item in
+   0.02 ms against Orama's 1.2 ms, which the update in steps (Decision 5) repeats per changed item.
+   Orama's typo tolerance is off by one (a one-letter typo needs `tolerance: 2`, which also lets in
+   two-letter ones), and it matches every word by its start, where the spec wants only the last.
+   MiniSearch filters workspaces after scoring rather than inside the engine, which stayed under
+   2 ms at 50 workspaces, and folds accents only with a `processTerm` (NFD, marks removed); it has
+   no vector index, which nothing here needs.
 4. **The database checks every result again** (Claude): the index is a cache and can lag; the
    visibility rule lives in one place (`visible.ts`), and search never becomes a second
    implementation of it.
