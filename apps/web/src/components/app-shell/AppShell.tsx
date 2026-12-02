@@ -95,7 +95,7 @@ export const AppShell = ({
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-hairline bg-surface pt-safe px-safe">
-          <div className="flex h-14 items-center gap-3 px-3 sm:px-6">
+          <div className="flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-6">
             <Link
               href="/"
               className={`flex shrink-0 items-center gap-2 text-fg outline-offset-4 focus-visible:outline-2 focus-visible:outline-focus ${user ? "lg:hidden" : ""}`}
@@ -104,7 +104,7 @@ export const AppShell = ({
               {/* biome-ignore lint/plugin: the product's name, the same in every language */}
               <span className="hidden text-xs text-muted sm:inline">/ marketplace</span>
             </Link>
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
               {user ? (
                 <>
                   {systemLink ? <SystemLink /> : null}

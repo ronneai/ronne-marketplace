@@ -189,7 +189,7 @@ export const StorageCard = ({ result }: { result: SystemStatus["storage"] }) => 
           <Rows>
             <Row label={t("storage.kind")}>{t(`storage.${data.kind}`)}</Row>
             <Row label={t("storage.folder")}>
-              <span className="font-mono">{data.path}</span>
+              <span className="min-w-0 break-all font-mono">{data.path}</span>
             </Row>
             <Row label={t("storage.writes")} level={levels.writable}>
               {data.writable ? t("storage.writable") : t("storage.notWritable")}

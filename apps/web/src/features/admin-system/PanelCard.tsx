@@ -83,7 +83,7 @@ export const Row = ({
       {label}
       {help}
     </dt>
-    <dd className="flex min-w-0 flex-wrap items-center gap-2 break-words text-fg">
+    <dd className="flex min-w-0 flex-wrap items-center gap-2 break-words [overflow-wrap:anywhere] text-fg">
       {children}
       <LevelBadge level={level} />
     </dd>
