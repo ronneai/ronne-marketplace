@@ -3,7 +3,7 @@ import { E2E_PASSWORD, E2E_USERS } from "./users";
 
 /**
  * Feature 201: root turns imports on for the local Gitea (`pnpm test:git:up`), links a public
- * repository there with the Read use, opens it under Sources, ticks two skills and presses
+ * repository there with the Read use, opens it under External sources, ticks two skills and presses
  * Import…, and lands on /import at the Into step with both ticked. Its own root signs in once
  * (the sign-in limit, docs/knowledge/e2e-sign-in-limit.md).
  */

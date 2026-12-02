@@ -215,7 +215,7 @@
     "scopeWord": "escopo",
     "nameWord": "nome",
     "importInstead": "Ou <link>importe um do repositório de outro marketplace</link>.",
-    "importOrSources": "Ou <link>importe um do repositório de outro marketplace</link>, ou das <sources>Fontes</sources> do root."
+    "importOrSources": "Ou <link>importe um do repositório de outro marketplace</link>, ou das <sources>Fontes externas</sources> do root."
   },
   "form": {
     "none": "(nenhum)",
@@ -1018,13 +1018,13 @@
       "left": "{count, plural, one {# item que você marcou não está aqui} other {# itens que você marcou não estão aqui}}",
       "missing": "{key}: não está na última listagem da fonte. Atualize a fonte e tente de novo.",
       "refused": "{key}: sem uma licença que esta instância aceite.",
-      "unread": "{key}: {name} ainda não foi lido, ou a última leitura falhou. Abra-o em Fontes para ver por quê.",
+      "unread": "{key}: {name} ainda não foi lido, ou a última leitura falhou. Abra-o em Fontes externas para ver por quê.",
       "tooMany": "{key}: mais de 500 itens de uma vez. Importe estes em outra vez.",
       "tooLong": "{key}: não é um item desta fonte."
     }
   },
   "sources": {
-    "title": "Fontes",
+    "title": "Fontes externas",
     "description": "Os repositórios git do root com o uso Leitura, e o que cada um contém. Abra um, marque o que quer e importe.",
     "empty": "Ainda não há repositórios de onde importar. O root os adiciona em Admin › Configurações › Repositórios git, com o uso Leitura.",
     "emptyRoot": "Adicione um em <link>Repositórios git</link>, com o uso Leitura.",
@@ -1049,7 +1049,7 @@
       "hostNotListed": "o host não está na lista de onde as importações podem buscar",
       "token": "o token não pode ser lido: peça ao root para salvá-lo de novo"
     },
-    "crumb": "Fontes",
+    "crumb": "Fontes externas",
     "readAt": "Lido <time></time>, commit {commit}.",
     "notRead": "Ainda não lido: Atualizar o lê.",
     "couldntRead": "Não foi possível ler este repositório <time></time>: {reason}.",
@@ -1096,7 +1096,7 @@
       "title": "Não está mais no repositório",
       "intro": "Importados de caminhos que o repositório não tem mais: renomeados, movidos ou removidos lá."
     },
-    "fromImport": "Ou navegue pelas <link>Fontes</link> do root, os repositórios que ele vinculou para leitura.",
+    "fromImport": "Ou navegue pelas <link>Fontes externas</link> do root, os repositórios que ele vinculou para leitura.",
     "where": "{where} · {branch}"
   }
 }

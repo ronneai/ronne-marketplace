@@ -215,7 +215,7 @@
     "scopeWord": "scope",
     "nameWord": "name",
     "importInstead": "Or <link>import one from another marketplace's repository</link>.",
-    "importOrSources": "Or <link>import one from another marketplace's repository</link>, or from root's <sources>Sources</sources>."
+    "importOrSources": "Or <link>import one from another marketplace's repository</link>, or from root's <sources>External sources</sources>."
   },
   "form": {
     "none": "(none)",
@@ -1018,13 +1018,13 @@
       "left": "{count, plural, one {# item you ticked isn't here} other {# items you ticked aren't here}}",
       "missing": "{key}: not in the source's last listing. Refresh the source, then try again.",
       "refused": "{key}: no licence this instance accepts.",
-      "unread": "{key}: {name} hasn't been read yet, or its last read failed. Open it under Sources to see why.",
+      "unread": "{key}: {name} hasn't been read yet, or its last read failed. Open it under External sources to see why.",
       "tooMany": "{key}: more than 500 items at once. Import these in another go.",
       "tooLong": "{key}: not an item of this source."
     }
   },
   "sources": {
-    "title": "Sources",
+    "title": "External sources",
     "description": "Root's git repositories with the Read use, and what each holds. Open one, tick what you want, and import it.",
     "empty": "No repositories to import from yet. Root adds them under Admin › Settings › Git repositories, with the Read use.",
     "emptyRoot": "Add one under <link>Git repositories</link>, with the Read use.",
@@ -1049,7 +1049,7 @@
       "hostNotListed": "its host isn't on the list imports may fetch from",
       "token": "its token can't be read: ask root to save it again"
     },
-    "crumb": "Sources",
+    "crumb": "External sources",
     "readAt": "Read <time></time>, commit {commit}.",
     "notRead": "Not read yet: Refresh reads it.",
     "couldntRead": "Couldn't read this repository <time></time>: {reason}.",
@@ -1096,7 +1096,7 @@
       "title": "No longer in the repository",
       "intro": "Imported from paths the repository no longer has: renamed, moved or removed there."
     },
-    "fromImport": "Or browse root's <link>Sources</link>, the repositories it linked for reading.",
+    "fromImport": "Or browse root's <link>External sources</link>, the repositories it linked for reading.",
     "where": "{where} · {branch}"
   }
 }

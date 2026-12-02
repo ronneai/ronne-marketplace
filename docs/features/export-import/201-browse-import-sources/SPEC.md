@@ -13,8 +13,8 @@ registered repository is only a choice in its first step.
 ## Scope
 
 **In:**
-- **Sources** (`/sources`), a page under **Governance & reviews** in the sidebar as **External
-  sources** (owner, 2026-12-02), after Submissions, shown only while imports are on (154) and to whom root's *Who may import* allows
+- **External sources** (`/sources`; owner, 2026-12-02: the sidebar entry and the page say the
+  same), a page under **Governance & reviews** in the sidebar, after Submissions, shown only while imports are on (154) and to whom root's *Who may import* allows
   (owner, 2026-12-01: the same people as import; they see private repositories' contents too):
   - one row per repository root linked with the `read` use (152): its name, host and path, branch,
     when it was last read and at which commit, and what it holds (how many items by type, how many
@@ -41,8 +41,8 @@ registered repository is only a choice in its first step.
   without fetching. **Refresh** fetches again (one of 154's 60 looks an hour, per person); a source
   never read is read when first opened. Whether an item can be imported is worked out when the
   page is shown, against root's licence list as it is then, never stored.
-- Links: the New item page's "Import from a repository" line also names Sources, and `/import`'s
-  step 1 links to Sources, when there are any.
+- Links: the New item page's "Import from a repository" line also names External sources, and
+  `/import`'s step 1 links to it, when there are any.
 
 **Out** (and where it goes instead):
 - **Public repositories nobody registered.** Root registers a public one under Git repositories
@@ -88,7 +88,7 @@ reads the repository's stored listing again (or fetches when there is none, one 
 every key is in it and can be imported by this person (a licence on the list, or root with
 permission notes on); a key that isn't is left out with a notice saying why ("not in the source's
 last listing", "no licence this instance accepts", or the source not read yet or its last read
-failed, with a pointer to Sources), never trusted from the URL; the notices go once the person
+failed, with a pointer to External sources), never trusted from the URL; the notices go once the person
 looks at something else. At most 500 items are handed over at once (the rest: "more than 500
 items at once"); a key longer than 1,024 characters isn't one ("not an item of this source"),
 shown cut short. The import itself reads the repository again, as 154's does, and refuses
@@ -112,13 +112,13 @@ if it moved since the listing ("The repository changed since you looked").
 
 ## Documentation
 
-- The website's **Import** topic (`import`): a new section, **Sources** (`#sources`): what the page
+- The website's **Import** topic (`import`): a new section, **External sources** (`#sources`): what the page
   shows, who sees it, the states, refreshing, and importing from there. `topics.ts` here and in
   ronne-web get the section.
 - The **Settings** topic's *Git repositories* section: one sentence that a repository with the Read
-  use appears under Sources.
+  use appears under External sources.
 - Inline helpers: on `/sources`, beside the title, "What are sources?" → `import#sources`.
-- The New item page's "Import from a repository" line names Sources.
+- The New item page's "Import from a repository" line names External sources.
 
 ## Acceptance criteria
 
@@ -141,7 +141,7 @@ if it moved since the listing ("The repository changed since you looked").
 
 ## Open questions
 
-- **The name:** decided (owner, 2026-12-02): the sidebar says *External sources*; the pages keep
-  the title *Sources*.
+- **The name:** decided (owner, 2026-12-02): *External sources*, in the sidebar and on the
+  pages and links (the address stays `/sources`).
 - **Imported items from repositories that aren't registered** (imported by URL): a section on
   `/sources` listing them by repository, read only? Default: not in this feature.

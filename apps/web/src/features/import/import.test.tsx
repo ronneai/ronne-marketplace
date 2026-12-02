@@ -246,7 +246,7 @@ describe("the import page (154)", () => {
     const text = host.textContent ?? "";
     expect(text).toContain("1 item you ticked isn't here");
     expect(text).toContain(
-      "skill:skills/pdf: skills hasn't been read yet, or its last read failed. Open it under Sources to see why.",
+      "skill:skills/pdf: skills hasn't been read yet, or its last read failed. Open it under External sources to see why.",
     );
     expect(text).not.toContain("From skills");
   });
