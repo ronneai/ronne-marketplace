@@ -15,6 +15,8 @@ export type ListedItem = {
   /** Its path from the repository's root. */
   path: string;
   plugin: string | null;
+  /** Where the reader found it (154's `foundBy`); absent from listings read before it was kept. */
+  foundBy?: string;
   /** The name the source gives it, as an item name. */
   name: string;
   /** The source gives it no description: the person writes one when importing it (053). */

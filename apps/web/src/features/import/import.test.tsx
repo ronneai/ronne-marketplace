@@ -161,6 +161,96 @@ describe("the import page (154)", () => {
     expect(host.textContent).toContain("Nothing here can be imported");
   });
 
+  it("opens from a source (201) at Into, with the items ticked and what was left out", async () => {
+    await mount(
+      flow({
+        root: true,
+        repositories: [
+          { id: "r0", name: "archive" },
+          { id: "r1", name: "skills" },
+        ],
+        initialLook: {
+          preview: PREVIEW,
+          asked: { source: "", repository: "r1", ref: "", path: "" },
+        },
+        initialChosen: ["skill:skills/pdf", "skill:skills/docx"],
+        handoff: {
+          name: "skills",
+          left: [
+            { key: "skill:skills/gone", reason: "missing" },
+            { key: "agent:agents/x.md", reason: "refused" },
+          ],
+        },
+      }),
+    );
+    const text = host.textContent ?? "";
+    expect(($("#import-repository") as unknown as HTMLSelectElement).value).toBe("r1");
+    expect(text).toContain("From skills: the items you ticked on its source page.");
+    expect(text).toContain("2 items you ticked aren't here");
+    expect(text).toContain("skill:skills/gone: not in the source's last listing.");
+    expect(text).toContain("agent:agents/x.md: no licence this instance accepts.");
+    expect($('input[aria-label="Import skills/pdf"]')?.checked).toBe(true);
+    expect($('input[aria-label="Import agents/gpl.md"]')?.checked).toBe(false);
+    // Root's permission note for the ticked item without a licence, and the Into step.
+    expect(text).toContain("Permission note");
+    expect($("#import-scope")).not.toBeNull();
+    expect(text).toContain("Import 2");
+  });
+
+  it("drops a handoff's notices once the person looks at something else", async () => {
+    await mount(
+      flow({
+        repositories: [{ id: "r1", name: "skills" }],
+        initialLook: {
+          preview: PREVIEW,
+          asked: { source: "", repository: "r1", ref: "", path: "" },
+        },
+        initialChosen: ["skill:skills/pdf"],
+        handoff: { name: "skills", left: [{ key: "skill:skills/gone", reason: "missing" }] },
+      }),
+    );
+    expect(host.textContent).toContain("From skills");
+    await submit("Where from");
+    expect(host.textContent).not.toContain("From skills");
+    expect(host.textContent).not.toContain("skill:skills/gone");
+  });
+
+  it("shows two left-out keys that read the same once cut short as two lines", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    await mount(
+      flow({
+        handoff: {
+          name: "skills",
+          left: [
+            { key: "skill:skills/xx…", reason: "tooLong" },
+            { key: "skill:skills/xx…", reason: "tooLong" },
+            { key: "skill:skills/pdf", reason: "tooMany" },
+          ],
+        },
+      }),
+    );
+    expect(host.querySelectorAll("li.font-mono")).toHaveLength(3);
+    expect(host.textContent).toContain("skill:skills/xx…: not an item of this source.");
+    expect(host.textContent).toContain("skill:skills/pdf: more than 500 items at once.");
+    expect(errors.mock.calls.flat().join(" ")).not.toContain("same key");
+    errors.mockRestore();
+  });
+
+  it("says why nothing was handed over from a source that couldn't be read", async () => {
+    await mount(
+      flow({
+        repositories: [{ id: "r1", name: "skills" }],
+        handoff: { name: "skills", left: [{ key: "skill:skills/pdf", reason: "unread" }] },
+      }),
+    );
+    const text = host.textContent ?? "";
+    expect(text).toContain("1 item you ticked isn't here");
+    expect(text).toContain(
+      "skill:skills/pdf: skills hasn't been read yet, or its last read failed. Open it under Sources to see why.",
+    );
+    expect(text).not.toContain("From skills");
+  });
+
   it("says why there's nothing to do: imports off, or not this person's to make", () => {
     expect(renderToStaticMarkup(<ImportUnavailable why="off" />)).toContain(
       "Imports are off on this instance",

@@ -10,6 +10,7 @@ import { useKeptActionState } from "@/components/ui/kept-form";
 import { Notice } from "@/components/ui/Notice";
 import { TypeBadge } from "@/components/ui/TypeBadge";
 import type { ImportCandidate } from "@/server/domains/imports/services/imports";
+import type { HandoffLeft } from "@/server/domains/imports/services/sources";
 import { DESCRIPTION_MAX_LENGTH } from "../draft-editor/manifest-fields";
 import type { ScopeOption } from "../submissions/types";
 import { importChosen, lookAtSource } from "./actions";
@@ -52,6 +53,8 @@ export const ImportFlow = ({
   permissionNotes,
   initialLook = {},
   initialTake = {},
+  initialChosen = [],
+  handoff,
 }: {
   scopes: readonly ScopeOption[];
   initialScope?: string;
@@ -61,12 +64,25 @@ export const ImportFlow = ({
   /** Where the steps start: what a look or an import answered (the tests' way in). */
   initialLook?: LookState;
   initialTake?: ImportState;
+  /** The items ticked on a source's page (201), chosen from the start. */
+  initialChosen?: readonly string[];
+  /**
+   * Import… from a source (201): its name, and what was asked for but isn't here, with why; with
+   * `initialLook` the items handed over, without it nothing could be.
+   */
+  handoff?: { name: string; left: readonly HandoffLeft[] };
 }) => {
   const t = useTranslations("author.import");
   const look = useKeptActionState(lookAtSource, initialLook);
   const take = useKeptActionState(importChosen, initialTake);
-  const [from, setFrom] = useState<"url" | "repository">("url");
-  const [chosen, setChosen] = useState<Record<string, boolean>>({});
+  const [from, setFrom] = useState<"url" | "repository">(
+    initialLook.asked?.repository ? "repository" : "url",
+  );
+  // The handoff's notices are about what it handed over: gone once the person looks elsewhere.
+  const [handedOver, setHandedOver] = useState(handoff !== undefined);
+  const [chosen, setChosen] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(initialChosen.map((key) => [key, true])),
+  );
   const [names, setNames] = useState<Record<string, string>>({});
   const [descriptions, setDescriptions] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, Note>>({});
@@ -93,9 +109,32 @@ export const ImportFlow = ({
 
   return (
     <div className="grid gap-8">
+      {handoff && handedOver ? (
+        <div className="grid gap-3">
+          {preview ? (
+            <Notice kind="info" title={t("handoff.from", { name: handoff.name })} />
+          ) : null}
+          {handoff.left.length > 0 ? (
+            <Notice kind="warn" title={t("handoff.left", { count: handoff.left.length })}>
+              <ul className="grid gap-0.5">
+                {handoff.left.map((entry, index) => (
+                  // Two keys cut short can read the same: their place tells them apart.
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the list never changes order.
+                  <li key={index} className="font-mono text-xs">
+                    {t(`handoff.${entry.reason}`, { key: entry.key, name: handoff.name })}
+                  </li>
+                ))}
+              </ul>
+            </Notice>
+          ) : null}
+        </div>
+      ) : null}
       <form
         action={look.action}
-        onSubmit={look.onSubmit}
+        onSubmit={(event) => {
+          setHandedOver(false);
+          look.onSubmit(event);
+        }}
         aria-label={t("where.title")}
         className="grid gap-4"
         noValidate
@@ -137,7 +176,12 @@ export const ImportFlow = ({
         ) : (
           <div className="grid gap-1">
             <Label htmlFor="import-repository">{t("where.repository")}</Label>
-            <select id="import-repository" name="repository" className={inputClasses}>
+            <select
+              id="import-repository"
+              name="repository"
+              defaultValue={asked?.repository || undefined}
+              className={inputClasses}
+            >
               {repositories.map((repository) => (
                 <option key={repository.id} value={repository.id}>
                   {repository.name}

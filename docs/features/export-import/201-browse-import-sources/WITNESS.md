@@ -101,3 +101,66 @@ Witnessed: 2026-12-02 09:07 EST, by a fresh agent (adversarial). Commit: c220667
 **Overall:** met: a full `refs/heads/<branch>` counts as that branch and nothing else does, and each part of the single-flight key has a test that fails without it. Note outside this task: 154's real git reader resolves `main` as `refs/heads/main` or `refs/tags/main`, so `/import` refuses a typed `refs/heads/main` before anything is recorded; 201's handling of a full ref only matters if 154 starts accepting one.
 
 Test gap 9b closed by a probe re-run (2026-12-02 09:12 EST): `doesn't take an import read at %s for one from the main branch` for `refs/tags/main`, `refs/heads/dev` and `heads/main` → 26/26; the same mutation (`branchOf` stripping any `refs/<x>/`) → `refs/tags/main` fails, 25/26; file restored.
+
+## Task 3 — The handoff to `/import`
+
+Witnessed: 2026-12-02 09:13 EST, by a fresh agent (adversarial). Commit: f17c3007 + working tree (16 modified files and the untracked `imports/actions/sources.ts`). Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | A good handoff gives the ticked items at the stored listing's commit, without fetching, duplicates dropped | no | confirmed | `sources.db.test.ts` and `import.test.tsx` → 55 passed; the source moved to commit 2 still hands over commit 1 with snapshots 1; 35/35 on PostgreSQL, MySQL and MariaDB |
+| 2 | A key not in the listing is left out as `missing`; nothing from the URL is trusted | no | confirmed | probe with `__proto__`, `constructor`, spaces, case, `/`, `./`, CRLF and markup → only `skill:skills/pdf` handed over; mutation reporting missing as refused fails the test |
+| 3 | An item this person can't import is left out as `refused` | no | confirmed | dropping the `selectable` check fails 2 tests; the import refuses an off-list licence again anyway (`imports.ts`) |
+| 4 | Root's permission-note rows are handed over only while notes are on | no | confirmed | test with notes on and off; mutation ignoring `permissionNotes` fails it; the component shows the note on the handed-over item |
+| 5 | A repository the person can't see answers the same, and nothing is read | no | confirmed | push-only and missing → Not a source; a refused person → not allowed for a real and a fake id; skipping `allowed()` fails the test; odd ids (empty, spaces, case, `../x`, 10,000 characters) → Not a source; imports off → off |
+| 6 | At most 500 items are handed over | no | confirmed | the test fails without the slice; React escapes every key echoed |
+| 7 | A source never read is read once, as one look, under the rate limit | no | confirmed | snapshots 1, then `ImportRateLimitedError` once looks are spent; a failed first read isn't read again |
+| 8 | The import reads the repository again and refuses if it moved since the listing | no | confirmed | draft made, then `ImportSourceChangedError` after the source moves |
+| 9 | `/import?source=…&item=…` opens at step 3 with the repository chosen and named and the items ticked, only for who may import | no | partly | the page gates the call; the component test shows it; **but** with no listing (first read failed) the page shows only a count, no reason, name or error; and the handoff's notices stay after the person looks at another repository |
+| 10 | Every key left out is shown with why | no | partly | holds with a listing; not when there's none, where every key would also read "not in the source's last listing" |
+| 11 | Every new string is a message in en, pt and fr | no | confirmed | `npx vitest run src/i18n` → 422 passed; the keys and placeholders match in all three |
+
+**Overall:** not met: the server's checks hold on all four databases and catch every mutation tried, but `/import` gives no reasons when the source couldn't be read, and the handoff's notices outlive a new look. Low: keys not in the listing are echoed verbatim (plain text), unbounded in length.
+
+### Re-check 1
+
+Witnessed: 2026-12-02 09:20 EST, by a fresh agent (adversarial). Commit: f17c3007 + working tree (the fixes to sources.ts, ImportFlow.tsx, the import page, author.json in three languages and their tests). Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 9/10 | With no listing, each key is left out as `unread`, nothing handed over, the message naming the repository and pointing to Sources | no | partly | 36/36 on SQLite and PostgreSQL; `unread` → `missing` fails the test; the component shows the line with the name and no "From …"; **but** a key over 1,024 characters and every key past the 500th still read "not in the source's last listing" there |
+| 9 | The handoff's notices go once the person looks again, and show when the page opens | no | confirmed | `import.test.tsx` 22/22; removing `setHandedOver(false)` fails the new test |
+| 12 | A key over 1,024 characters is left out, cut short; one of exactly 1,024 is still checked | no | partly | probes hold; **test gap:** no limit, or `<` for `<=`, still pass 36/36; two long keys sharing 80 characters show as the same line with a duplicate React key |
+| 11 | The new messages exist in en, pt and fr with the same placeholders | no | confirmed | `npx vitest run src/i18n` → 422 passed |
+| 13 | A key past the 500 cap is left out with the right reason | no | not met | 500 other keys, then `skill:skills/pdf`, which is in the listing → `missing` ("not in the source's last listing"), which is false |
+
+**Overall:** not met: the unread reason and the notices are fixed with tests, but keys left out for size or count get the wrong reason, the 1,024 boundary has no test, and cut keys can repeat as React keys.
+
+### Re-check 2
+
+Witnessed: 2026-12-02 09:25 EST, by a fresh agent (adversarial). Commit: f17c3007 + working tree (the `tooMany` and `tooLong` reasons, list items keyed by place, the boundary tests). Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 13 | Keys past the 500 cap get `tooMany`, with its own message, even when in the listing | no | confirmed | probe: 500 keys not listed, then `pdf`, `docx`, a missing key and a repeat → the three `tooMany`, the repeat dropped; `tooMany` → `missing` fails 2 tests |
+| 9/10 | With no listing, keys are `tooLong` or `tooMany` whatever the listing, the rest `unread`, never `missing` | no | confirmed | probe with every read failing → `{unread:500, tooLong:3, tooMany:3}`, preview null; each reason mutated to `missing` fails 2 tests |
+| 12 | Long keys sharing 80 characters show as distinct items; cutting counts characters | no | partly | 1,100 emoji cut to 81 code points, no lone surrogate; list keyed by place, `key={entry.key}` fails the new test; **test gap:** cutting with `split("")` passes every test |
+| 12b | The 1,024 boundary is pinned | no | confirmed | a listed key of 1,024 handed over, 1,025 `tooLong`; the limit at 1,023 or 1,025 fails the test |
+| 14 | (new) The 1,024 limit is in characters, as SPEC says | no | not met | a listed item whose key is 583 characters, 1,143 UTF-16 units, is listed by `sourcePage` but refused by the handoff as `tooLong` (`key.length`) |
+| 17 | Nothing else broke | no | confirmed | 37/37 on SQLite and each server; `import.test.tsx` and `src/i18n` 445 passed |
+
+**Overall:** not met: the reasons, the list keys and the boundary are fixed, each pinned by a test; the limit counts UTF-16 units, so an emoji-heavy item under 1,024 characters is refused, and cutting by characters has no test.
+
+Fix after re-check 2 (2026-12-02 09:31 EST, implementer; the owner asked for a third re-check): the limit counts characters (`[...key].length`); the test "counts a key's length in characters, and cuts it short by characters" hands over a listed key of 1,024 emoji and cuts a 1,100-emoji key to 80 characters with no lone surrogate. 38/38 on SQLite, PostgreSQL, MySQL and MariaDB; measuring with `key.length` fails it, and cutting with `split("")` fails it.
+
+### Re-check 3
+
+Witnessed: 2026-12-02 09:44 EST, by a fresh agent (adversarial; the owner asked for it). Commit: f17c3007 + working tree (`lengthOf` in sources.ts and its test). Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 14 | The 1,024 limit counts characters: a listed key under 1,024 characters but over 1,024 UTF-16 units is handed over | no | confirmed | `lengthOf = [...key].length` in both filters; probe with a 583-character, 1,143-unit key → handed over, nothing left; an over-length emoji key still `tooLong`; `<=` → `<` fails both length tests |
+| 12 | A test fails when a shown key is cut by UTF-16 units | no | confirmed | "counts a key's length in characters, and cuts it short by characters": `split("")` fails it, `key.length` fails it, cutting at 79 fails 2 tests |
+| 17 | Nothing else broke | no | confirmed | 38/38 on SQLite, PostgreSQL, MySQL and MariaDB (the emoji key stored in the listing); `import.test.tsx` 23 passed; the earlier probes behave as before; SPEC and the `tooLong` message agree |
+
+**Overall:** met: keys are measured and cut by characters, both pinned by tests, on all four databases. No new findings.

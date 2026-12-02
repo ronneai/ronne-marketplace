@@ -81,10 +81,18 @@ whoever reviews in its workspace. Each import keeps the **fingerprint** of the i
 entry in its config), and the listing keeps each item's: *Changed at the source* is the two
 differing.
 
-**The handoff to `/import`.** `/import?source=<repository id>&path=<path>&path=…` opens at step 3
-with those items. The server reads the repository's listing again (or fetches when there is none)
-and checks every path is in it and can be imported by this person; a path that isn't is left out
-with a notice, never trusted from the URL.
+**The handoff to `/import`.** `/import?source=<repository id>&item=<key>&item=…` opens at step 3
+with those items ticked, the repository chosen and its name said. An item is named by 154's key
+(its type, path and, for an MCP server, `#name`), as several MCP servers share one path. The server
+reads the repository's stored listing again (or fetches when there is none, one look) and checks
+every key is in it and can be imported by this person (a licence on the list, or root with
+permission notes on); a key that isn't is left out with a notice saying why ("not in the source's
+last listing", "no licence this instance accepts", or the source not read yet or its last read
+failed, with a pointer to Sources), never trusted from the URL; the notices go once the person
+looks at something else. At most 500 items are handed over at once (the rest: "more than 500
+items at once"); a key longer than 1,024 characters isn't one ("not an item of this source"),
+shown cut short. The import itself reads the repository again, as 154's does, and refuses
+if it moved since the listing ("The repository changed since you looked").
 
 **Audit.** Importing is audited as 154 does (`item.imported`). Reading a source isn't audited, as
 `/import`'s step 2 isn't.
@@ -125,7 +133,7 @@ with a notice, never trusted from the URL.
 - [ ] Changing a repository's URL, host kind or branch, or taking its Read use away, forgets its
   listing; deleting it deletes it.
 - [ ] Whether an item can be imported follows the licence list at view time.
-- [ ] Import… opens `/import` at step 3 with the ticked items; the server checks each path against
+- [ ] Import… opens `/import` at step 3 with the ticked items; the server checks each item against
   the listing and permissions, and leaves out what isn't allowed with a notice.
 - [ ] Works on SQLite, PostgreSQL, MySQL and MariaDB.
 - [ ] Every word on the new screens is a message in en, pt and fr.

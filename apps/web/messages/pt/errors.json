@@ -203,6 +203,7 @@
   "ImportHostNotListedError": "As importações não podem buscar em {host}: peça ao root para adicioná-lo em Importações.",
   "ImportPathInvalidError": "O caminho é uma pasta dentro do repositório, como skills/pdf.",
   "ImportRepositoryNotReadableError": "Esse repositório está vinculado só para envio: peça ao root para permitir a leitura.",
+  "ImportSourceNotFoundError": "Não é uma fonte: o root não vinculou esse repositório para leitura.",
   "ImportFetchFailedError": "{reason, select, notFound {Não foi possível ler este repositório: ele, ou o branch, tag ou commit, não foi encontrado. Se for privado, peça ao root para adicioná-lo em Repositórios git.} refused {Não foi possível ler este repositório: o host recusou. Se for privado, peça ao root para adicioná-lo em Repositórios git.} tooLarge {Este repositório passa dos limites: no máximo 5.000 arquivos e 50 MiB.} unreachable {Não foi possível alcançar o host do repositório. Tente mais tarde.} other {O host não respondeu como um servidor git.}}",
   "ImportSourceChangedError": "O repositório mudou desde que você olhou: olhe de novo e depois importe.",
   "ImportItemRefusedError": "{reason, select, missing {{item} não está mais no repositório.} licence {{item} não tem uma licença que esta instância aceite.} description {{item} não tem descrição: escreva uma para importá-lo.} other {{item} não pode ser lido como um item.}}",

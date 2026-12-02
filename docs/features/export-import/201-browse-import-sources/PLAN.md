@@ -27,10 +27,10 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   refresh keeping the listing, the rate limit, two refreshes at once reading once, and a refused
   person, a push-only repository and a missing one answering the same.
 
-- [ ] **3. The handoff to `/import`.** [risky] `/import?source=…&path=…` opens at step 3 with
-  those items; the server checks each path is in the listing and can be imported by this person,
+- [x] **3. The handoff to `/import`.** [risky] `/import?source=…&item=…` opens at step 3 with
+  those items; the server checks each item is in the listing and can be imported by this person,
   and leaves out the rest with a notice.
-  *Done when:* tests for a good handoff, a path not in the listing, one that can't be imported, a
+  *Done when:* tests for a good handoff, an item not in the listing, one that can't be imported, a
   repository the person can't see, and root's permission-note rows.
 
 - [ ] **4. The pages.** Sidebar entry under Governance & reviews (shown by the same check),

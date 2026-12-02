@@ -1011,6 +1011,15 @@
       "title": "{count, plural, one {# brouillon prêt} other {# brouillons prêts}} : ouvrez-les pour vérifier et soumettre.",
       "created": "(nouveau brouillon)",
       "updated": "(brouillon mis à jour)"
+    },
+    "handoff": {
+      "from": "De {name} : les éléments cochés sur la page de la source. Choisissez la portée, puis importez.",
+      "left": "{count, plural, one {# élément coché n’est pas ici} other {# éléments cochés ne sont pas ici}}",
+      "missing": "{key} : absent de la dernière liste de la source. Actualisez la source, puis réessayez.",
+      "refused": "{key} : aucune licence que cette instance accepte.",
+      "unread": "{key} : {name} n’a pas encore été lu, ou sa dernière lecture a échoué. Ouvrez-le sous Sources pour voir pourquoi.",
+      "tooMany": "{key} : plus de 500 éléments à la fois. Importez ceux-ci en une autre fois.",
+      "tooLong": "{key} : pas un élément de cette source."
     }
   }
 }

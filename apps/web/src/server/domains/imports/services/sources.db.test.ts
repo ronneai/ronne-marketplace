@@ -17,12 +17,20 @@ import { kyselySubmissionRepository } from "../../submissions/repositories/kysel
 import {
   ImportNotAllowedError,
   ImportRateLimitedError,
+  ImportSourceChangedError,
   ImportSourceNotFoundError,
   ImportsOffError,
 } from "../exceptions/errors";
 import { kyselySourceListingRepository } from "../repositories/kysely-source-listing-repository";
 import { importItems } from "./imports";
-import { refreshSource, type SourceDeps, sourcePage, sourcesPage } from "./sources";
+import {
+  HANDOFF_MAX_ITEMS,
+  refreshSource,
+  type SourceDeps,
+  sourceHandoff,
+  sourcePage,
+  sourcesPage,
+} from "./sources";
 
 // Runs on the database in TEST_DATABASE_URL (in-memory SQLite by default; 004 runs all of them).
 // The repository is a fake git remote: what it holds is `files`, read at `commit`.
@@ -609,5 +617,206 @@ describe("import sources (201)", () => {
       ImportsOffError,
     );
     expect(snapshots).toBe(0);
+  });
+});
+
+describe("Import… from a source (201)", () => {
+  it("hands over the items ticked, at the listing's commit, from the stored listing", async () => {
+    await sourcePage(deps(member), as(member), repositoryId);
+    files["skills/pdf/SKILL.md"] = skill("pdf", undefined, "Moved on.");
+    commit = 2;
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      "skill:skills/pdf",
+      "skill:skills/docx",
+      "skill:skills/pdf",
+    ]);
+    expect(snapshots).toBe(1);
+    expect(handoff.repository).toEqual({ id: repositoryId, name: "skills" });
+    expect(handoff.left).toEqual([]);
+    expect(handoff.preview).toMatchObject({
+      url: URL_,
+      ref: "refs/heads/main",
+      commit: "1".padStart(40, "0"),
+      path: "",
+      skipped: [],
+      leftOut: [],
+    });
+    expect(handoff.preview?.items.map((item) => item.key)).toEqual([
+      "skill:skills/pdf",
+      "skill:skills/docx",
+    ]);
+    expect(handoff.preview?.items[0]).toMatchObject({
+      name: "pdf",
+      foundBy: expect.any(String),
+      licence: { importable: true, license: "MIT", files: [] },
+    });
+  });
+
+  it("leaves out a key not in the listing, and one this person can't import, each with why", async () => {
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      "skill:skills/pdf",
+      "skill:skills/nowhere",
+      "skill:skills/xlsx",
+      "",
+    ]);
+    expect(handoff.preview?.items.map((item) => item.key)).toEqual(["skill:skills/pdf"]);
+    expect(handoff.left).toEqual([
+      { key: "skill:skills/nowhere", reason: "missing" },
+      { key: "skill:skills/xlsx", reason: "refused" },
+    ]);
+  });
+
+  it("hands root an item off the list for a permission note, while notes are on", async () => {
+    const handoff = await sourceHandoff(deps(root), as(root), repositoryId, ["skill:skills/xlsx"]);
+    expect(handoff.left).toEqual([]);
+    expect(handoff.preview?.items[0]).toMatchObject({
+      key: "skill:skills/xlsx",
+      licence: { importable: false, reason: "not-listed", license: "Apache-2.0" },
+    });
+    await setImportPolicy({ repo: kyselySettingsRepository(t.db, t.dialect) }, as(root), {
+      enabled: true,
+      who: "creators",
+      hosts: "github.com",
+      licences: "MIT",
+      permissionNotes: false,
+    });
+    const off = await sourceHandoff(deps(root), as(root), repositoryId, ["skill:skills/xlsx"]);
+    expect(off.left).toEqual([{ key: "skill:skills/xlsx", reason: "refused" }]);
+  });
+
+  it("follows the licence list as it is when handing over", async () => {
+    await sourcePage(deps(member), as(member), repositoryId);
+    await policy({ licences: "MIT, Apache-2.0" });
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      "skill:skills/xlsx",
+    ]);
+    expect(handoff.left).toEqual([]);
+    expect(snapshots).toBe(1);
+  });
+
+  it("reads a source never read first, as one look", async () => {
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      "skill:skills/pdf",
+    ]);
+    expect(snapshots).toBe(1);
+    expect(handoff.preview?.items).toHaveLength(1);
+    looks = false;
+    await addGitRepository(git(), as(root), {
+      name: "other",
+      url: "https://github.com/acme/other.git",
+      use: "read",
+    });
+    const other = (await sourcesPage(deps(member), as(member))).sources.find(
+      (source) => source.name === "other",
+    );
+    await expect(
+      sourceHandoff(deps(member), as(member), other?.id ?? "", ["skill:skills/pdf"]),
+    ).rejects.toBeInstanceOf(ImportRateLimitedError);
+  });
+
+  it("hands over nothing from a source whose reads all failed, saying why for each", async () => {
+    failWith = new GitRemoteError("refused", "401");
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      "skill:skills/pdf",
+    ]);
+    expect(handoff.preview).toBeNull();
+    expect(handoff.repository.name).toBe("skills");
+    expect(handoff.left).toEqual([{ key: "skill:skills/pdf", reason: "unread" }]);
+  });
+
+  it(`takes at most ${HANDOFF_MAX_ITEMS} items, saying so of the rest`, async () => {
+    const keys = Array.from({ length: HANDOFF_MAX_ITEMS }, (_, i) => `skill:skills/x${i}`);
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      ...keys,
+      "skill:skills/pdf",
+    ]);
+    expect(handoff.preview?.items).toEqual([]);
+    expect(handoff.left.filter((entry) => entry.reason === "missing")).toHaveLength(
+      HANDOFF_MAX_ITEMS,
+    );
+    expect(handoff.left.filter((entry) => entry.key === "skill:skills/pdf")).toEqual([
+      { key: "skill:skills/pdf", reason: "tooMany" },
+    ]);
+  });
+
+  it("checks a key of up to 1,024 characters, and leaves out a longer one, shown cut short", async () => {
+    const at = (length: number) => `skills/${"x".repeat(length - "skill:skills/".length)}`;
+    files[`${at(1024)}/SKILL.md`] = skill("long");
+    files[`${at(1025)}/SKILL.md`] = skill("longer");
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      `skill:${at(1024)}`,
+      `skill:${at(1025)}`,
+    ]);
+    expect(handoff.preview?.items.map((item) => item.key)).toEqual([`skill:${at(1024)}`]);
+    expect(handoff.left).toEqual([
+      { key: `${`skill:${at(1025)}`.slice(0, 80)}…`, reason: "tooLong" },
+    ]);
+  });
+
+  it("counts a key's length in characters, and cuts it short by characters", async () => {
+    // 1,024 characters, over 2,000 UTF-16 units: an item, handed over.
+    const emoji = `skills/${"😀".repeat(1024 - "skill:skills/".length)}`;
+    files[`${emoji}/SKILL.md`] = skill("emoji");
+    const longer = `skill:skills/${"😀".repeat(1100)}`;
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      `skill:${emoji}`,
+      longer,
+    ]);
+    expect(handoff.preview?.items.map((item) => item.key)).toEqual([`skill:${emoji}`]);
+    expect(handoff.left).toEqual([
+      { key: `${[...longer].slice(0, 80).join("")}…`, reason: "tooLong" },
+    ]);
+    expect(handoff.left[0]?.key).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+  });
+
+  it("says why for every key from a source with no listing, size and count included", async () => {
+    failWith = new GitRemoteError("refused", "401");
+    const long = `skill:skills/${"y".repeat(2000)}`;
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      ...Array.from({ length: HANDOFF_MAX_ITEMS + 1 }, (_, i) => `skill:skills/x${i}`),
+      long,
+    ]);
+    expect(handoff.preview).toBeNull();
+    const reasons = handoff.left.map((entry) => entry.reason);
+    expect(reasons.filter((reason) => reason === "unread")).toHaveLength(HANDOFF_MAX_ITEMS);
+    expect(reasons.filter((reason) => reason === "tooMany")).toHaveLength(1);
+    expect(reasons.filter((reason) => reason === "tooLong")).toHaveLength(1);
+    expect(reasons).not.toContain("missing");
+  });
+
+  it("answers Not a source for a push-only or missing repository, and refuses who may not import", async () => {
+    const push = (
+      await addGitRepository(git(), as(root), {
+        name: "mirror",
+        url: "https://github.com/acme/mirror.git",
+        use: "push",
+      })
+    ).id;
+    for (const id of [push, "01NOPE00000000000000000000"])
+      await expect(
+        sourceHandoff(deps(member), as(member), id, ["skill:skills/pdf"]),
+      ).rejects.toBeInstanceOf(ImportSourceNotFoundError);
+    await policy({ who: "moderators" });
+    for (const id of [repositoryId, "01NOPE00000000000000000000"])
+      await expect(
+        sourceHandoff(deps(member), as(member), id, ["skill:skills/pdf"]),
+      ).rejects.toBeInstanceOf(ImportNotAllowedError);
+    expect(snapshots).toBe(0);
+  });
+
+  it("imports what it handed over, and refuses when the source moved since its listing", async () => {
+    const handoff = await sourceHandoff(deps(member), as(member), repositoryId, [
+      "skill:skills/pdf",
+    ]);
+    const take = () =>
+      importItems(deps(member), as(member), {
+        repository: handoff.repository.id,
+        commit: handoff.preview?.commit ?? "",
+        scope: "team",
+        items: [{ key: "skill:skills/pdf", name: "pdf" }],
+      });
+    expect((await take())[0]?.draft.draft.name).toBe("pdf");
+    commit = 2;
+    await expect(take()).rejects.toBeInstanceOf(ImportSourceChangedError);
   });
 });

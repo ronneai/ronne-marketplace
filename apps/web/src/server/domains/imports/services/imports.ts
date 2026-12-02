@@ -433,6 +433,7 @@ export const readSourceItems = async (
         format: candidate.format,
         path: candidate.path,
         plugin: candidate.plugin,
+        foundBy: candidate.foundBy,
         name: candidate.name,
         needsDescription: candidate.needsDescription,
         fingerprint: listed.fingerprints.get(candidate.key) ?? "",

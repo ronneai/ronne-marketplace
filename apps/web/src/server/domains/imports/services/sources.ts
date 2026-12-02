@@ -20,7 +20,14 @@ import type {
   SourceImport,
   SourceListingRepository,
 } from "../repositories/source-listing-repository";
-import { type ImportActor, type ImportDeps, mayImportSomewhere, readSourceItems } from "./imports";
+import {
+  type ImportActor,
+  type ImportCandidate,
+  type ImportDeps,
+  type ImportPreview,
+  mayImportSomewhere,
+  readSourceItems,
+} from "./imports";
 
 /**
  * Import sources (201): root's git repositories with the Read use (152), what each holds as its
@@ -365,6 +372,21 @@ export const refreshSource = async (
   return readNow(deps, allow, row);
 };
 
+/** The source and its listing, read first when it never was (one of the person's looks). */
+const openListing = async (
+  deps: SourceDeps,
+  allow: Allowed,
+  repositoryId: string,
+): Promise<{ row: GitRepositoryRow; listing: SourceListing | null }> => {
+  const row = await sourceRow(deps, repositoryId);
+  const listing = await deps.listings.byRepository(row.id);
+  if (listing) return { row, listing };
+  await spendLook(deps, allow.user);
+  await readNow(deps, allow, row);
+  const now = await sourceRow(deps, repositoryId);
+  return { row: now, listing: await deps.listings.byRepository(now.id) };
+};
+
 const sourceStateOf = (value: string | null | undefined): SourceState | null =>
   SOURCE_STATES.includes(value as SourceState) ? (value as SourceState) : null;
 
@@ -384,14 +406,7 @@ export const sourcePage = async (
 ): Promise<SourceView> => {
   const allow = await allowed(deps, actor);
   const { user, policy } = allow;
-  let row = await sourceRow(deps, repositoryId);
-  let listing = await deps.listings.byRepository(row.id);
-  if (!listing) {
-    await spendLook(deps, user);
-    await readNow(deps, allow, row);
-    row = await sourceRow(deps, repositoryId);
-    listing = await deps.listings.byRepository(row.id);
-  }
+  const { row, listing } = await openListing(deps, allow, repositoryId);
   const imports = await deps.listings.importsFrom(urlSpellings(row.url));
   const byPath = importsByPath(user, row, imports);
   const all = listing ? rowsOf(user, policy, listing, byPath) : [];
@@ -442,5 +457,113 @@ export const sourcePage = async (
     filters: { type, state, q },
     facets: { types, states },
     gone,
+  };
+};
+
+/** At most this many items handed to `/import` at once: the rest are left out with the notice. */
+export const HANDOFF_MAX_ITEMS = 500;
+
+/**
+ * A key asked for and not handed over: not in the listing, not this person's to import, or the
+ * source has no listing to check it against (never read, or every read failed).
+ */
+export type HandoffLeft = {
+  key: string;
+  reason: "missing" | "refused" | "unread" | "tooMany" | "tooLong";
+};
+
+/** A key longer than this, in characters, isn't one: left out, and shown cut short. */
+const KEY_MAX_LENGTH = 1024;
+const lengthOf = (key: string) => [...key].length;
+const shownKey = (key: string) => {
+  const characters = [...key];
+  return characters.length > 80 ? `${characters.slice(0, 80).join("")}…` : key;
+};
+
+export type SourceHandoff = {
+  repository: { id: string; name: string };
+  /** `/import`'s found list with only the items handed over, at the listing's commit. */
+  preview: ImportPreview | null;
+  /** Keys asked for that aren't handed over, and why: not in the listing, or not this person's to import. */
+  left: HandoffLeft[];
+};
+
+/** 154's verdict from a kept licence, for `/import`'s list: no licence files, which the import reads again. */
+const candidateVerdict = (verdict: SourceVerdict): ImportCandidate["licence"] =>
+  verdict.importable ? { ...verdict, files: [] } : verdict;
+
+/**
+ * Import… from a source (201): `/import` opens at the Into step with the items ticked on the
+ * source's page. Nothing from the URL is trusted: each key is checked against the stored listing
+ * (read first when there is none) and against what this person may import (a licence on the list,
+ * or root with permission notes on); the rest are left out, each with why. The import itself reads
+ * the repository again and refuses if it moved since the listing (154).
+ */
+export const sourceHandoff = async (
+  deps: SourceDeps,
+  actor: ImportActor,
+  repositoryId: string,
+  keys: readonly string[],
+): Promise<SourceHandoff> => {
+  const allow = await allowed(deps, actor);
+  const { row, listing } = await openListing(deps, allow, repositoryId);
+  const given = [...new Set(keys.filter((key) => typeof key === "string" && key !== ""))];
+  const asked = given.filter((key) => lengthOf(key) <= KEY_MAX_LENGTH);
+  const taken = asked.slice(0, HANDOFF_MAX_ITEMS);
+  const left: HandoffLeft[] = [
+    ...given
+      .filter((key) => lengthOf(key) > KEY_MAX_LENGTH)
+      .map((key) => ({ key: shownKey(key), reason: "tooLong" as const })),
+    ...asked
+      .slice(HANDOFF_MAX_ITEMS)
+      .map((key) => ({ key: shownKey(key), reason: "tooMany" as const })),
+  ];
+  const repository = { id: row.id, name: row.name };
+  if (!listing?.items || !listing.commit)
+    return {
+      repository,
+      preview: null,
+      left: [...taken.map((key) => ({ key: shownKey(key), reason: "unread" as const })), ...left],
+    };
+  const rows = new Map(
+    rowsOf(allow.user, allow.policy, listing, new Map()).map((item) => [item.key, item]),
+  );
+  const byKey = new Map(listing.items.map((item) => [item.key, item]));
+  const items: ImportCandidate[] = [];
+  for (const key of taken) {
+    const item = byKey.get(key);
+    const shownRow = rows.get(key);
+    if (!item || !shownRow) {
+      left.push({ key: shownKey(key), reason: "missing" });
+      continue;
+    }
+    if (!shownRow.selectable) {
+      left.push({ key, reason: "refused" });
+      continue;
+    }
+    items.push({
+      key: item.key,
+      type: item.type,
+      format: item.format,
+      path: item.path,
+      plugin: item.plugin,
+      foundBy: item.foundBy ?? "",
+      name: item.name,
+      needsDescription: item.needsDescription,
+      licence: candidateVerdict(shownRow.verdict),
+    });
+  }
+  return {
+    repository,
+    preview: {
+      url: new URL(row.url).href,
+      ref: `refs/heads/${row.branch}`,
+      commit: listing.commit,
+      path: "",
+      items,
+      skipped: [],
+      leftOut: [],
+    },
+    left,
   };
 };

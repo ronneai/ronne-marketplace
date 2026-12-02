@@ -1011,6 +1011,15 @@
       "title": "{count, plural, one {# rascunho pronto} other {# rascunhos prontos}}: abra-os para conferir e enviar.",
       "created": "(novo rascunho)",
       "updated": "(rascunho atualizado)"
+    },
+    "handoff": {
+      "from": "De {name}: os itens que você marcou na página da fonte. Escolha o escopo e importe.",
+      "left": "{count, plural, one {# item que você marcou não está aqui} other {# itens que você marcou não estão aqui}}",
+      "missing": "{key}: não está na última listagem da fonte. Atualize a fonte e tente de novo.",
+      "refused": "{key}: sem uma licença que esta instância aceite.",
+      "unread": "{key}: {name} ainda não foi lido, ou a última leitura falhou. Abra-o em Fontes para ver por quê.",
+      "tooMany": "{key}: mais de 500 itens de uma vez. Importe estes em outra vez.",
+      "tooLong": "{key}: não é um item desta fonte."
     }
   }
 }
