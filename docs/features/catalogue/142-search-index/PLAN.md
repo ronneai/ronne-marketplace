@@ -146,3 +146,23 @@ page, with their old names) and `services/search-index.ts` (`buildSearchIndex`,
 - Equal scores answer in name order, so the same query always answers in the same order.
 The db tests passed on SQLite, PostgreSQL 15, MySQL 8.4 and MariaDB 10.11 (`pnpm test:db:up`, then
 `pnpm test:db:<server> -- src/server/domains/search/`).
+
+**Task 5, the search service (2026-12-02).** `services/search.ts`, `actions/search.ts` and
+`repositories/kysely-search-view-repository.ts`:
+- One `SearchState` per process, on `globalThis` (a module reloaded in development keeps it); the
+  first build starts in `instrumentation.ts` once the instance is set up, and again from the first
+  search if it failed or hadn't started.
+- `keepSearchCurrent` reads the revision (one row) and starts a build or an update in the
+  background, one at a time, looping while the revision moved meanwhile; after a failure it waits a
+  minute. It returns the running promise inside an object: returned bare from an async function,
+  the search would wait for the whole build (a test caught it).
+- `searchItems` answers `building` until the first build ends; the caller uses `LIKE` then (wired in
+  task 6). Otherwise the engine gets the workspaces the viewer may search (`inVisibleWorkspace`, and
+  `inListedWorkspace` unless one is named, the name compared byte for byte), and the hits are read
+  again through the catalogue's `byIds` with the viewer.
+- `pageOfHits` pages Best match by rank offset; the cursor holds the revision and the instance, and
+  one from another revision starts at the top.
+- New log events: `search.built`, `search.updated`, `search.update_failed` (never the query); the
+  Documentation's events table gets them in task 8.
+The db tests passed on SQLite, PostgreSQL 15, MySQL 8.4 and MariaDB 10.11.
+

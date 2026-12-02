@@ -5,7 +5,7 @@ import type { Instrumentation } from "next";
  * endpoint is set (without one this imports nothing from OpenTelemetry, and Next.js emits no
  * spans), then the scheduled jobs (102), unless RONNE_JOBS turns them off, and the outbox's
  * send-at-once (189). Before setup, the setup code (161), when the start script hasn't shown it
- * already.
+ * already. Once set up, the search index's first build (142), in the background.
  */
 export const register = async () => {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
@@ -24,6 +24,9 @@ export const register = async () => {
   // Not awaited: a database that doesn't answer would hold the start for the state check's timeout.
   const { announceSetupCodeAtStart } = await import("./server/setup/announce-at-start");
   void announceSetupCodeAtStart().catch(() => {});
+  // Not awaited either: searches use the simple search until the index is built (142).
+  const { startSearchIndex } = await import("./server/domains/search/actions/search");
+  void startSearchIndex().catch(() => {});
 };
 
 /**
