@@ -232,6 +232,7 @@ describe("import sources (201)", () => {
       id: repositoryId,
       host: "github.com",
       path: "/acme/skills.git",
+      webUrl: "https://github.com/acme/skills",
       branch: "main",
       readAt: null,
       commit: null,

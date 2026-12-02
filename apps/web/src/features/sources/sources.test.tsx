@@ -9,7 +9,7 @@ import type {
 
 vi.mock("./actions", () => ({ refreshSourceAction: vi.fn() }));
 const { SourcesTable } = await import("./SourcesTable");
-const { SourceItems } = await import("./SourceItems");
+const { OpenRepository, ReadLine, SourceItems } = await import("./SourceItems");
 const { RefreshButton } = await import("./RefreshButton");
 const { inLocale } = await import("@/test/intl");
 const { englishLeaks } = await import("@/test/english-leak");
@@ -20,6 +20,7 @@ const SUMMARY: SourceSummary = {
   name: "skills",
   host: "github.com",
   path: "/acme/skills.git",
+  webUrl: "https://github.com/acme/skills",
   branch: "main",
   readAt: READ_AT,
   commit: "3f2a9c1e0b6d4a7f8c9e1d2b3a4f5e6d7c8b9a0f",
@@ -163,8 +164,8 @@ describe("the sources page (201)", () => {
 describe("a source (201)", () => {
   it("shows each item's licence and state, and links what an import became", () => {
     const out = html();
-    expect(out).toContain("Read <time");
-    expect(out).toContain("commit 3f2a9c1.");
+    // When it was read is in the header, under Refresh.
+    expect(out).not.toContain("Read <time");
     expect(out).toContain("Licence: MIT");
     expect(out).toContain("No licence found: its author hasn&#x27;t allowed reuse.");
     expect(out).toContain("GPL-3.0-only isn&#x27;t on this instance&#x27;s list.");
@@ -225,7 +226,6 @@ describe("a source (201)", () => {
       },
       rows: [],
     });
-    expect(out).toContain("Not read yet: Refresh reads it.");
     expect(out).toContain("Couldn&#x27;t read this repository <time");
     expect(out).toContain("its host isn&#x27;t on the list imports may fetch from");
     // Refresh is in the page's header, not here.
@@ -286,6 +286,35 @@ describe("a source (201)", () => {
     expect(last).toContain('href="/submissions/01OLD"');
   });
 
+  it("puts the repository's link beside Refresh and when it was read under it", () => {
+    const header = document.createElement("div");
+    header.innerHTML = renderToStaticMarkup(
+      <RefreshButton
+        id="01SRC"
+        before={<OpenRepository source={SUMMARY} />}
+        status={<ReadLine source={SUMMARY} />}
+      />,
+    );
+    const link = header.querySelector("a") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("https://github.com/acme/skills");
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener noreferrer");
+    expect(link.getAttribute("aria-label")).toBe("Open skills on its host (opens in a new tab)");
+    expect(link.textContent).toBe("");
+    // The link, then Refresh, on one line; the read line under them.
+    const row = header.querySelector("form > div") as HTMLElement;
+    expect(row.contains(link)).toBe(true);
+    expect(row.querySelector("button")?.textContent).toContain("Refresh");
+    const line = header.querySelector("form > p") as HTMLElement;
+    expect(line.innerHTML).toContain("Read <time");
+    expect(line.textContent).toContain("commit 3f2a9c1.");
+    expect(
+      renderToStaticMarkup(
+        <ReadLine source={{ ...SUMMARY, readAt: null, commit: null, counts: null }} />,
+      ),
+    ).toContain("Not read yet: Refresh reads it.");
+  });
+
   it("says why a refresh couldn't be tried", () => {
     const out = renderToStaticMarkup(
       <RefreshButton id="01SRC" initial={{ error: "Too many looks at repositories." }} />,
@@ -301,6 +330,8 @@ describe("a source (201)", () => {
       const out = inLocale(locale, () =>
         [
           html({ gone: [] }),
+          renderToStaticMarkup(<OpenRepository source={SUMMARY} />),
+          renderToStaticMarkup(<ReadLine source={SUMMARY} />),
           renderToStaticMarkup(<SourcesTable sources={[SUMMARY]} root={false} />),
           renderToStaticMarkup(<SourcesTable sources={[]} root={true} />),
         ].join(""),

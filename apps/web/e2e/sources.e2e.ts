@@ -99,6 +99,10 @@ test("root opens a source, ticks two items, and Import… lands at Into with bot
   await expect(page).toHaveURL(/\/sources\/[0-9A-Z]{26}$/);
   await expect(page.getByText("Licence: MIT").first()).toBeVisible();
   await expect(page.getByText(/^Read .*, commit [0-9a-f]{7}\.$/)).toBeVisible();
+  // The repository on its host, in a new tab, beside Refresh.
+  const open = page.getByRole("link", { name: `Open ${name} on its host (opens in a new tab)` });
+  await expect(open).toHaveAttribute("href", `${SERVER}/ronne/${name}`);
+  await expect(open).toHaveAttribute("target", "_blank");
   await page.getByRole("checkbox", { name: "Choose skills/src-pdf" }).check();
   await page.getByRole("checkbox", { name: "Choose skills/src-docx" }).check();
   await page.getByRole("button", { name: "Import…" }).click();

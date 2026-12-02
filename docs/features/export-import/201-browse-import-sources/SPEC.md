@@ -41,8 +41,10 @@ registered repository is only a choice in its first step.
   provenance, audit, limits.
 - **The last listing is kept** per repository: the commit, when it was read, and each item's type,
   name, path, licence id, licence file sha256 and what its match set aside. A source's page shows it
-  without fetching. **Refresh**, on the right of the source's name, fetches again (one of 154's 60
-  looks an hour, per person); a source never read is read when first opened. Whether an item can be imported is worked out when the
+  without fetching. **Refresh**, on the right of the source's name with when it was last read
+  under it, fetches again (one of 154's 60 looks an hour, per person); a source never read is read
+  when first opened. Beside Refresh, an icon opens the repository on its host in a new tab (its
+  address without `.git` or any credentials). Whether an item can be imported is worked out when the
   page is shown, against root's licence list as it is then, never stored.
 - Links: the New item page's "Import from a repository" line also names External sources, and
   `/import`'s step 1 links to it, when there are any.

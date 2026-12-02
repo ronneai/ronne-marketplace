@@ -1,7 +1,9 @@
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { cn } from "@/components/ui/cn";
 import { inputClasses, Label } from "@/components/ui/Field";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { Notice } from "@/components/ui/Notice";
@@ -88,6 +90,42 @@ const State = ({ row }: { row: SourceRow }) => {
   );
 };
 
+/** Under Refresh, in the page's header: when the source was last read, and at which commit. */
+export const ReadLine = ({ source }: { source: SourceView["source"] }) => {
+  const t = useTranslations("author.sources");
+  return (
+    <p className="text-xs text-muted">
+      {source.readAt && source.commit
+        ? t.rich("readAt", {
+            time: () => <LocalTime value={source.readAt ?? new Date(0)} />,
+            commit: source.commit.slice(0, 7),
+          })
+        : t("notRead")}
+    </p>
+  );
+};
+
+/**
+ * Beside Refresh: the repository on its host, in a new tab, as an icon. Its address never carries
+ * a token (`webUrl`), and the new tab gets no opener or referrer.
+ */
+export const OpenRepository = ({ source }: { source: SourceView["source"] }) => {
+  const t = useTranslations("author.sources");
+  const label = t("open", { name: source.name });
+  return (
+    <a
+      href={source.webUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className={cn(buttonClasses("secondary"), "w-9 px-0 pointer-coarse:w-11")}
+    >
+      <ExternalLink size={16} aria-hidden="true" />
+    </a>
+  );
+};
+
 /** The page's address with these filters and page, for the paging links. */
 const hrefFor = (id: string, filters: SourceView["filters"], page: number) => {
   const params = new URLSearchParams();
@@ -100,8 +138,8 @@ const hrefFor = (id: string, filters: SourceView["filters"], page: number) => {
 };
 
 /**
- * A source (201): when it was read and at which commit (Refresh is in the page's header), why the
- * last read failed, the
+ * A source (201): why its last read failed (when it was read, and Refresh, are in the page's
+ * header), the
  * filters and search, its items paged at 50 with their licence and state, and what was imported
  * from paths it no longer has. Ticked items go to `/import` as a plain form (`?source=…&item=…`),
  * which checks each again.
@@ -113,25 +151,15 @@ export const SourceItems = ({ view }: { view: SourceView }) => {
   const filtered = filters.type !== null || filters.state !== null || filters.q !== "";
   return (
     <div className="grid gap-6">
-      <section className="grid gap-3">
-        <p className="text-sm text-muted">
-          {source.readAt && source.commit
-            ? t.rich("readAt", {
-                time: () => <LocalTime value={source.readAt ?? new Date(0)} />,
-                commit: source.commit.slice(0, 7),
-              })
-            : t("notRead")}
-        </p>
-        {source.lastError && source.lastErrorAt ? (
-          <Notice
-            kind="warn"
-            title={t.rich("couldntRead", {
-              time: () => <LocalTime value={source.lastErrorAt ?? new Date(0)} />,
-              reason: t(`errors.${source.lastError}`),
-            })}
-          />
-        ) : null}
-      </section>
+      {source.lastError && source.lastErrorAt ? (
+        <Notice
+          kind="warn"
+          title={t.rich("couldntRead", {
+            time: () => <LocalTime value={source.lastErrorAt ?? new Date(0)} />,
+            reason: t(`errors.${source.lastError}`),
+          })}
+        />
+      ) : null}
 
       {read ? (
         <form

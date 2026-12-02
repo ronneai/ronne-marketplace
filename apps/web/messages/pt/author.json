@@ -1055,6 +1055,7 @@
     "couldntRead": "Não foi possível ler este repositório <time></time>: {reason}.",
     "refresh": "Atualizar",
     "refreshed": "Lido de novo.",
+    "open": "Abrir {name} no host (abre em uma nova aba)",
     "filters": {
       "label": "Filtrar os itens",
       "type": "Tipo",

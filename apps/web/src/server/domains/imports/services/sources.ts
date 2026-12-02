@@ -98,6 +98,11 @@ export type SourceSummary = {
   host: string;
   /** The repository's path on its host, such as `/acme/skills.git`. */
   path: string;
+  /**
+   * Where a browser opens the repository on its host: its address without `.git`, a closing `/`,
+   * a user name or token, a query or a fragment, such as `https://github.com/acme/skills`.
+   */
+  webUrl: string;
   branch: string;
   readAt: Date | null;
   commit: string | null;
@@ -276,6 +281,7 @@ const summaryOf = (
     name: row.name,
     host: url.host,
     path: url.pathname,
+    webUrl: `${url.protocol}//${url.host}${url.pathname.replace(/\.git\/?$/, "").replace(/\/$/, "")}`,
     branch: row.branch,
     readAt: listing?.readAt ?? null,
     commit: listing?.commit ?? null,
