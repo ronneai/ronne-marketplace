@@ -79,7 +79,8 @@ test("root opens a source, ticks two items, and Import… lands at Into with bot
   await hosts.press("Enter");
   await expect(settings.getByRole("list", { name: "Hosts" }).getByText(host)).toBeVisible();
   await settings.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Imports saved.").first()).toBeVisible();
+  // Another file may have saved the same settings on this server first: then nothing changes.
+  await expect(page.getByText(/(Imports saved|Nothing changed)\./).first()).toBeVisible();
 
   // A public repository, read without a token.
   await page.goto("/admin/settings?tab=git");

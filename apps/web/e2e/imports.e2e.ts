@@ -80,7 +80,8 @@ test("root imports a skill from a git server, submits it, and review shows where
   }
   await expect(settings.getByRole("list", { name: "Hosts" }).getByText(host)).toBeVisible();
   await settings.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Imports saved.").first()).toBeVisible();
+  // Another file may have saved the same settings on this server first: then nothing changes.
+  await expect(page.getByText(/(Imports saved|Nothing changed)\./).first()).toBeVisible();
 
   await page.goto("/import");
   await page.getByLabel("Repository", { exact: true }).fill(url);
