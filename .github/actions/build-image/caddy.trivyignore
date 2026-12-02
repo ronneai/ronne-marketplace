@@ -15,9 +15,11 @@ CVE-2026-78661 exp:2026-12-18
 # over 28 MiB), and the admin API is local to the container (Docker) or off (native). Exception E-15.
 CVE-2026-97054 exp:2026-12-18
 
-# Alpine's OpenSSL (libcrypto3 and libssl3 3.5.9-r0) in caddy:2.11.9, first seen on 2026-12-01: a
-# denial of service through a memory leak in QUIC. Fixed in 3.5.9-r2, in no Caddy image yet. Only
+# Alpine's OpenSSL (libcrypto3 and libssl3 3.5.9-r0) in caddy:2.11.9, first seen on 2026-12-01: two
+# denials of service in its QUIC code, a memory leak (fixed in 3.5.9-r2) and unbounded frame
+# queueing (first seen on 2026-12-02, fixed in 3.5.10-r0), in no Caddy image yet. Only
 # apk, ca-certificates, busybox's ssl_client and the image's curl use the library; the Caddy binary
 # is built with CGO_ENABLED=0 and never loads it, and nothing runs curl in the proxy's container.
 # Exception E-16.
 CVE-2026-124709 exp:2026-12-18
+CVE-2026-107494 exp:2026-12-18
