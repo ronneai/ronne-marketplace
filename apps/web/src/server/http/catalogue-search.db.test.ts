@@ -262,7 +262,7 @@ describe("the catalogue and the API on the search index (142)", () => {
     expect(await apiNames("q=deploy-lab", miaToken)).toEqual(["@lab/secret/deploy-lab"]);
   });
 
-  it("lists only the best 1,000 of more matches, in every sort", async () => {
+  it("lists only the best 1,000 of more matches, in every sort, and counts what each type lists", async () => {
     await scope("bulk", GLOBAL_WORKSPACE_ID);
     const root = (
       await t.db
@@ -271,15 +271,33 @@ describe("the catalogue and the API on the search index (142)", () => {
         .where("email", "=", "root@example.com")
         .executeTakeFirstOrThrow()
     ).id;
-    for (let i = 0; i <= SEARCH_LIMIT; i++) await seedReleasedItem(t, "bulk", `many-${i}`, root);
+    for (let i = 0; i < SEARCH_LIMIT; i++) await seedReleasedItem(t, "bulk", `many-${i}`, root);
+    await bumpCatalogueRevision(t.db);
+    await searchIndexReady(app);
+    // Exactly the limit: all listed, nothing left out.
+    expect((await browseCatalogue(asRoot, { q: "many" }, app)).capped).toBe(false);
+    await seedReleasedItem(t, "bulk", `many-${SEARCH_LIMIT}`, root);
+    // An agent whose only match is its description ranks below every skill named `many-…`.
+    const agent = await item("bulk", "zz-agent", { type: "agent", minutes: 9, root });
+    await t.db
+      .updateTable("item_versions")
+      .set({ description: "One of many." })
+      .where("item_id", "=", agent)
+      .execute();
     await bumpCatalogueRevision(t.db);
     await searchIndexReady(app);
     const best = await allPages("q=many&limit=100");
     expect(best).toHaveLength(SEARCH_LIMIT);
     expect(new Set(best).size).toBe(SEARCH_LIMIT);
+    expect(best).not.toContain("@bulk/zz-agent");
     expect(await allPages("q=many&limit=100&sort=name")).toHaveLength(SEARCH_LIMIT);
     expect((await browseCatalogue(asRoot, { q: "many" }, app)).capped).toBe(true);
     expect((await browseCatalogue(asRoot, { q: "deploy" }, app)).capped).toBe(false);
+    // Each type counts what choosing it lists.
+    const agents = await browseCatalogue(asRoot, { q: "many", type: "agent" }, app);
+    expect(agents.entries.map((e) => e.name)).toEqual(["zz-agent"]);
+    expect(agents.typeCounts.find((c) => c.type === "agent")?.count).toBe(1);
+    expect(agents.typeCounts.find((c) => c.type === "skill")?.count).toBe(SEARCH_LIMIT);
   }, 120_000);
 
   it("leaves a list without a query as it was", async () => {

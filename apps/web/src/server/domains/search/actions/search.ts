@@ -1,3 +1,4 @@
+import type { ItemType } from "@ronneai/core";
 import { logger } from "../../../log";
 import { type AppAuth, getAppAuthIfConfigured } from "../../identity/repositories/auth-instance";
 import type { Viewer } from "../../workspaces/models/viewer";
@@ -45,6 +46,20 @@ export const startSearchIndex = async (): Promise<void> => {
   const app = getAppAuthIfConfigured();
   if (app) await searchIndexReady(app);
 };
+
+/** Each type's best matches as `viewer` may search them, for the catalogue's type counts (142). */
+export const matchedIdsByTypeAs = (
+  app: AppAuth,
+  viewer: Viewer,
+  query: Omit<service.ItemSearch, "types">,
+  types: readonly ItemType[],
+) =>
+  service.matchedIdsByType(
+    deps(app),
+    kyselySearchViewRepository(app.db, app.dialect, viewer),
+    query,
+    types,
+  );
 
 /** A search as `viewer` (142); the catalogue and the read API call it with their own viewer. */
 export const searchItemsAs = (app: AppAuth, viewer: Viewer, query: service.ItemSearch) =>

@@ -194,4 +194,8 @@ like a failed update (once-a-minute logs), and a clock set back retries rather t
 - The old catalogue test of `LIKE`'s substring matches (`e_q`) now runs on the fallback (the service
   without the index); the catalogue's own test checks whole words and their start.
 The db tests passed on SQLite, PostgreSQL 15, MySQL 8.4 and MariaDB 10.11.
+After the witness (2026-12-02): the type counts take each type's own best 1,000 from the engine
+(`matchedIdsByType`), so a type counts what choosing it lists, also past the cap; `capped` asks the
+engine for one more than the limit, so exactly 1,000 matches isn't "more than 1,000"; a test with
+two databases checks neither answers from the other's index.
 

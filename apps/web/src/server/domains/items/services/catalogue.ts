@@ -24,6 +24,11 @@ export type CatalogueDeps = {
    * index (the `LIKE` query until its first build ends); without it (the pickers), from `LIKE`.
    */
   search?: (query: ItemSearch) => Promise<SearchAnswer>;
+  /** Each type's best matches, for the type counts (142); given with `search`. */
+  matchedIdsByType?: (
+    query: Omit<ItemSearch, "types">,
+    types: readonly ItemType[],
+  ) => Promise<{ status: "ready"; ids: string[] } | { status: "building" }>;
 };
 
 /** The catalogue's orders: Best match (`relevance`, 142) is only for a query. */
@@ -302,15 +307,16 @@ export const browseCatalogue = async (
     cursor: query.cursor,
   });
   const { entries, nextCursor } = found;
-  // With the index, the counts are over its matches of every type (142), as the type filter is
-  // left out of them.
-  const counted = found.matches && deps.search && q ? await deps.search({ q, workspace }) : null;
+  // With the index, each type counts its own best matches (142): what choosing it would list, as
+  // the list asks the engine for the chosen types' best 1,000, not the best 1,000 of all.
+  const counted =
+    found.matches && deps.matchedIdsByType && q
+      ? await deps.matchedIdsByType({ q, workspace }, ITEM_TYPES)
+      : null;
   const counts = new Map(
     (
       await deps.catalogue.typeCounts({
-        ...(counted?.status === "ready"
-          ? { ids: counted.hits.map((hit) => hit.id) }
-          : { search: q || undefined }),
+        ...(counted?.status === "ready" ? { ids: counted.ids } : { search: q || undefined }),
         scope: scope ?? undefined,
         workspace: workspace ?? undefined,
         tool: tool ?? undefined,

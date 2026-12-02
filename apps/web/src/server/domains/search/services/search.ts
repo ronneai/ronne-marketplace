@@ -151,19 +151,50 @@ export const searchItems = async (
   const workspaceIds = await view.allowedWorkspaceIds(query.workspace ?? null);
   if (workspaceIds.length === 0 || text === "")
     return { status: "ready", revision, hits: [], capped: false };
-  const hits = await index.search({
+  // One more than the limit, to tell more than `SEARCH_LIMIT` matches from exactly that many.
+  const found = await index.search({
     text,
     workspaceIds,
     types: query.types?.length ? query.types : undefined,
-    limit: SEARCH_LIMIT,
+    limit: SEARCH_LIMIT + 1,
   });
-  const capped = hits.length >= SEARCH_LIMIT;
+  const capped = found.length > SEARCH_LIMIT;
+  const hits = found.slice(0, SEARCH_LIMIT);
   if (hits.length === 0) return { status: "ready", revision, hits, capped };
   const visible = await view.visibleItemIds(
     hits.map((hit) => hit.id),
     workspaceIds,
   );
   return { status: "ready", revision, hits: hits.filter((hit) => visible.has(hit.id)), capped };
+};
+
+/**
+ * The ids a search of each type would start from (142): every type's best `SEARCH_LIMIT`, for the
+ * catalogue's type counts, so a type's count is what choosing it lists. Not read again here: the
+ * count query applies the viewer and the allowed workspaces itself.
+ */
+export const matchedIdsByType = async (
+  deps: SearchDeps,
+  view: SearchViewRepository,
+  query: Omit<ItemSearch, "types">,
+  types: readonly ItemType[],
+): Promise<{ status: "ready"; ids: string[] } | { status: "building" }> => {
+  const text = query.q.trim();
+  if (text.length > SEARCH_QUERY_MAX) throw new InvalidSearchError(SEARCH_QUERY_MAX);
+  const { index } = deps.state;
+  if (!index) return { status: "building" };
+  const workspaceIds = await view.allowedWorkspaceIds(query.workspace ?? null);
+  if (workspaceIds.length === 0 || text === "") return { status: "ready", ids: [] };
+  const ids = new Set<string>();
+  for (const type of types)
+    for (const hit of await index.search({
+      text,
+      workspaceIds,
+      types: [type],
+      limit: SEARCH_LIMIT,
+    }))
+      ids.add(hit.id);
+  return { status: "ready", ids: [...ids] };
 };
 
 type HitCursor = { o: number; r: number; i: string };
