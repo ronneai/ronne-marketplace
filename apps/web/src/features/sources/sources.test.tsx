@@ -133,15 +133,30 @@ describe("the sources page (201)", () => {
         root={false}
       />,
     );
-    expect(out).toContain('href="/sources/01SRC"');
-    expect(out).toContain("github.com/acme/skills.git");
-    expect(out).toContain("commit 3f2a9c1");
-    expect(out).toContain("3 items");
-    expect(out).toContain("2 can be imported · 1 here");
-    expect(out).toContain("Not read yet");
-    expect(out).toContain(
-      "Last read failed: the host refused, or the token can&#x27;t see the repository",
-    );
+    const page = document.createElement("div");
+    page.innerHTML = out;
+    const headers = [...page.querySelectorAll("th")].map((th) => th.textContent);
+    expect(headers).toEqual([
+      "Repository",
+      "Address",
+      "Branch",
+      "Last read",
+      "Items",
+      "Can be imported",
+      "Imported",
+    ]);
+    // One line a source: every cell's text, in order.
+    const cells = (index: number) =>
+      [...(page.querySelectorAll("tbody tr")[index]?.querySelectorAll("td") ?? [])].map((td) =>
+        td.textContent?.replace(/\s+/g, " ").trim(),
+      );
+    expect(page.querySelector('a[href="/sources/01SRC"]')?.textContent).toBe("skills");
+    expect(cells(0).slice(1, 3)).toEqual(["github.com/acme/skills.git", "main"]);
+    expect(cells(0)[3]).toMatch(/ · 3f2a9c1$/);
+    expect(cells(0).slice(4)).toEqual(["3", "2", "1"]);
+    // Never read and failed: the badge, no counts; the source's page says why.
+    expect(cells(1).slice(3)).toEqual(["Not read yetRead failed", "", "", ""]);
+    expect(out).not.toContain("the host refused");
   });
 });
 

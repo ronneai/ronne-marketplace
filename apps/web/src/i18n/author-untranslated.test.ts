@@ -79,7 +79,7 @@ const SAME: Record<string, readonly string[]> = {
   "release.selectAllCount": ["pt", "fr"],
   // Sources (201): words French shares, a branch, and a commit, a label and a count, a place and a branch.
   "sources.columns.branch": ["pt"],
-  "sources.commit": ["pt", "fr"],
+  "sources.lastRead": ["pt", "fr"],
   "sources.filters.type": ["fr"],
   "sources.filters.option": ["pt", "fr"],
   "sources.table.type": ["fr"],

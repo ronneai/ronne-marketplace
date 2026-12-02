@@ -1030,16 +1030,16 @@
     "emptyRoot": "Add one under <link>Git repositories</link>, with the Read use.",
     "columns": {
       "name": "Repository",
-      "where": "Where",
+      "where": "Address",
       "branch": "Branch",
       "read": "Last read",
-      "holds": "What it holds"
+      "items": "Items",
+      "importable": "Can be imported",
+      "imported": "Imported"
     },
     "neverRead": "Not read yet",
-    "commit": "commit {commit}",
-    "items": "{count, plural, one {# item} other {# items}}",
-    "counts": "{importable} can be imported · {here} here",
-    "failed": "Last read failed: {reason}",
+    "lastRead": "<time></time> · {commit}",
+    "readFailed": "Read failed",
     "errors": {
       "refused": "the host refused, or the token can't see the repository",
       "notFound": "the repository or its branch wasn't found",

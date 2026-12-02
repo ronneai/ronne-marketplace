@@ -1030,16 +1030,16 @@
     "emptyRoot": "Ajoutez-en un sous <link>Dépôts git</link>, avec l’usage Lecture.",
     "columns": {
       "name": "Dépôt",
-      "where": "Où",
+      "where": "Adresse",
       "branch": "Branche",
       "read": "Dernière lecture",
-      "holds": "Ce qu’il contient"
+      "items": "Éléments",
+      "importable": "Importables",
+      "imported": "Importés"
     },
     "neverRead": "Pas encore lu",
-    "commit": "commit {commit}",
-    "items": "{count, plural, one {# élément} other {# éléments}}",
-    "counts": "{importable} importables · {here} ici",
-    "failed": "La dernière lecture a échoué : {reason}",
+    "lastRead": "<time></time> · {commit}",
+    "readFailed": "Échec de lecture",
     "errors": {
       "refused": "l’hôte a refusé, ou le jeton ne voit pas le dépôt",
       "notFound": "le dépôt ou sa branche est introuvable",

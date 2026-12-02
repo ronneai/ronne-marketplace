@@ -1030,16 +1030,16 @@
     "emptyRoot": "Adicione um em <link>Repositórios git</link>, com o uso Leitura.",
     "columns": {
       "name": "Repositório",
-      "where": "Onde",
+      "where": "Endereço",
       "branch": "Branch",
       "read": "Última leitura",
-      "holds": "O que contém"
+      "items": "Itens",
+      "importable": "Podem ser importados",
+      "imported": "Importados"
     },
     "neverRead": "Ainda não lido",
-    "commit": "commit {commit}",
-    "items": "{count, plural, one {# item} other {# itens}}",
-    "counts": "{importable} podem ser importados · {here} aqui",
-    "failed": "A última leitura falhou: {reason}",
+    "lastRead": "<time></time> · {commit}",
+    "readFailed": "Falha na leitura",
     "errors": {
       "refused": "o host recusou, ou o token não vê o repositório",
       "notFound": "o repositório ou o branch não foi encontrado",
