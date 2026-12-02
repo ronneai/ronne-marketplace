@@ -88,8 +88,11 @@ export const keepSearchCurrent = async (
 ): Promise<{ running: Promise<void> | null }> => {
   const { state } = deps;
   if (state.running) return { running: state.running };
-  if (state.failedAt !== null && deps.now() - state.failedAt < SEARCH_RETRY_MS)
-    return { running: null };
+  if (state.failedAt !== null) {
+    const since = deps.now() - state.failedAt;
+    // A clock set back counts as the minute passed, so a retry is never held off for longer.
+    if (since >= 0 && since < SEARCH_RETRY_MS) return { running: null };
+  }
   if (state.index && sameRevision(await deps.source.revision(), state.revision))
     return { running: null };
   // Read again: another search may have started one while the revision was read.
@@ -132,7 +135,9 @@ export const searchItems = async (
   try {
     await keepSearchCurrent(deps);
   } catch (error) {
-    // The revision couldn't be read: answer from the index as it is.
+    // The revision couldn't be read: answer from the index as it is, and wait a minute before
+    // trying again, so a database that's down logs once a minute, not once a search.
+    deps.state.failedAt = deps.now();
     deps.log.event("search.update_failed", { err: error, built: deps.state.index !== null });
   }
   const { index, revision } = deps.state;
@@ -146,7 +151,10 @@ export const searchItems = async (
     limit: SEARCH_LIMIT,
   });
   if (hits.length === 0) return { status: "ready", revision, hits };
-  const visible = await view.visibleItemIds(hits.map((hit) => hit.id));
+  const visible = await view.visibleItemIds(
+    hits.map((hit) => hit.id),
+    workspaceIds,
+  );
   return { status: "ready", revision, hits: hits.filter((hit) => visible.has(hit.id)) };
 };
 

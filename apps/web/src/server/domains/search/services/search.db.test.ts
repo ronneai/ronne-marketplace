@@ -311,4 +311,134 @@ describe("the search service (142)", () => {
     await searchItems(deps, view, { q: "deploy-secret-words" });
     expect(JSON.stringify(lines)).not.toContain("deploy-secret-words");
   });
+
+  it("leaves out, for root, an item just moved into another user's personal workspace", async () => {
+    const s = await seed();
+    const deps = depsWith();
+    await ready(deps);
+    // The index a step behind: it still places the item in `global`.
+    deps.state.failedAt = clock;
+    await t.db
+      .updateTable("scopes")
+      .set({ workspace_id: s.personal })
+      .where("name", "=", "team")
+      .execute();
+    await bumpCatalogueRevision(t.db);
+    const rootViewer = await viewerOf({ id: root, role: "root" });
+    expect(await ids(deps, rootViewer, { q: "deploy" })).toEqual([s.labItem]);
+    // Named, the index still places it in `global`, so only once the update has run is it found
+    // there, as in the catalogue (114).
+    expect(await ids(deps, rootViewer, { q: "deploy", workspace: "uma-personal" })).toEqual([
+      s.umaItem,
+    ]);
+    deps.state.failedAt = null;
+    await (await keepSearchCurrent(deps)).running;
+    expect(await ids(deps, rootViewer, { q: "deploy", workspace: "uma-personal" })).toEqual(
+      [s.shared, s.umaItem].sort(),
+    );
+    expect(await ids(deps, rootViewer, { q: "deploy" })).toEqual([s.labItem]);
+  });
+
+  it("keeps a named workspace's search to that workspace, from an index a step behind", async () => {
+    const s = await seed();
+    const deps = depsWith();
+    await ready(deps);
+    deps.state.failedAt = clock;
+    // Moved out of `lab` into `global`; the index still places it in `lab`.
+    await t.db
+      .updateTable("scopes")
+      .set({ workspace_id: GLOBAL_WORKSPACE_ID })
+      .where("name", "=", "secret")
+      .execute();
+    await bumpCatalogueRevision(t.db);
+    const uma = await viewerOf({ id: s.uma, role: "user" }, [s.lab, s.personal]);
+    expect(await ids(deps, uma, { q: "deploy", workspace: "lab" })).toEqual([]);
+  });
+
+  it("starts one build for searches at once, and one more round for a change during an update", async () => {
+    await seed();
+    const real = kyselySearchSourceRepository(t.db);
+    const deps = depsWith();
+    const view = kyselySearchViewRepository(
+      t.db,
+      t.dialect,
+      await viewerOf({ id: root, role: "root" }),
+    );
+    const answers = await Promise.all(
+      [1, 2, 3].map(() => searchItems(deps, view, { q: "deploy" })),
+    );
+    expect(answers.map((answer) => answer.status)).toEqual(["building", "building", "building"]);
+    await deps.state.running;
+    expect(lines.filter((line) => line.event === "search.built")).toHaveLength(1);
+
+    // A change lands while the update reads its first page.
+    let bumped = false;
+    deps.source = {
+      revision: () => real.revision(),
+      listedPage: async (after, size) => {
+        const page = await real.listedPage(after, size);
+        if (!bumped) {
+          bumped = true;
+          await t.db.updateTable("item_versions").set({ description: "kubernetes" }).execute();
+          await bumpCatalogueRevision(t.db);
+        }
+        return page;
+      },
+    };
+    await bumpCatalogueRevision(t.db);
+    const runs = await Promise.all([keepSearchCurrent(deps), keepSearchCurrent(deps)]);
+    expect(runs[0].running).not.toBeNull();
+    expect(runs[1].running).toBe(runs[0].running);
+    await runs[0].running;
+    expect(lines.filter((line) => line.event === "search.updated")).toHaveLength(2);
+    expect(deps.state.revision).toEqual(await real.revision());
+    expect(
+      await ids(deps, await viewerOf({ id: root, role: "root" }), { q: "kubernetes" }),
+    ).toHaveLength(2);
+  });
+
+  it("compares a named workspace byte for byte, whatever the collation", async () => {
+    const s = await seed();
+    const deps = depsWith();
+    await ready(deps);
+    const rootViewer = await viewerOf({ id: root, role: "root" });
+    const vic = await viewerOf({ id: s.vic, role: "user" });
+    // MySQL's and MariaDB's collations would take these for `uma-personal` and `lab`.
+    expect(await ids(deps, rootViewer, { q: "deploy", workspace: "uma-personál" })).toEqual([]);
+    expect(await ids(deps, rootViewer, { q: "deploy", workspace: "läb" })).toEqual([]);
+    for (const workspace of ["UMA-PERSONAL", "uma-personal ", "%", "uma_personal", "_ab"])
+      expect(await ids(deps, vic, { q: "deploy", workspace })).toEqual([]);
+  });
+
+  it("retries after a clock set back, and logs a database that's down once a minute", async () => {
+    const s = await seed();
+    const real = kyselySearchSourceRepository(t.db);
+    let down = false;
+    const deps = depsWith({
+      revision: async () => {
+        if (down) throw new Error("database down");
+        return real.revision();
+      },
+      listedPage: (after, size) => real.listedPage(after, size),
+    });
+    await ready(deps);
+    const view = kyselySearchViewRepository(
+      t.db,
+      t.dialect,
+      await viewerOf({ id: root, role: "root" }),
+    );
+    down = true;
+    for (let i = 0; i < 5; i++)
+      expect((await searchItems(deps, view, { q: "deploy" })).status).toBe("ready");
+    expect(lines.filter((line) => line.event === "search.update_failed")).toHaveLength(1);
+    // The clock set back an hour: the next search tries again rather than waiting for it.
+    down = false;
+    await t.db.updateTable("item_versions").set({ description: "kubernetes" }).execute();
+    await bumpCatalogueRevision(t.db);
+    clock -= 3_600_000;
+    await (await keepSearchCurrent(deps)).running;
+    expect(
+      await ids(deps, await viewerOf({ id: root, role: "root" }), { q: "kubernetes" }),
+    ).toEqual([s.shared, s.labItem].sort());
+  });
 });
