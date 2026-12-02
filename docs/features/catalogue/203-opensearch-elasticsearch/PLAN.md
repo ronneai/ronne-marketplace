@@ -1,0 +1,37 @@
+# 203 — Plan
+
+> Spec: [SPEC.md](./SPEC.md)
+
+Tasks in build order. Each is small enough for one session and ends with a check. Tick a task in
+the same change that completes it. Put `[risky]` on a task's first line when it touches sign-in,
+tokens, roles, permissions, migrations, deleting data, secrets or security checks: it's then
+ticked only once the [state witness](../../../knowledge/state-witness.md) met it in an adversarial
+pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
+
+## Tasks
+
+- [ ] **1. Versions and decision.** Check the vendors' current OpenSearch and Elasticsearch
+  releases and record the supported majors in SPEC.md; the owner decides the open question.
+  *Done when:* SPEC.md lists the versions and how Elasticsearch is tested.
+
+- [ ] **2. The adapter: index, mapping and marker.**
+  Creating the index, `_meta`, refusing one that isn't Ronne's, a new index for a new mapping
+  version, the flavour check.
+  *Done when:* unit tests with recorded answers cover both flavours, and the index is created on a
+  real OpenSearch.
+
+- [ ] **3. Searching, updating, snippets and errors.** [risky]
+  The query with the workspace filter, `_bulk`, highlights to 144's snippets, the error kinds,
+  basic credentials and API keys.
+  *Done when:* the conformance suite passes against a real OpenSearch, and tests show the workspace
+  filter is always sent and credentials never logged.
+
+- [ ] **4. CI.** The search job (when the search code changes, and nightly), the images pinned by
+  tag and digest in the dependency policy's table, Docker Hub pulls counted (docker-hub-pulls.md);
+  Elasticsearch as task 1 decided.
+  *Done when:* the job passes on a branch, and `docs/knowledge/test-runs.md` lists it.
+
+- [ ] **5. Documentation.** `admin#search` (connecting, versions, differences), the install guide.
+  *Done when:* the docs render tests pass.
+
+## Notes

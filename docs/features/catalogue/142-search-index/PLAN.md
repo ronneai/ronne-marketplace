@@ -32,7 +32,8 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* a db test per write shows the revision raised, and the existing feed tests pass.
 
 - [ ] **4. The port, the adapter and the builder.**
-  - `server/domains/search/`: `SearchIndex` and its documents in `models`, the MiniSearch adapter and a
+  - `server/domains/search/`: `SearchIndex` (async, engine-neutral, saying what it supports and
+    whether its index is per process or shared, so 202–204 fit) and its documents in `models`, the MiniSearch adapter and a
     fake in `repositories`, `buildSearchIndex` reading listed items in keyset pages, and
     `updateSearchIndex` changing only the items whose fingerprint differs.
   - Ranking, prefix, one typo, accent and case folding as SPEC.md says.

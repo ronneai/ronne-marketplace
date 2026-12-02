@@ -23,6 +23,11 @@ search on it. 144 adds the files' contents and measures it at scale.
   The engine runs inside the web app's Node.js process, so the Docker image (005, 035), the npm
   server (082) and the bundles (084) need nothing new. Nothing outside the adapter imports
   MiniSearch.
+- **A port any engine can sit behind** (owner, 2026-12-02: external engines in 202–204): every
+  call is async and may fail; it adds or replaces and removes items one by one or in batches,
+  searches with the filters below and answers ranked ids with where each matched; each adapter
+  says what it supports (snippets, 144), and says whether its index is per process (built-in) or
+  shared (external, updated by one process: 202).
 - **What is indexed, per item** (the listed version, `items.listed_version_id`, as the catalogue
   shows it):
   - its full name as people write it (118): `@scope/name` in `global`, `@workspace/scope/name`
@@ -75,8 +80,8 @@ search on it. 144 adds the files' contents and measures it at scale.
   2026-12-02). They change all the time and their readers differ per submission (091); the jump
   box (143) is where they may come, from the database rather than the index.
 - **Workspaces, scopes, users, the Documentation:** not indexed here (143's jump box, later).
-- **A separate engine** (Meilisearch, Typesense, OpenSearch) or the databases' own full-text
-  search: not chosen (Decisions 1 and 2). The port leaves room for one later.
+- **External engines** (OpenSearch, Elasticsearch, Solr), chosen by root: 202–204, in M22. The
+  databases' own full-text search: not chosen (Decision 2).
 - **Vector or semantic search:** later, if asked; 149 (overlap and redundancy) uses the text index.
   The port leaves room for an engine that has it.
 
@@ -174,11 +179,13 @@ Tests run against the MiniSearch adapter and an in-memory fake, so services stay
 
 ## Decisions
 
-1. **An in-process JavaScript engine, not a search server** (owner, 2026-10-29: "natively", no new
-   image; Claude): Meilisearch or Typesense would be a second process to start, supervise, back up
-   and upgrade, which the npm package (082), the service (083) and the bundles (084) can't carry,
-   and an extra container breaks "one image". In memory, rebuilt from the database, the index needs
-   no backup (099) and no sharing between replicas.
+1. **An in-process JavaScript engine by default, a search server only if root chooses one**
+   (owner, 2026-10-29: "natively", no new image; owner, 2026-12-02: external engines optional;
+   Claude): a search server Ronne needed would be a second process to start, supervise, back up and
+   upgrade, which the npm package (082), the service (083) and the bundles (084) can't carry, and
+   an extra container breaks "one image". In memory, rebuilt from the database, the built-in index
+   needs no backup (099) and no sharing between replicas. An organisation that already runs
+   OpenSearch, Elasticsearch or Solr can point Ronne at it (202–204).
 2. **Not the databases' own full-text search** (Claude): SQLite FTS5, PostgreSQL `tsvector` and
    MySQL `FULLTEXT` rank, tokenize and fold differently, and MVP §9.4 keeps one behaviour on all
    three.
