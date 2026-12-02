@@ -77,6 +77,15 @@ const SAME: Record<string, readonly string[]> = {
   "release.tag": ["pt"],
   "release.stable": ["fr"],
   "release.selectAllCount": ["pt", "fr"],
+  // Sources (201): words French shares, a branch, and a commit, a label and a count, a place and a branch.
+  "sources.columns.branch": ["pt"],
+  "sources.lastRead": ["pt", "fr"],
+  "sources.filters.type": ["fr"],
+  "sources.filters.option": ["pt", "fr"],
+  "sources.table.type": ["fr"],
+  "sources.table.licence": ["fr"],
+  "sources.pages": ["fr"],
+  "sources.where": ["pt", "fr"],
 };
 
 describe("the authoring and review messages are translated (131)", () => {

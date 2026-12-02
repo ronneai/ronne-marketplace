@@ -214,7 +214,8 @@
     "checked": "Dans l’éditeur, ronne.yaml et ses fichiers sont vérifiés pendant la saisie, avec les mêmes vérifications que le serveur lors de l’enregistrement.",
     "scopeWord": "portée",
     "nameWord": "nom",
-    "importInstead": "Ou <link>importez-en un depuis le dépôt d’un autre marketplace</link>."
+    "importInstead": "Ou <link>importez-en un depuis le dépôt d’un autre marketplace</link>.",
+    "importOrSources": "Ou <link>importez-en un depuis le dépôt d’un autre marketplace</link>, ou depuis les <sources>Sources externes</sources> de root."
   },
   "form": {
     "none": "(aucun)",
@@ -1011,6 +1012,95 @@
       "title": "{count, plural, one {# brouillon prêt} other {# brouillons prêts}} : ouvrez-les pour vérifier et soumettre.",
       "created": "(nouveau brouillon)",
       "updated": "(brouillon mis à jour)"
+    },
+    "handoff": {
+      "from": "De {name} : les éléments cochés sur la page de la source. Choisissez la portée, puis importez.",
+      "left": "{count, plural, one {# élément coché n’est pas ici} other {# éléments cochés ne sont pas ici}}",
+      "missing": "{key} : absent de la dernière liste de la source. Actualisez la source, puis réessayez.",
+      "refused": "{key} : aucune licence que cette instance accepte.",
+      "unread": "{key} : {name} n’a pas encore été lu, ou sa dernière lecture a échoué. Ouvrez-le sous Sources externes pour voir pourquoi.",
+      "tooMany": "{key} : plus de 500 éléments à la fois. Importez ceux-ci lors d’une autre importation.",
+      "tooLong": "{key} : pas un élément de cette source."
     }
+  },
+  "sources": {
+    "title": "Sources externes",
+    "description": "Les dépôts git de root avec l’usage Lire, et ce que chacun contient. Ouvrez-en un, cochez ce que vous voulez et importez-le.",
+    "empty": "Aucun dépôt d’où importer pour l’instant. Root les ajoute sous Admin › Réglages › Dépôts git, avec l’usage Lire.",
+    "emptyRoot": "Ajoutez-en un sous <link>Dépôts git</link>, avec l’usage Lire.",
+    "columns": {
+      "name": "Dépôt",
+      "where": "Adresse",
+      "branch": "Branche",
+      "read": "Dernière lecture",
+      "items": "Éléments",
+      "importable": "Importables",
+      "imported": "Importés"
+    },
+    "neverRead": "Pas encore lu",
+    "lastRead": "<time></time> · {commit}",
+    "readFailed": "Échec de lecture",
+    "errors": {
+      "refused": "l’hôte a refusé, ou le jeton ne voit pas le dépôt",
+      "notFound": "le dépôt ou sa branche est introuvable",
+      "unreachable": "l’hôte est injoignable",
+      "protocol": "l’hôte n’a pas répondu comme un serveur git",
+      "tooLarge": "il dépasse les limites : au plus 5 000 fichiers et 50 Mio",
+      "hostNotListed": "son hôte n’est pas sur la liste d’où les importations peuvent récupérer",
+      "token": "son jeton ne peut pas être lu : demandez à root de l’enregistrer à nouveau",
+      "address": "son adresse est maintenant refusée : root peut la vérifier sous Dépôts git"
+    },
+    "crumb": "Sources externes",
+    "readAt": "Lu le <time></time>, commit {commit}.",
+    "notRead": "Pas encore lu : Actualiser le lit.",
+    "couldntRead": "Impossible de lire ce dépôt le <time></time> : {reason}.",
+    "refresh": "Actualiser",
+    "refreshed": "Lu à nouveau.",
+    "notKept": "Root a modifié ce dépôt pendant sa lecture, donc rien n’a été gardé. Actualisez à nouveau.",
+    "open": "Ouvrir {name} sur son hôte (s’ouvre dans un nouvel onglet)",
+    "openItem": "Ouvrir {path} sur son hôte (s’ouvre dans un nouvel onglet)",
+    "filters": {
+      "label": "Filtrer les éléments",
+      "type": "Type",
+      "allTypes": "Tous les types",
+      "state": "État",
+      "allStates": "Tous les états",
+      "search": "Nom ou chemin",
+      "apply": "Filtrer",
+      "option": "{label} ({count})"
+    },
+    "states": {
+      "can": "Importable",
+      "cant": "Non importable",
+      "imported": "Importé",
+      "changed": "Mise à jour disponible"
+    },
+    "table": {
+      "label": "Éléments de {name}",
+      "choose": "Choisir",
+      "type": "Type",
+      "name": "Nom",
+      "path": "Chemin",
+      "licence": "Licence",
+      "state": "État"
+    },
+    "choose": "Choisir {path}",
+    "noteWouldAdmit": "Une note d’autorisation le laisserait entrer.",
+    "importedAs": "Importé comme {name}",
+    "released": "publié comme {name}",
+    "none": "Rien ici : aucun skill, agent, commande, règle ou serveur MCP là où on les cherche.",
+    "noMatch": "Aucun élément ne correspond à ces filtres.",
+    "import": "Importer…",
+    "importHint": "Les éléments cochés s’ouvrent dans Importer, à l’étape de la portée. Chacun y est vérifié à nouveau.",
+    "page": "Page {page} sur {pages}",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "pages": "Pages",
+    "gone": {
+      "title": "N’est plus dans le dépôt",
+      "intro": "Importés depuis des chemins que le dépôt n’a plus : renommés, déplacés ou supprimés là-bas."
+    },
+    "fromImport": "Ou parcourez les <link>Sources externes</link> de root, les dépôts qu’il a liés pour la lecture.",
+    "where": "{where} · {branch}"
   }
 }

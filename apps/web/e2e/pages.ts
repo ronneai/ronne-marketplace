@@ -134,6 +134,13 @@ export const SWEEP_PAGES: readonly SweepPage[] = [
   { route: "/submissions/new", roles: EVERYONE, urls: () => ["/submissions/new"] },
   // Import from a repository (154): off by default, so its notice; the flow is imports.e2e.ts's.
   { route: "/import", roles: EVERYONE, urls: () => ["/import"] },
+  // Sources (201): off with imports by default, so their notice; the flow is sources.e2e.ts's.
+  { route: "/sources", roles: EVERYONE, urls: () => ["/sources"] },
+  {
+    route: "/sources/[id]",
+    roles: EVERYONE,
+    urls: () => ["/sources/01SOURCE0000000000000000000"],
+  },
   {
     route: "/submissions/[id]",
     roles: ["member"],

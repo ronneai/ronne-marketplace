@@ -17,7 +17,7 @@ export const IMPORTS_PER_HOUR = 20;
 /** Previews fetch the repository too: 60 a person an hour, counted apart from the imports. */
 export const PREVIEWS_PER_HOUR = 60;
 
-const deps = async (
+export const importDeps = async (
   app: AppAuth,
   user: service.ImportActor["user"],
 ): Promise<service.ImportDeps> => {
@@ -50,7 +50,7 @@ const deps = async (
   };
 };
 
-const actorOf = async (headers: Headers, app: AppAuth): Promise<service.ImportActor> => ({
+export const actorOf = async (headers: Headers, app: AppAuth): Promise<service.ImportActor> => ({
   user: await getCurrentUser(headers, app),
   ip: clientIp(headers, app.trustProxy),
 });
@@ -61,7 +61,7 @@ export const previewImport = async (
   app: AppAuth = getAppAuth(),
 ) => {
   const actor = await actorOf(headers, app);
-  return service.previewImport(await deps(app, actor.user), actor, input);
+  return service.previewImport(await importDeps(app, actor.user), actor, input);
 };
 
 export const importItems = async (
@@ -70,7 +70,7 @@ export const importItems = async (
   app: AppAuth = getAppAuth(),
 ) => {
   const actor = await actorOf(headers, app);
-  return service.importItems(await deps(app, actor.user), actor, input);
+  return service.importItems(await importDeps(app, actor.user), actor, input);
 };
 
 /**
@@ -80,7 +80,7 @@ export const importItems = async (
  */
 export const importPage = async (headers: Headers, app: AppAuth = getAppAuth()) => {
   const actor = await actorOf(headers, app);
-  return service.importPage(await deps(app, actor.user), actor);
+  return service.importPage(await importDeps(app, actor.user), actor);
 };
 
 /** Root withdraws the permission note that applies to an imported submission (154). */
@@ -90,7 +90,7 @@ export const withdrawImportPermission = async (
   app: AppAuth = getAppAuth(),
 ) => {
   const actor = await actorOf(headers, app);
-  return service.withdrawImportPermission(await deps(app, actor.user), actor, submissionId);
+  return service.withdrawImportPermission(await importDeps(app, actor.user), actor, submissionId);
 };
 
 /** A permission note's proof (154), for root and the item's moderators only. */
@@ -100,5 +100,5 @@ export const importPermissionProof = async (
   app: AppAuth = getAppAuth(),
 ) => {
   const actor = await actorOf(headers, app);
-  return service.importPermissionProof(await deps(app, actor.user), actor, submissionId);
+  return service.importPermissionProof(await importDeps(app, actor.user), actor, submissionId);
 };

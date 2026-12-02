@@ -6,7 +6,14 @@ import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import type { Theme } from "@/features/theme/theme";
 import { BrandLogo } from "../ui/BrandLogo";
 import { MobileMenu } from "./MobileMenu";
-import { canPropose, type NavGroup, navFor, type ShellUser, type ShellWorkspace } from "./nav";
+import {
+  canPropose,
+  type NavGroup,
+  type NavShown,
+  navFor,
+  type ShellUser,
+  type ShellWorkspace,
+} from "./nav";
 import { Sidebar } from "./Sidebar";
 
 /**
@@ -24,6 +31,7 @@ export const AppShell = ({
   theme = "light",
   signOutAction,
   navCounts,
+  navShown,
   unread = 0,
   workspaces = [],
   current = null,
@@ -40,6 +48,8 @@ export const AppShell = ({
   signOutAction?: () => Promise<void>;
   /** Numbers for nav items, by href. */
   navCounts?: Record<string, number>;
+  /** What the shell shows beyond permissions (201): Sources. */
+  navShown?: Partial<Record<NavShown, boolean>>;
   /** How many notifications are unread (139): the bell's badge. */
   unread?: number;
   /** The workspaces the switcher lists (119). */
@@ -59,7 +69,7 @@ export const AppShell = ({
   children: ReactNode;
 }) => {
   const t = useTranslations("shell");
-  const items = navFor(user, navCounts);
+  const items = navFor(user, navCounts, navShown);
   const propose = canPropose(user);
   return (
     <div className="flex min-h-dvh">

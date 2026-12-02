@@ -214,7 +214,8 @@
     "checked": "In the editor, ronne.yaml and its files are checked as you type, with the same checks the server runs when you save.",
     "scopeWord": "scope",
     "nameWord": "name",
-    "importInstead": "Or <link>import one from another marketplace's repository</link>."
+    "importInstead": "Or <link>import one from another marketplace's repository</link>.",
+    "importOrSources": "Or <link>import one from another marketplace's repository</link>, or from root's <sources>External sources</sources>."
   },
   "form": {
     "none": "(none)",
@@ -1011,6 +1012,95 @@
       "title": "{count, plural, one {# draft ready} other {# drafts ready}}: open them to check and submit.",
       "created": "(new draft)",
       "updated": "(draft updated)"
+    },
+    "handoff": {
+      "from": "From {name}: the items you ticked on its source page. Choose the scope, then import.",
+      "left": "{count, plural, one {# item you ticked isn't here} other {# items you ticked aren't here}}",
+      "missing": "{key}: not in the source's last listing. Refresh the source, then try again.",
+      "refused": "{key}: no licence this instance accepts.",
+      "unread": "{key}: {name} hasn't been read yet, or its last read failed. Open it under External sources to see why.",
+      "tooMany": "{key}: more than 500 items at once. Import these in another go.",
+      "tooLong": "{key}: not an item of this source."
     }
+  },
+  "sources": {
+    "title": "External sources",
+    "description": "Root's git repositories with the Read use, and what each holds. Open one, tick what you want, and import it.",
+    "empty": "No repositories to import from yet. Root adds them under Admin › Settings › Git repositories, with the Read use.",
+    "emptyRoot": "Add one under <link>Git repositories</link>, with the Read use.",
+    "columns": {
+      "name": "Repository",
+      "where": "Address",
+      "branch": "Branch",
+      "read": "Last read",
+      "items": "Items",
+      "importable": "Can be imported",
+      "imported": "Imported"
+    },
+    "neverRead": "Not read yet",
+    "lastRead": "<time></time> · {commit}",
+    "readFailed": "Read failed",
+    "errors": {
+      "refused": "the host refused, or the token can't see the repository",
+      "notFound": "the repository or its branch wasn't found",
+      "unreachable": "the host couldn't be reached",
+      "protocol": "the host didn't answer as a git server does",
+      "tooLarge": "it's over the limits: at most 5,000 files and 50 MiB",
+      "hostNotListed": "its host isn't on the list imports may fetch from",
+      "token": "its token can't be read: ask root to save it again",
+      "address": "its address is refused now: root can check it under Git repositories"
+    },
+    "crumb": "External sources",
+    "readAt": "Read <time></time>, commit {commit}.",
+    "notRead": "Not read yet: Refresh reads it.",
+    "couldntRead": "Couldn't read this repository <time></time>: {reason}.",
+    "refresh": "Refresh",
+    "refreshed": "Read again.",
+    "notKept": "Root changed this repository while it was being read, so nothing was kept. Refresh again.",
+    "open": "Open {name} on its host (opens in a new tab)",
+    "openItem": "Open {path} on its host (opens in a new tab)",
+    "filters": {
+      "label": "Filter the items",
+      "type": "Type",
+      "allTypes": "All types",
+      "state": "State",
+      "allStates": "All states",
+      "search": "Name or path",
+      "apply": "Filter",
+      "option": "{label} ({count})"
+    },
+    "states": {
+      "can": "Can be imported",
+      "cant": "Can't be imported",
+      "imported": "Imported",
+      "changed": "Update available"
+    },
+    "table": {
+      "label": "Items in {name}",
+      "choose": "Choose",
+      "type": "Type",
+      "name": "Name",
+      "path": "Path",
+      "licence": "Licence",
+      "state": "State"
+    },
+    "choose": "Choose {path}",
+    "noteWouldAdmit": "A permission note would let it in.",
+    "importedAs": "Imported as {name}",
+    "released": "released as {name}",
+    "none": "Nothing here: no skills, agents, commands, rules or MCP servers where they're looked for.",
+    "noMatch": "No item matches these filters.",
+    "import": "Import…",
+    "importHint": "Ticked items open in Import, at the scope step. Each is checked again there.",
+    "page": "Page {page} of {pages}",
+    "previous": "Previous",
+    "next": "Next",
+    "pages": "Pages",
+    "gone": {
+      "title": "No longer in the repository",
+      "intro": "Imported from paths the repository no longer has: renamed, moved or removed there."
+    },
+    "fromImport": "Or browse root's <link>External sources</link>, the repositories it linked for reading.",
+    "where": "{where} · {branch}"
   }
 }

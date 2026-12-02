@@ -152,6 +152,7 @@ So one importer covers them all: **import from a git repository**. skills.sh its
 
 **Out** (and where it goes instead):
 - **Following the source's changes.** 155.
+- **Browsing what root's registered repositories hold, and importing from there.** [201](../201-browse-import-sources/SPEC.md).
 - **Importing from another Ronne instance.** That's federation (§14.1), with release signing first.
 - **`rmk import` and an MCP tool.** The web first; a person can already `npx skills add` and then
   `rmk export` (038). Later, if asked.

@@ -55,6 +55,7 @@ export const PAGE_ROOTS = [
   "menu",
   "notifications",
   "reviews",
+  "sources",
   "styleguide",
   "submissions",
   "workspaces",

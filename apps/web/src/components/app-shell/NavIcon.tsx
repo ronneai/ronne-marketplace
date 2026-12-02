@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Boxes,
+  FolderGit2,
   House,
   Inbox,
   LayoutGrid,
@@ -30,6 +31,7 @@ const ICONS: Record<Name, LucideIcon> = {
   feedback: MessageSquarePlus,
   inbox: Inbox,
   propose: Plus,
+  sources: FolderGit2,
 };
 
 /** A nav item's icon (119), by the name `nav.ts` gives it. Decorative: the link has its name. */

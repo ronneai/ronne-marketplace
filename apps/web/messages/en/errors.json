@@ -203,6 +203,7 @@
   "ImportHostNotListedError": "Imports can't fetch from {host}: ask root to add it under Imports.",
   "ImportPathInvalidError": "The path is a folder inside the repository, such as skills/pdf.",
   "ImportRepositoryNotReadableError": "That repository is linked for pushing only: ask root to allow reading from it.",
+  "ImportSourceNotFoundError": "Not a source: root hasn't linked that repository for reading.",
   "ImportFetchFailedError": "{reason, select, notFound {Couldn't read this repository: it, or the branch, tag or commit, wasn't found. If it's private, ask root to add it under Git repositories.} refused {Couldn't read this repository: the host refused. If it's private, ask root to add it under Git repositories.} tooLarge {This repository is over the limits: at most 5,000 files and 50 MiB.} unreachable {Couldn't reach the repository's host. Try again later.} other {The host didn't answer as a git server does.}}",
   "ImportSourceChangedError": "The repository changed since you looked: look again, then import.",
   "ImportItemRefusedError": "{reason, select, missing {{item} isn't in the repository any more.} licence {{item} has no licence this instance accepts.} description {{item} has no description: write one to import it.} other {{item} can't be read as an item.}}",

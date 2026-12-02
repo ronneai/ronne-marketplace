@@ -289,6 +289,10 @@ export const HELP = {
   "import-provenance": {
     href: docsHref("import", "provenance"),
   },
+  // External sources (201), beside the page's title.
+  "import-browse": {
+    href: docsHref("import", "browse"),
+  },
   "settings-imports": {
     href: docsHref("settings", "imports"),
   },

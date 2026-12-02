@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { parseFrontmatter, scopeRefFrom } from "@ronneai/core";
@@ -24,7 +25,11 @@ import type { GitTarget } from "../../../git/git-http";
 import { type GitRemote, GitRemoteError, type GitSnapshot } from "../../../git/git-remote";
 import type { StorageAdapter } from "../../../storage/storage-adapter";
 import { GitUrlRefusedError } from "../../git/exceptions/errors";
-import { type GitDeps, gitRemoteFor } from "../../git/services/git-repositories";
+import {
+  type GitDeps,
+  type GitRepositoryView,
+  gitRemoteFor,
+} from "../../git/services/git-repositories";
 import { can, canInSome, type Subject } from "../../identity/models/permissions";
 import type { CurrentUser } from "../../identity/models/user";
 import { mayImportInto } from "../../settings/models/import-policy";
@@ -55,8 +60,10 @@ import {
 import {
   findLicence,
   type LicenceFile,
+  type LicenceFinding,
   type LicenceVerdict,
   licenceVerdict,
+  setAsideOf,
 } from "../licences/find-licence";
 import { cleanImportFolders } from "../models/import-folders";
 import { type PermissionInput, parsePermission } from "../models/import-permission";
@@ -69,6 +76,7 @@ import {
   isLfsPointer,
   parseImportSource,
 } from "../models/import-source";
+import type { ListedItem, ReadFor } from "../models/source-listing";
 
 /**
  * Importing items from another marketplace's git repository (154). `previewImport` fetches the
@@ -143,8 +151,14 @@ const requireUser = (actor: ImportActor): CurrentUser => {
   return actor.user;
 };
 
-/** Whoever may import somewhere, as `who` reads: the page and the preview check this much. */
-const mayImportSomewhere = (who: "creators" | "moderators" | "root", user: Subject): boolean =>
+/**
+ * Whoever may import somewhere, as `who` reads: the page and the preview check this much, and so
+ * do import sources (201).
+ */
+export const mayImportSomewhere = (
+  who: "creators" | "moderators" | "root",
+  user: Subject,
+): boolean =>
   user.role === "root" ||
   (who !== "root" &&
     canInSome(user, who === "moderators" ? "submissions.review" : "submissions.create"));
@@ -154,14 +168,19 @@ const remoteFor = async (
   deps: ImportDeps,
   hosts: readonly string[],
   input: ImportSourceInput,
-): Promise<{ url: URL; remote: GitRemote; branch: string | null }> => {
+): Promise<{
+  url: URL;
+  remote: GitRemote;
+  branch: string | null;
+  repository: GitRepositoryView | null;
+}> => {
   if (input.repository) {
     const { repository, remote } = await gitRemoteFor(deps.git, input.repository);
     if (repository.use === "push") throw new ImportRepositoryNotReadableError();
     const url = new URL(repository.url);
     if (!hostListed(hosts, url)) throw new ImportHostNotListedError(hostOf(url));
     // Root's repository reads its own branch unless a ref is asked for.
-    return { url, remote, branch: repository.branch };
+    return { url, remote, branch: repository.branch, repository };
   }
   const parsed = parseImportSource(input.source ?? "");
   if (!parsed.ok)
@@ -171,6 +190,7 @@ const remoteFor = async (
     url: parsed.url,
     remote: deps.git.remote({ url: parsed.url, addresses: null, credential: null }),
     branch: null,
+    repository: null,
   };
 };
 
@@ -196,6 +216,8 @@ const fetchSnapshot = async (
 };
 
 type Listed = {
+  /** Root's repository read (152), as it was when the read began; null for a URL. */
+  repository: GitRepositoryView | null;
   url: string;
   ref: string;
   commit: string;
@@ -206,6 +228,10 @@ type Listed = {
   byKey: Map<string, RepositoryItem>;
   /** Each item's licence files, kept with the draft whatever the verdict (a permission note's too). */
   licenceFiles: Map<string, readonly LicenceFile[]>;
+  /** Each item's licence as its files say it, before root's list judges it (201 keeps this). */
+  findings: Map<string, LicenceFinding>;
+  /** Each item's fingerprint: the sha256 of its own files (201). */
+  fingerprints: Map<string, string>;
   skipped: ImportPreview["skipped"];
   leftOut: ImportPreview["leftOut"];
 };
@@ -236,6 +262,72 @@ const statementOf = (entry: Uint8Array | undefined): string | null => {
   return typeof value === "string" ? value : null;
 };
 
+/** A JSON value with its keys sorted, so the same server reads the same however it was written. */
+const canonical = (value: unknown): string =>
+  Array.isArray(value)
+    ? `[${value.map(canonical).join(",")}]`
+    : value !== null && typeof value === "object"
+      ? `{${Object.keys(value)
+          .sort()
+          .map(
+            (key) => `${JSON.stringify(key)}:${canonical((value as Record<string, unknown>)[key])}`,
+          )
+          .join(",")}}`
+      : JSON.stringify(value ?? null);
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+/**
+ * An MCP server's entry, found where the reader found it (`packages/core/src/read/repository.ts`):
+ * `mcpServers` when it's an object, else `servers`; or, in a plugin manifest, one of the objects of
+ * an `mcpServers` list. Null when it isn't there.
+ */
+const mcpEntryOf = (config: unknown, key: string): unknown => {
+  if (!isPlainObject(config)) return null;
+  const map = isPlainObject(config.mcpServers)
+    ? config.mcpServers
+    : isPlainObject(config.servers)
+      ? config.servers
+      : undefined;
+  if (map && Object.hasOwn(map, key)) return map[key];
+  for (const value of [config.mcpServers].flat())
+    if (isPlainObject(value) && Object.hasOwn(value, key)) return value[key];
+  return null;
+};
+
+/**
+ * An item's fingerprint (201): the sha256 of its own files, each with its path from the item's
+ * folder, length and bytes, in path order; an MCP server's is its entry in the config, keys sorted.
+ * The same item's files give the same fingerprint whatever else moved in the repository, so
+ * *Update available* means this item changed.
+ */
+const fingerprintOf = (files: readonly RepositoryFile[], item: RepositoryItem): string => {
+  const hash = createHash("sha256");
+  if (item.type === "mcp-server") {
+    const file = files.find((f) => f.path === item.path && !f.link);
+    let entry: unknown = null;
+    try {
+      entry = mcpEntryOf(file ? JSON.parse(text(file.bytes)) : null, item.key ?? "");
+    } catch {
+      entry = null;
+    }
+    hash.update(`mcp\0${canonical(entry)}`);
+    return hash.digest("hex");
+  }
+  const own =
+    item.type === "skill"
+      ? filesUnder(files, item.path)
+      : files
+          .filter((f) => f.path === item.path && !f.link)
+          .map((f) => ({ path: baseName(f.path), bytes: f.bytes }));
+  for (const file of [...own].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
+    hash.update(`${file.path}\0${file.bytes.byteLength}\0`);
+    hash.update(file.bytes);
+  }
+  return hash.digest("hex");
+};
+
 /** What a listing of the source holds, with each item's licence as root's list reads it. */
 const listSource = async (
   deps: ImportDeps,
@@ -245,7 +337,7 @@ const listSource = async (
 ): Promise<Listed> => {
   const path = importPath(input.path);
   if (path === null) throw new ImportPathInvalidError();
-  const { url, remote, branch } = await remoteFor(deps, hosts, input);
+  const { url, remote, branch, repository } = await remoteFor(deps, hosts, input);
   const snapshot = await fetchSnapshot(deps, remote, input.ref?.trim() || branch);
   const prefix = path === "" ? "" : `${path}/`;
   const leftOut: ImportPreview["leftOut"] = [];
@@ -273,6 +365,8 @@ const listSource = async (
   const items: ImportCandidate[] = [];
   const byKey = new Map<string, RepositoryItem>();
   const licenceFiles = new Map<string, readonly LicenceFile[]>();
+  const findings = new Map<string, LicenceFinding>();
+  const fingerprints = new Map<string, string>();
   for (const item of listing.items) {
     const folder = item.type === "skill" ? item.path : parentOf(item.path);
     const entryPath =
@@ -288,6 +382,8 @@ const listSource = async (
     const key = keyOf(item);
     byKey.set(key, item);
     licenceFiles.set(key, finding.files);
+    findings.set(key, finding);
+    fingerprints.set(key, fingerprintOf(files, item));
     const source =
       item.key ?? (item.type === "skill" ? baseName(item.path) : baseName(item.path).split(".")[0]);
     items.push({
@@ -309,6 +405,7 @@ const listSource = async (
     });
   }
   return {
+    repository,
     url: url.href,
     ref: snapshot.ref,
     commit: snapshot.commit,
@@ -318,8 +415,61 @@ const listSource = async (
     items,
     byKey,
     licenceFiles,
+    findings,
+    fingerprints,
     skipped: listing.skipped.map((entry) => ({ path: entry.path, reason: entry.reason })),
     leftOut,
+  };
+};
+
+/**
+ * A `read` repository's items as an import source keeps them (201): the whole repository at its
+ * own branch, through the same reader, host list and limits as a preview, each item with its
+ * licence as its files say it and its fingerprint. `readFor` is the repository as the read found it
+ * when it began, so a listing is kept only while it still is. The caller checks who may read and
+ * counts the look.
+ */
+export const readSourceItems = async (
+  deps: ImportDeps,
+  repositoryId: string,
+  policy: { licences: readonly string[]; hosts: readonly string[] },
+): Promise<{ readFor: ReadFor; commit: string; items: ListedItem[] }> => {
+  const listed = await listSource(
+    deps,
+    { repository: repositoryId },
+    policy.licences,
+    policy.hosts,
+  );
+  const repository = listed.repository;
+  if (!repository) throw new Error("A source is one of root's repositories");
+  const items = await Promise.all(
+    listed.items.map(async (candidate): Promise<ListedItem> => {
+      const finding = listed.findings.get(candidate.key);
+      const kept = finding?.files[0];
+      return {
+        key: candidate.key,
+        type: candidate.type,
+        format: candidate.format,
+        path: candidate.path,
+        plugin: candidate.plugin,
+        foundBy: candidate.foundBy,
+        name: candidate.name,
+        needsDescription: candidate.needsDescription,
+        fingerprint: listed.fingerprints.get(candidate.key) ?? "",
+        licence: {
+          from: finding?.from ?? null,
+          expression: finding?.expression ?? null,
+          unknown: finding?.unknown ?? [],
+          sha256: kept ? await sha256(kept.text) : null,
+          setAside: setAsideOf(finding?.files ?? []),
+        },
+      };
+    }),
+  );
+  return {
+    readFor: { url: repository.url, hostKind: repository.hostKind, branch: repository.branch },
+    commit: listed.commit,
+    items,
   };
 };
 
@@ -374,9 +524,8 @@ const readItem = (
   const options = { itemName };
   if (item.type === "skill") return readSkill(filesUnder(listed.files, item.path), options);
   if (item.type === "mcp-server") {
-    const config = file ? (JSON.parse(text(file.bytes)) as Record<string, unknown>) : {};
-    const servers = (config.mcpServers ?? config.servers ?? {}) as Record<string, unknown>;
-    return readMcpServer(item.key ?? "", servers[item.key ?? ""], options);
+    const key = item.key ?? "";
+    return readMcpServer(key, mcpEntryOf(file ? JSON.parse(text(file.bytes)) : null, key), options);
   }
   if (!packageFile) throw new Error("no file");
   if (item.type === "agent")
@@ -436,10 +585,8 @@ const draftFiles = (
   return files;
 };
 
-const sha256 = async (value: string): Promise<string> => {
-  const { createHash } = await import("node:crypto");
-  return createHash("sha256").update(value, "utf8").digest("hex");
-};
+const sha256 = async (value: string): Promise<string> =>
+  createHash("sha256").update(value, "utf8").digest("hex");
 
 /**
  * Makes a draft of each item chosen (154), as the person, in the scope they may import into: the
@@ -536,8 +683,11 @@ export const importItems = async (
     const provenance = {
       sourceUrl: listed.url,
       sourcePath: candidate.path + (item.key ? `#${item.key}` : ""),
-      ref: input.ref?.trim() || null,
+      // From root's repository, its own branch unless a ref was asked for (201 tells two
+      // registrations of one URL apart by it).
+      ref: input.ref?.trim() || listed.repository?.branch || null,
       commit: listed.commit,
+      fingerprint: listed.fingerprints.get(choice.key) ?? null,
       license: licence.license,
       licenseSha256: licenceFile ? await sha256(licenceFile.text) : null,
       licenseSetAside: licence.setAside.flatMap((file) => file.lines),

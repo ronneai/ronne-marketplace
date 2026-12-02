@@ -20,17 +20,27 @@ export const Panel = ({
 
 export const PageHeader = ({
   title,
+  titleAside,
   description,
   actions,
 }: {
   title: ReactNode;
+  /** Beside the title, outside the heading, such as a link to what it names (201). */
+  titleAside?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
 }) => {
   return (
     <header className="flex flex-wrap items-start justify-between gap-4 pb-6">
       <div className="grid min-w-0 gap-1">
-        <h1 className="type-page-title break-words text-fg">{title}</h1>
+        {titleAside ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <h1 className="type-page-title break-words text-fg">{title}</h1>
+            {titleAside}
+          </div>
+        ) : (
+          <h1 className="type-page-title break-words text-fg">{title}</h1>
+        )}
         {description ? <p className="text-sm text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

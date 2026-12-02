@@ -423,6 +423,10 @@
     "question": "De onde isto veio?",
     "answer": "O repositório, a pasta e o commit de onde foi importado, a licença encontrada lá e as linhas que a verificação da licença deixou de lado. Uma nota de permissão mostra quem permitiu um item sem licença, e como."
   },
+  "import-browse": {
+    "question": "O que são fontes externas?",
+    "answer": "Os repositórios git do root com o uso Ler. Cada um mostra o que o Ronne encontrou na última leitura: cada item com a licença, se você pode importá-lo e o que já foi importado, marcado com Atualização disponível quando os arquivos dele mudaram na fonte. Marque itens e clique em Importar… para trazê-los como rascunhos."
+  },
   "settings-imports": {
     "question": "O que ativar as importações faz?",
     "answer": "Quem você escolher pode importar itens de repositórios git e marketplaces de plugins nos hosts listados, como rascunhos com uma licença da lista. Cada rascunho é revisado e verificado como qualquer outro antes do lançamento."

@@ -13,7 +13,7 @@ import { loadShell } from "./shell";
  * which `loadShell` checks.
  */
 const AppLayout = async ({ children }: { children: ReactNode }) => {
-  const { user, theme, navCounts, unread, workspaces, folded, closedGroups, current } =
+  const { user, theme, navCounts, navShown, unread, workspaces, folded, closedGroups, current } =
     await loadShell();
   const notice = await visibleNotice();
   const newer = await updateAvailable(await requestHeaders());
@@ -23,6 +23,7 @@ const AppLayout = async ({ children }: { children: ReactNode }) => {
       theme={theme}
       signOutAction={signOutFromMenu}
       navCounts={navCounts}
+      navShown={navShown}
       unread={unread}
       workspaces={workspaces}
       current={current}

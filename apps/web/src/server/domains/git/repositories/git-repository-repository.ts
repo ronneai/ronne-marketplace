@@ -34,13 +34,16 @@ export interface GitRepositoryRepository {
   insert(row: GitRepositoryFields & { id: string; createdBy: string; now: Date }): Promise<void>;
   /**
    * Saves an edit. `resetVisibility` sets the visibility back to `unknown`, unread: the URL or the
-   * host changed, so what was read belongs to another repository.
+   * host changed, so what was read belongs to another repository. `forgetListing` deletes its
+   * import source listing (201): the URL, the host or the branch changed, so what was listed is
+   * another repository's, or another branch's.
    */
   update(
     id: string,
     fields: GitRepositoryFields,
     now: Date,
     resetVisibility?: boolean,
+    forgetListing?: boolean,
   ): Promise<void>;
   remove(id: string): Promise<boolean>;
   /**
