@@ -331,6 +331,6 @@ was planned:
 | [202](operations/202-system-status/SPEC.md) | System status page | operations | M34 | done |
 | [203](operations/203-service-probes/SPEC.md) | Services Ronne reaches | operations | M34 | done |
 | [204](operations/204-system-history/SPEC.md) | System history and charts | operations | M34 | specified |
-| [202](catalogue/202-search-engine-settings/SPEC.md) | Search engine settings and a shared index | catalogue | M22 | specified |
-| [203](catalogue/203-opensearch-elasticsearch/SPEC.md) | OpenSearch and Elasticsearch connector | catalogue | M22 | specified |
-| [204](catalogue/204-solr-search/SPEC.md) | Solr connector | catalogue | M22 | specified |
+| [203](catalogue/203-search-engine-settings/SPEC.md) | Search engine settings and a shared index | catalogue | M22 | specified |
+| [204](catalogue/204-opensearch-elasticsearch/SPEC.md) | OpenSearch and Elasticsearch connector | catalogue | M22 | specified |
+| [205](catalogue/205-solr-search/SPEC.md) | Solr connector | catalogue | M22 | specified |

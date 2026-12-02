@@ -1,4 +1,4 @@
-# 202 — Plan
+# 203 — Plan
 
 > Spec: [SPEC.md](./SPEC.md)
 
@@ -11,7 +11,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 ## Tasks
 
 - [ ] **1. Decision.** MVP.md §15's "Global search" row and §9.4's "Search" row say an external
-  engine is optional (Decision 1); `docs/features/README.md` and M22 list 202.
+  engine is optional (Decision 1); `docs/features/README.md` and M22 list 203.
   *Done when:* the docs say this, and `pnpm docs:check` and `pnpm witness:check` pass.
 
 - [ ] **2. The conformance suite.** `searchIndexContract(adapter)` in `server/domains/search/`,

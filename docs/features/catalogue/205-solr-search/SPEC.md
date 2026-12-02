@@ -1,10 +1,10 @@
-# 204 — Solr connector
+# 205 — Solr connector
 
-> Milestone: M22 · Depends on: 202, 142, 144 · Design: [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Global search") · Contracts: none changed
+> Milestone: M22 · Depends on: 203, 142, 144 · Design: [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Global search") · Contracts: none changed
 
 ## Goal
 
-A connector for Apache Solr, so root can point Ronne's search at a Solr collection (202), with
+A connector for Apache Solr, so root can point Ronne's search at a Solr collection (203), with
 results that behave like the built-in engine's (142, 144).
 
 ## Scope
@@ -12,9 +12,9 @@ results that behave like the built-in engine's (142, 144).
 **In:**
 - **An adapter behind 142's port**, on Solr's JSON APIs with `fetch` (no client library).
 - **Versions:** Solr 9, and 10 if released when task 1 checks; SolrCloud and a standalone core alike
-  (the collection or core name is 202's index name).
+  (the collection or core name is 203's index name).
 - **The collection is the operator's, the fields are Ronne's:** the operator creates the collection
-  or core (with the `_default` configset, the install guide shows the command); when 202 saves,
+  or core (with the `_default` configset, the install guide shows the command); when 203 saves,
   Ronne adds its field type and fields through the Schema API, if missing, and a marker document
   (the instance id and the schema's version) that says the collection is Ronne's. A collection with
   documents and no marker is refused.
@@ -26,13 +26,13 @@ results that behave like the built-in engine's (142, 144).
   query's words escaped, never passed as Solr syntax; `fq` with the `terms` parser on the allowed
   workspaces, and on the workspace and the types; `rows` 1,000; the highlighter on `contents` for
   144's snippets.
-- **Updating:** `/update` with JSON for 202's batches (add, and delete by id), `commitWithin` 1 s,
+- **Updating:** `/update` with JSON for 203's batches (add, and delete by id), `commitWithin` 1 s,
   and a soft commit after a full build.
 - **Authentication:** basic (Solr's Basic Authentication plugin); no credentials when the
   operator's Solr has none and the address is one they allowed.
-- **Errors mapped** to 202's kinds.
-- **Tests:** the conformance suite (202) against a real Solr (the official `solr` image, Apache-2.0)
-  in CI, in the same job as 203's.
+- **Errors mapped** to 203's kinds.
+- **Tests:** the conformance suite (203) against a real Solr (the official `solr` image, Apache-2.0)
+  in CI, in the same job as 204's.
 
 **Out** (and where it goes instead):
 - **Creating the collection or core:** the operator's (Solr's Collections API needs admin rights a
@@ -46,7 +46,7 @@ results that behave like the built-in engine's (142, 144).
   a fuzzy word and a prefix word are scored without Solr's term statistics, so they rank below an
   exact match of the same word; highlighting marks Solr's matches.
 - **A schema that changes in a later Ronne:** new fields are added; a field whose type changes gets
-  a new name (`contents_v2`), and 202's rebuild fills it, as Solr can't change a field in place.
+  a new name (`contents_v2`), and 203's rebuild fills it, as Solr can't change a field in place.
 
 ## Edge cases
 
@@ -62,7 +62,7 @@ results that behave like the built-in engine's (142, 144).
 - **Admin › Search engine** (`admin#search`): connecting Solr, creating the collection, the
   versions, credentials, and the differences above.
 - **Install guide:** the `solr create` command and the fields for a classic schema.
-- Helpers: none new (202's).
+- Helpers: none new (203's).
 
 ## Acceptance criteria
 
