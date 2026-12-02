@@ -192,6 +192,9 @@
     "198": "items",
     "199": "platform",
     "200": "identity",
-    "201": "export-import"
+    "201": "export-import",
+    "202": "operations",
+    "203": "operations",
+    "204": "operations"
   }
 }

@@ -95,6 +95,17 @@ the instance allows and what each tier means, and a project can adjust the tiers
 |---|
 | [M33 — Model and effort per AI tool](M33-model-and-effort-per-ai-tool.md) |
 
+## Planned on 2026-12-02
+
+Root can see how the instance is doing from inside Ronne (owner, 2026-12-02): the process and its
+machine, the database, storage and jobs, the services around it, and a week of history. Root only;
+services are checked over the network, never through the Docker socket. Built in this order: 202 →
+203 → 204.
+
+| Milestone |
+|---|
+| [M34 — System monitoring](M34-system-monitoring.md) |
+
 ## Outside the milestones
 
 | Milestone |
