@@ -52,7 +52,7 @@ design, 101). OpenTelemetry sends its numbers to a collector that root may not h
 
 ### The panels
 
-Each panel is read on its own, with its own deadline: 2 seconds, and 4 for the whole page. A panel
+Each panel is read on its own, with its own deadline of 2 seconds, and all five are read at once, so the page waits for the slowest and never more than 2 seconds. A panel
 that fails or times out shows "Couldn't read this" with a stable code, and the others still show.
 The server logs the reason (`system.panel_failed`, 100), never the page.
 

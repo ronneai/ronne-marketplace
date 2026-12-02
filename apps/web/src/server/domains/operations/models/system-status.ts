@@ -80,3 +80,25 @@ export type JobsPanel = {
   schedulerOff: boolean;
   jobs: JobView[];
 };
+
+/** A figure's state: amber and red are for warnings and errors only (032). */
+export type Level = "ok" | "warning" | "error";
+
+/** Why a panel couldn't be read: it took too long, or it threw. The reason is in the log, never here. */
+export type PanelFailure = "timeout" | "failed";
+
+/** One panel, read on its own: its data and the level of each figure that has a threshold. */
+export type Panel<T, L extends string = never> =
+  | { ok: true; data: T; levels: Record<L, Level> }
+  | { ok: false; code: PanelFailure };
+
+/** Everything Admin › System shows (202), read at `at`. */
+export type SystemStatus = {
+  at: string;
+  instance: Panel<InstancePanel, "eventLoop">;
+  host: Panel<HostPanel>;
+  database: Panel<DatabasePanel, "latency">;
+  storage: Panel<StoragePanel, "writable" | "space">;
+  /** Each job's level, by name. */
+  jobs: Panel<JobsPanel, string>;
+};

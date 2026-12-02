@@ -196,6 +196,11 @@ export const EVENTS = {
     fields: ["outboxId", "template", "reason"],
   },
   "job.failed": { level: "error", msg: "Job failed", fields: ["job", "ms", "err"] },
+  "system.panel_failed": {
+    level: "warn",
+    msg: "A System panel could not be read",
+    fields: ["panel", "code", "err"],
+  },
   "log.level_invalid": {
     level: "warn",
     msg: "LOG_LEVEL isn't one of debug, info, warn or error: using info",

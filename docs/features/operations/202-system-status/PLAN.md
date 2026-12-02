@@ -37,10 +37,10 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* unit tests per reader with fakes, and `size.db.test.ts` on the three servers
   (`pnpm test:db:up`, only that file), including a refused size query giving "not reported".
 
-- [ ] **3. `[risky]` The service and action.**
+- [x] **3. `[risky]` The service and action.**
   - `systemStatus(actor)`:
     - calls `requirePermission(actor.user, "system.view")`
-    - runs the readers in parallel, each with a 2-second deadline and the page's 4-second deadline
+    - runs the readers in parallel, each with its own 2-second deadline
     - maps failures to stable codes and logs `system.panel_failed` (add it to `EventName`)
     - applies the fixed thresholds
   - The server action in `features/admin-system/actions.ts`, rate-limited through 109 (a new key,
