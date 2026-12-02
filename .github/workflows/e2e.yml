@@ -11,6 +11,10 @@ on:
         description: '"false" skips the tests (a documentation-only or draft pull request); anything else runs them'
         type: string
         default: "true"
+      devices:
+        description: '"pull-request" runs the phone tests on the iPhone (WebKit) only; "all" (the default) on the Pixel and the tablet too (playwright.config.ts)'
+        type: string
+        default: all
 
 permissions:
   contents: read
@@ -91,6 +95,8 @@ jobs:
       # (apps/web/e2e). Each half has its own instance: no test relies on another's data.
       - run: pnpm test:e2e --shard=${{ matrix.shard }}/2
         if: inputs.run != 'false'
+        env:
+          RONNE_E2E_DEVICES: ${{ inputs.devices }}
       # The phone sweep's reports (065): pages that scroll sideways and controls under 44px.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && inputs.run != 'false' }}

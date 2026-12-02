@@ -17,6 +17,12 @@ const instances: {
   nojs: Instance & { dir: string };
 } = JSON.parse(process.env.RONNE_E2E_INSTANCE);
 
+// On a pull request, CI runs the phone tests on the iPhone (WebKit) only: the Pixel and the tablet
+// are both Chromium, and the three took 56% of the run. `main`, the nightly and releases run all
+// three (e2e.yml's `devices`). Locally every project runs.
+const PULL_REQUEST_SKIPS = new Set(["phone", "tablet"]);
+const allDevices = process.env.RONNE_E2E_DEVICES !== "pull-request";
+
 const server = (instance: Instance, url: string) => ({
   // The next binary directly: through `pnpm exec`, the stop signal didn't reach the server and the
   // run never ended. `exec` keeps it so; its output goes to a file the end of the run reads for
@@ -83,7 +89,7 @@ export default defineConfig({
         javaScriptEnabled: false,
       },
     },
-  ],
+  ].filter((project) => allDevices || !PULL_REQUEST_SKIPS.has(project.name)),
   webServer: [
     server(instances.main, "/api/health"),
     // Health answers 503 until setup, so the blank instances are ready when the setup page is.

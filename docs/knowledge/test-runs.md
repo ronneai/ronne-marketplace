@@ -32,7 +32,7 @@ run included), so a release is checked as fully as before.
 |---|---|---|---|---|---|
 | `ci.yml`: lint, typecheck, tests, build; witness; licenses and audit | ✓ | ✓ | ✓ | licenses and audit | ✓ |
 | CodeQL | ✓ | ✓ | ✓ | weekly | — |
-| End-to-end, two halves (`e2e.yml`) | — | ✓ | ✓ | ✓ | ✓ |
+| End-to-end, two halves (`e2e.yml`) | — | ✓, phones on the iPhone only | ✓ | ✓ | ✓ |
 | Database servers (`database.yml`) | — | the scope below | all | all | all |
 | Git server (`database.yml`'s `Git server tests`, 152) | — | ✓ | ✓ | ✓ | ✓ |
 | Docker image (`image.yml`) | — | amd64, when its files change | both architectures | both, scanned | both |
@@ -81,6 +81,12 @@ dry run again.
 - **End-to-end** (`e2e.yml`): two jobs in parallel, `pnpm test:e2e --shard=1/2` and `--shard=2/2`, each with
   its own build and instance. The required check "End-to-end (Chromium)" is a small job that passes
   when both halves did. Locally the halves took 1.6 and 1.1 min.
+- **The phone tests run on the iPhone (`phone-webkit`) only** (`RONNE_E2E_DEVICES=pull-request`,
+  e2e.yml's `devices`). On 2026-12-01 the halves took 10–12 minutes on one worker, and the 58
+  phone tests, run on three devices, were 56% of it. The Pixel (`phone`) and the tablet are both
+  Chromium; WebKit is the engine that differs. They run on `main`, every night and in releases, so
+  a layout broken only on Chromium touch or at the tablet's 768px shows there, a day later at
+  most. Locally every device runs.
 - Documentation-only pull requests skip all of it (`docs-only.js`); the required checks still report.
 
 Pushes to `main`, the nightly and weekly runs, releases and manual runs run **every** database test
@@ -136,10 +142,20 @@ between.** JavaScript that runs on both ends runs between them, and the server's
 ## How a database test gets its database
 
 On a server, `createTestDb()` (`apps/web/src/server/db/testing/test-db.ts`) migrates **one
-database per test file** and puts it back to just migrated before each test: every table emptied
-and the migrations' own rows put back, on new connections, and migrated afresh when a test changed
-the schema (tables, columns, indexes, constraints, triggers or the database's settings). On MySQL
-that took the full run from about 450 s to about 105 s. What follows from it:
+database per Vitest worker** and puts it back to just migrated before each test: every table
+emptied and the migrations' own rows put back, on new connections, and migrated afresh when a test
+changed the schema (tables, columns, indexes, constraints, triggers or the database's settings).
+On MySQL one database per test file instead of per test took the full run from about 450 s to
+about 105 s (112).
+
+By 2026-12-01 there were 233 files and a MySQL run took 9.8 minutes, about 60% of it migrating a
+database for each file (about 4 s each on CI's MySQL; 1.6 s on MariaDB, 0.6 s on PostgreSQL). Now
+the global setup names the run (`startTestDbRun`), each file's end puts its database back to just
+migrated and leaves its name for the worker's next file (`releaseSharedTestDb`, a file in the
+system's temporary folder), and the run's teardown drops them all. A file that stops halfway
+leaves no name, so the next file migrates a new database. PostgreSQL empties its tables with
+`delete`, not `truncate`: on tables this small, `truncate` took 179 ms a reset and `delete` 47 ms.
+What follows from it:
 
 - **End every transaction a test starts.** One left open holds its connection and its locks. The
   next test then gets a newly migrated database, and on PostgreSQL the held one is left, named on
@@ -148,9 +164,15 @@ that took the full run from about 450 s to about 105 s. What follows from it:
   closes the first one's pool (a handle from `beforeAll` too). A test that needs two at once, or
   one for the whole file, asks for `{ fresh: true }`; migration tests ask for `{ migrate: false }`.
   Both get a database of their own, which `cleanup()` drops.
-- Shared databases are dropped after their file. An interrupted run leaves its databases behind:
-  the next run's global setup (`db-global-setup.ts`) drops the `ronne_test_*` ones older than two
-  hours.
+- **A file starts where the last one in its worker left off: just migrated.** Nothing a file
+  writes reaches the next, as nothing a test writes reaches the next test.
+- Shared databases are `ronne_test_<run>_<id>` and dropped when the run ends. An interrupted run
+  leaves its databases behind: the next run's global setup (`db-global-setup.ts`) drops the
+  `ronne_test_*` ones older than two hours, by the time in the first id.
+- **A test that migrates databases itself needs a timeout that fits**: about 4 s each on CI's
+  MySQL, more as migrations are added. `restore.db.test.ts` restores into up to seven new
+  databases in one test and timed out at Vitest's 30 s on busy runners (six of the eight failed
+  database runs before 2026-12-01), so its tests have two minutes.
 
 ## repo-tools' tests aren't cached
 

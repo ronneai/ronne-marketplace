@@ -5,7 +5,7 @@ import { createDb, type Db } from "../create-db";
 import { toDbDate } from "../dates";
 import { getAppDb } from "../instance";
 import { MIGRATION_TABLE } from "../migrate";
-import { createTestDb, dropStaleTestDbs, type TestDb } from "./test-db";
+import { createTestDb, dropStaleTestDbs, releaseSharedTestDb, type TestDb } from "./test-db";
 
 /** The test databases on the server of `admin`. */
 const serverDbNames = async (admin: Db) =>
@@ -187,6 +187,22 @@ describe("createTestDb", () => {
     const next = await open();
     expect(await tables(next)).toEqual(expect.arrayContaining(["plugin_feeds"]));
     expect(await tables(next)).not.toContain("probe_extra");
+  });
+
+  it("hands the worker's next file the same database, just migrated, without migrating again", async () => {
+    const first = await open();
+    if (first.dialect === "sqlite") return;
+    await addUser(first, "01TESTDB000000000000000002");
+    await first.db.updateTable("workspaces").set({ name: "changed" }).execute();
+    await first.cleanup();
+    // As db-setup.ts does after a file.
+    await releaseSharedTestDb();
+    const next = await open();
+    expect(next.url).toBe(first.url);
+    expect(await next.db.selectFrom("user").select("id").execute()).toEqual([]);
+    expect(await next.db.selectFrom("workspaces").select(["id", "name"]).execute()).toEqual([
+      { id: GLOBAL_WORKSPACE_ID, name: "global" },
+    ]);
   });
 
   it("gives a database of its own with fresh: true, so a test can hold two", async () => {

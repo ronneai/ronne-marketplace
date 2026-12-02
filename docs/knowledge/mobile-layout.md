@@ -39,7 +39,9 @@ follow them and how to check them. The work is planned in
   - `phone`: Chromium as a Pixel 7.
   - `phone-webkit`: WebKit as an iPhone 15, so iOS Safari behaviour shows up.
   - `tablet`: Chromium at 768×1024 with touch.
-  They only run `*.mobile.e2e.ts` files. To run one project: `pnpm --filter @ronneai/web exec
+  They only run `*.mobile.e2e.ts` files. On a pull request CI runs only `phone-webkit`: `phone`
+  and `tablet` run on `main`, every night and in releases ([test-runs.md](test-runs.md)), so a
+  layout that breaks only on them shows there, not on the pull request. To run one project: `pnpm --filter @ronneai/web exec
   playwright test --project phone` after a build. The first time, run
   `pnpm --filter @ronneai/web exec playwright install chromium webkit`.
 - **The sweep** (`e2e/mobile-sweep.mobile.e2e.ts`) opens every page in `e2e/pages.ts` as each role,
