@@ -19,7 +19,8 @@
     "docs": "Documentation",
     "propose": "Propose item",
     "feedback": "Send feedback",
-    "inbox": "Feedback"
+    "inbox": "Feedback",
+    "system": "System"
   },
   "sidebar": {
     "label": "Sidebar",

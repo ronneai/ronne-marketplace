@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { SystemLink } from "@/features/admin-system/SystemLink";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import type { Theme } from "@/features/theme/theme";
@@ -33,6 +34,7 @@ export const AppShell = ({
   navCounts,
   navShown,
   unread = 0,
+  systemLink = false,
   workspaces = [],
   current = null,
   folded = false,
@@ -52,6 +54,8 @@ export const AppShell = ({
   navShown?: Partial<Record<NavShown, boolean>>;
   /** How many notifications are unread (139): the bell's badge. */
   unread?: number;
+  /** Root holds `system.view` (202): the System link beside the bell. */
+  systemLink?: boolean;
   /** The workspaces the switcher lists (119). */
   workspaces?: ShellWorkspace[];
   /** The current workspace (120), or null for All workspaces. */
@@ -103,6 +107,7 @@ export const AppShell = ({
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {user ? (
                 <>
+                  {systemLink ? <SystemLink /> : null}
                   <NotificationBell initialCount={unread} />
                   <div className="lg:hidden">
                     <MobileMenu

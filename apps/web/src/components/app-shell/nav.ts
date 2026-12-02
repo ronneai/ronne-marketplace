@@ -48,6 +48,7 @@ export type NavIcon =
   | "docs"
   | "feedback"
   | "inbox"
+  | "system"
   | "propose"
   | "sources";
 
@@ -180,6 +181,15 @@ export const NAV: NavItem[] = [
     permission: "feedback.manage",
     section: "/admin/feedback",
   },
+  // How the instance is doing (202), root's alone; also a link in the top bar.
+  {
+    href: "/admin/system",
+    key: "system",
+    group: "admin",
+    icon: "system",
+    permission: "system.view",
+    section: "/admin/system",
+  },
 ];
 
 /** + Propose item, above the groups (119): a new item, for those who can submit. */
@@ -198,6 +208,10 @@ const allowed = (user: ShellUser, item: NavItem) =>
   (item.permission in WORKSPACE_PERMISSIONS
     ? canInSomeShared(user, item.permission as WorkspacePermission)
     : can(user, item.permission as Exclude<Permission, WorkspacePermission>));
+
+/** Whether the user gets the System link in the top bar (202): root, who holds `system.view`. */
+export const canViewSystem = (user: ShellUser | null): boolean =>
+  !!user && can(user, "system.view");
 
 /** Whether the user gets + Propose item. */
 export const canPropose = (user: ShellUser | null): boolean => !!user && allowed(user, PROPOSE);

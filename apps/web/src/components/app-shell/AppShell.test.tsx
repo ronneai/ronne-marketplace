@@ -18,7 +18,16 @@ const { WorkspaceSwitcher } = await import("./WorkspaceSwitcher");
 const { MobileMenu } = await import("./MobileMenu");
 
 import en from "../../../messages/en/shell.json";
-import { canPropose, groupNav, isCurrent, NAV, type NavItem, navFor, type ShellUser } from "./nav";
+import {
+  canPropose,
+  canViewSystem,
+  groupNav,
+  isCurrent,
+  NAV,
+  type NavItem,
+  navFor,
+  type ShellUser,
+} from "./nav";
 import { parseFolded, sidebarCookie } from "./sidebar-cookie";
 
 const GLOBAL = "00000000000000000000000000";
@@ -85,9 +94,10 @@ describe("navFor", () => {
       "Audit log",
       "Settings",
       "Feedback",
+      "System",
     ]);
     expect(navFor(ROOT).map((item) => item.href)).toEqual(
-      expect.arrayContaining(["/admin/users", "/admin/audit", "/admin/settings"]),
+      expect.arrayContaining(["/admin/users", "/admin/audit", "/admin/settings", "/admin/system"]),
     );
   });
 
@@ -162,7 +172,7 @@ describe("groupNav", () => {
       ["Discover", ["Home", "Catalogue", "Workspaces"]],
       ["Governance & reviews", ["Reviews", "Submissions"]],
       ["Tools", ["Documentation", "Send feedback"]],
-      ["Admin", ["Users", "Audit log", "Settings", "Feedback"]],
+      ["Admin", ["Users", "Audit log", "Settings", "Feedback", "System"]],
     ]);
     expect(grouped({ name: "N", email: "n@example.com", role: "user" })).toEqual([
       ["Discover", ["Home", "Catalogue", "Workspaces"]],
@@ -579,6 +589,30 @@ describe("AppShell", () => {
         <p>content</p>
       </AppShell>,
     );
+
+  it("gives the System link (202) to root alone, whatever a person's workspace roles", () => {
+    expect(canViewSystem(ROOT)).toBe(true);
+    for (const role of ["user", "moderator", "admin"] as const)
+      expect(canViewSystem(member({ [GLOBAL]: role }))).toBe(false);
+    expect(canViewSystem({ ...member({ mine: "admin" }), personal: "mine" })).toBe(false);
+    expect(canViewSystem(null)).toBe(false);
+  });
+
+  it("puts the System link (202) in the top bar, beside the bell, only when it's asked for", () => {
+    const withLink = render(ROOT, { systemLink: true });
+    const link = /<a [^>]*aria-label="System status"[^>]*>/;
+    expect(link.exec(withLink)?.[0]).toContain('href="/admin/system"');
+    // Before the bell, in the header, not only in the sidebar's Admin group.
+    const header = /<header[\s\S]*<\/header>/.exec(withLink)?.[0] ?? "";
+    expect(header.indexOf('aria-label="System status"')).toBeGreaterThan(-1);
+    expect(header.indexOf('aria-label="System status"')).toBeLessThan(
+      header.indexOf("Notifications"),
+    );
+    // Not for anyone it isn't passed for: no sign that the page exists.
+    expect(render(member({ [GLOBAL]: "user" }))).not.toContain('aria-label="System status"');
+    expect(render(ROOT)).not.toContain('aria-label="System status"');
+    expect(render(null, { systemLink: true })).not.toContain('aria-label="System status"');
+  });
 
   it("keeps the header, content and footer clear of a phone's notch and home indicator (065)", () => {
     const html = render(null);

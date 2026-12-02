@@ -137,6 +137,9 @@ export const E2E_USERS = {
   feedbackNoJs: "feedback-no-js@e2e.test",
   // Reads the inbox in Admin (127): a root of its own, who also sends three messages first.
   feedbackRoot: "feedback-root@e2e.test",
+  // Open Admin › System from the top bar (202): a root, and a moderator who sees no link and no page.
+  systemRoot: "system-root@e2e.test",
+  systemModerator: "system-moderator@e2e.test",
   // Reaches the hourly limit (127), and an account root erases after it sent feedback.
   feedbackLimit: "feedback-limit@e2e.test",
   feedbackErasable: "feedback-erasable@e2e.test",
@@ -419,6 +422,8 @@ export const E2E_NAMES: Record<keyof typeof E2E_USERS, string> = {
   feedbackSender: "Feedback Sender",
   feedbackNoJs: "Feedback No JS",
   feedbackRoot: "Feedback Root",
+  systemRoot: "System Root",
+  systemModerator: "System Moderator",
   feedbackLimit: "Feedback Limit",
   feedbackErasable: "Feedback Erasable",
   notificationsReader: "Nia Reader",
@@ -603,6 +608,7 @@ export const E2E_MODERATORS: readonly (keyof typeof E2E_USERS)[] = [
   "phoneWebkitModerator",
   "tabletModerator",
   "togetherModerator",
+  "systemModerator",
   "phoneTogetherModerator",
   "phoneWebkitTogetherModerator",
   "tabletTogetherModerator",
@@ -638,6 +644,7 @@ export const E2E_ROOTS: readonly (keyof typeof E2E_USERS)[] = [
   "tabletRoot",
   "noticeRoot",
   "feedbackRoot",
+  "systemRoot",
   "updatesRoot",
   "languageSettingsRoot",
   "mustChangeRoot",

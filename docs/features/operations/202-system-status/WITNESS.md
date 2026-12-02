@@ -54,3 +54,50 @@ Witnessed: 2026-12-02 16:42 EST, by a probe re-run. Commit: 31f0ba0e + working-t
 | 9 | The checks still pass | no | confirmed | `vitest run --project unit --project db src/features/admin-system src/server/domains/operations` → 7 files, 37 passed; `pnpm typecheck` → clean; `biome check --write` → no fixes left |
 
 **Overall:** met.
+
+## Task 4 — The page
+
+Witnessed: 2026-12-02 17:05 EST, by a fresh agent (adversarial). Commit: 2cb282bf + working-tree diff (`features/admin-system/`, `app/(app)/admin/system/page.tsx`, `adminSystem.json` ×3, `nav.ts`, `AppShell.tsx`, the layout and shell, `e2e/system.e2e.ts`). Machine: macOS 27.2.0, Node v26.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The page calls `notFound()` without `system.view`: signed out, a moderator and any non-root get a 404 that doesn't confirm the page exists | no | confirmed | `page.tsx` reads `getCurrentUser`, then `if (!me \|\| !can(me, "system.view")) notFound()` before any read; `permissions.ts:28` is root's alone; the e2e moderator test got 404. Same pattern as the other Admin pages. A signed-out request wasn't tried live |
+| 2 | The first render can't read around the rate limit, and a limit error doesn't crash the page | no | confirmed | The first read goes through `systemStatus(request)`, the same action and limiter; `toSystemRead` turns `SystemStatusLimitError` into `too_many` and the page shows a warning notice and no panels; other errors rethrow |
+| 3 | One component per panel, each failing on its own | no | confirmed | `panels.tsx` and `PanelCard.tsx`: a failed panel shows "Couldn't read this" and a code word while the others render; the unit tests "shows a panel that couldn't be read…" and "shows the five panels" pass |
+| 4 | Levels use tokens only, amber and red for warnings and errors, never colour alone | no | confirmed | `LevelBadge` renders `<Badge tone>` with the words "Warning" or "Problem" and nothing for ok; no raw colours; `SystemLink` uses the `accent`, `hairline`, `fg` and `focus` tokens |
+| 5 | Nothing secret is rendered | no | confirmed | Every rendered field read: instance, host, database, storage (the folder path is allowed by the spec) and jobs hold no connection string or environment value |
+| 6 | Refresh button, and a 30 s refresh only while the tab is visible, cleaned up on unmount | no | partly | `hooks.ts` is right by reading. **Gap:** no test covered the interval: removing the visibility guard, or the `clearInterval`, in a scratch copy left 15/15 passing |
+| 7 | The action is rate limited and wrapped in `serverAction` | no | confirmed | `actions.ts`; the `src/server/http` and `src/app` guard tests pass |
+| 8 | A nav entry in the Admin group, after Audit | no | confirmed | `nav.ts` adds `/admin/system` with `permission: "system.view"`, last in the group; the `navFor` and `groupNav` tests pass |
+| 9 | The top-bar link is beside the bell, named "System status", `aria-current` on the page, shown for `system.view` only | no | partly | `AppShell.tsx` renders it before the bell, outside `lg:hidden`; the e2e root test saw it with `aria-current="page"`, the moderator saw none. **Gaps:** the shell test passed the prop by hand and nothing tested the per-role condition, nor `aria-current` on a sub-path |
+| 10 | `adminSystem.json` in en, pt and fr, with matching keys and placeholders, and the namespace registered | no | confirmed | `src/i18n` tests pass; `shell.json` has `nav.system` in all three; `namespaces.ts` registers `adminSystem` |
+| 11 | Lint finds no raw text; typecheck and the component tests pass | no | confirmed | `biome check` on the changed paths → no fixes; `pnpm typecheck` green; `vitest --project unit` on admin-system, components, i18n, app, http → 1157 passed, 1 failed in a test that read a file another process created and deleted during the run, and passed on its own rerun |
+| 12 | The e2e test shows root opens the page from the top bar and sees the panels, and a moderator sees no link and gets a 404 | no | confirmed | `pnpm exec playwright test e2e/system.e2e.ts --project chromium` → 2 passed; the two new users are in `E2E_USERS`, `E2E_ROOTS` and `E2E_MODERATORS`; `/admin/system` is in the sweep list for root |
+
+**Overall:** not met. Rows 6 and 9 are behaviour no test protected.
+
+### Re-check 1
+
+Witnessed: 2026-12-02 17:20 EST, by a probe re-run. Commit: 2cb282bf + working-tree diff. Machine: macOS 27.2.0, Node v26.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 6 | The 30 s refresh runs only while the tab is visible and is cleaned up on unmount | no | confirmed | New `hooks.test.tsx` (fake timers, happy-dom): nothing is read before the first tick; a read every 30 s while visible; none while hidden; one at once when the tab is shown again (the page now does this, as the bell does); none after unmount. Mutation probes: removing the visibility guard fails "reads nothing on a tick while the tab is hidden"; removing the cleanup fails "reads at once when the tab is shown again…" and "stops reading once the page is gone"; the restored hook passes 8/8 |
+| 9 | The link's per-role condition and its `aria-current` | no | confirmed | `canViewSystem` in `nav.ts` is what `loadShell` uses; the test gives it to root alone (a user, a moderator and an admin of a workspace, an owner of a personal workspace and nobody are refused). `SystemLink` is current on `/admin/system` and `/admin/system/history`, and not on `/admin/systematic`, `/admin/users` or `/`. `vitest run --project unit src/features/admin-system src/components/app-shell` → 89 passed |
+
+**Overall:** met.
+
+### Re-check 2
+
+Witnessed: 2026-12-02 17:55 EST, by a probe re-run. Commit: 2cb282bf + working-tree diff. Machine: macOS 27.2.0, Node v26.
+
+The owner asked for the page to follow a mock (a strip of four vital signs, icon headers, bars). A re-run of the changed surface only; the probes were not widened.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 4 | Levels stay in tokens and in words after the redesign | no | confirmed | `Gauge` uses `bg-accent-strong`, `bg-warning` or `bg-error`, and carries its percentage in its `aria-label`; the vital signs repeat `LevelBadge`, so the page test counts four "Warning" badges and one "Problem" |
+| 5 | Nothing secret is added | no | confirmed | The vital signs read only the panels' data; no new field is fetched |
+| 11 | A new route segment doesn't break the telemetry allowlist | no | confirmed | `route-segments.test.ts` failed on `system` before; `ROUTE_SEGMENTS` now lists it, and the full unit run passes |
+| 12 | The e2e and the phone sweep still pass | no | confirmed | `playwright test e2e/system.e2e.ts --project chromium` → 2 passed; `mobile-sweep … --project phone -g "as root"` → 3 passed (en, pt, fr) |
+
+**Overall:** met.

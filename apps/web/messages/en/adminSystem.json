@@ -1,0 +1,138 @@
+{
+  "title": "System",
+  "link": "System status",
+  "intro": "What Ronne and the machine it runs on are doing right now. Only root sees this page.",
+  "refresh": "Refresh",
+  "refreshing": "Refreshing…",
+  "readLabel": "Last read",
+  "tooMany": "You’re refreshing too often. Try again in {seconds, plural, one {# second} other {# seconds}}.",
+  "readFailed": "Couldn’t read the status. Try Refresh.",
+  "couldNotRead": "Couldn’t read this",
+  "failure": {
+    "timeout": "It took too long to answer.",
+    "failed": "It failed. The server’s log has the reason."
+  },
+  "level": {
+    "warning": "Warning",
+    "error": "Problem"
+  },
+  "notReported": "Not reported",
+  "noLimit": "No limit",
+  "units": {
+    "B": "{value} B",
+    "KB": "{value} KB",
+    "MB": "{value} MB",
+    "GB": "{value} GB",
+    "TB": "{value} TB"
+  },
+  "uptime": {
+    "days": "{days}d {hours}h",
+    "hours": "{hours}h {minutes}min",
+    "minutes": "{minutes}min {seconds}s",
+    "seconds": "{seconds}s"
+  },
+  "instance": {
+    "title": "Instance",
+    "version": "Version",
+    "startedAs": "Started as",
+    "runtime": {
+      "docker": "Docker image",
+      "npm": "npm package",
+      "node": "From source"
+    },
+    "serviceManager": "Service manager",
+    "manager": {
+      "systemd": "systemd",
+      "launchd": "launchd",
+      "none": "None"
+    },
+    "node": "Node.js",
+    "copy": "This copy",
+    "copyValue": "{host}, process {pid}",
+    "uptime": "Uptime",
+    "memory": "Memory",
+    "memoryValue": "{rss} in use, heap {used} of {total}",
+    "cpu": "CPU",
+    "cpuValue": "{percent}% of one core",
+    "cpuFirst": "Measured from the next refresh",
+    "eventLoop": "Event-loop delay",
+    "eventLoopValue": "median {p50} ms, 99th percentile {p99} ms",
+    "eventLoopNone": "No sample yet",
+    "heap": "Heap",
+    "heapValue": "{used} of {total}"
+  },
+  "host": {
+    "title": "Host",
+    "system": "System",
+    "cpus": "CPUs",
+    "load": "Load average",
+    "memory": "Memory",
+    "memoryValue": "{used} used of {total}",
+    "container": "Container limits",
+    "containerValue": "Memory {memory}, CPU {cpu}",
+    "cores": "{cores, plural, one {# core} other {# cores}}",
+    "memoryOf": "of {total}",
+    "physical": "Physical memory"
+  },
+  "database": {
+    "title": "Database",
+    "server": "Server",
+    "latency": "Response time",
+    "latencyValue": "{ms} ms",
+    "migrations": "Migrations",
+    "migrationsValue": "{applied} applied, latest {latest}",
+    "size": "Size"
+  },
+  "storage": {
+    "title": "Storage",
+    "kind": "Kind",
+    "local": "Local disk",
+    "folder": "Folder",
+    "writes": "Writes",
+    "writable": "Working",
+    "notWritable": "Not writable",
+    "space": "Free space",
+    "spaceValue": "{free} of {total} ({percent}%)",
+    "published": "Published versions",
+    "publishedValue": "{count, plural, one {# version} other {# versions}}, {bytes}",
+    "capacity": "Disk capacity",
+    "usedValue": "{percent}% used"
+  },
+  "jobs": {
+    "title": "Scheduled jobs",
+    "off": "The scheduler is turned off (RONNE_JOBS), so nothing runs on its own.",
+    "name": {
+      "retention_purge": "Retention purge",
+      "skill_scan": "Security scan queue",
+      "update_check": "Update check",
+      "mail_outbox": "Email outbox"
+    },
+    "colJob": "Job",
+    "colLast": "Last run",
+    "colTook": "Took",
+    "colResult": "Result",
+    "never": "Not run yet",
+    "running": "Running now",
+    "ok": "OK",
+    "failed": "Failed",
+    "tookValue": "{ms} ms"
+  },
+  "kpi": {
+    "vitals": "Vital signs",
+    "memory": "Memory",
+    "memoryFree": "{free} free",
+    "load": "Load · {cpus, plural, one {# CPU} other {# CPUs}}",
+    "loadAvg": "1 minute average",
+    "loadRatio": "{ratio}× capacity",
+    "load5": "5 min: {value}",
+    "load15": "15 min: {value}",
+    "latency": "Latency",
+    "loopMedian": "event loop median",
+    "loopP99": "99th percentile: {ms} ms",
+    "dbMs": "Database {ms} ms",
+    "storage": "Storage",
+    "storageUsed": "{used} of {total} used",
+    "used": "{percent}% used",
+    "free": "free"
+  }
+}

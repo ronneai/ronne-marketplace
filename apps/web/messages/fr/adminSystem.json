@@ -1,0 +1,138 @@
+{
+  "title": "Système",
+  "link": "État du système",
+  "intro": "Ce que Ronne et la machine qui l’héberge font en ce moment. Seul root voit cette page.",
+  "refresh": "Actualiser",
+  "refreshing": "Actualisation…",
+  "readLabel": "Dernière lecture",
+  "tooMany": "Vous actualisez trop souvent. Réessayez dans {seconds, plural, one {# seconde} other {# secondes}}.",
+  "readFailed": "Impossible de lire l’état. Essayez Actualiser.",
+  "couldNotRead": "Impossible de lire ceci",
+  "failure": {
+    "timeout": "La réponse a pris trop de temps.",
+    "failed": "Échec. Le journal du serveur en donne la raison."
+  },
+  "level": {
+    "warning": "Attention",
+    "error": "Problème"
+  },
+  "notReported": "Non communiqué",
+  "noLimit": "Aucune limite",
+  "units": {
+    "B": "{value} o",
+    "KB": "{value} Ko",
+    "MB": "{value} Mo",
+    "GB": "{value} Go",
+    "TB": "{value} To"
+  },
+  "uptime": {
+    "days": "{days} j {hours} h",
+    "hours": "{hours} h {minutes} min",
+    "minutes": "{minutes} min {seconds} s",
+    "seconds": "{seconds} s"
+  },
+  "instance": {
+    "title": "Instance",
+    "version": "Version",
+    "startedAs": "Démarrée comme",
+    "runtime": {
+      "docker": "Image Docker",
+      "npm": "Paquet npm",
+      "node": "À partir du code source"
+    },
+    "serviceManager": "Gestionnaire de services",
+    "manager": {
+      "systemd": "systemd",
+      "launchd": "launchd",
+      "none": "Aucun"
+    },
+    "node": "Node.js",
+    "copy": "Cette copie",
+    "copyValue": "{host}, processus {pid}",
+    "uptime": "Durée de fonctionnement",
+    "memory": "Mémoire",
+    "memoryValue": "{rss} utilisés, tas {used} sur {total}",
+    "cpu": "CPU",
+    "cpuValue": "{percent} % d’un cœur",
+    "cpuFirst": "Mesuré à partir de la prochaine actualisation",
+    "eventLoop": "Délai de la boucle d’événements",
+    "eventLoopValue": "médiane {p50} ms, 99e centile {p99} ms",
+    "eventLoopNone": "Pas encore d’échantillon",
+    "heap": "Tas",
+    "heapValue": "{used} sur {total}"
+  },
+  "host": {
+    "title": "Hôte",
+    "system": "Système",
+    "cpus": "CPU",
+    "load": "Charge moyenne",
+    "memory": "Mémoire",
+    "memoryValue": "{used} utilisés sur {total}",
+    "container": "Limites du conteneur",
+    "containerValue": "Mémoire {memory}, CPU {cpu}",
+    "cores": "{cores, plural, one {# cœur} other {# cœurs}}",
+    "memoryOf": "sur {total}",
+    "physical": "Mémoire physique"
+  },
+  "database": {
+    "title": "Base de données",
+    "server": "Serveur",
+    "latency": "Temps de réponse",
+    "latencyValue": "{ms} ms",
+    "migrations": "Migrations",
+    "migrationsValue": "{applied} appliquées, la plus récente est {latest}",
+    "size": "Taille"
+  },
+  "storage": {
+    "title": "Stockage",
+    "kind": "Type",
+    "local": "Disque local",
+    "folder": "Dossier",
+    "writes": "Écriture",
+    "writable": "Fonctionne",
+    "notWritable": "Écriture impossible",
+    "space": "Espace libre",
+    "spaceValue": "{free} sur {total} ({percent} %)",
+    "published": "Versions publiées",
+    "publishedValue": "{count, plural, one {# version} other {# versions}}, {bytes}",
+    "capacity": "Capacité du disque",
+    "usedValue": "{percent} % utilisés"
+  },
+  "jobs": {
+    "title": "Tâches planifiées",
+    "off": "Le planificateur est désactivé (RONNE_JOBS) : rien ne s’exécute seul.",
+    "name": {
+      "retention_purge": "Purge de conservation",
+      "skill_scan": "File de l’analyse de sécurité",
+      "update_check": "Vérification des mises à jour",
+      "mail_outbox": "Boîte d’envoi des courriels"
+    },
+    "colJob": "Tâche",
+    "colLast": "Dernière exécution",
+    "colTook": "Durée",
+    "colResult": "Résultat",
+    "never": "Pas encore exécutée",
+    "running": "En cours",
+    "ok": "OK",
+    "failed": "Échec",
+    "tookValue": "{ms} ms"
+  },
+  "kpi": {
+    "vitals": "Signes vitaux",
+    "memory": "Mémoire",
+    "memoryFree": "{free} libres",
+    "load": "Charge · {cpus, plural, one {# CPU} other {# CPU}}",
+    "loadAvg": "moyenne sur 1 minute",
+    "loadRatio": "{ratio}× la capacité",
+    "load5": "5 min : {value}",
+    "load15": "15 min : {value}",
+    "latency": "Latence",
+    "loopMedian": "médiane de la boucle d’événements",
+    "loopP99": "99e centile : {ms} ms",
+    "dbMs": "Base de données {ms} ms",
+    "storage": "Stockage",
+    "storageUsed": "{used} sur {total} utilisés",
+    "used": "{percent} % utilisés",
+    "free": "libres"
+  }
+}

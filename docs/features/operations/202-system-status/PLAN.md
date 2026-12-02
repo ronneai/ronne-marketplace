@@ -52,7 +52,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   - A test serialises the result of a fully configured instance and finds no URL credentials,
     environment values, secrets or tokens.
 
-- [ ] **4. `[risky]` The page.**
+- [x] **4. `[risky]` The page.**
   - `app/(app)/admin/system/page.tsx`: `notFound()` without `system.view`.
   - `features/admin-system/`: one component per panel, levels in the design tokens (amber and red
     only for warnings and errors), Refresh, and a 30-second refresh while the tab is visible.
