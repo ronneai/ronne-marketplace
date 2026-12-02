@@ -11,8 +11,8 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 ## Tasks
 
 - [ ] **1. Versions and decision.** Check the vendors' current OpenSearch and Elasticsearch
-  releases and record the supported majors in SPEC.md; the owner decides the open question.
-  *Done when:* SPEC.md lists the versions and how Elasticsearch is tested.
+  releases and record the supported majors in SPEC.md (Elasticsearch in CI is decided: E-17).
+  *Done when:* SPEC.md lists the versions.
 
 - [ ] **2. The adapter: index, mapping and marker.**
   Creating the index, `_meta`, refusing one that isn't Ronne's, a new index for a new mapping
@@ -28,7 +28,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 - [ ] **4. CI.** The search job (when the search code changes, and nightly), the images pinned by
   tag and digest in the dependency policy's table, Docker Hub pulls counted (docker-hub-pulls.md);
-  Elasticsearch as task 1 decided.
+  Elasticsearch from `docker.elastic.co` under E-17, used by this job only.
   *Done when:* the job passes on a branch, and `docs/knowledge/test-runs.md` lists it.
 
 - [ ] **5. Documentation.** `admin#search` (connecting, versions, differences), the install guide.

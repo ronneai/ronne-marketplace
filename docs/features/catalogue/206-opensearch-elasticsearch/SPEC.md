@@ -36,8 +36,8 @@ engine's (142, 144).
 - **Errors mapped** to 205's kinds: unreachable, timeout, refused credentials, unsupported version,
   index not Ronne's, other (the status, never the body).
 - **Tests:** the conformance suite (205) against a real OpenSearch in CI, in a job that runs when
-  the search code changes and every night, as the database tests (test-runs.md); Elasticsearch as
-  the open question below decides.
+  the search code changes and every night, as the database tests (test-runs.md), and a real
+  Elasticsearch in the same job (Decision 3).
 
 **Out** (and where it goes instead):
 - **AWS SigV4, Elastic Cloud's own sign-in flows, client certificates:** 205's Out.
@@ -72,8 +72,8 @@ engine's (142, 144).
 
 ## Acceptance criteria
 
-- [ ] The conformance suite passes against OpenSearch (both supported majors) and Elasticsearch, as
-  the open question decides.
+- [ ] The conformance suite passes in CI against OpenSearch and Elasticsearch, each supported
+  major.
 - [ ] Ronne creates its index with the mapping above, refuses one that isn't its own, and builds a
   new one when the mapping's version changes.
 - [ ] Searches, updates, snippets and errors work as above with basic credentials and with an API
@@ -88,11 +88,12 @@ engine's (142, 144).
    `@elastic/elasticsearch`, both Apache-2.0) for a handful of calls would be two dependencies to
    keep current, each pinned to its own engine's versions.
 
+3. **Elasticsearch runs in CI, under an exception** (owner, 2026-12-02): its licences (Elastic
+   License 2.0, SSPL, AGPL) are on the policy's not-allowed list, but only a real Elasticsearch
+   proves the connector. The dependency policy's E-17 allows its image as a CI test service for this
+   job only, as MySQL and MariaDB run; Ronne never ships, links or needs it, and adds no Elastic
+   package.
+
 ## Open questions
 
-- **Testing against Elasticsearch.** Elasticsearch itself is under the Elastic License, SSPL and
-  AGPL, which the dependency policy forbids "including as a dev dependency". Ronne never ships or
-  links it (the operator runs it, as MySQL), but a CI job pulling its image is closer to using it.
-  Options: (a) an exception recorded in the policy, for a CI test service only, as MySQL and MariaDB
-  are run today; (b) test Elasticsearch by hand before each release, with recorded answers in unit
-  tests, and only OpenSearch in CI. Owner to decide before task 4.
+None.
