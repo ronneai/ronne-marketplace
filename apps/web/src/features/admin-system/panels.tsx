@@ -1,5 +1,6 @@
 import { CalendarClock, Cpu, Database, HardDrive, Server } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Help } from "@/components/help/Help";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { Table, Td, Th } from "@/components/ui/Table";
 import type { SystemStatus } from "@/server/domains/operations/models/system-status";
@@ -110,7 +111,7 @@ export const HostCard = ({ result }: { result: SystemStatus["host"] }) => {
               })}
             </Row>
             {data.container ? (
-              <Row label={t("host.container")}>
+              <Row label={t("host.container")} help={<Help id="system-container" iconOnly />}>
                 {t("host.containerValue", {
                   memory:
                     data.container.memoryMax === null

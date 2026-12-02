@@ -69,7 +69,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   - An end-to-end test shows root opens the page from the top bar's link and sees the panels,
     while a moderator sees no link and gets a 404.
 
-- [ ] **5. Documentation.**
+- [x] **5. Documentation.**
   - In a ronne-web worktree: *The System page* under Running Ronne › Monitoring, in three
     languages.
   - The `topics.ts` anchor in both repositories.

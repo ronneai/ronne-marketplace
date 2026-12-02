@@ -115,7 +115,8 @@ uses those colours (032). The thresholds are fixed in code, not settings:
 ## Documentation
 
 - **Running Ronne** (`operations`), section **Monitoring** (`operations#monitoring`), gets a new
-  subsection, *The System page*. It covers:
+  section, *The System page* (`operations#system-page`, written in ronne-web branch
+  `docs/marketplace-202-system-status`). It covers:
   - who sees it
   - each panel and what its warnings mean
   - that it reads, never acts
@@ -131,22 +132,22 @@ uses those colours (032). The thresholds are fixed in code, not settings:
 
 ## Acceptance criteria
 
-- [ ] `system.view` exists, is root's alone, and a test proves every other role and a moderator
+- [x] `system.view` exists, is root's alone, and a test proves every other role and a moderator
       gets `notFound` from the page and a refusal from the action.
-- [ ] Root sees the System link in the top bar on desktop and on a phone, and it opens the page.
+- [x] Root sees the System link in the top bar on desktop and on a phone, and it opens the page.
       Nobody else sees it (a component test per role, and the end-to-end test).
-- [ ] The page shows the five panels with the sources above. A panel that throws or times out
+- [x] The page shows the five panels with the sources above. A panel that throws or times out
       shows its own error, and the other panels still render (a test with a hanging fake).
-- [ ] Nothing in the page's data holds a database URL, a password, an environment value or a token
+- [x] Nothing in the page's data holds a database URL, a password, an environment value or a token
       (a test runs the service against a configured instance and scans the result).
-- [ ] The database panel works on SQLite, PostgreSQL, MySQL and MariaDB (`*.db.test.ts` against
+- [x] The database panel works on SQLite, PostgreSQL, MySQL and MariaDB (`*.db.test.ts` against
       the servers), and size is "Not reported" when the query is refused.
-- [ ] `localStorage().usage()` reports free and total space. A missing `usage()` shows
+- [x] `localStorage().usage()` reports free and total space. A missing `usage()` shows
       "Not reported".
-- [ ] Refresh and the 30-second refresh work. The action is rate-limited through 109.
-- [ ] All text is in the three languages, and lint finds no raw text.
-- [ ] `GET /api/health`'s answers are unchanged (its tests pass untouched).
-- [ ] The Documentation and inline helpers listed above say what the feature does now.
+- [x] Refresh and the 30-second refresh work. The action is rate-limited through 109.
+- [x] All text is in the three languages, and lint finds no raw text.
+- [x] `GET /api/health`'s answers are unchanged (its tests pass untouched).
+- [x] The Documentation and inline helpers listed above say what the feature does now.
 
 ## Open questions
 

@@ -430,5 +430,13 @@
   "settings-imports": {
     "question": "O que ativar as importações faz?",
     "answer": "Quem você escolher pode importar itens de repositórios git e marketplaces de plugins nos hosts listados, como rascunhos com uma licença da lista. Cada rascunho é revisado e verificado como qualquer outro antes do lançamento."
+  },
+  "system-page": {
+    "question": "O que é esta página?",
+    "answer": "O que o Ronne e a máquina em que ele roda estão fazendo agora. Ela só lê: nada aqui altera a instância. Só o root a vê."
+  },
+  "system-container": {
+    "question": "De quem são estes limites?",
+    "answer": "Os limites do Docker para este contêiner, não os da máquina inteira. “Sem limite” significa que o Docker não impõe nenhum."
   }
 }

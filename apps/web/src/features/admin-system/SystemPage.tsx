@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { Notice } from "@/components/ui/Notice";
@@ -22,6 +23,7 @@ export const SystemPage = ({ initial }: { initial: SystemRead }) => {
     <>
       <PageHeader
         title={t("title")}
+        titleAside={<Help id="system-page" iconOnly />}
         description={t("intro")}
         actions={
           <>

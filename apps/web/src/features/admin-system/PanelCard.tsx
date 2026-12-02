@@ -70,14 +70,19 @@ export const Rows = ({ children }: { children: ReactNode }) => (
 export const Row = ({
   label,
   level,
+  help,
   children,
 }: {
   label: string;
   level?: Level;
+  help?: ReactNode;
   children: ReactNode;
 }) => (
   <>
-    <dt className="text-muted">{label}</dt>
+    <dt className="flex items-center gap-1 text-muted">
+      {label}
+      {help}
+    </dt>
     <dd className="flex min-w-0 flex-wrap items-center gap-2 break-words text-fg">
       {children}
       <LevelBadge level={level} />
