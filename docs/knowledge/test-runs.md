@@ -78,9 +78,12 @@ dry run again.
   any changed file that queries the database (`from "kysely"`, `` sql` ``, `.selectFrom(` …)
   or a deleted code file, the dependencies, and what runs the database tests. Anything the rule
   can't tell runs everything.
-- **End-to-end** (`e2e.yml`): two jobs in parallel, `pnpm test:e2e --shard=1/2` and `--shard=2/2`, each with
-  its own build and instance. The required check "End-to-end (Chromium)" is a small job that passes
-  when both halves did. Locally the halves took 1.6 and 1.1 min.
+- **End-to-end** (`e2e.yml`): two jobs in parallel, each with its own build and instance, split by
+  device (`RONNE_E2E_HALF`): `desktop` runs Chromium and the tablet, `phones` the phones and the
+  setup wizard. The required check "End-to-end (Chromium)" is a small job that passes when both
+  halves did. Playwright's `--shard` split them by test count instead, and put every iPhone test in
+  the second half: 11.8 minutes of tests against 4.9 (#350). On a pull request the halves are now
+  about 530 and 415 seconds of tests.
 - **The phone tests run on the iPhone (`phone-webkit`) only** (`RONNE_E2E_DEVICES=pull-request`,
   e2e.yml's `devices`). On 2026-12-01 the halves took 10–12 minutes on one worker, and the 58
   phone tests, run on three devices, were 56% of it. The Pixel (`phone`) and the tablet are both

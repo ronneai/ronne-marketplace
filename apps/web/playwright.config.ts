@@ -22,6 +22,13 @@ const instances: {
 // three (e2e.yml's `devices`). Locally every project runs.
 const PULL_REQUEST_SKIPS = new Set(["phone", "tablet"]);
 const allDevices = process.env.RONNE_E2E_DEVICES !== "pull-request";
+// CI's two halves (e2e.yml), split by device rather than Playwright's --shard, which splits by
+// test count: it put every iPhone test in the second half, 11.8 minutes against 4.9 (#350).
+// `desktop` is Chromium and the tablet; `phones` the phones and the setup wizard. Unset, all run.
+const DESKTOP_HALF = new Set(["chromium", "tablet"]);
+const half = process.env.RONNE_E2E_HALF;
+const inHalf = (name: string) =>
+  half === "desktop" ? DESKTOP_HALF.has(name) : half === "phones" ? !DESKTOP_HALF.has(name) : true;
 
 const server = (instance: Instance, url: string) => ({
   // The next binary directly: through `pnpm exec`, the stop signal didn't reach the server and the
@@ -89,7 +96,9 @@ export default defineConfig({
         javaScriptEnabled: false,
       },
     },
-  ].filter((project) => allDevices || !PULL_REQUEST_SKIPS.has(project.name)),
+  ].filter(
+    (project) => (allDevices || !PULL_REQUEST_SKIPS.has(project.name)) && inHalf(project.name),
+  ),
   webServer: [
     server(instances.main, "/api/health"),
     // Health answers 503 until setup, so the blank instances are ready when the setup page is.
