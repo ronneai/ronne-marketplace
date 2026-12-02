@@ -246,6 +246,8 @@ describe("import sources (201)", () => {
     expect(snapshots).toBe(1);
     expect(first.source.commit).toBe("1".padStart(40, "0"));
     expect(first.rows.map((row) => row.path)).toEqual(["skills/docx", "skills/pdf", "skills/xlsx"]);
+    // Each item links to itself on GitHub, at the source's branch (201).
+    expect(first.rows[1]?.webUrl).toBe("https://github.com/acme/skills/tree/main/skills/pdf");
     files["skills/csv/SKILL.md"] = skill("csv");
     commit = 2;
     const again = await sourcePage(deps(member), as(member), repositoryId);

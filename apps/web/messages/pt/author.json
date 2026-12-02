@@ -1056,6 +1056,7 @@
     "refresh": "Atualizar",
     "refreshed": "Lido de novo.",
     "open": "Abrir {name} no host (abre em uma nova aba)",
+    "openItem": "Abrir {path} no host (abre em uma nova aba)",
     "filters": {
       "label": "Filtrar os itens",
       "type": "Tipo",

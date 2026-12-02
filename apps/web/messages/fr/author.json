@@ -1056,6 +1056,7 @@
     "refresh": "Actualiser",
     "refreshed": "Lu à nouveau.",
     "open": "Ouvrir {name} sur son hôte (s’ouvre dans un nouvel onglet)",
+    "openItem": "Ouvrir {path} sur son hôte (s’ouvre dans un nouvel onglet)",
     "filters": {
       "label": "Filtrer les éléments",
       "type": "Type",

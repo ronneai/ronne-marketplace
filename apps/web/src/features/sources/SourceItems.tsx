@@ -109,19 +109,26 @@ export const ReadLine = ({ source }: { source: SourceView["source"] }) => {
  * sidebar's Documentation. Its address never carries a token (`webUrl`), and the new tab gets no
  * opener or referrer.
  */
-export const OpenRepository = ({ source }: { source: SourceView["source"] }) => {
-  const t = useTranslations("author.sources");
-  const label = t("open", { name: source.name });
+export const OpenRepository = ({ source }: { source: SourceView["source"] }) => (
+  <NewTab
+    href={source.webUrl}
+    label={useTranslations("author.sources")("open", { name: source.name })}
+    size={18}
+  />
+);
+
+/** A bare icon that opens `href` in a new tab, with no opener or referrer; `label` names it. */
+const NewTab = ({ href, label, size }: { href: string; label: string; size: number }) => {
   return (
     <a
-      href={source.webUrl}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
       title={label}
       className="touch-hit inline-flex shrink-0 rounded-sm text-muted outline-offset-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-focus"
     >
-      <ExternalLink size={18} aria-hidden="true" />
+      <ExternalLink size={size} aria-hidden="true" />
     </a>
   );
 };
@@ -261,7 +268,16 @@ export const SourceItems = ({ view }: { view: SourceView }) => {
                     <TypeBadge type={row.type} />
                   </Td>
                   <Td mono className="py-2">
-                    {row.name}
+                    <span className="inline-flex items-center gap-1.5">
+                      {row.name}
+                      {row.webUrl ? (
+                        <NewTab
+                          href={row.webUrl}
+                          label={t("openItem", { path: row.path })}
+                          size={14}
+                        />
+                      ) : null}
+                    </span>
                   </Td>
                   <Td mono className="py-2 break-all">
                     {row.path}

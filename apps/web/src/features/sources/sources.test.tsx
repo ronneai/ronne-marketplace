@@ -43,11 +43,12 @@ const row = (over: Partial<SourceRow>): SourceRow => ({
   noteWouldAdmit: false,
   selectable: true,
   imports: [],
+  webUrl: null,
   ...over,
 });
 
 const ROWS: SourceRow[] = [
-  row({}),
+  row({ webUrl: "https://github.com/acme/skills/tree/main/skills/pdf" }),
   row({
     key: "skill:skills/raw",
     path: "skills/raw",
@@ -188,6 +189,20 @@ describe("a source (201)", () => {
     expect(out).toContain("Imported as @team/docx");
     expect(out).toContain('href="/items/team/docx"');
     expect(out).not.toContain("A permission note would let it in.");
+  });
+
+  it("links an item on its host beside its name, when the host is one Ronne knows", () => {
+    const page = document.createElement("div");
+    page.innerHTML = html();
+    const link = page.querySelector(
+      'a[aria-label="Open skills/pdf on its host (opens in a new tab)"]',
+    ) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("https://github.com/acme/skills/tree/main/skills/pdf");
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toBe("noopener noreferrer");
+    expect(link.closest("td")?.textContent).toBe("pdf");
+    // Without a link (an unknown host), just the name.
+    expect(page.querySelector('a[aria-label^="Open skills/raw"]')).toBeNull();
   });
 
   it("sends the ticked items to /import, the ones this person can't import not tickable", () => {

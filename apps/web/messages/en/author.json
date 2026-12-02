@@ -1056,6 +1056,7 @@
     "refresh": "Refresh",
     "refreshed": "Read again.",
     "open": "Open {name} on its host (opens in a new tab)",
+    "openItem": "Open {path} on its host (opens in a new tab)",
     "filters": {
       "label": "Filter the items",
       "type": "Type",

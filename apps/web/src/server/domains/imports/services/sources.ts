@@ -16,6 +16,7 @@ import {
 } from "../exceptions/errors";
 import { type LicenceVerdict, licenceVerdict, type SetAside } from "../licences/find-licence";
 import type { ListedItem, ReadFor, SourceListing, SourceReadError } from "../models/source-listing";
+import { itemWebUrl, repositoryWebUrl } from "../models/web-links";
 import type {
   SourceImport,
   SourceListingRepository,
@@ -83,6 +84,8 @@ export type SourceRow = {
   /** Whether this person can tick it for Import…. */
   selectable: boolean;
   imports: ShownImport[];
+  /** Where a browser opens it on its host, at the source's branch; null on an unknown host. */
+  webUrl: string | null;
 };
 
 export type SourceCounts = {
@@ -235,6 +238,7 @@ const rowsOf = (
   policy: ImportPolicy,
   listing: SourceListing,
   byPath: Map<string, SourceImport[]>,
+  repository: GitRepositoryRow | null = null,
 ): SourceRow[] => {
   const noteWouldAdmit = user.role === "root" && policy.permissionNotes;
   return (listing.items ?? []).map((item) => {
@@ -255,6 +259,12 @@ const rowsOf = (
       noteWouldAdmit: !verdict.importable && noteWouldAdmit,
       selectable: verdict.importable || noteWouldAdmit,
       imports,
+      webUrl: repository
+        ? itemWebUrl(repository.hostKind, repository.url, repository.branch, {
+            path: item.path,
+            folder: item.type === "skill",
+          })
+        : null,
     };
   });
 };
@@ -281,7 +291,7 @@ const summaryOf = (
     name: row.name,
     host: url.host,
     path: url.pathname,
-    webUrl: `${url.protocol}//${url.host}${url.pathname.replace(/\.git\/?$/, "").replace(/\/$/, "")}`,
+    webUrl: repositoryWebUrl(row.url),
     branch: row.branch,
     readAt: listing?.readAt ?? null,
     commit: listing?.commit ?? null,
@@ -316,7 +326,7 @@ export const sourcesPage = async (deps: SourceDeps, actor: ImportActor): Promise
     sources: repositories.map((row) => {
       const listing = listings.get(row.id) ?? null;
       const rows = listing?.items
-        ? rowsOf(user, policy, listing, importsByPath(user, row, imports))
+        ? rowsOf(user, policy, listing, importsByPath(user, row, imports), row)
         : null;
       return summaryOf(row, listing, rows);
     }),
@@ -428,7 +438,7 @@ export const sourcePage = async (
   const { row, listing } = await openListing(deps, allow, repositoryId);
   const imports = await deps.listings.importsFrom(urlSpellings(row.url));
   const byPath = importsByPath(user, row, imports);
-  const all = listing ? rowsOf(user, policy, listing, byPath) : [];
+  const all = listing ? rowsOf(user, policy, listing, byPath, row) : [];
 
   const types: Record<string, number> = {};
   const states: Record<SourceState, number> = { can: 0, cant: 0, imported: 0, changed: 0 };
