@@ -53,7 +53,8 @@ export const classifyConnectionError = (error: unknown): ConnectionFailure => {
   return "unknown";
 };
 
-const serverVersion = async (db: Db, dialect: DatabaseDialect): Promise<string> => {
+/** The server's version string: SQLite's library, PostgreSQL's `server_version`, MySQL's or MariaDB's `version()`. */
+export const serverVersion = async (db: Db, dialect: DatabaseDialect): Promise<string> => {
   if (dialect === "sqlite") {
     const { rows } = await sql<{ v: string }>`select sqlite_version() as v`.execute(db);
     return rows[0]?.v ?? "";

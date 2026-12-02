@@ -342,6 +342,13 @@ export const HELP = {
   "audit-request": {
     href: docsHref("audit", "audit"),
   },
+  // Admin › System (202).
+  "system-page": {
+    href: docsHref("monitoring", "system-page"),
+  },
+  "system-container": {
+    href: docsHref("monitoring", "system-page"),
+  },
 } as const satisfies Record<string, { href: string }>;
 
 export type HelpId = keyof typeof HELP;

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { ShellWorkspace } from "@/components/app-shell/nav";
+import { canViewSystem, type ShellWorkspace } from "@/components/app-shell/nav";
 import { NAV_GROUPS_COOKIE, parseClosedGroups } from "@/components/app-shell/nav-groups-cookie";
 import { parseFolded, SIDEBAR_COOKIE } from "@/components/app-shell/sidebar-cookie";
 import {
@@ -77,6 +77,8 @@ export const loadShell = cache(async () => {
     workspaces,
     current: currentFrom(jar.get(WORKSPACE_COOKIE)?.value, workspaces),
     unread,
+    // The System link in the top bar (202): root's alone.
+    systemLink: canViewSystem(user),
     navShown: { sources },
     navCounts: {
       "/reviews": needsReview,

@@ -7,7 +7,7 @@ import { onMailQueued } from "../domains/mail/services/notices";
 import { deliverDue } from "../domains/mail/services/outbox";
 import { logger } from "../log";
 import { MAIL_OUTBOX_JOB, runMailOutboxJob } from "./mail-outbox-job";
-import { runRetentionJob } from "./retention-job";
+import { RETENTION_JOB, runRetentionJob } from "./retention-job";
 import { runSkillScansOn, SKILL_SCAN_JOB } from "./skill-scan-job";
 import { runUpdateCheckJob, UPDATE_CHECK_JOB } from "./update-check-job";
 
@@ -45,6 +45,14 @@ export type SchedulerOptions = {
 };
 
 const log = logger.child({ domain: "jobs" });
+
+/** Every job the scheduler runs, by its name in the `jobs` table: what Admin › System lists (202). */
+export const SCHEDULED_JOBS = [
+  RETENTION_JOB,
+  SKILL_SCAN_JOB,
+  UPDATE_CHECK_JOB,
+  MAIL_OUTBOX_JOB,
+] as const;
 
 /** Whether `RONNE_JOBS` turns the scheduler off: `off` (any case), `0` or `false`. */
 export const jobsOff = (value: string | undefined): boolean =>

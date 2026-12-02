@@ -430,5 +430,13 @@
   "settings-imports": {
     "question": "Qu’est-ce que l’activation des importations change?",
     "answer": "Les personnes choisies peuvent importer des éléments de dépôts git et de marketplaces de plugins sur les hôtes listés, comme brouillons sous une licence de la liste. Chaque brouillon est révisé et analysé comme tout autre avant sa publication."
+  },
+  "system-page": {
+    "question": "Qu’est-ce que cette page ?",
+    "answer": "Ce que Ronne et la machine qui l’héberge font en ce moment. Elle ne fait que lire : rien ici ne modifie l’instance. Seul root la voit."
+  },
+  "system-container": {
+    "question": "De qui sont ces limites ?",
+    "answer": "Les limites de Docker pour ce conteneur, pas celles de toute la machine. « Aucune limite » signifie que Docker n’en impose pas."
   }
 }

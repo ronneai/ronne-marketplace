@@ -1,6 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { constants } from "node:fs";
-import { access, link, lstat, mkdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
+import {
+  access,
+  link,
+  lstat,
+  mkdir,
+  readFile,
+  stat,
+  statfs,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
 import { hidePathsUnder } from "../log/redact";
 import {
@@ -30,6 +40,25 @@ export const localStorage = (root: string): StorageAdapter => {
     if (!path.startsWith(`${base}${sep}`)) throw new StorageKeyError(key);
     return path;
   };
+  // The folder, or while nothing is stored yet its nearest existing parent: the first put creates
+  // it. A link to nothing on the way (a volume not mounted) throws: a put can't go through it.
+  const nearestFolder = async (): Promise<string> => {
+    let folder = base;
+    for (;;) {
+      try {
+        if (!(await stat(folder)).isDirectory())
+          throw new Error("The storage path isn't a folder.");
+        return folder;
+      } catch (error) {
+        const parent = dirname(folder);
+        if (!missing(error) || parent === folder) throw error;
+        if (await lstat(folder).catch(() => null))
+          throw new Error("The storage path is a link to nothing.");
+        folder = parent;
+      }
+    }
+  };
+
   const read = async (path: string) => {
     try {
       return new Uint8Array(await readFile(path));
@@ -68,22 +97,13 @@ export const localStorage = (root: string): StorageAdapter => {
     // creates it, as a STORAGE_PATH nothing has made yet), is a folder this process may create
     // files in: an access check, no file written (a full or read-only disk shows up here).
     check: async () => {
-      let folder = base;
-      for (;;) {
-        try {
-          if (!(await stat(folder)).isDirectory())
-            throw new Error("The storage path isn't a folder.");
-          break;
-        } catch (error) {
-          const parent = dirname(folder);
-          if (!missing(error) || parent === folder) throw error;
-          // A link to nothing (a volume not mounted) exists: a put can't go through it.
-          if (await lstat(folder).catch(() => null))
-            throw new Error("The storage path is a link to nothing.");
-          folder = parent;
-        }
-      }
-      await access(folder, constants.W_OK | constants.X_OK);
+      await access(await nearestFolder(), constants.W_OK | constants.X_OK);
+    },
+
+    // The disk the folder is on (202), or while nothing is stored yet, its nearest existing parent's.
+    usage: async () => {
+      const { bavail, blocks, bsize } = await statfs(await nearestFolder());
+      return { free: bavail * bsize, total: blocks * bsize };
     },
 
     exists: async (key) => (await read(pathOf(key))) !== null,

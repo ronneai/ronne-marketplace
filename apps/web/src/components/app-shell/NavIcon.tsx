@@ -1,4 +1,5 @@
 import {
+  Activity,
   BookOpen,
   Boxes,
   FolderGit2,
@@ -30,6 +31,7 @@ const ICONS: Record<Name, LucideIcon> = {
   docs: BookOpen,
   feedback: MessageSquarePlus,
   inbox: Inbox,
+  system: Activity,
   propose: Plus,
   sources: FolderGit2,
 };

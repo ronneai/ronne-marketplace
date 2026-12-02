@@ -382,7 +382,10 @@ export const TOPICS = [
     slug: "monitoring",
     title: "Monitoring",
     summary: "The traces and metrics an instance can send to a collector.",
-    sections: [{ id: "monitoring", title: "Monitoring" }],
+    sections: [
+      { id: "monitoring", title: "Monitoring" },
+      { id: "system-page", title: "The System page" },
+    ],
   },
   {
     slug: "privacy",

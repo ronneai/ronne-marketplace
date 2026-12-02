@@ -1,0 +1,138 @@
+{
+  "title": "Sistema",
+  "link": "Status do sistema",
+  "intro": "O que o Ronne e a máquina em que ele roda estão fazendo agora. Só o root vê esta página.",
+  "refresh": "Atualizar",
+  "refreshing": "Atualizando…",
+  "readLabel": "Última leitura",
+  "tooMany": "Você está atualizando com muita frequência. Tente de novo em {seconds, plural, one {# segundo} other {# segundos}}.",
+  "readFailed": "Não foi possível ler o status. Tente Atualizar.",
+  "couldNotRead": "Não foi possível ler isto",
+  "failure": {
+    "timeout": "A resposta demorou demais.",
+    "failed": "Falhou. O registro do servidor tem o motivo."
+  },
+  "level": {
+    "warning": "Aviso",
+    "error": "Problema"
+  },
+  "notReported": "Não informado",
+  "noLimit": "Sem limite",
+  "units": {
+    "B": "{value} B",
+    "KB": "{value} KB",
+    "MB": "{value} MB",
+    "GB": "{value} GB",
+    "TB": "{value} TB"
+  },
+  "uptime": {
+    "days": "{days}d {hours}h",
+    "hours": "{hours}h {minutes}min",
+    "minutes": "{minutes}min {seconds}s",
+    "seconds": "{seconds}s"
+  },
+  "instance": {
+    "title": "Instância",
+    "version": "Versão",
+    "startedAs": "Iniciada como",
+    "runtime": {
+      "docker": "Imagem Docker",
+      "npm": "Pacote npm",
+      "node": "A partir do código-fonte"
+    },
+    "serviceManager": "Gerenciador de serviço",
+    "manager": {
+      "systemd": "systemd",
+      "launchd": "launchd",
+      "none": "Nenhum"
+    },
+    "node": "Node.js",
+    "copy": "Esta cópia",
+    "copyValue": "{host}, processo {pid}",
+    "uptime": "Tempo ativo",
+    "memory": "Memória",
+    "memoryValue": "{rss} em uso, heap {used} de {total}",
+    "cpu": "CPU",
+    "cpuValue": "{percent}% de um núcleo",
+    "cpuFirst": "Medida a partir da próxima atualização",
+    "eventLoop": "Atraso do event loop",
+    "eventLoopValue": "mediana {p50} ms, percentil 99 {p99} ms",
+    "eventLoopNone": "Ainda sem amostra",
+    "heap": "Heap",
+    "heapValue": "{used} de {total}"
+  },
+  "host": {
+    "title": "Servidor",
+    "system": "Sistema",
+    "cpus": "CPUs",
+    "load": "Carga média",
+    "memory": "Memória",
+    "memoryValue": "{used} usados de {total}",
+    "container": "Limites do contêiner",
+    "containerValue": "Memória {memory}, CPU {cpu}",
+    "cores": "{cores, plural, one {# núcleo} other {# núcleos}}",
+    "memoryOf": "de {total}",
+    "physical": "Memória física"
+  },
+  "database": {
+    "title": "Banco de dados",
+    "server": "Servidor",
+    "latency": "Tempo de resposta",
+    "latencyValue": "{ms} ms",
+    "migrations": "Migrações",
+    "migrationsValue": "{applied} aplicadas, a mais recente é {latest}",
+    "size": "Tamanho"
+  },
+  "storage": {
+    "title": "Armazenamento",
+    "kind": "Tipo",
+    "local": "Disco local",
+    "folder": "Pasta",
+    "writes": "Gravação",
+    "writable": "Funcionando",
+    "notWritable": "Não é possível gravar",
+    "space": "Espaço livre",
+    "spaceValue": "{free} de {total} ({percent}%)",
+    "published": "Versões publicadas",
+    "publishedValue": "{count, plural, one {# versão} other {# versões}}, {bytes}",
+    "capacity": "Capacidade do disco",
+    "usedValue": "{percent}% em uso"
+  },
+  "jobs": {
+    "title": "Tarefas agendadas",
+    "off": "O agendador está desligado (RONNE_JOBS), então nada roda sozinho.",
+    "name": {
+      "retention_purge": "Limpeza por retenção",
+      "skill_scan": "Fila da análise de segurança",
+      "update_check": "Verificação de atualizações",
+      "mail_outbox": "Caixa de saída de e-mails"
+    },
+    "colJob": "Tarefa",
+    "colLast": "Última execução",
+    "colTook": "Duração",
+    "colResult": "Resultado",
+    "never": "Ainda não executada",
+    "running": "Em execução",
+    "ok": "OK",
+    "failed": "Falhou",
+    "tookValue": "{ms} ms"
+  },
+  "kpi": {
+    "vitals": "Sinais vitais",
+    "memory": "Memória",
+    "memoryFree": "{free} livres",
+    "load": "Carga · {cpus, plural, one {# CPU} other {# CPUs}}",
+    "loadAvg": "média de 1 minuto",
+    "loadRatio": "{ratio}× da capacidade",
+    "load5": "5 min: {value}",
+    "load15": "15 min: {value}",
+    "latency": "Latência",
+    "loopMedian": "mediana do ciclo de eventos",
+    "loopP99": "percentil 99: {ms} ms",
+    "dbMs": "Banco de dados {ms} ms",
+    "storage": "Armazenamento",
+    "storageUsed": "{used} de {total} em uso",
+    "used": "{percent}% em uso",
+    "free": "livres"
+  }
+}

@@ -97,6 +97,7 @@ describe("permissions (091)", () => {
         "submissions.publish",
         "submissions.review",
         "submissions.view_submitted",
+        "system.view",
         "users.manage",
         "users.view",
         "versions.manage",

@@ -19,7 +19,8 @@
     "docs": "Documentation",
     "propose": "Proposer un élément",
     "feedback": "Envoyer des commentaires",
-    "inbox": "Commentaires"
+    "inbox": "Commentaires",
+    "system": "Système"
   },
   "sidebar": {
     "label": "Barre latérale",

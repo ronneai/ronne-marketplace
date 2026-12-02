@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { SystemLink } from "@/features/admin-system/SystemLink";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { ThemeToggle } from "@/features/theme/ThemeToggle";
 import type { Theme } from "@/features/theme/theme";
@@ -33,6 +34,7 @@ export const AppShell = ({
   navCounts,
   navShown,
   unread = 0,
+  systemLink = false,
   workspaces = [],
   current = null,
   folded = false,
@@ -52,6 +54,8 @@ export const AppShell = ({
   navShown?: Partial<Record<NavShown, boolean>>;
   /** How many notifications are unread (139): the bell's badge. */
   unread?: number;
+  /** Root holds `system.view` (202): the System link beside the bell. */
+  systemLink?: boolean;
   /** The workspaces the switcher lists (119). */
   workspaces?: ShellWorkspace[];
   /** The current workspace (120), or null for All workspaces. */
@@ -91,7 +95,7 @@ export const AppShell = ({
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-hairline bg-surface pt-safe px-safe">
-          <div className="flex h-14 items-center gap-3 px-3 sm:px-6">
+          <div className="flex h-14 items-center gap-2 px-2 sm:gap-3 sm:px-6">
             <Link
               href="/"
               className={`flex shrink-0 items-center gap-2 text-fg outline-offset-4 focus-visible:outline-2 focus-visible:outline-focus ${user ? "lg:hidden" : ""}`}
@@ -100,9 +104,10 @@ export const AppShell = ({
               {/* biome-ignore lint/plugin: the product's name, the same in every language */}
               <span className="hidden text-xs text-muted sm:inline">/ marketplace</span>
             </Link>
-            <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
               {user ? (
                 <>
+                  {systemLink ? <SystemLink /> : null}
                   <NotificationBell initialCount={unread} />
                   <div className="lg:hidden">
                     <MobileMenu

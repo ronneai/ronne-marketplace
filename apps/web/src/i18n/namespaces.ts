@@ -1,5 +1,6 @@
 import type account from "../../messages/en/account.json";
 import type admin from "../../messages/en/admin.json";
+import type adminSystem from "../../messages/en/adminSystem.json";
 import type auth from "../../messages/en/auth.json";
 import type author from "../../messages/en/author.json";
 import type catalogue from "../../messages/en/catalogue.json";
@@ -28,6 +29,7 @@ export const NAMESPACES = [
   "auth",
   "errors",
   "admin",
+  "adminSystem",
   "home",
   "types",
   "catalogue",
@@ -50,6 +52,7 @@ export type Messages = {
   auth: typeof auth;
   errors: typeof errors;
   admin: typeof admin;
+  adminSystem: typeof adminSystem;
   home: typeof home;
   types: typeof types;
   catalogue: typeof catalogue;

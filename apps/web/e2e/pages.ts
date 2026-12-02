@@ -236,6 +236,8 @@ export const SWEEP_PAGES: readonly SweepPage[] = [
     ],
   },
   { route: "/admin/feedback", roles: ROOT, urls: () => ["/admin/feedback"] },
+  // Root's status page (202).
+  { route: "/admin/system", roles: ROOT, urls: () => ["/admin/system"] },
   // Its tabs (122): Usage at the bare address, then Plugin feeds and Authentication.
   {
     route: "/admin/settings",

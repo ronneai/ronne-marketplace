@@ -17,7 +17,14 @@ export interface StorageAdapter {
    * nothing: local disk checks its folder exists and is writable.
    */
   check(): Promise<void>;
+  /**
+   * Free and total bytes where artifacts go, for Admin › System (202). Optional: an adapter that
+   * can't tell (S3, 110) leaves it out, and the page says "Not reported".
+   */
+  usage?(): Promise<StorageUsage>;
 }
+
+export type StorageUsage = { free: number; total: number };
 
 export class StorageError extends Error {
   override readonly name: string = "StorageError";

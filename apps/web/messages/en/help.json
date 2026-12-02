@@ -430,5 +430,13 @@
   "settings-imports": {
     "question": "What does turning imports on do?",
     "answer": "Who you choose can import items from git repositories and plugin marketplaces on the hosts listed, as drafts under a licence on the list. Each draft is reviewed and scanned like any other before release."
+  },
+  "system-page": {
+    "question": "What is this page?",
+    "answer": "What Ronne and the machine it runs on are doing right now. It only reads: nothing here changes the instance. Only root sees it."
+  },
+  "system-container": {
+    "question": "Whose limits are these?",
+    "answer": "Docker’s limits for this container, not the whole machine’s. “No limit” means Docker doesn’t cap it."
   }
 }

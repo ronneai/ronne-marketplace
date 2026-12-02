@@ -328,3 +328,6 @@ was planned:
 | [199](platform/199-features-by-domain/SPEC.md) | Features by domain, one file per milestone | platform | Repository | done |
 | [200](identity/200-session-password-binding/SPEC.md) | Sessions tied to the password they were made with | identity | M32 | done |
 | [201](export-import/201-browse-import-sources/SPEC.md) | Browse import sources | export-import | M26 | done |
+| [202](operations/202-system-status/SPEC.md) | System status page | operations | M34 | done |
+| [203](operations/203-service-probes/SPEC.md) | Services Ronne reaches | operations | M34 | specified |
+| [204](operations/204-system-history/SPEC.md) | System history and charts | operations | M34 | specified |

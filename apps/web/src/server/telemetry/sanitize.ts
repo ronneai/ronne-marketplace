@@ -130,6 +130,7 @@ export const ROUTE_SEGMENTS = new Set([
   "sign-in-methods",
   "sources",
   "sso",
+  "system",
   "styleguide",
   "submissions",
   "submit",
