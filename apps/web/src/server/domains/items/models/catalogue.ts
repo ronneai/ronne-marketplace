@@ -47,6 +47,8 @@ export type CatalogueCursor =
 
 export type CatalogueFilter = {
   search?: string;
+  /** Only these items (142: the search's matches); none matches nothing. */
+  ids?: readonly string[];
   type?: ItemType;
   /** Any of these types (031's picker); with `type`, both apply. */
   types?: readonly ItemType[];

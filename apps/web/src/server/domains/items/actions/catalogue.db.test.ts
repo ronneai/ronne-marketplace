@@ -2,15 +2,18 @@ import type { ItemType, RiskFlag } from "@ronneai/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import { createRoot } from "../../identity/actions/root-account";
-import { signIn } from "../../identity/actions/session";
+import { getCurrentUser, signIn } from "../../identity/actions/session";
 import { ForbiddenError } from "../../identity/exceptions/errors";
 import type { AppAuth } from "../../identity/repositories/auth-instance";
 import { cookieHeaders, createTestUser, testAppAuth } from "../../identity/testing/test-auth";
+import { searchIndexReady } from "../../search/actions/search";
+import { viewerOf } from "../../workspaces/actions/viewer";
 import { createWorkspace } from "../../workspaces/actions/workspaces";
 import { UNFILTERED } from "../../workspaces/models/viewer";
 import { ItemNotFoundError, VersionNotFoundError } from "../exceptions/errors";
+import { kyselyCatalogueRepository } from "../repositories/kysely-catalogue-repository";
 import { kyselyItemRepository } from "../repositories/kysely-item-repository";
-import { CATALOGUE_PAGE_SIZE } from "../services/catalogue";
+import { CATALOGUE_PAGE_SIZE, searchCatalogue } from "../services/catalogue";
 import { browseCatalogue, dependencyFacts, homeLists } from "./catalogue";
 import { createScope } from "./scopes";
 import { itemPage, unyank, yank } from "./versions";
@@ -115,6 +118,13 @@ const release = async (
   return { itemId, ids };
 };
 
+/** The user signed in with `headers`. */
+const userOf = async (headers: Headers) => {
+  const user = await getCurrentUser(headers, app);
+  if (!user) throw new Error("not signed in");
+  return user;
+};
+
 const names = (page: { entries: { scope: string; name: string }[] }) =>
   page.entries.map((e) => `@${e.scope}/${e.name}`);
 const browse = (query: Parameters<typeof browseCatalogue>[1] = {}) =>
@@ -151,16 +161,38 @@ describe("the catalogue", () => {
     expect(page.nextCursor).toBeNull();
   });
 
-  it("searches name, description and keywords, ignoring case, with % and _ as themselves", async () => {
+  it("searches name, description and keywords from the index, by whole words or their start", async () => {
     await release("fmt", { description: "Formats code." });
     await release("guard", { description: "Stops 100% of leaks." });
     await release("linter", { keywords: ["code_quality"] });
+    await searchIndexReady(app);
     expect(names(await browse({ q: "FMT" }))).toEqual(["@team/fmt"]);
-    expect(names(await browse({ q: "formats" }))).toEqual(["@team/fmt"]);
+    expect(names(await browse({ q: "form" }))).toEqual(["@team/fmt"]);
     expect(names(await browse({ q: "code_quality" }))).toEqual(["@team/linter"]);
     expect(names(await browse({ q: "100%" }))).toEqual(["@team/guard"]);
-    expect(names(await browse({ q: "e_q" }))).toEqual(["@team/linter"]);
-    expect(names(await browse({ q: "c%e" }))).toEqual([]);
+    // Inside a word isn't a match (142): `LIKE` found these.
+    expect(names(await browse({ q: "e_q" }))).toEqual([]);
+    expect(names(await browse({ q: "rmat" }))).toEqual([]);
+  });
+
+  it("searches with LIKE until the index is built: case ignored, % and _ as themselves", async () => {
+    await release("fmt", { description: "Formats code." });
+    await release("guard", { description: "Stops 100% of leaks." });
+    await release("linter", { keywords: ["code_quality"] });
+    const user = await userOf(asRoot);
+    const viewer = await viewerOf(user, app);
+    const browse = (q: string) =>
+      searchCatalogue(
+        { catalogue: kyselyCatalogueRepository(t.db, t.dialect, viewer) },
+        { user, ip: null },
+        { q },
+      );
+    expect(names(await browse("FMT"))).toEqual(["@team/fmt"]);
+    expect(names(await browse("formats"))).toEqual(["@team/fmt"]);
+    expect(names(await browse("code_quality"))).toEqual(["@team/linter"]);
+    expect(names(await browse("100%"))).toEqual(["@team/guard"]);
+    expect(names(await browse("e_q"))).toEqual(["@team/linter"]);
+    expect(names(await browse("c%e"))).toEqual([]);
   });
 
   it("filters by type and scope, and counts types for the search and scope", async () => {

@@ -77,21 +77,29 @@ export const miniSearchIndex = (): SearchIndex => {
           return allowed.has(stored.workspaceId) && (!wanted || wanted.has(stored.type));
         },
       }) as (SearchResult & Stored)[];
-      // Equal scores in name order, so the same query always answers in the same order.
-      results.sort(
-        (a, b) => b.score - a.score || a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
-      );
-      return results.slice(0, limit).map((result) => {
+      const ranked = results.map((result) => {
         const fields = new Set(
           Object.values(result.match)
             .flat()
             .map((field) => FIELD_OF[field]),
         );
-        return {
-          id: String(result.id),
-          matches: MATCH_FIELDS.filter((field) => fields.has(field)),
-        };
+        const matches = MATCH_FIELDS.filter((field) => fields.has(field));
+        return { result, matches, tier: MATCH_FIELDS.indexOf(matches[0] ?? "description") };
       });
+      // By the best field matched first (name, old name, keywords, description: 142), as the score
+      // alone weighs a word by how rare it is in each field: in every name but one item's keywords,
+      // the keyword match would come first. Then the score; equal ones in name order, so the same
+      // query always answers in the same order.
+      ranked.sort(
+        (a, b) =>
+          a.tier - b.tier ||
+          b.result.score - a.result.score ||
+          a.result.name.localeCompare(b.result.name) ||
+          a.result.id.localeCompare(b.result.id),
+      );
+      return ranked
+        .slice(0, limit)
+        .map(({ result, matches }) => ({ id: String(result.id), matches }));
     },
   };
 };

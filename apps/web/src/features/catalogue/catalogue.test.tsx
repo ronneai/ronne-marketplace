@@ -48,6 +48,7 @@ const pageOf = (overrides: Partial<CataloguePage> = {}): CataloguePage => ({
   scopes: ["team", "tools"],
   workspaces: ["global"],
   personal: null,
+  capped: false,
   query: {
     q: "",
     types: [],
@@ -269,7 +270,7 @@ describe("workspaces in the catalogue (090)", () => {
         workspace: "acme",
         tool: null,
         favorites: false,
-        sort: "recent",
+        sort: "relevance",
       },
     });
     expect(html).toContain('aria-label="Remove the workspace filter"');
@@ -388,7 +389,7 @@ describe("the current workspace on the catalogue (120)", () => {
           workspace: "acme",
           tool: null,
           favorites: false,
-          sort: "recent",
+          sort: "relevance",
         },
       }),
     );
@@ -409,7 +410,7 @@ describe("the current workspace on the catalogue (120)", () => {
           workspace: "acme",
           tool: null,
           favorites: false,
-          sort: "recent",
+          sort: "relevance",
         },
       }),
     );

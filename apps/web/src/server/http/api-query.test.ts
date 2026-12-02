@@ -12,7 +12,8 @@ describe("API query parsing", () => {
     expect(parseType("skill")).toEqual({ ok: true, value: "skill" });
     expect(parseType(null)).toEqual({ ok: true, value: null });
     expect(parseType("widget")).toMatchObject({ ok: false });
-    expect(parseSort(null)).toEqual({ ok: true, value: "recent" });
+    expect(parseSort(null)).toEqual({ ok: true, value: undefined });
+    expect(parseSort("relevance")).toEqual({ ok: true, value: "relevance" });
     expect(parseSort("name")).toEqual({ ok: true, value: "name" });
     expect(parseSort("stars")).toMatchObject({ ok: false });
   });

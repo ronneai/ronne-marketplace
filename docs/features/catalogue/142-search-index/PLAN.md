@@ -170,3 +170,28 @@ listed ones, or the one named), not only the viewer's, so an item just moved int
 personal workspace isn't shown to root from a stale index; a failed revision read waits a minute
 like a failed update (once-a-minute logs), and a clock set back retries rather than waiting.
 
+**Task 6, the catalogue and the API on the search (2026-12-02).**
+- `searchCatalogue` (`items/services/catalogue.ts`) takes an optional `search` dependency: the
+  catalogue's and the read API's actions give it, the pickers (031, `composer.ts`) don't and keep
+  `LIKE`. With a query and a built index, the engine's ids go to the repository as a new
+  `ids` filter with every other filter; Best match keeps the engine's order and pages with
+  `pageOfHits`; Recent, Most installed and Name order the matches with their keyset cursors. Until
+  the first build ends, `LIKE` answers, Best match as Recent.
+- The type counts with a query come from a second engine search without the types, so they count
+  every type's matches.
+- `sort` is `relevance` by default with a query; `relevance` without one is Recent. The API's
+  `parseSort` takes `relevance` and leaves the default to the service; items carry `matches` only
+  when the index answered. `CataloguePage.capped` says more than 1,000 matched (the line is task 7).
+- The catalogue's URLs (`features/catalogue/query.ts`) leave out the default sort, now Best match
+  with a query, so Recent with a query is written. The sort menu itself is task 7.
+- The index state is kept per database handle, not per process: a process serves one database,
+  but tests open many, and one test's index answered another's search (a test caught it).
+  `searchIndexReady(app)` waits for the build; tests that search more than once call it first, so
+  they don't depend on whether the background build has ended.
+- Ranking: the MiniSearch adapter orders by the best field matched, then the score (SPEC's
+  Ranking): with the score alone, a word in every name and in one item's keywords put that item
+  first, against the acceptance criterion's order.
+- The old catalogue test of `LIKE`'s substring matches (`e_q`) now runs on the fallback (the service
+  without the index); the catalogue's own test checks whole words and their start.
+The db tests passed on SQLite, PostgreSQL 15, MySQL 8.4 and MariaDB 10.11.
+

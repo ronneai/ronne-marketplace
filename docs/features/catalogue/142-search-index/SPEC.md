@@ -48,7 +48,9 @@ search on it. 144 adds the files' contents and measures it at scale.
   - the ids it returns are then read through the catalogue repository with the same viewer, so an
     index a step behind (a member just removed, a workspace just made private, a scope just moved)
     can't show anything the database wouldn't. A result the database drops is dropped, not shown.
-- **Ranking:** name and aliases first, then keywords, then description; prefix matching on the last
+- **Ranking:** name and aliases first, then keywords, then description, by the best field each item
+  matched, then by score within it (an engine's score alone weighs a word by how rare it is in a
+  field, so a word in every name and one item's keywords would put that item first); prefix matching on the last
   word (for typing as you go); one typo allowed in words of five letters or more; accents and case
   folded alike on every database, unlike `LIKE` on SQLite (092). Words match as written, whole or
   by their start, with no word forms (stemming) in any language: `deploy` finds "deploying",

@@ -1,4 +1,5 @@
 import type { CatalogueQuery } from "@/server/domains/items/actions/catalogue";
+import type { CatalogueOrder } from "@/server/domains/items/services/catalogue";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -35,12 +36,13 @@ type Shown = {
   workspace: string | null;
   tool: string | null;
   favorites: boolean;
-  sort: "recent" | "installs" | "name";
+  sort: CatalogueOrder;
   layout?: CatalogueLayout;
 };
 
 /**
- * The catalogue's URL for `query` with `changes`; the default sort and empty values are left out.
+ * The catalogue's URL for `query` with `changes`; the default sort (Best match with a query, Recent
+ * without, 142) and empty values are left out.
  * With `keepAll` (a current workspace is set, 120), all workspaces is written as an empty
  * `?workspace=`: left out, the page would redirect to the current workspace.
  */
@@ -58,7 +60,9 @@ export const catalogueHref = (
   else if (keepAll) params.set("workspace", "");
   if (next.tool) params.set("tool", next.tool);
   if (next.favorites) params.set("favorites", "1");
-  if (next.sort !== "recent") params.set("sort", next.sort);
+  // Recent is written with a query, where it isn't the default; Best match only with one.
+  if (next.q ? next.sort !== "relevance" : next.sort !== "recent" && next.sort !== "relevance")
+    params.set("sort", next.sort);
   if (next.layout === "list") params.set("view", "list");
   if (changes.cursor) params.set("cursor", changes.cursor);
   const search = params.toString();

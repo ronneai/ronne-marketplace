@@ -117,7 +117,13 @@ export type ItemSearch = {
 
 /** Hits, best first, that the viewer may see now; `building` until the first build ends. */
 export type SearchAnswer =
-  | { status: "ready"; revision: CatalogueRevision; hits: SearchHit[] }
+  | {
+      status: "ready";
+      revision: CatalogueRevision;
+      hits: SearchHit[];
+      /** The engine had more than `SEARCH_LIMIT` matches: only the best were kept. */
+      capped: boolean;
+    }
   | { status: "building" };
 
 /**
@@ -143,19 +149,21 @@ export const searchItems = async (
   const { index, revision } = deps.state;
   if (!index || !revision) return { status: "building" };
   const workspaceIds = await view.allowedWorkspaceIds(query.workspace ?? null);
-  if (workspaceIds.length === 0 || text === "") return { status: "ready", revision, hits: [] };
+  if (workspaceIds.length === 0 || text === "")
+    return { status: "ready", revision, hits: [], capped: false };
   const hits = await index.search({
     text,
     workspaceIds,
     types: query.types?.length ? query.types : undefined,
     limit: SEARCH_LIMIT,
   });
-  if (hits.length === 0) return { status: "ready", revision, hits };
+  const capped = hits.length >= SEARCH_LIMIT;
+  if (hits.length === 0) return { status: "ready", revision, hits, capped };
   const visible = await view.visibleItemIds(
     hits.map((hit) => hit.id),
     workspaceIds,
   );
-  return { status: "ready", revision, hits: hits.filter((hit) => visible.has(hit.id)) };
+  return { status: "ready", revision, hits: hits.filter((hit) => visible.has(hit.id)), capped };
 };
 
 type HitCursor = { o: number; r: number; i: string };

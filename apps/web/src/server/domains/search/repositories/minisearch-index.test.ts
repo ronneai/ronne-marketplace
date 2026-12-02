@@ -51,6 +51,20 @@ describe("the MiniSearch index (142)", () => {
     expect(hits.map((hit) => hit.matches)).toEqual([["name"], ["keywords"], ["description"]]);
   });
 
+  it("ranks a name match first even where the word is common in names and rare in keywords", async () => {
+    const index = await indexOf(
+      doc("deploy-a", { description: "The deploy-a item." }),
+      doc("deploy-b", { description: "The deploy-b item." }),
+      doc("deploy-c", { description: "The deploy-c item." }),
+      doc("deploy-d", { description: "The deploy-d item." }),
+      doc("lint", { keywords: ["deploy"] }),
+      doc("notes", { description: "How we deploy." }),
+    );
+    const order = await ids(index, "deploy");
+    expect(order.slice(0, 4).sort()).toEqual(["deploy-a", "deploy-b", "deploy-c", "deploy-d"]);
+    expect(order.slice(4)).toEqual(["lint", "notes"]);
+  });
+
   it("finds an item by an old name", async () => {
     const index = await indexOf(
       doc("a", { name: "@team/new-name", aliases: ["@old/legacy-tool"] }),

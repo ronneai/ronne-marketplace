@@ -11,6 +11,7 @@ import {
   setWorkspaceRole,
   testAppAuth,
 } from "../../identity/testing/test-auth";
+import { searchIndexReady } from "../../search/actions/search";
 import { UNFILTERED } from "../../workspaces/models/viewer";
 import { kyselyWorkspaceRepository } from "../../workspaces/repositories/kysely-workspace-repository";
 import { kyselyItemRepository } from "../repositories/kysely-item-repository";
@@ -130,6 +131,7 @@ const outcome = async (run: () => Promise<unknown>) => {
 
 describe("a private workspace's items (093)", () => {
   it("are in the catalogue, its search, counts and filters for members and root only", async () => {
+    await searchIndexReady(app);
     for (const [who, headers] of [
       ["member", asMember],
       ["root", asRoot],

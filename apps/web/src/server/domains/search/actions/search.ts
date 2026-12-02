@@ -9,28 +9,41 @@ import * as service from "../services/search";
 export type { ItemSearch, SearchAnswer } from "../services/search";
 export { pageOfHits, SEARCH_QUERY_MAX } from "../services/search";
 
-// One index per process (142), kept on globalThis so a module reloaded in development keeps it.
-const store = globalThis as typeof globalThis & { __ronneSearch?: service.SearchState };
-const state = (): service.SearchState => {
-  store.__ronneSearch ??= service.newSearchState();
-  return store.__ronneSearch;
+// One index per database a process serves (142): one in production; tests open many, and an
+// index must never answer for another database's items. Kept on globalThis so a module reloaded
+// in development keeps it.
+const store = globalThis as typeof globalThis & {
+  __ronneSearch?: WeakMap<AppAuth["db"], service.SearchState>;
+};
+const state = (db: AppAuth["db"]): service.SearchState => {
+  store.__ronneSearch ??= new WeakMap();
+  let found = store.__ronneSearch.get(db);
+  if (!found) {
+    found = service.newSearchState();
+    store.__ronneSearch.set(db, found);
+  }
+  return found;
 };
 
 const log = logger.child({ domain: "search" });
 
 const deps = ({ db }: AppAuth): service.SearchDeps => ({
-  state: state(),
+  state: state(db),
   source: kyselySearchSourceRepository(db),
   createIndex: miniSearchIndex,
   log,
   now: Date.now,
 });
 
+/** Brings `app`'s index up to date and waits for it: the start, and tests. */
+export const searchIndexReady = async (app: AppAuth): Promise<void> => {
+  await (await service.keepSearchCurrent(deps(app))).running;
+};
+
 /** At the server's start (instrumentation.ts): builds the index in the background, once set up. */
 export const startSearchIndex = async (): Promise<void> => {
   const app = getAppAuthIfConfigured();
-  if (!app) return;
-  await (await service.keepSearchCurrent(deps(app))).running;
+  if (app) await searchIndexReady(app);
 };
 
 /** A search as `viewer` (142); the catalogue and the read API call it with their own viewer. */

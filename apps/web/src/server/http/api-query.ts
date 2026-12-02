@@ -37,10 +37,16 @@ export const parseTool = (value: string | null): Parsed<string | null> => {
 };
 
 /** `?sort=`: `recent` (the default) or `name`. */
-export const parseSort = (value: string | null): Parsed<"recent" | "name"> => {
-  if (value === null || value === "" || value === "recent") return ok("recent");
-  if (value === "name") return ok("name");
-  return fail("`sort` must be `recent` or `name`.");
+/**
+ * `?sort=`: `relevance` (Best match, 142), `recent` or `name`; none when left out, which is
+ * `relevance` with a query and `recent` without. `relevance` without a query is Recent, not refused.
+ */
+export const parseSort = (
+  value: string | null,
+): Parsed<"relevance" | "recent" | "name" | undefined> => {
+  if (value === null || value === "") return ok(undefined);
+  if (value === "relevance" || value === "recent" || value === "name") return ok(value);
+  return fail("`sort` must be `relevance`, `recent` or `name`.");
 };
 
 /** `?q=`: trimmed, at most 100 characters. */

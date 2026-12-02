@@ -15,6 +15,7 @@ import {
 } from "../domains/identity/testing/test-auth";
 import { kyselyItemRepository } from "../domains/items/repositories/kysely-item-repository";
 import { kyselyScopeRepository } from "../domains/items/repositories/kysely-scope-repository";
+import { searchIndexReady } from "../domains/search/actions/search";
 import { UNFILTERED } from "../domains/workspaces/models/viewer";
 import { GLOBAL_WORKSPACE_ID } from "../domains/workspaces/models/workspace";
 import { kyselyWorkspaceRepository } from "../domains/workspaces/repositories/kysely-workspace-repository";
@@ -226,6 +227,7 @@ describe("the registry API and a private workspace (093)", () => {
       (await (await listItems(get("/items?q=deploy", token), deps)).json()).items.map(
         (i: { name: string }) => i.name,
       );
+    await searchIndexReady(app);
     expect(await names(outsider)).toEqual([]);
     expect(await names(member)).toEqual(["@acme/acme-infra/deploy"]);
     const scopes = async (token: string) =>
