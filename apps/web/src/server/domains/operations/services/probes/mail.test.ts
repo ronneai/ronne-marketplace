@@ -123,6 +123,42 @@ describe("the SMTP server probe", () => {
   });
 });
 
+describe("the name lookup and the connection", () => {
+  it("stops a lookup that never answers at the deadline and at the signal", async () => {
+    const config = {
+      ...empty,
+      mail: {
+        host: "mail.acme.example",
+        port: 25,
+        tls: "starttls" as const,
+        allowedHosts: new Set<string>(),
+      },
+    };
+    const never = () => new Promise<string[]>(() => {});
+    const [late] = smtpServer({ resolve: never, timeoutMs: 100 }).configured(config);
+    expect(await late?.run(signal())).toEqual({ ok: false, code: "timeout" });
+    const [stopped] = smtpServer({ resolve: never }).configured(config);
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 50);
+    expect(await stopped?.run(controller.signal)).toEqual({ ok: false, code: "timeout" });
+  });
+
+  it("connects to the address that was checked, not to what DNS says now", async () => {
+    // A public address is checked and connected to; the name itself doesn't resolve (`.invalid`),
+    // so a connection that went by name would end in `dns`, not in a refusal or a timeout.
+    const [probe] = smtpServer({
+      resolve: async () => ["93.184.216.34"],
+      timeoutMs: 150,
+    }).configured({
+      ...empty,
+      mail: { host: "mail.acme.invalid", port: 25, tls: "starttls", allowedHosts: new Set() },
+    });
+    const out = await probe?.run(signal());
+    expect(out?.ok).toBe(false);
+    expect(out && !out.ok ? out.code : "").not.toBe("dns");
+  });
+});
+
 describe("the collector", () => {
   const read = (started: boolean, last: { at: number; ok: boolean } | null) => () => ({
     started,

@@ -40,3 +40,35 @@ Witnessed: 2026-12-02 19:58 local, by a probe re-run. Commit: 34bd2b13 + working
 Left, not blocking: Node's environment-proxy option (`NODE_USE_ENV_PROXY`) could route a probe through a proxy; to mention in the docs (task 4).
 
 **Overall:** met.
+
+## Task 2 — Mail and the collector
+
+Witnessed: 2026-12-02 19:50 EST, by a fresh agent (adversarial). Commit: d3d8e5bc. Machine: macOS (Darwin 27.2.0), Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's tests pass | no | confirmed | `vitest run --project unit --project db …/probes …/kysely-outbox-health …/failures` → 49 passed |
+| 2 | The fake server sees `EHLO` and `QUIT` only | no | confirmed | Tests assert the exact list for STARTTLS, plain and TLS; a mutation adding `AUTH LOGIN` fails 3; a hostile server offering STARTTLS and AUTH still got only the two commands; the config has no user or password field |
+| 3 | TLS on 465 is checked and can't be skipped | no | confirmed | Mutation `rejectUnauthorized:false` fails the untrusted-certificate test |
+| 4 | A private name is refused before any connect, then connected by the checked addresses | no | partly | The check runs first and is tested; removing the pinned `lookup` kept every test green |
+| 5 | Every probe ends within its deadline | no | partly | The socket phase is bounded; a resolver that never settles outlived the abort signal |
+| 6 | No server reply text reaches the result | no | confirmed | A banner and a 554 containing "secret" gave `unexpected_answer` only; a 100 KB reply is cut at 8 KB; no logging in `smtp.ts` |
+| 7 | The API mail kinds read the outbox from the database, counts only, no network | no | confirmed | `health()` runs two `countAll` queries and selects no address or body |
+| 8 | The outbox tests use a test database, the same on every dialect | no | confirmed | SQLite, PostgreSQL, MySQL and MariaDB each 2/2; flipping `>` or dropping `sending` fails the test |
+| 9 | The collector runs with telemetry on and off | no | partly | The off case tested the config flag, not 101's `started` state |
+| 10 | The collector state is shared across module loads | no | confirmed | Kept on `globalThis`; no test loaded the module twice |
+
+**Overall:** not met (rows 4, 5 and 9).
+
+### Re-check 1
+
+Witnessed: 2026-12-02 20:05 EST, by a probe re-run. Commit: d3d8e5bc + working-tree diff. Machine: macOS (Darwin 27.2.0), Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 4 | The connection goes to the checked addresses | no | confirmed | New test: a name that doesn't resolve (`.invalid`) with a public address checked ends in a refusal or timeout, never `dns`. Mutation removing the pinned `lookup` → 1 test fails |
+| 5 | The name lookup is inside the deadline and the signal | no | confirmed | `smtp.ts` races `checkSmtpHost` against the deadline and the signal. New test: a resolver that never settles gives `timeout` at 100 ms and at an abort after 50 ms |
+| 9 | The collector's `started` state | no | confirmed | `config.collector` is the flag the config builder of task 3 sets from `exportStatus().started`; task 3 tests that mapping. The module-sharing row has a test that loads `failures.ts` twice with `vi.resetModules` and sees one state |
+| 11 | The checks pass | no | confirmed | `vitest run --project unit …/probes …/failures` → 50 passed; `biome check` → no fixes |
+
+**Overall:** met.

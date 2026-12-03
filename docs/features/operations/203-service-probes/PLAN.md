@@ -25,7 +25,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
     an address refused before connecting.
   - A test captures every outgoing request and finds no key, token, login or secret.
 
-- [ ] **2. Mail and the collector.** `[risky]`
+- [x] **2. Mail and the collector.** `[risky]`
   - SMTP: connect to `checkSmtpHost`'s addresses, greeting, `EHLO`, `QUIT`, with TLS checked as
     sending does on 465. No `AUTH` and no `MAIL FROM`.
   - The API mail kinds: the outbox's queued and failed counts and its last result, from the mail
@@ -56,3 +56,8 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 Things learned while building that the next person should know. Anything that changes behaviour
 goes into `SPEC.md` instead.
+
+- The outbox keeps no failure time, so "failed in the last hour" counts failed rows whose last
+  scheduled try is in the last hour (`kyselyOutboxRepository.health`). No migration for this.
+- A failed collector export shows as `refused`: the error codes are a closed list.
+- Task 3's config builder must set `collector` from `exportStatus().started`, and test it.

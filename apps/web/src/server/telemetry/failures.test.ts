@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { exportFailures, watched } from "./failures";
 
 it("writes export_failed at most once a minute", () => {
@@ -48,6 +48,18 @@ it("keeps the last export's result for the System page (203)", async () => {
   exporter.export([2], () => {});
   expect(exportStatus().last?.ok).toBe(true);
   // Reset so no other test sees a started telemetry.
+  (globalThis as unknown as Record<symbol, unknown>)[Symbol.for("ronne.telemetry.exports")] =
+    undefined;
+});
+
+it("shares its state between two loads of the module (203)", async () => {
+  vi.resetModules();
+  const first = await import("./failures");
+  vi.resetModules();
+  const second = await import("./failures");
+  expect(second).not.toBe(first);
+  first.markTelemetryStarted();
+  expect(second.exportStatus().started).toBe(true);
   (globalThis as unknown as Record<symbol, unknown>)[Symbol.for("ronne.telemetry.exports")] =
     undefined;
 });

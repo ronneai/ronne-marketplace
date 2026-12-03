@@ -95,10 +95,27 @@ export const smtpServer = (deps: SmtpProbeDeps = {}): ProbeSource => ({
       kind: "mail_smtp",
       id: "mail_smtp",
       run: async (signal) => {
-        const checked = await checkSmtpHost(mail.host, {
-          allowedHosts: mail.allowedHosts,
-          resolve: deps.resolve ?? resolveAll,
-        });
+        // The name lookup is inside the deadline and stops with the signal, like the connection.
+        const budget = deps.timeoutMs ?? PROBE_DEADLINE_MS;
+        const checked = await new Promise<Awaited<ReturnType<typeof checkSmtpHost>> | null>(
+          (resolve) => {
+            const timer = setTimeout(() => resolve(null), budget);
+            const stop = () => resolve(null);
+            signal.addEventListener("abort", stop, { once: true });
+            if (signal.aborted) stop();
+            checkSmtpHost(mail.host, {
+              allowedHosts: mail.allowedHosts,
+              resolve: deps.resolve ?? resolveAll,
+            })
+              .catch(() => null)
+              .then((result) => {
+                clearTimeout(timer);
+                signal.removeEventListener("abort", stop);
+                resolve(result);
+              });
+          },
+        );
+        if (!checked) return { ok: false, code: "timeout" };
         if (!checked.ok)
           return { ok: false, code: checked.problem === "unresolved" ? "dns" : "not_allowed" };
         const lookup = checked.addresses ? pinnedLookup(checked.addresses) : undefined;
