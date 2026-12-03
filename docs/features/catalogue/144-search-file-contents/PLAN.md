@@ -46,7 +46,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* component tests show the path and the marked words in both layouts, and the
     catalogue e2e test finds an item by a word in its file.
 
-- [ ] **7. `rmk search` and `search_items`.**
+- [x] **7. `rmk search` and `search_items`.**
   - "matched in" lines from `GET /api/v1/items?q=`'s `matches`, and the matches in `--json` and the
     tool's output.
   - *Done when:* CLI and MCP tests cover an answer with matches, one without (an older server), and
@@ -105,3 +105,10 @@ weren't). The API's `contents` entry is an object; the other matches stay field 
 grid, up to three in the list. The text is rendered as text, never as markup; a mark out of order
 is skipped. The e2e test finds the seeded skill by a word only in its `SKILL.md`: the seed writes
 no row, so it also shows the backfill at the server's start.
+
+**Task 7, `rmk search` and `search_items` (2026-12-03).** One helper, `matchedInLines` in
+`registry-commands.ts` (exported from `@ronneai/rmk/lib`), gives both the `  matched in <path>:
+<snippet>` lines; it reads only a well-formed `contents` entry, so an older server's answer (no
+`matches`) or an entry it doesn't know prints what it always did. `--json` and the tool's data
+already passed the items through, `matches` included. The tool's description now says it searches
+the files' text. `pnpm release:smoke` passes after `pnpm build` and `pnpm build:server`.

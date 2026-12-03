@@ -22,7 +22,22 @@ type Summary = {
   installable: boolean;
   risky: boolean;
   downloads: number;
+  /** Where a search matched (142, 144); missing from an older server. */
+  matches?: unknown[];
 };
+
+/**
+ * The lines under a search result for its file matches (144): `  matched in <path>: <snippet>`,
+ * the snippet's marks dropped. Name, keyword and description matches add none; an older server
+ * sends no `matches`, and an entry this rmk doesn't know is skipped.
+ */
+export const matchedInLines = (item: { matches?: unknown }): string[] =>
+  (Array.isArray(item.matches) ? item.matches : []).flatMap((match) => {
+    if (typeof match !== "object" || match === null) return [];
+    const { field, path, snippet } = match as Record<string, unknown>;
+    if (field !== "contents" || typeof path !== "string" || typeof snippet !== "string") return [];
+    return [`  matched in ${path}: ${snippet.replace(/\s+/g, " ")}`];
+  });
 
 type ItemInfo = {
   name: string;
@@ -118,10 +133,12 @@ export const withApi = (
     );
     out.set("items", page.items);
     if (page.items.length === 0) out.say(`Nothing matches "${query}".`);
-    for (const item of page.items)
+    for (const item of page.items) {
       out.say(
         `${item.name}@${item.version}  ${item.type}  ${item.description}${marks(item) ? `  ${marks(item)}` : ""}`,
       );
+      for (const line of matchedInLines(item)) out.say(line);
+    }
   };
 
   const info: Command = async (io, args, out) => {

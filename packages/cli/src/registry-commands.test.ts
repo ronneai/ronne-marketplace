@@ -132,6 +132,60 @@ describe("rmk search and info", () => {
   });
 });
 
+describe("rmk search with file matches (144)", () => {
+  const withMatches = (matches: unknown[] | undefined) => async () => {
+    io = fakeIo({
+      ...catalogueRoutes,
+      "GET /items": () => ({
+        json: {
+          items: [summary("@team/fmt", matches === undefined ? {} : { matches })],
+          nextCursor: null,
+        },
+      }),
+    });
+    await rmk("login", "--registry", REGISTRY, "--token", "rmk_test_token");
+  };
+
+  it("says under an item which file matched and the text around it, its marks dropped", async () => {
+    const matches = [
+      "name",
+      {
+        field: "contents",
+        path: "SKILL.md",
+        snippet: "…runs kubectl\trollout…",
+        marks: [[6, 13]],
+      },
+    ];
+    await withMatches(matches)();
+    expect((await rmk("search", "kubectl")).stdout).toBe(
+      "@team/fmt@1.2.0  skill  The @team/fmt item.\n  matched in SKILL.md: …runs kubectl rollout…\n",
+    );
+    // --json carries the matches as the server sent them.
+    const json = JSON.parse((await rmk("search", "kubectl", "--json")).stdout);
+    expect(json.items[0].matches).toEqual(matches);
+  });
+
+  it("prints what it always did for an older server, with no matches", async () => {
+    await withMatches(undefined)();
+    expect((await rmk("search", "fmt")).stdout).toBe(
+      "@team/fmt@1.2.0  skill  The @team/fmt item.\n",
+    );
+  });
+
+  it("adds no line for a name or description match, or an entry it doesn't know", async () => {
+    await withMatches([
+      "description",
+      { field: "contents" },
+      { field: "other", path: "x", snippet: "y" },
+      null,
+      7,
+    ])();
+    expect((await rmk("search", "fmt")).stdout).toBe(
+      "@team/fmt@1.2.0  skill  The @team/fmt item.\n",
+    );
+  });
+});
+
 describe("rmk list and platforms", () => {
   it("lists what the project asks for, and what's installed from the lockfile", async () => {
     io = fakeIo({});

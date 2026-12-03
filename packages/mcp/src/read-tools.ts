@@ -4,6 +4,7 @@ import {
   type Io,
   isBehind,
   itemPath,
+  matchedInLines,
   outdatedItems,
   projectState,
   setScopeFilter,
@@ -25,6 +26,8 @@ type Summary = {
   installable: boolean;
   risky: boolean;
   support?: Record<string, string>;
+  /** Where a search matched (142, 144); missing from an older server. */
+  matches?: unknown[];
 };
 
 type ItemInfo = {
@@ -66,11 +69,12 @@ export const searchItems = async (
   if (input.tool) params.set("tool", input.tool);
   if (input.limit) params.set("limit", String(input.limit));
   const page = await api.get<{ items: Summary[]; nextCursor: string | null }>(`/items?${params}`);
+  // Each item's line, and under it where it matched in its files (144), as `rmk search` says it.
   const lines = page.items.length
-    ? page.items.map(
-        (i) =>
-          `${i.name}@${i.version}  ${i.type}  ${i.description}${marks(i) ? `  ${marks(i)}` : ""}`,
-      )
+    ? page.items.flatMap((i) => [
+        `${i.name}@${i.version}  ${i.type}  ${i.description}${marks(i) ? `  ${marks(i)}` : ""}`,
+        ...matchedInLines(i),
+      ])
     : [`Nothing matches "${input.query}".`];
   return answer(lines, { items: page.items, nextCursor: page.nextCursor });
 };
