@@ -51,6 +51,7 @@ describe("systemStatus on a configured instance (202)", () => {
           database: () => readDatabase(repo),
           storage: () => readStorage(localStorage(folder), repo, folder),
           jobs: () => readJobs(repo, SCHEDULED_JOBS, false),
+          services: async () => ({ rows: [] }),
         },
         limiter: createSystemLimiter(createMemoryRateLimitStore()),
       },

@@ -6,6 +6,7 @@ import {
   eventLoopLevel,
   jobLevel,
   latencyLevel,
+  serviceLevel,
   spaceLevel,
   writableLevel,
 } from "../models/system-levels";
@@ -16,15 +17,19 @@ import type {
   JobsPanel,
   Level,
   Panel,
+  ServicesPanel,
   StoragePanel,
   SystemStatus,
 } from "../models/system-status";
+import { serviceKey } from "../models/system-status";
 import { SYSTEM_READS_PER_MINUTE, type SystemLimiter } from "./system-limiter";
 
 const log = logger.child({ domain: "operations" });
 
 /** Each panel gets this long; they are read at once, so the page waits for the slowest. */
 export const PANEL_DEADLINE_MS = 2_000;
+/** The probes take up to 3 seconds each, all at once (203). */
+export const SERVICES_DEADLINE_MS = 3_500;
 
 /** What reads each panel (`services/readers/`): the service only gathers, times and judges them. */
 export type SystemReaders = {
@@ -33,6 +38,7 @@ export type SystemReaders = {
   database: () => Promise<DatabasePanel>;
   storage: () => Promise<StoragePanel>;
   jobs: () => Promise<JobsPanel>;
+  services: () => Promise<ServicesPanel>;
 };
 
 export type SystemDeps = {
@@ -40,6 +46,8 @@ export type SystemDeps = {
   limiter: SystemLimiter;
   /** Defaults to `PANEL_DEADLINE_MS`; tests make it short. */
   panelDeadlineMs?: number;
+  /** The Services panel's own: the probes run for up to their 3 seconds. Defaults to 3.5 s. */
+  servicesDeadlineMs?: number;
   now?: () => Date;
 };
 
@@ -98,7 +106,7 @@ export const systemStatus = async (deps: SystemDeps, actor: SystemActor): Promis
 
   const ms = deps.panelDeadlineMs ?? PANEL_DEADLINE_MS;
   const { readers } = deps;
-  const [instance, host, database, storage, jobs] = await Promise.all([
+  const [instance, host, database, storage, jobs, services] = await Promise.all([
     readPanel("instance", ms, readers.instance, (data) => ({
       eventLoop: eventLoopLevel(data.eventLoop),
     })),
@@ -113,6 +121,13 @@ export const systemStatus = async (deps: SystemDeps, actor: SystemActor): Promis
     readPanel("jobs", ms, readers.jobs, (data) =>
       Object.fromEntries(data.jobs.map((job) => [job.name, jobLevel(job)])),
     ),
+    readPanel(
+      "services",
+      deps.servicesDeadlineMs ?? SERVICES_DEADLINE_MS,
+      readers.services,
+      (data) =>
+        Object.fromEntries(data.rows.map((row) => [serviceKey(row), serviceLevel(row.state)])),
+    ),
   ]);
   return {
     at: (deps.now?.() ?? new Date()).toISOString(),
@@ -121,5 +136,6 @@ export const systemStatus = async (deps: SystemDeps, actor: SystemActor): Promis
     database,
     storage,
     jobs,
+    services,
   };
 };

@@ -64,6 +64,34 @@ const readers = (over: Partial<SystemReaders> = {}): SystemReaders => ({
       },
     ],
   }),
+  services: async () => ({
+    rows: [
+      {
+        kind: "mail_smtp",
+        id: "mail_smtp",
+        state: "up",
+        latencyMs: 40,
+        checkedAt: "2026-12-02T12:00:00.000Z",
+        code: null,
+      },
+      {
+        kind: "scanner",
+        id: "scanner",
+        state: "down",
+        latencyMs: null,
+        checkedAt: "2026-12-02T12:00:00.000Z",
+        code: "refused",
+      },
+      {
+        kind: "oidc",
+        id: "acme",
+        state: "slow",
+        latencyMs: 1500,
+        checkedAt: "2026-12-02T12:00:00.000Z",
+        code: null,
+      },
+    ],
+  }),
   ...over,
 });
 
@@ -137,6 +165,25 @@ describe("systemStatus (202)", () => {
     expect(status.instance).toEqual({ ok: false, code: "failed" });
     expect(JSON.stringify(status)).not.toContain("10.0.0.5");
     expect(status.database.ok).toBe(true);
+  });
+
+  it("levels each service by its state, and a Services panel that fails leaves the others", async () => {
+    const status = await systemStatus(deps(), { user: person("root") });
+    expect(status.services).toMatchObject({
+      ok: true,
+      levels: { "mail_smtp:mail_smtp": "ok", "scanner:scanner": "error", "oidc:acme": "warning" },
+    });
+    const failed = await systemStatus(
+      deps({
+        services: async () => {
+          throw new Error("connect ECONNREFUSED 10.0.0.5:7670");
+        },
+      }),
+      { user: person("root") },
+    );
+    expect(failed.services).toEqual({ ok: false, code: "failed" });
+    expect(JSON.stringify(failed)).not.toContain("10.0.0.5");
+    expect(failed.database.ok).toBe(true);
   });
 
   it("is rate limited per person, 30 a minute, and says how long to wait", async () => {

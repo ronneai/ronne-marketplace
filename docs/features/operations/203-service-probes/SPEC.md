@@ -4,7 +4,7 @@
 
 ## Goal
 
-Root sees, on the System page, whether each service around Ronne answers and how fast: the proxy,
+Root sees, on the System page, whether each service around Ronne answers and how fast: the database,
 the scanner services, the mail server, the OpenTelemetry collector and the company sign-in
 providers (owner, 2026-12-02). Containers are the usual way those services run, so this is how
 root sees "the containers", without ever giving Ronne the Docker socket, which is root on the host
@@ -37,7 +37,7 @@ A row appears only when the service is configured. Nothing configured, no row.
 
 | Service | When it's listed | Probe | Up when |
 |---|---|---|---|
-| Proxy (the public address) | `PUBLIC_URL` is set | `GET <PUBLIC_URL>/api/health`, redirects not followed | 200 or 503 from Ronne's own health answer (the body's shape is checked), so the request went through the proxy and came back to Ronne |
+| Database | Always | No new request: the same timed round trip as 202's Database panel | The round trip answers (slow over 500 ms, as the panel warns) |
 | Scanner service, static and semantic | `RONNE_SKILL_SCANNER_URL`, `…_SEMANTIC_URL` (156), or root's addresses in Admin › Settings › Security scan | `GET /health` without the scan key, exactly as 156's address check does (same function) | The scan service's own answer, or the proxy refusing for the key |
 | Mail (SMTP) | The mail setup's kind is `smtp` (189) | Connect to the host's checked addresses (`checkSmtpHost`), read the greeting, `EHLO`, `QUIT`. No `STARTTLS` handshake beyond what's needed, no `AUTH`, no `MAIL FROM` | A 220 greeting and a 250 to `EHLO` |
 | Mail (API providers) | Kind `ses`, `mailgun`, `postmark` or `resend` | No network probe: their APIs need the key. The row shows the outbox instead: queued, failed in the last hour, and the last delivery's result | No failures in the last hour |
@@ -58,8 +58,12 @@ address.
 
 - **No SSRF:** the targets are read from configuration only. The action takes no address, and
   nothing on the page lets root edit one. Each address already passed its own checks where it was
-  set (156's, 189's `checkSmtpHost`, 106's issuer rules), and the probe reuses those checks before
-  connecting, so a DNS change since then can't turn it inward.
+  set (156's, 189's `checkSmtpHost`, 106's issuer rules), and the probe runs the same check again
+  before connecting. For the mail host that check resolves the name and refuses a private address,
+  so a DNS change since then can't turn it inward. The scanner and sign-in addresses are the
+  operator's or root's own services, often on an internal network by design, so their checks are
+  of shape only (`parseServiceUrl`, `checkIssuer`): `not_allowed` there means the address is no
+  longer a valid one. No probe follows a redirect.
 - **No credentials:** no scan key, SMTP login, API key or client secret goes on any probe. A test
   records every outgoing request and checks it.
 - **Rate:** probes run when the page reads (202's limit, 30 a minute per person) and from 204's
@@ -74,9 +78,6 @@ address.
 
 ## Edge cases
 
-- **`PUBLIC_URL` points back at this replica directly (no proxy):** it is still listed as "Public
-  address", and the label doesn't claim a proxy.
-- **The proxy loops back to a different replica:** fine. Any replica's health answer counts.
 - **A scanner address set both in the environment and by root:** the environment's, as 156 decides.
   Only the address in use is probed.
 - **SMTP on port 465 (implicit TLS):** the probe opens TLS first and checks the certificate as
@@ -99,19 +100,21 @@ address.
 
 ## Acceptance criteria
 
-- [ ] Only configured services are listed, each with up, slow or down, its latency and a stable
+- [x] Only configured services are listed, each with up, slow or down, its latency and a stable
       code (tests per probe with fake servers: up, slow, refused, timeout, wrong answer).
-- [ ] No probe carries a key, login, token or secret (a test captures every outgoing request and
+- [x] No probe carries a key, login, token or secret (a test captures every outgoing request and
       connection).
-- [ ] No probe takes a target from the request. The checks of 156, 189 and 106 run again before
-      connecting (a test with a name that resolves to a private address is refused with
-      `not_allowed`).
-- [ ] No response body or exception message reaches the page or the log.
-- [ ] The API mail providers show the outbox state, with no network call.
-- [ ] All text is in three languages.
-- [ ] The Documentation and inline helpers listed above say what the feature does now.
+- [x] No probe takes a target from the request. The checks of 156, 189 and 106 run again before
+      connecting (tests: the mail host's name that resolves to a private address is refused with
+      `not_allowed` and never connected to; the scanner and sign-in addresses that no longer pass
+      their own shape check are refused the same way).
+- [x] No response body or exception message reaches the page or the log.
+- [x] The API mail providers show the outbox state, with no network call.
+- [x] All text is in three languages.
+- [x] The Documentation and inline helpers listed above say what the feature does now.
 
 ## Open questions
 
-- Should a probe also be offered for the database server as a separate row when it's on another
-  host? 202's Database panel already measures its latency, so no for now.
+- ~~Should the database be a row?~~ Yes (owner, 2026-12-02): a card from the Database panel's own round trip, with no new request.
+
+**Decision (owner, 2026-12-02):** no "public address" row. If Ronne is down the page isn't reachable anyway, and the proxy in front of it isn't something Ronne can judge from the inside. The cards are the database, the scanners, sign-in providers, the mail server or outbox and the collector.

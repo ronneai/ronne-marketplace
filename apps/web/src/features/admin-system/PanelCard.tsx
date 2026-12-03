@@ -14,12 +14,15 @@ export const PanelCard = <T, L extends string>({
   title,
   icon: Icon,
   result,
+  titleAside,
   children,
 }: {
   id: string;
   title: string;
   icon: LucideIcon;
   result: PanelResult<T, L>;
+  /** A helper beside the heading. */
+  titleAside?: ReactNode;
   children: (data: T, levels: Record<L, Level>) => ReactNode;
 }) => {
   const t = useTranslations("adminSystem");
@@ -36,6 +39,7 @@ export const PanelCard = <T, L extends string>({
           <h2 id={`system-${id}`} className="text-base font-semibold text-fg">
             {title}
           </h2>
+          {titleAside}
         </div>
         {result.ok ? (
           children(result.data, result.levels)

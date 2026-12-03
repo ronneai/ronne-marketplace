@@ -62,6 +62,38 @@ const status = (over: Partial<SystemStatus> = {}): SystemStatus => ({
     },
     levels: { writable: "ok", space: "warning" },
   },
+  services: {
+    ok: true,
+    data: {
+      rows: [
+        {
+          kind: "mail_smtp",
+          id: "mail_smtp",
+          state: "up",
+          latencyMs: 40,
+          checkedAt: "2026-12-02T12:00:00.000Z",
+          code: null,
+        },
+        {
+          kind: "scanner",
+          id: "scanner",
+          state: "down",
+          latencyMs: null,
+          checkedAt: "2026-12-02T12:00:00.000Z",
+          code: "refused",
+        },
+        {
+          kind: "oidc",
+          id: "acme",
+          state: "slow",
+          latencyMs: 1500,
+          checkedAt: "2026-12-02T12:00:00.000Z",
+          code: null,
+        },
+      ],
+    },
+    levels: { "mail_smtp:mail_smtp": "ok", "scanner:scanner": "error", "oidc:acme": "warning" },
+  },
   jobs: {
     ok: true,
     data: {
@@ -87,7 +119,14 @@ const page = (initial: Parameters<typeof SystemPage>[0]["initial"]) =>
 describe("SystemPage (202)", () => {
   it("shows the five panels with their figures", () => {
     const html = page({ ok: true, status: status() });
-    for (const heading of ["Instance", "Host", "Database", "Storage", "Scheduled jobs"])
+    for (const heading of [
+      "Instance",
+      "Host",
+      "Database",
+      "Storage",
+      "Services Ronne reaches",
+      "Scheduled jobs",
+    ])
       expect(html).toContain(`>${heading}</h2>`);
     expect(html).toContain("Docker image");
     expect(html).toContain("2d 3h");
@@ -101,6 +140,70 @@ describe("SystemPage (202)", () => {
     expect(html).toContain("Retention purge");
     expect(html).toContain("Not run yet");
     expect(html).toContain("Security scan queue");
+  });
+
+  it("lists the services Ronne reaches, each with its state, latency and a reason in words", () => {
+    const html = page({ ok: true, status: status() });
+    const panel =
+      /<section aria-labelledby="system-services"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+    expect(panel).toContain("Mail server (SMTP)");
+    expect(panel).toContain("Security scanner");
+    expect(panel).toContain("Sign-in provider: acme");
+    expect(panel).toContain(">Up<");
+    expect(panel).toContain(">Down<");
+    expect(panel).toContain(">Slow<");
+    expect(panel).toContain("40 ms");
+    expect(panel).toContain("1,500 ms");
+    expect(panel).toContain("The connection was refused or dropped.");
+    // The helper links to the Documentation's section.
+    expect(panel).toContain("monitoring");
+  });
+
+  it("says so when no service is set up, and shows its own reason when it can't be read", () => {
+    const none = page({
+      ok: true,
+      status: status({ services: { ok: true, data: { rows: [] }, levels: {} } }),
+    });
+    expect(none).toContain("No other service is set up for Ronne to reach");
+    const failed = page({
+      ok: true,
+      status: status({ services: { ok: false, code: "timeout" } }),
+    });
+    expect(failed).toContain("Services Ronne reaches");
+    expect(failed).toContain("It took too long to answer.");
+  });
+
+  it("shows the API mail providers as the outbox, with no latency", () => {
+    const html = page({
+      ok: true,
+      status: status({
+        services: {
+          ok: true,
+          data: {
+            rows: [
+              {
+                kind: "mail_api",
+                id: "mail_api",
+                state: "down",
+                latencyMs: null,
+                checkedAt: "2026-12-02T12:00:00.000Z",
+                code: null,
+                mail: {
+                  queued: 2,
+                  failedLastHour: 1,
+                  last: { status: "failing", at: "2026-12-02T11:00:00.000Z" },
+                },
+              },
+            ],
+          },
+          levels: { "mail_api:mail_api": "error" },
+        },
+      }),
+    });
+    expect(html).toContain("Email outbox");
+    expect(html).toContain("2 waiting");
+    expect(html).toContain("1 failed in the last hour");
+    expect(html).toContain("Last result: failing");
   });
 
   it("opens with four vital signs, each with its figure and a bar where it is a share", () => {

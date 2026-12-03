@@ -8,7 +8,7 @@ import {
 } from "@opentelemetry/sdk-trace-base";
 import { OTLPHttpJsonTraceExporter, OTLPHttpProtoTraceExporter, registerOTel } from "@vercel/otel";
 import { version } from "../../../package.json";
-import { exportFailures, watched } from "./failures";
+import { exportFailures, markTelemetryStarted, watched } from "./failures";
 import { installHooks } from "./hooks";
 import { realHooks } from "./real-hooks";
 import { operatorResourceKeys, resourceSanitizer, sanitizeSpan } from "./sanitize";
@@ -79,4 +79,5 @@ export const startTelemetry = (
       : [],
   });
   installHooks(realHooks());
+  markTelemetryStarted();
 };

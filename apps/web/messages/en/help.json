@@ -438,5 +438,9 @@
   "system-container": {
     "question": "Whose limits are these?",
     "answer": "Docker’s limits for this container, not the whole machine’s. “No limit” means Docker doesn’t cap it."
+  },
+  "system-services": {
+    "question": "What are these services?",
+    "answer": "Each service Ronne is set up to use, checked from Ronne itself. For containers, use docker compose ps on the server."
   }
 }

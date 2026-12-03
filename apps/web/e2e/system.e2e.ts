@@ -21,7 +21,14 @@ test("root opens the System page from the top bar and sees every panel", async (
   await link.click();
   await expect(page).toHaveURL(/\/admin\/system$/);
   await expect(page.getByRole("heading", { level: 1, name: "System" })).toBeVisible();
-  for (const panel of ["Instance", "Host", "Database", "Storage", "Scheduled jobs"])
+  for (const panel of [
+    "Instance",
+    "Host",
+    "Database",
+    "Storage",
+    "Services Ronne reaches",
+    "Scheduled jobs",
+  ])
     await expect(page.getByRole("heading", { level: 2, name: panel })).toBeVisible();
   // The link is marked current on the page, and the sidebar's Admin group has the page too.
   await expect(link).toHaveAttribute("aria-current", "page");
