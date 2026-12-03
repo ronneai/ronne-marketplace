@@ -56,7 +56,7 @@ export const ServicesStrip = ({ result }: { result: SystemStatus["services"] }) 
           {t("services.none")}
         </p>
       ) : (
-        <ul className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
           {result.data.rows.map((row) => {
             const level = result.levels[serviceKey(row)];
             const detail = detailOf(row);
@@ -76,7 +76,7 @@ export const ServicesStrip = ({ result }: { result: SystemStatus["services"] }) 
                     </Badge>
                   </div>
                   {row.latencyMs === null ? null : (
-                    <p className="text-2xl font-semibold tabular-nums text-fg">
+                    <p className="text-xl font-semibold tabular-nums text-fg">
                       {t("services.latencyValue", { ms: number(row.latencyMs, 0) })}
                     </p>
                   )}
