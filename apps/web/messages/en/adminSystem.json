@@ -134,5 +134,47 @@
     "storageUsed": "{used} of {total} used",
     "used": "{percent}% used",
     "free": "free"
+  },
+  "services": {
+    "title": "Services Ronne reaches",
+    "none": "No other service is set up for Ronne to reach. The proxy, scanner, mail server, collector and sign-in providers show here once they are.",
+    "colService": "Service",
+    "colState": "State",
+    "colLatency": "Answered in",
+    "colChecked": "Checked",
+    "colDetail": "Detail",
+    "latencyValue": "{ms} ms",
+    "state": {
+      "up": "Up",
+      "slow": "Slow",
+      "down": "Down"
+    },
+    "name": {
+      "public": "Public address",
+      "scanner": "Security scanner",
+      "scanner_semantic": "Security scanner (semantic)",
+      "oidc": "Sign-in provider: {provider}",
+      "mail_smtp": "Mail server (SMTP)",
+      "mail_api": "Email outbox",
+      "collector": "OpenTelemetry collector"
+    },
+    "code": {
+      "timeout": "It took too long to answer.",
+      "refused": "The connection was refused or dropped.",
+      "dns": "The name didn’t resolve.",
+      "tls": "The certificate wasn’t accepted.",
+      "bad_status": "It answered with an error.",
+      "unexpected_answer": "It answered, but not as this service should.",
+      "not_allowed": "The address isn’t one Ronne may connect to."
+    },
+    "mail": {
+      "queued": "{count, plural, one {# waiting} other {# waiting}}",
+      "failed": "{count, plural, one {# failed in the last hour} other {# failed in the last hour}}",
+      "noResult": "No result yet",
+      "last": {
+        "working": "Last result: working",
+        "failing": "Last result: failing"
+      }
+    }
   }
 }

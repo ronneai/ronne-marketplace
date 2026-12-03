@@ -438,5 +438,9 @@
   "system-container": {
     "question": "De qui sont ces limites ?",
     "answer": "Les limites de Docker pour ce conteneur, pas celles de toute la machine. « Aucune limite » signifie que Docker n’en impose pas."
+  },
+  "system-services": {
+    "question": "Quels sont ces services ?",
+    "answer": "Chaque service que Ronne est configuré pour utiliser, vérifié depuis Ronne lui-même. Pour les conteneurs, utilisez docker compose ps sur le serveur."
   }
 }

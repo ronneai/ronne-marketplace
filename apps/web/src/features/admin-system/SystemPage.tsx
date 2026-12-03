@@ -8,6 +8,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/Panel";
 import { useSystemStatus } from "./hooks";
 import { DatabaseCard, HostCard, InstanceCard, JobsCard, StorageCard } from "./panels";
+import { ServicesCard } from "./ServicesPanel";
 import type { SystemRead } from "./types";
 import { Vitals } from "./Vitals";
 
@@ -50,6 +51,9 @@ export const SystemPage = ({ initial }: { initial: SystemRead }) => {
             <HostCard result={status.host} />
             <DatabaseCard result={status.database} />
             <StorageCard result={status.storage} />
+            <div className="lg:col-span-2">
+              <ServicesCard result={status.services} />
+            </div>
             <div className="lg:col-span-2">
               <JobsCard result={status.jobs} />
             </div>

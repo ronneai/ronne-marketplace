@@ -134,5 +134,47 @@
     "storageUsed": "{used} sur {total} utilisés",
     "used": "{percent} % utilisés",
     "free": "libres"
+  },
+  "services": {
+    "title": "Services que Ronne joint",
+    "none": "Aucun autre service n’est configuré pour que Ronne le joigne. Le proxy, l’analyseur, le serveur de courriel, le collecteur et les fournisseurs de connexion s’affichent ici une fois configurés.",
+    "colService": "Service",
+    "colState": "État",
+    "colLatency": "Réponse en",
+    "colChecked": "Vérifié",
+    "colDetail": "Détail",
+    "latencyValue": "{ms} ms",
+    "state": {
+      "up": "Actif",
+      "slow": "Lent",
+      "down": "Hors service"
+    },
+    "name": {
+      "public": "Adresse publique",
+      "scanner": "Analyseur de sécurité",
+      "scanner_semantic": "Analyseur de sécurité (sémantique)",
+      "oidc": "Fournisseur de connexion : {provider}",
+      "mail_smtp": "Serveur de courriel (SMTP)",
+      "mail_api": "Boîte d’envoi des courriels",
+      "collector": "Collecteur OpenTelemetry"
+    },
+    "code": {
+      "timeout": "La réponse a pris trop de temps.",
+      "refused": "La connexion a été refusée ou interrompue.",
+      "dns": "Le nom n’a pas pu être résolu.",
+      "tls": "Le certificat n’a pas été accepté.",
+      "bad_status": "Il a répondu par une erreur.",
+      "unexpected_answer": "Il a répondu, mais pas comme ce service le devrait.",
+      "not_allowed": "L’adresse n’en est pas une à laquelle Ronne peut se connecter."
+    },
+    "mail": {
+      "queued": "{count, plural, one {# en attente} other {# en attente}}",
+      "failed": "{count, plural, one {# échec dans la dernière heure} other {# échecs dans la dernière heure}}",
+      "noResult": "Pas encore de résultat",
+      "last": {
+        "working": "Dernier résultat : fonctionne",
+        "failing": "Dernier résultat : échec"
+      }
+    }
   }
 }

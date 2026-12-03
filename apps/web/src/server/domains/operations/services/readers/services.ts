@@ -1,0 +1,96 @@
+import { logger } from "../../../../log";
+import type { ServiceRow, ServicesPanel } from "../../models/system-status";
+import type { MailApiState } from "../probes/mail-outbox";
+import {
+  PROBE_DEADLINE_MS,
+  type Probe,
+  type ProbeConfig,
+  type ProbeOutcome,
+  type ProbeSource,
+  stateOf,
+} from "../probes/probe";
+
+const log = logger.child({ domain: "operations" });
+
+/** A result this young is reused, so reading the page never hammers a service (203). */
+export const PROBE_REUSE_MS = 30_000;
+
+export type ServicesReaderDeps = {
+  sources: ProbeSource[];
+  config: () => Promise<ProbeConfig>;
+  /** The API mail providers' outbox, or null when the setup isn't one of them. */
+  mailApi: () => Promise<MailApiState | null>;
+  now?: () => Date;
+  deadlineMs?: number;
+  reuseMs?: number;
+};
+
+type Cached = { at: number; outcome: ProbeOutcome };
+
+/**
+ * The Services panel's reader (203): the configured probes run at once, each with its own
+ * deadline, and a result less than 30 seconds old is reused. Only the kind and a stable code are
+ * logged, never an address, a response or an exception's message.
+ */
+export const createServicesReader = (deps: ServicesReaderDeps) => {
+  const cache = new Map<string, Cached>();
+  const now = () => (deps.now?.() ?? new Date()).getTime();
+
+  const outcomeOf = async (
+    probe: Probe,
+    key: string,
+  ): Promise<{ at: number; outcome: ProbeOutcome }> => {
+    const hit = cache.get(key);
+    if (hit && now() - hit.at < (deps.reuseMs ?? PROBE_REUSE_MS)) return hit;
+    let outcome: ProbeOutcome;
+    try {
+      outcome = await probe.run(AbortSignal.timeout(deps.deadlineMs ?? PROBE_DEADLINE_MS));
+    } catch {
+      // A probe never throws; if one does, it didn't answer as expected, and the message stays here.
+      outcome = { ok: false, code: "unexpected_answer" };
+    }
+    if (!outcome.ok) log.event("system.probe_failed", { kind: probe.kind, code: outcome.code });
+    const entry = { at: now(), outcome };
+    cache.set(key, entry);
+    return entry;
+  };
+
+  return async (): Promise<ServicesPanel> => {
+    const config = await deps.config();
+    const probes = deps.sources.flatMap((source) => source.configured(config));
+    const live = new Set(probes.map((p) => `${p.kind}:${p.id}`));
+    for (const key of cache.keys()) if (!live.has(key)) cache.delete(key);
+    const [rows, mail] = await Promise.all([
+      Promise.all(
+        probes.map(async (probe): Promise<ServiceRow> => {
+          const { at, outcome } = await outcomeOf(probe, `${probe.kind}:${probe.id}`);
+          return {
+            kind: probe.kind,
+            id: probe.id,
+            state: stateOf(outcome),
+            // The collector reads state without a request: no latency to show.
+            latencyMs: outcome.ok && probe.kind !== "collector" ? outcome.latencyMs : null,
+            checkedAt: new Date(at).toISOString(),
+            code: outcome.ok ? null : outcome.code,
+          };
+        }),
+      ),
+      deps.mailApi(),
+    ]);
+    if (mail)
+      rows.push({
+        kind: "mail_api",
+        id: "mail_api",
+        state: mail.ok ? "up" : "down",
+        latencyMs: null,
+        checkedAt: new Date(now()).toISOString(),
+        code: null,
+        mail: {
+          queued: mail.queued,
+          failedLastHour: mail.failedLastHour,
+          last: mail.last ? { status: mail.last.status, at: mail.last.at } : null,
+        },
+      });
+    return { rows };
+  };
+};

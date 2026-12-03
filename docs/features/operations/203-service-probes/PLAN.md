@@ -37,7 +37,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   - The outbox tests use a test database.
   - A collector test runs with telemetry on and with it off.
 
-- [ ] **3. The Services panel.**
+- [x] **3. The Services panel.**
   - `systemStatus` (202) runs the configured probes in parallel with 3-second deadlines, logs
     `system.probe_failed` with the kind only, and returns stable codes.
   - `ServicesPanel.tsx` lists the rows, with the helper and the messages in three languages.

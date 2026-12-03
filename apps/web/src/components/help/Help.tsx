@@ -349,6 +349,10 @@ export const HELP = {
   "system-container": {
     href: docsHref("monitoring", "system-page"),
   },
+  // The Services panel (203).
+  "system-services": {
+    href: docsHref("monitoring", "system-page"),
+  },
 } as const satisfies Record<string, { href: string }>;
 
 export type HelpId = keyof typeof HELP;

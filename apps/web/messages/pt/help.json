@@ -438,5 +438,9 @@
   "system-container": {
     "question": "De quem são estes limites?",
     "answer": "Os limites do Docker para este contêiner, não os da máquina inteira. “Sem limite” significa que o Docker não impõe nenhum."
+  },
+  "system-services": {
+    "question": "Que serviços são estes?",
+    "answer": "Cada serviço que o Ronne está configurado para usar, verificado a partir do próprio Ronne. Para os contêineres, use docker compose ps no servidor."
   }
 }

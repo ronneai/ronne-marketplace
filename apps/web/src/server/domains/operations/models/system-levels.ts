@@ -31,3 +31,7 @@ export const latencyLevel = (latencyMs: number): Level =>
 /** A job whose last result failed is an error. */
 export const jobLevel = (job: Pick<JobView, "lastResult">): Level =>
   job.lastResult?.status === "failed" ? "error" : "ok";
+
+/** A service that answers slowly is a warning; one that doesn't answer is an error (203). */
+export const serviceLevel = (state: "up" | "slow" | "down"): Level =>
+  state === "down" ? "error" : state === "slow" ? "warning" : "ok";

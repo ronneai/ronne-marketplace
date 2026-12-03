@@ -1,6 +1,7 @@
 import type { DatabaseDialect } from "../../../db/url";
 import type { JobLastResult } from "../../../jobs/run-job";
 import type { Runtime } from "../../../runtime";
+import type { ProbeCode, ProbeKind, ProbeState } from "../services/probes/probe";
 
 /**
  * What Admin › System shows (202): one panel per part of the instance, each read on its own. Plain
@@ -81,6 +82,32 @@ export type JobsPanel = {
   jobs: JobView[];
 };
 
+/**
+ * A service Ronne reaches (203): one row per configured service, from one probe, or for the API
+ * mail providers from the outbox. Never an address, a response or an exception's message.
+ */
+export type ServiceRow = {
+  kind: ProbeKind | "mail_api";
+  /** Tells apart two rows of one kind: a sign-in provider's id, otherwise the kind. */
+  id: string;
+  state: ProbeState;
+  /** Null for a row with no request (the collector, the outbox). */
+  latencyMs: number | null;
+  checkedAt: string;
+  code: ProbeCode | null;
+  /** The outbox, for `mail_api`: waiting, failed in the last hour, and the last result. */
+  mail?: {
+    queued: number;
+    failedLastHour: number;
+    last: { status: "working" | "failing"; at: string } | null;
+  };
+};
+
+export type ServicesPanel = { rows: ServiceRow[] };
+
+/** A row's key in the panel's levels. */
+export const serviceKey = (row: Pick<ServiceRow, "kind" | "id">) => `${row.kind}:${row.id}`;
+
 /** A figure's state: amber and red are for warnings and errors only (032). */
 export type Level = "ok" | "warning" | "error";
 
@@ -101,4 +128,6 @@ export type SystemStatus = {
   storage: Panel<StoragePanel, "writable" | "space">;
   /** Each job's level, by name. */
   jobs: Panel<JobsPanel, string>;
+  /** The services Ronne reaches (203), each row's level by `serviceKey`. */
+  services: Panel<ServicesPanel, string>;
 };

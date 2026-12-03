@@ -201,6 +201,11 @@ export const EVENTS = {
     msg: "A System panel could not be read",
     fields: ["panel", "code", "err"],
   },
+  "system.probe_failed": {
+    level: "warn",
+    msg: "A service Ronne reaches did not answer",
+    fields: ["kind", "code"],
+  },
   "log.level_invalid": {
     level: "warn",
     msg: "LOG_LEVEL isn't one of debug, info, warn or error: using info",
