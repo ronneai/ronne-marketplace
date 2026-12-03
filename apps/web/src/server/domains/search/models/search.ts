@@ -63,7 +63,12 @@ export const WORD = /[^\s\p{Z}\p{P}]+/gu;
 
 /** Accents and case folded alike everywhere (142): `Déploiement` and `deploiement` are one word. */
 export const foldTerm = (term: string): string =>
-  term.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  // Plain ASCII, most words in items, has no accents to take off: lower case is the whole fold,
+  // and skips the normalising that made most of the build's time (144's benchmark).
+  ASCII.test(term)
+    ? term.toLowerCase()
+    : term.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const ASCII = /^[ -~]*$/;
 
 /**
  * Where a result matched in a file (144): the file's path and up to `SNIPPET_LENGTH` characters

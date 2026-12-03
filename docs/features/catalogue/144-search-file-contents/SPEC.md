@@ -15,7 +15,7 @@ measured the feeds, so its limits are numbers rather than guesses.
 **In:**
 - **Text kept for search, in the database.** When a version is published (015, `publish.ts`), in
   the same transaction, Ronne writes its text files into `search_texts`: one row per version, the
-  files' paths and text, at most 64 KiB of text in all (configurable, below). The index is built from these
+  files' paths and text, at most 512 KiB of text in all (the most the cap can be, below). The index is built from these
   rows, never from the artifacts, so building or updating costs a database read on every replica and works the
   same with S3 storage (110).
 - **Which files:** valid UTF-8 without NUL bytes, in path order, `ronne.yaml` and the body file
@@ -40,10 +40,9 @@ measured the feeds, so its limits are numbers rather than guesses.
   says where it matched (`matched in SKILL.md`), and `--json` and the tool's output carry the
   matches. An older server answers without `matches`, and `rmk` prints what it does today.
 - **Settings for the operator:** `RONNE_SEARCH_CONTENTS` (`on` by default, `off` to index metadata
-  only) and `RONNE_SEARCH_CONTENTS_MAX_KIB` (64, from 8 to 512), for servers short on memory; read
-  at start, listed in the install guide. The cap applies when a row is written and again when the
-  index reads it, so lowering it bounds memory for versions written under a higher one too
-  (witness, task 5); raising it doesn't bring back text a row was cut to.
+  only) and `RONNE_SEARCH_CONTENTS_MAX_KIB` (8, from 8 to 512), for servers with memory to spare;
+  read at start, listed in the install guide. Rows keep up to 512 KiB, and the cap applies when
+  the index reads them, so raising or lowering it works for every version at the next start.
 - **The benchmark:** `pnpm --filter @ronneai/web bench:search [--items 1000,5000,10000]
   [--db sqlite|postgres|mysql] [--contents-kib 2,16,64]` (`apps/web/scripts/search-benchmark.ts`,
   079's throwaway database and seeding). It prints, per size: the first build time, an update after one release, heap after
@@ -54,6 +53,13 @@ measured the feeds, so its limits are numbers rather than guesses.
   release under 1 s, the index under 512 MiB of heap. The default cap is then set from the numbers
   (64 KiB until then); if a target is still missed, the fix (a lower cap, contents off by default)
   is chosen with the numbers and recorded here before release.
+- **What the benchmark found, and the fix chosen** (owner, 2026-12-03; the numbers are in
+  PLAN.md's Notes): at 10,000 items, 16 KiB each held 737 MiB and took 31–38 s to build, and
+  64 KiB 2.3 GiB and over two minutes; queries (under 22 ms at the 95th percentile) and updates
+  (under 0.2 s) met their targets at every size. The default cap is **8 KiB**: about 410 MiB at
+  10,000 items, so the memory target is met; the first build takes 16–19 s, past the 10 s target,
+  accepted, as search answers as before 142 until it ends. Measured on the owner's machine, not
+  the CI runner, with made-up text richer in distinct words than real prose.
 
 **Out** (and where it goes instead):
 - **Older versions' contents:** only the listed version is searched; the item page's Files viewer
@@ -143,8 +149,10 @@ measured the feeds, so its limits are numbers rather than guesses.
 2. **Only the listed version** (Claude): it's what the catalogue shows and what `rmk install`
    gets by default; indexing every version multiplies memory for results people rarely want.
 3. **A cap per version, settable by the operator** (Claude): the index lives in memory on every
-   process, so its size must be bounded; 64 KiB covers typical skills and agents whole (the
-   benchmark checks this against the examples in `examples/items/`).
+   process, so its size must be bounded. 8 KiB by default since the benchmark (owner,
+   2026-12-03): it covers most skills and agents whole (every example in `examples/items/` is
+   under 2 KiB); rows keep up to 512 KiB, so an operator with memory to spare raises it for every
+   version at once.
 4. **`rmk` and MCP show where they matched** (Claude; the endpoint is 142's Decision 7): AI tools
    searching for an item gain the most from contents; `matches` is an addition, so a new `rmk`
    works against an instance not yet upgraded with no fallback.

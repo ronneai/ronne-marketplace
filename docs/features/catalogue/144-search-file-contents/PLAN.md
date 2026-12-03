@@ -52,7 +52,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* CLI and MCP tests cover an answer with matches, one without (an older server), and
     the output; `pnpm release:smoke` passes after `pnpm build` and `pnpm build:server`.
 
-- [ ] **8. The benchmark.**
+- [x] **8. The benchmark.**
   - `apps/web/scripts/search-benchmark.ts` and the `bench:search` script, reusing 079's seeding.
   - Run on SQLite and PostgreSQL at 1,000, 5,000 and 10,000 items with 2, 16 and 64 KiB of text,
     measuring the first build and an update after one release; the default cap is set from them.
@@ -112,3 +112,47 @@ no row, so it also shows the backfill at the server's start.
 `matches`) or an entry it doesn't know prints what it always did. `--json` and the tool's data
 already passed the items through, `matches` included. The tool's description now says it searches
 the files' text. `pnpm release:smoke` passes after `pnpm build` and `pnpm build:server`.
+
+**Task 8, the benchmark (2026-12-03).** `pnpm --filter @ronneai/web bench:search` on the owner's
+Mac (Node 26.13.1, a shared machine; load average 5–20 during the runs), SQLite and PostgreSQL 15.
+The text is made up: words drawn from 30,000, skewed so a few are common, which gives more
+distinct words per item than real prose, so these numbers are on the heavy side. Build is the
+first build; update is after one release; heap is what the built index holds; queries are p50/p95
+in ms for a viewer allowed one workspace (50 workspaces: at most 1 ms more); snippets are one
+page of 24.
+
+| Database | Items | KiB | Build (s) | Update (ms) | Heap (MiB) | One word | Three words | Prefix | Typo | Snippets (ms) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SQLite | 1,000 | 2 | 0.4 | 6 | 26 | 0.2/0.3 | 0.3/0.4 | 0.1/0.1 | 0.2/0.2 | 1.5 |
+| SQLite | 1,000 | 8 | 1.6 | 8 | 52 | 0.5/0.8 | 0.5/0.8 | 0.3/0.4 | 0.5/0.8 | 3.7 |
+| SQLite | 1,000 | 16 | 2.9 | 10 | 85 | 0.8/1.0 | 0.8/1.1 | 0.4/0.5 | 0.7/1.1 | 8.4 |
+| SQLite | 1,000 | 64 | 11.6 | 23 | 234 | 1.0/1.4 | 1.5/1.9 | 0.8/1.0 | 0.9/1.1 | 24.6 |
+| SQLite | 5,000 | 2 | 2.3 | 26 | 76 | 0.8/1.2 | 0.8/1.4 | 0.4/0.7 | 0.9/1.5 | 1.3 |
+| SQLite | 5,000 | 8 | 9.4 | 29 | 210 | 2.4/4.0 | 2.5/3.0 | 1.6/2.2 | 3.0/5.7 | 3.8 |
+| SQLite | 5,000 | 16 | 18.7 | 32 | 376 | 4.2/5.6 | 5.1/6.1 | 3.1/4.0 | 4.5/5.4 | 7.8 |
+| SQLite | 5,000 | 64 | 61.5 | 67 | 1,171 | 5.3/7.1 | 9.5/11.3 | 4.6/6.3 | 4.8/6.3 | 22.6 |
+| SQLite | 10,000 | 2 | 4.9 | 45 | 137 | 1.6/2.3 | 1.6/2.1 | 0.9/1.3 | 1.9/2.4 | 1.5 |
+| SQLite | 10,000 | 8 | 19.2 | 49 | 407 | 4.8/6.4 | 5.3/6.9 | 3.2/4.1 | 6.3/7.0 | 3.6 |
+| SQLite | 10,000 | 16 | 38.4 | 56 | 737 | 9.2/11.6 | 11.7/13.2 | 7.2/8.3 | 10.8/13.7 | 8.2 |
+| SQLite | 10,000 | 64 | 135.3 | 102 | 2,326 | 14.3/17.8 | 19.2/20.5 | 12.4/13.5 | 13.1/15.5 | 25.5 |
+| PostgreSQL | 1,000 | 2 | 0.4 | 20 | 27 | 0.8/1.1 | 0.9/1.1 | 0.6/0.8 | 0.9/1.1 | 2.8 |
+| PostgreSQL | 1,000 | 8 | 1.5 | 25 | 53 | 1.6/2.5 | 1.0/1.4 | 0.8/0.9 | 1.0/1.3 | 6.0 |
+| PostgreSQL | 1,000 | 16 | 3.2 | 23 | 85 | 1.6/1.9 | 1.6/1.7 | 1.1/1.2 | 1.5/1.6 | 9.7 |
+| PostgreSQL | 1,000 | 64 | 10.6 | 32 | 237 | 1.7/2.2 | 2.2/2.6 | 1.4/1.8 | 1.6/1.9 | 29.5 |
+| PostgreSQL | 5,000 | 2 | 2.0 | 77 | 76 | 1.4/2.2 | 1.3/1.6 | 0.9/1.1 | 1.3/1.5 | 2.6 |
+| PostgreSQL | 5,000 | 8 | 7.9 | 83 | 210 | 2.8/3.5 | 2.8/3.1 | 2.0/2.2 | 3.3/3.6 | 6.4 |
+| PostgreSQL | 5,000 | 16 | 15.3 | 82 | 376 | 4.4/6.2 | 5.3/5.5 | 3.4/3.7 | 5.0/5.7 | 8.8 |
+| PostgreSQL | 5,000 | 64 | 58.5 | 92 | 1,172 | 5.9/8.1 | 8.4/9.3 | 5.6/6.0 | 5.8/7.1 | 32.0 |
+| PostgreSQL | 10,000 | 2 | 4.1 | 147 | 138 | 2.5/3.2 | 2.0/2.9 | 1.4/1.6 | 2.6/3.0 | 2.0 |
+| PostgreSQL | 10,000 | 8 | 16.0 | 162 | 407 | 5.0/6.4 | 5.2/5.5 | 3.7/3.9 | 6.0/8.3 | 5.1 |
+| PostgreSQL | 10,000 | 16 | 31.1 | 143 | 737 | 9.6/12.9 | 10.0/12.0 | 6.7/8.2 | 9.9/11.8 | 9.5 |
+| PostgreSQL | 10,000 | 64 | 120.1 | 172 | 2,326 | 12.8/16.1 | 17.4/20.0 | 11.7/14.0 | 12.5/14.3 | 29.8 |
+
+Against the targets (10,000 items, 16 KiB): queries and updates met them; the build (31–38 s) and
+the heap (737 MiB) didn't. A profile of the build put its time in MiniSearch itself (its word tree,
+`createPath`, and the field callbacks); skipping Unicode normalisation for ASCII words in
+`foldTerm` took about 10% off (18.7 s to 16.8 s at 5,000 × 16 KiB) and is kept. The fix chosen
+(owner): the default cap is 8 KiB, measured again above (407 MiB, 16–19 s). Rows now keep up to
+512 KiB and the cap applies when the index reads them, so raising it later reaches every version.
+Heap grows about 25–46 MiB per KiB of cap per 10,000 items, which the install guide gives the
+operator.

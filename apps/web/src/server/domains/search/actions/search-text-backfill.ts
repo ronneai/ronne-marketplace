@@ -2,9 +2,9 @@ import { logger } from "../../../log";
 import { getStorage, type StorageAdapter } from "../../../storage";
 import { type AppAuth, getAppAuthIfConfigured } from "../../identity/repositories/auth-instance";
 import { artifactFiles } from "../../items/services/artifact-files";
+import { STORED_TEXT_MAX_BYTES } from "../models/search-text";
 import { kyselySearchTextRepository } from "../repositories/kysely-search-text-repository";
 import { backfillSearchTexts } from "../services/search-text-backfill";
-import { searchContentsSettings } from "./contents-settings";
 
 // One backfill at a time per database a process serves; another process may run its own.
 const store = globalThis as typeof globalThis & {
@@ -22,7 +22,7 @@ export const runSearchBackfill = (
   const run = backfillSearchTexts({
     texts: kyselySearchTextRepository(app.db, app.dialect),
     files: (version) => artifactFiles({ storage }, version),
-    maxBytes: searchContentsSettings().maxBytes,
+    maxBytes: STORED_TEXT_MAX_BYTES,
     log: logger.child({ domain: "search" }),
     now: Date.now,
     pause: () => new Promise((resolve) => setImmediate(resolve)),

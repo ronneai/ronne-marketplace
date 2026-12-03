@@ -17,7 +17,15 @@ export type SearchText = {
 
 const KIB = 1024;
 /** `RONNE_SEARCH_CONTENTS_MAX_KIB`'s default, lowest and highest (SPEC.md, Settings). */
-export const CONTENTS_MAX_KIB = { default: 64, min: 8, max: 512 } as const;
+// 8 KiB by default (owner, 2026-12-03, from the benchmark): at 10,000 items the index then holds
+// about 370 MiB; 64 KiB held 2.3 GiB and took over two minutes to build.
+export const CONTENTS_MAX_KIB = { default: 8, min: 8, max: 512 } as const;
+
+/**
+ * What a version's row keeps (144): the most the cap can be, so the operator's cap, applied when
+ * the index reads a row (`capFiles`), can be raised or lowered for every version at any time.
+ */
+export const STORED_TEXT_MAX_BYTES = CONTENTS_MAX_KIB.max * 1024;
 
 export type ContentsSettings = {
   /** `RONNE_SEARCH_CONTENTS=off` keeps the index to names, keywords and descriptions. */

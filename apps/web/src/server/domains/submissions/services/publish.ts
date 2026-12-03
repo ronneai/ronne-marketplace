@@ -26,7 +26,7 @@ import { can } from "../../identity/models/permissions";
 import { bodyPathOf } from "../../items/models/body-path";
 import type { VersionFile } from "../../items/models/item";
 import type { ItemRepository } from "../../items/repositories/item-repository";
-import { CONTENTS_MAX_KIB, type SearchText } from "../../search/models/search-text";
+import { type SearchText, STORED_TEXT_MAX_BYTES } from "../../search/models/search-text";
 import { searchText } from "../../search/services/search-text";
 import {
   BulkLimitError,
@@ -71,7 +71,7 @@ import { allIssues, type SubmissionActor, type SubmissionDeps } from "./submissi
 export type PublishDeps = SubmissionDeps & {
   store: ReleaseStore;
   storage: StorageAdapter;
-  /** The most text a version keeps for search (144, `RONNE_SEARCH_CONTENTS_MAX_KIB`); 64 KiB by default. */
+  /** The most text a version keeps for search (144): 512 KiB, the most the cap can be; tests set less. */
   searchTextMaxBytes?: number;
 };
 
@@ -383,7 +383,7 @@ export const releaseTogether = async (
     const text = searchText(
       unpackItem(pack.tgz, deps.limits ?? DEFAULT_LIMITS),
       bodyPathOf(manifest, member.submission.type),
-      deps.searchTextMaxBytes ?? CONTENTS_MAX_KIB.default * 1024,
+      deps.searchTextMaxBytes ?? STORED_TEXT_MAX_BYTES,
     );
     packed.push({ ...member, files, manifest, pack, artifactPath, text });
   }

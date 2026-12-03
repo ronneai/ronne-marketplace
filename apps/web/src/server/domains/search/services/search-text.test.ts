@@ -89,8 +89,8 @@ describe("a version's text for search (144)", () => {
 });
 
 describe("the operator's contents settings (144)", () => {
-  it("are on with 64 KiB by default", () => {
-    expect(contentsSettings({})).toEqual({ indexed: true, maxBytes: 64 * 1024 });
+  it("are on with 8 KiB by default", () => {
+    expect(contentsSettings({})).toEqual({ indexed: true, maxBytes: 8 * 1024 });
   });
 
   it("turn contents off only with off, in any case", () => {
@@ -106,7 +106,7 @@ describe("the operator's contents settings (144)", () => {
     expect(contentsSettings({ searchContentsMaxKib: " 16 " }).maxBytes).toBe(16 * 1024);
     for (const searchContentsMaxKib of ["7", "513", "16.5", "-8", "1e2", "lots", ""])
       expect(contentsSettings({ searchContentsMaxKib }).maxBytes, searchContentsMaxKib).toBe(
-        64 * 1024,
+        8 * 1024,
       );
   });
 });
