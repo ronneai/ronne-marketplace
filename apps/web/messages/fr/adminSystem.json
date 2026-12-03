@@ -145,7 +145,6 @@
       "down": "Hors service"
     },
     "name": {
-      "public": "Adresse publique",
       "scanner": "Analyseur de sécurité",
       "scanner_semantic": "Analyseur de sécurité (sémantique)",
       "oidc": "Fournisseur de connexion : {provider}",

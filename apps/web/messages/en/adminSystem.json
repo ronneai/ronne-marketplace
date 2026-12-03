@@ -145,7 +145,6 @@
       "down": "Down"
     },
     "name": {
-      "public": "Public address",
       "scanner": "Security scanner",
       "scanner_semantic": "Security scanner (semantic)",
       "oidc": "Sign-in provider: {provider}",

@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { healthRequest } from "./health-request";
 import { oidcProviders } from "./oidc";
 import { type ProbeConfig, SLOW_MS, stateOf } from "./probe";
-import { publicAddress } from "./public-address";
 import { scannerServices } from "./scanner";
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void;
@@ -34,7 +33,6 @@ afterEach(async () => {
 });
 
 const empty: ProbeConfig = {
-  publicUrl: undefined,
   scanner: null,
   oidc: [],
   mail: null,
@@ -127,76 +125,7 @@ describe("healthRequest", () => {
   });
 });
 
-describe("the public address", () => {
-  const probeOf = (publicUrl: string | undefined) =>
-    publicAddress().configured({ ...empty, publicUrl })[0];
-
-  it("isn't listed when PUBLIC_URL is unset or isn't an address", () => {
-    expect(probeOf(undefined)).toBeUndefined();
-    expect(probeOf("not a url")).toBeUndefined();
-    expect(probeOf("https://user:pass@example.com")).toBeUndefined();
-    expect(probeOf("ftp://example.com")).toBeUndefined();
-  });
-
-  it("is up on Ronne's 200", async () => {
-    const url = await serve((_, res) => json(res, 200, HEALTH_OK));
-    const out = await probeOf(url.href)?.run(signal());
-    expect(out).toMatchObject({ ok: true });
-    expect(seen[0]?.url).toBe("/api/health");
-  });
-
-  it("is up on Ronne's 503 (it went through and came back)", async () => {
-    const url = await serve((_, res) =>
-      json(res, 503, { error: { code: "database_unavailable" } }),
-    );
-    expect(await probeOf(url.href)?.run(signal())).toMatchObject({ ok: true });
-  });
-
-  it("keeps a path prefix and drops a query", async () => {
-    const url = await serve((_, res) => json(res, 200, HEALTH_OK));
-    await probeOf(`${url.href}marketplace/?x=1`)?.run(signal());
-    expect(seen[0]?.url).toBe("/marketplace/api/health");
-  });
-
-  it("is down on a page that isn't Ronne's answer", async () => {
-    const url = await serve((_, res) => json(res, 200, { hello: "world" }));
-    expect(await probeOf(url.href)?.run(signal())).toEqual({
-      ok: false,
-      code: "unexpected_answer",
-    });
-  });
-
-  it("is down on a 502 even in Ronne's error shape", async () => {
-    const url = await serve((_, res) => json(res, 502, { error: { code: "x" } }));
-    expect(await probeOf(url.href)?.run(signal())).toEqual({ ok: false, code: "bad_status" });
-  });
-
-  it("is down on the proxy's own 502 and on a redirect", async () => {
-    const bad = await serve((_, res) => json(res, 502, { error: "bad gateway" }));
-    expect(await probeOf(bad.href)?.run(signal())).toMatchObject({ ok: false });
-    const redirect = await serve((_, res) => {
-      res.writeHead(301, { location: "https://elsewhere.example/" });
-      res.end();
-    });
-    expect(await probeOf(redirect.href)?.run(signal())).toEqual({
-      ok: false,
-      code: "unexpected_answer",
-    });
-  });
-
-  it("is down when refused and when it times out", async () => {
-    const gone = await serve(() => {});
-    await new Promise((r) => servers.pop()?.close(r));
-    expect(await probeOf(gone.href)?.run(signal())).toEqual({ ok: false, code: "refused" });
-    const hung = await serve(() => {});
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(), 40);
-    expect(await probeOf(hung.href)?.run(controller.signal)).toEqual({
-      ok: false,
-      code: "timeout",
-    });
-  });
-
+describe("stateOf", () => {
   it("is slow past a second", () => {
     expect(stateOf({ ok: true, latencyMs: SLOW_MS })).toBe("up");
     expect(stateOf({ ok: true, latencyMs: SLOW_MS + 1 })).toBe("slow");
@@ -326,11 +255,9 @@ describe("the sign-in providers", () => {
 
 describe("what goes out", () => {
   it("carries no key, token, login, cookie or secret on any probe", async () => {
-    const a = await serve((_, res) => json(res, 200, HEALTH_OK));
     const b = await serve((_, res) => json(res, 200, SCAN_OK));
     const c = await serve((_, res) => json(res, 200, { issuer: "x" }));
     const probes = [
-      ...publicAddress().configured({ ...empty, publicUrl: a.href }),
       ...scannerServices().configured({ ...empty, scanner: { url: b, semanticUrl: b } }),
       ...oidcProviders().configured({
         ...empty,

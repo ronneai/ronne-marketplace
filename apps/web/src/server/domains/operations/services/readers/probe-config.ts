@@ -2,7 +2,6 @@ import type { ProbeConfig } from "../probes/probe";
 
 /** What the config is built from: Ronne's own configuration and settings, never a request. */
 export type ProbeConfigInputs = {
-  publicUrl: string | undefined;
   /** The scanner service in use (156): the environment's addresses, else root's. */
   scanner: { url: URL; semanticUrl: URL | null } | null;
   providers: { id: string; enabled: boolean; issuer: string; discoveryUrl?: string }[];
@@ -22,7 +21,6 @@ export const buildProbeConfig = (inputs: ProbeConfigInputs): ProbeConfig => {
   const port = PORT.test(mail.smtpPort) ? Number(mail.smtpPort) : 0;
   const tls = mail.smtpTls;
   return {
-    publicUrl: inputs.publicUrl,
     scanner: inputs.scanner,
     oidc: inputs.providers
       .filter((p) => p.enabled)

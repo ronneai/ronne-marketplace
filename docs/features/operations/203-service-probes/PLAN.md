@@ -13,7 +13,6 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 - [x] **1. The `Probe` interface and the HTTP probes.** `[risky]`
   - Write `server/domains/operations/services/probes/` with `{ kind, configured(config), run(signal) }`.
   - Add these probes:
-    - the public address: `GET <PUBLIC_URL>/api/health`, no redirects, the body's shape checked
     - the scanners: reuse 156's address check function, never the scan key
     - the OIDC discovery documents: reuse 106's issuer rules, and check that `issuer` matches
   - Before connecting, each probe re-runs the address's own check, and an address that fails it is

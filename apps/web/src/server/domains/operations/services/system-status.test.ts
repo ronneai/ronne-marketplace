@@ -67,8 +67,8 @@ const readers = (over: Partial<SystemReaders> = {}): SystemReaders => ({
   services: async () => ({
     rows: [
       {
-        kind: "public",
-        id: "public",
+        kind: "mail_smtp",
+        id: "mail_smtp",
         state: "up",
         latencyMs: 40,
         checkedAt: "2026-12-02T12:00:00.000Z",
@@ -171,7 +171,7 @@ describe("systemStatus (202)", () => {
     const status = await systemStatus(deps(), { user: person("root") });
     expect(status.services).toMatchObject({
       ok: true,
-      levels: { "public:public": "ok", "scanner:scanner": "error", "oidc:acme": "warning" },
+      levels: { "mail_smtp:mail_smtp": "ok", "scanner:scanner": "error", "oidc:acme": "warning" },
     });
     const failed = await systemStatus(
       deps({

@@ -15,7 +15,6 @@ import { kyselySystemRepository } from "../repositories/kysely-system-repository
 import { collector } from "../services/probes/collector";
 import { readMailApi } from "../services/probes/mail-outbox";
 import { oidcProviders } from "../services/probes/oidc";
-import { publicAddress } from "../services/probes/public-address";
 import { scannerServices } from "../services/probes/scanner";
 import { smtpServer } from "../services/probes/smtp";
 import { readDatabase } from "../services/readers/database";
@@ -46,7 +45,7 @@ const servicesReader = (app: AppAuth) => {
   const settings = kyselySettingsRepository(app.db, app.dialect);
   const config = loadConfig();
   const reader = createServicesReader({
-    sources: [publicAddress(), scannerServices(), smtpServer(), oidcProviders(), collector()],
+    sources: [scannerServices(), smtpServer(), oidcProviders(), collector()],
     // Read from Ronne's own configuration and settings only: nothing here comes from a request.
     config: async () => {
       const [mail, scan, providers] = await Promise.all([
@@ -55,7 +54,6 @@ const servicesReader = (app: AppAuth) => {
         kyselyIdentityProviderRepository(app.db, app.dialect).list(),
       ]);
       return buildProbeConfig({
-        publicUrl: config.publicUrl,
         scanner: scan.service
           ? { url: scan.service.url, semanticUrl: scan.service.semanticUrl }
           : null,

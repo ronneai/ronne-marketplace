@@ -14,7 +14,6 @@ afterEach(() => {
 });
 
 const empty: ProbeConfig = {
-  publicUrl: undefined,
   scanner: null,
   oidc: [],
   mail: null,
@@ -39,14 +38,14 @@ const reader = (
 
 describe("the Services reader (203)", () => {
   it("has no rows when nothing is configured", async () => {
-    const read = reader([{ kind: "public", configured: () => [] }]);
+    const read = reader([{ kind: "oidc", configured: () => [] }]);
     expect(await read()).toEqual({ rows: [] });
   });
 
   it("gives each probe's state, latency, time and code", async () => {
     const read = reader(
       [
-        source("public", async () => ({ ok: true, latencyMs: 40 })),
+        source("oidc", async () => ({ ok: true, latencyMs: 40 })),
         source("scanner", async () => ({ ok: true, latencyMs: 1500 })),
         source("mail_smtp", async () => ({ ok: false, code: "refused" })),
       ],
@@ -55,8 +54,8 @@ describe("the Services reader (203)", () => {
     const { rows } = await read();
     expect(rows).toEqual([
       {
-        kind: "public",
-        id: "public",
+        kind: "oidc",
+        id: "oidc",
         state: "up",
         latencyMs: 40,
         checkedAt: "2026-12-02T12:00:00.000Z",
@@ -91,14 +90,14 @@ describe("the Services reader (203)", () => {
       running--;
       return { ok: true, latencyMs: 30 };
     };
-    await reader([source("public", slow), source("scanner", slow), source("oidc", slow)])();
+    await reader([source("mail_smtp", slow), source("scanner", slow), source("oidc", slow)])();
     expect(peak).toBe(3);
   });
 
   it("reuses a result under 30 seconds old, and probes again after", async () => {
     let at = new Date("2026-12-02T12:00:00.000Z").getTime();
     const run = vi.fn(async (): Promise<ProbeOutcome> => ({ ok: true, latencyMs: 5 }));
-    const read = reader([source("public", run)], { now: () => new Date(at) });
+    const read = reader([source("oidc", run)], { now: () => new Date(at) });
     await read();
     at += 29_999;
     await read();
@@ -112,7 +111,7 @@ describe("the Services reader (203)", () => {
     let aborted = false;
     const read = reader(
       [
-        source("public", async (signal) => {
+        source("oidc", async (signal) => {
           await new Promise((r) => signal.addEventListener("abort", r, { once: true }));
           aborted = signal.aborted;
           return { ok: false, code: "timeout" };
@@ -173,12 +172,12 @@ describe("the Services reader (203)", () => {
   });
 
   it("lists the database first, from one timed round trip", async () => {
-    const read = reader([source("public", async () => ({ ok: true, latencyMs: 5 }))], {
+    const read = reader([source("oidc", async () => ({ ok: true, latencyMs: 5 }))], {
       database: async () => 12.4,
       now: () => new Date("2026-12-02T12:00:00.000Z"),
     });
     const { rows } = await read();
-    expect(rows.map((r) => r.kind)).toEqual(["database", "public"]);
+    expect(rows.map((r) => r.kind)).toEqual(["database", "oidc"]);
     expect(rows[0]).toMatchObject({ state: "up", latencyMs: 12.4, code: null });
     const slow = await reader([], { database: async () => 600 })();
     expect(slow.rows[0]).toMatchObject({ state: "slow" });
@@ -203,7 +202,6 @@ describe("the Services reader (203)", () => {
 
 describe("buildProbeConfig (203)", () => {
   const inputs = (over: Partial<ProbeConfigInputs> = {}): ProbeConfigInputs => ({
-    publicUrl: "https://ronne.acme.example",
     scanner: null,
     providers: [],
     mail: { transport: "", smtpHost: "", smtpPort: "", smtpTls: "" },

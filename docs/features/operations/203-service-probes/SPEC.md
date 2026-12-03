@@ -4,7 +4,7 @@
 
 ## Goal
 
-Root sees, on the System page, whether each service around Ronne answers and how fast: the proxy,
+Root sees, on the System page, whether each service around Ronne answers and how fast: the database,
 the scanner services, the mail server, the OpenTelemetry collector and the company sign-in
 providers (owner, 2026-12-02). Containers are the usual way those services run, so this is how
 root sees "the containers", without ever giving Ronne the Docker socket, which is root on the host
@@ -38,7 +38,6 @@ A row appears only when the service is configured. Nothing configured, no row.
 | Service | When it's listed | Probe | Up when |
 |---|---|---|---|
 | Database | Always | No new request: the same timed round trip as 202's Database panel | The round trip answers (slow over 500 ms, as the panel warns) |
-| Proxy (the public address) | `PUBLIC_URL` is set | `GET <PUBLIC_URL>/api/health`, redirects not followed | 200 or 503 from Ronne's own health answer (the body's shape is checked), so the request went through the proxy and came back to Ronne |
 | Scanner service, static and semantic | `RONNE_SKILL_SCANNER_URL`, `…_SEMANTIC_URL` (156), or root's addresses in Admin › Settings › Security scan | `GET /health` without the scan key, exactly as 156's address check does (same function) | The scan service's own answer, or the proxy refusing for the key |
 | Mail (SMTP) | The mail setup's kind is `smtp` (189) | Connect to the host's checked addresses (`checkSmtpHost`), read the greeting, `EHLO`, `QUIT`. No `STARTTLS` handshake beyond what's needed, no `AUTH`, no `MAIL FROM` | A 220 greeting and a 250 to `EHLO` |
 | Mail (API providers) | Kind `ses`, `mailgun`, `postmark` or `resend` | No network probe: their APIs need the key. The row shows the outbox instead: queued, failed in the last hour, and the last delivery's result | No failures in the last hour |
@@ -79,9 +78,6 @@ address.
 
 ## Edge cases
 
-- **`PUBLIC_URL` points back at this replica directly (no proxy):** it is still listed as "Public
-  address", and the label doesn't claim a proxy.
-- **The proxy loops back to a different replica:** fine. Any replica's health answer counts.
 - **A scanner address set both in the environment and by root:** the environment's, as 156 decides.
   Only the address in use is probed.
 - **SMTP on port 465 (implicit TLS):** the probe opens TLS first and checks the certificate as
@@ -120,3 +116,5 @@ address.
 ## Open questions
 
 - ~~Should the database be a row?~~ Yes (owner, 2026-12-02): a card from the Database panel's own round trip, with no new request.
+
+**Decision (owner, 2026-12-02):** no "public address" row. If Ronne is down the page isn't reachable anyway, and the proxy in front of it isn't something Ronne can judge from the inside. The cards are the database, the scanners, sign-in providers, the mail server or outbox and the collector.

@@ -26,7 +26,6 @@ const start = async (options: Omit<FakeSmtpOptions, "certificate">) => {
 };
 
 const empty: ProbeConfig = {
-  publicUrl: undefined,
   scanner: null,
   oidc: [],
   mail: null,

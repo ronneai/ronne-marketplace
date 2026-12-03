@@ -67,8 +67,8 @@ const status = (over: Partial<SystemStatus> = {}): SystemStatus => ({
     data: {
       rows: [
         {
-          kind: "public",
-          id: "public",
+          kind: "mail_smtp",
+          id: "mail_smtp",
           state: "up",
           latencyMs: 40,
           checkedAt: "2026-12-02T12:00:00.000Z",
@@ -92,7 +92,7 @@ const status = (over: Partial<SystemStatus> = {}): SystemStatus => ({
         },
       ],
     },
-    levels: { "public:public": "ok", "scanner:scanner": "error", "oidc:acme": "warning" },
+    levels: { "mail_smtp:mail_smtp": "ok", "scanner:scanner": "error", "oidc:acme": "warning" },
   },
   jobs: {
     ok: true,
@@ -146,7 +146,7 @@ describe("SystemPage (202)", () => {
     const html = page({ ok: true, status: status() });
     const panel =
       /<section aria-labelledby="system-services"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
-    expect(panel).toContain("Public address");
+    expect(panel).toContain("Mail server (SMTP)");
     expect(panel).toContain("Security scanner");
     expect(panel).toContain("Sign-in provider: acme");
     expect(panel).toContain(">Up<");

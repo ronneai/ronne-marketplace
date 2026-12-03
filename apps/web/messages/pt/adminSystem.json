@@ -145,7 +145,6 @@
       "down": "Fora do ar"
     },
     "name": {
-      "public": "Endereço público",
       "scanner": "Verificador de segurança",
       "scanner_semantic": "Verificador de segurança (semântico)",
       "oidc": "Provedor de login: {provider}",
