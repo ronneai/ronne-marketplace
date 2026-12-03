@@ -32,7 +32,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests cover a fresh instance, a restart mid-way, two processes at once (no
     duplicate rows, no error) and a damaged artifact.
 
-- [ ] **5. Contents in the index and the snippets.** [risky]
+- [x] **5. Contents in the index and the snippets.** [risky]
   - The builder joins `search_texts`; `contents` ranked below the description; snippets after the
     visibility check; `RONNE_SEARCH_CONTENTS` and `RONNE_SEARCH_CONTENTS_MAX_KIB`.
   - `GET /api/v1/items?q=` adds contents matches.
@@ -90,3 +90,12 @@ some rows twice (an upsert of the same text; the batch's transaction is retried 
 missing or damaged package gets an empty row, so it isn't tried at every start. Five events:
 `search.backfill_started`, `_progress`, `_finished` (`info`), `_unreadable` (`warn`, the version's
 id only) and `_failed` (`error`). The db tests pass on SQLite, PostgreSQL, MySQL and MariaDB.
+
+**Task 5, contents and snippets (2026-12-03).** `contents` is a fifth MiniSearch field (boost 0.5,
+and its own last tier, so a file match ranks below any other). `listedPage` reads only whether the
+version has a row (its time, in the fingerprint); the text is read for the documents being put, cut
+to today's cap. Each hit carries the words it matched in `contents`; snippets are made for the page
+shown only, from the listed version's row read again through the viewer
+(`SearchViewRepository.listedTexts`), plain text with `marks` offsets (Decision 6). Words split on
+any white space and punctuation, in the index and the snippets alike (the witness found tabs
+weren't). The API's `contents` entry is an object; the other matches stay field names.
