@@ -118,6 +118,10 @@ services:
       RONNE_JOBS: ${RONNE_JOBS:-}
       # The daily check for a newer version (feature 140): `off` stops it for good (no internet).
       RONNE_UPDATE_CHECK: ${RONNE_UPDATE_CHECK:-}
+      # Search in the items' files (feature 144): `off` keeps them out of the index; the cap is
+      # each version's KiB of text indexed (8 by default, 8 to 512). Empty keeps the defaults.
+      RONNE_SEARCH_CONTENTS: ${RONNE_SEARCH_CONTENTS:-}
+      RONNE_SEARCH_CONTENTS_MAX_KIB: ${RONNE_SEARCH_CONTENTS_MAX_KIB:-}
       LOG_FORMAT: ${LOG_FORMAT:-}
       # Metrics and traces (feature 101), off unless an OTLP endpoint is set; empty keeps them off.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

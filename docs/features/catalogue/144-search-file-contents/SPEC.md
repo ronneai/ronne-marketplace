@@ -127,19 +127,19 @@ measured the feeds, so its limits are numbers rather than guesses.
 
 ## Acceptance criteria
 
-- [ ] A word that appears only in an item's file finds the item, with the file's path and a snippet,
+- [x] A word that appears only in an item's file finds the item, with the file's path and a snippet,
   in the catalogue, in `GET /api/v1/items?q=`, in `rmk search` and in `search_items`.
-- [ ] Every newly published version gets its `search_texts` row in the release's transaction;
+- [x] Every newly published version gets its `search_texts` row in the release's transaction;
   existing versions get theirs from the backfill, which resumes after a restart and is safe on
   several processes at once.
-- [ ] Binary files and text past the cap are left out and counted.
-- [ ] Contents never show for an item the reader can't open (142's tests extended to snippets).
-- [ ] `rmk search` and the MCP server work against a server with and without `matches`.
-- [ ] The benchmark runs on SQLite and PostgreSQL at 1,000, 5,000 and 10,000 items; its numbers are
+- [x] Binary files and text past the cap are left out and counted.
+- [x] Contents never show for an item the reader can't open (142's tests extended to snippets).
+- [x] `rmk search` and the MCP server work against a server with and without `matches`.
+- [x] The benchmark runs on SQLite and PostgreSQL at 1,000, 5,000 and 10,000 items; its numbers are
   in PLAN.md's Notes, and the targets are met or the chosen fix is recorded in this spec.
-- [ ] `RONNE_SEARCH_CONTENTS` and `RONNE_SEARCH_CONTENTS_MAX_KIB` work as described.
-- [ ] The migration runs on SQLite, PostgreSQL 15, MySQL 8.4 and MariaDB 10.11.
-- [ ] The Documentation listed above says what the feature does.
+- [x] `RONNE_SEARCH_CONTENTS` and `RONNE_SEARCH_CONTENTS_MAX_KIB` work as described.
+- [x] The migration runs on SQLite, PostgreSQL 15, MySQL 8.4 and MariaDB 10.11.
+- [x] The Documentation listed above says what the feature does.
 
 ## Decisions
 

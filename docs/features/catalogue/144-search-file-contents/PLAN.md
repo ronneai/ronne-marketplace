@@ -59,7 +59,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* the numbers are in Notes, each target is met or SPEC.md records the chosen fix, and
     the fix (if any) is built and measured again.
 
-- [ ] **9. Documentation.**
+- [x] **9. Documentation.**
   - `items#search`, `rmk`, `mcp`, the install guide and the Settings runbook, in three languages.
   - *Done when:* the docs render tests pass, and every changed section is reachable from `topics.ts`.
 
@@ -156,3 +156,12 @@ the heap (737 MiB) didn't. A profile of the build put its time in MiniSearch its
 512 KiB and the cap applies when the index reads them, so raising it later reaches every version.
 Heap grows about 25–46 MiB per KiB of cap per 10,000 items, which the install guide gives the
 operator.
+
+**Task 9, Documentation (2026-12-03).** ronne-web branch `docs/144-search-file-contents`: Items ›
+Searching gains "In an item's files" (`items#search-files`), files in Best match's order, and the
+API's `contents` match, `rmk search`'s "matched in" line and older servers under "In rmk and the
+API"; MCP's `search_items` row says it searches files and says where it matched; all in English,
+Portuguese and French. The rmk topic has no search section, so its line is in Items › Searching,
+as the spec allows. The install guide (`docs/runbooks/install.md`) lists both settings with the
+benchmark's memory numbers. `compose.yaml` didn't pass either setting to the server, so a Docker
+install couldn't set them: it does now, and `.env.example` describes them.
