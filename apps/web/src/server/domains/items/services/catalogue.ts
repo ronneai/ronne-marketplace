@@ -1,6 +1,8 @@
 import { formatItemName, ITEM_TYPES, type ItemType, parseItemName } from "@ronneai/core";
 import { rendererById } from "@ronneai/core/render";
 import { requirePermission } from "../../identity/models/permissions";
+import type { MatchField } from "../../search/models/search";
+import { type ItemSearch, pageOfHits, type SearchAnswer } from "../../search/services/search";
 import {
   type CatalogueCursor,
   type CatalogueEntry,
@@ -15,7 +17,22 @@ import type { ScopeActor } from "./scopes";
  * The catalogue and the home page's lists (feature 018). Everyone signed in reads them; 019's API
  * reuses this service. Only items with a published version are listed.
  */
-export type CatalogueDeps = { catalogue: CatalogueRepository };
+export type CatalogueDeps = {
+  catalogue: CatalogueRepository;
+  /**
+   * The search index (142), as the viewer may search it: with it, a query is answered from the
+   * index (the `LIKE` query until its first build ends); without it (the pickers), from `LIKE`.
+   */
+  search?: (query: ItemSearch) => Promise<SearchAnswer>;
+  /** Each type's best matches, for the type counts (142); given with `search`. */
+  matchedIdsByType?: (
+    query: Omit<ItemSearch, "types">,
+    types: readonly ItemType[],
+  ) => Promise<{ status: "ready"; ids: string[] } | { status: "building" }>;
+};
+
+/** The catalogue's orders: Best match (`relevance`, 142) is only for a query. */
+export type CatalogueOrder = CatalogueSort | "relevance";
 
 export const CATALOGUE_PAGE_SIZE = 24;
 export const HOME_LIST_SIZE = 6;
@@ -52,6 +69,8 @@ export type CataloguePage = {
   workspaces: string[];
   /** The reader's own personal workspace's name, labelled Personal in the filter (114). */
   personal: string | null;
+  /** More than the best 1,000 matched the query: only those are listed (142). */
+  capped: boolean;
   /** The query as it was understood: unknown types and sorts are dropped. */
   query: {
     q: string;
@@ -62,7 +81,7 @@ export type CataloguePage = {
     tool: string | null;
     /** Only the reader's favorites (125). */
     favorites: boolean;
-    sort: CatalogueSort;
+    sort: CatalogueOrder;
   };
 };
 
@@ -117,42 +136,128 @@ const cursorOf = (entry: CatalogueEntry, sort: CatalogueSort): CatalogueCursor =
         };
 
 /** A page of published items, without the catalogue page's type counts and scopes: 019's API. */
-export type CatalogueSearch = { entries: CatalogueEntry[]; nextCursor: string | null };
+export type CatalogueSearch = {
+  entries: CatalogueEntry[];
+  nextCursor: string | null;
+  /** Where each item matched (142), by id; null when the search didn't use the index. */
+  matches: Readonly<Record<string, readonly MatchField[]>> | null;
+  /** More than the best `SEARCH_LIMIT` matched: only those are listed (142). */
+  capped: boolean;
+  /** The order the page is in: `relevance` only with a query. */
+  sort: CatalogueOrder;
+};
+
+/** What `searchCatalogue` takes: one `CatalogueFilter` page, plus the cursor and the order. */
+export type CatalogueSearchQuery = {
+  q?: string;
+  type?: ItemType | null;
+  /** Any of these types: 031's picker and the catalogue's Filters (with `installable`, only those). */
+  types?: readonly ItemType[];
+  installable?: boolean;
+  scope?: string | null;
+  workspace?: string | null;
+  tool?: string | null;
+  /** Only items this user has favorited (125): set for the catalogue page, not the API. */
+  favoriteOf?: string | null;
+  /** Best match (`relevance`) by default with a query, Recent without one (142). */
+  sort?: CatalogueOrder;
+  cursor?: string;
+  limit?: number;
+  /** Only what an item in this workspace may depend on (093): set by the pickers, not the API. */
+  dependableFrom?: string | null;
+};
+
+/** The order asked for, as it applies: `relevance` with a query only, the default then (142). */
+const orderOf = (sort: CatalogueOrder | undefined, q: string): CatalogueOrder => {
+  if (sort === "relevance" || sort === undefined) return q ? "relevance" : "recent";
+  return sort;
+};
+
+/** The repository's filter for a search page, without the text: the index's matches stand for it. */
+const filterOf = (query: CatalogueSearchQuery) => ({
+  type: query.type ?? undefined,
+  types: query.types,
+  installable: query.installable,
+  scope: query.scope ?? undefined,
+  workspace: query.workspace ?? undefined,
+  tool: query.tool ?? undefined,
+  dependableFrom: query.dependableFrom,
+  favoriteOf: query.favoriteOf ?? undefined,
+});
+
+/** The types the engine is asked about: `type` and `types` both apply, as in the repository. */
+const engineTypes = (query: CatalogueSearchQuery): readonly ItemType[] | undefined => {
+  const { type, types } = query;
+  if (type && types) return types.includes(type) ? [type] : [];
+  return type ? [type] : types;
+};
 
 export const searchCatalogue = async (
   deps: CatalogueDeps,
   actor: ScopeActor,
-  query: {
-    q?: string;
-    type?: ItemType | null;
-    /** Any of these types: 031's picker and the catalogue's Filters (with `installable`, only those). */
-    types?: readonly ItemType[];
-    installable?: boolean;
-    scope?: string | null;
-    workspace?: string | null;
-    tool?: string | null;
-    /** Only items this user has favorited (125): set for the catalogue page, not the API. */
-    favoriteOf?: string | null;
-    sort?: CatalogueSort;
-    cursor?: string;
-    limit?: number;
-    /** Only what an item in this workspace may depend on (093): set by the pickers, not the API. */
-    dependableFrom?: string | null;
-  },
+  query: CatalogueSearchQuery,
 ): Promise<CatalogueSearch> => {
   requirePermission(actor.user, "account.manage_own");
-  const sort = query.sort ?? "recent";
+  const q = (query.q ?? "").trim();
+  const order = orderOf(query.sort, q);
   const limit = Math.min(Math.max(query.limit ?? CATALOGUE_PAGE_SIZE, 1), API_PAGE_MAX);
+  const answer =
+    q && deps.search
+      ? await deps.search({
+          q,
+          workspace: query.workspace ?? null,
+          types: engineTypes(query),
+        })
+      : null;
+
+  if (answer?.status === "ready") {
+    const ids = answer.hits.map((hit) => hit.id);
+    const matches = Object.fromEntries(answer.hits.map((hit) => [hit.id, hit.matches]));
+    const base = { matches, capped: answer.capped, sort: order };
+    if (ids.length === 0) return { entries: [], nextCursor: null, ...base };
+    if (order === "relevance") {
+      // Best match: the engine's order, kept to the matches every other filter lets through, paged
+      // by rank offset with the revision in the cursor.
+      const rows = await deps.catalogue.list({
+        ...filterOf(query),
+        ids,
+        sort: "recent",
+        limit: ids.length,
+      });
+      const found = new Map(rows.map((row) => [row.id, row]));
+      const page = pageOfHits(
+        { revision: answer.revision, hits: answer.hits.filter((hit) => found.has(hit.id)) },
+        query.cursor,
+        limit,
+      );
+      return {
+        entries: page.hits.flatMap((hit) => found.get(hit.id) ?? []),
+        nextCursor: page.next,
+        ...base,
+      };
+    }
+    // Recent, Most installed and Name order the matches in the database, with their own cursors.
+    const rows = await deps.catalogue.list({
+      ...filterOf(query),
+      ids,
+      sort: order,
+      after: decodeCursor(query.cursor, order),
+      limit: limit + 1,
+    });
+    const entries = rows.slice(0, limit);
+    const last = entries.at(-1);
+    return {
+      entries,
+      nextCursor: rows.length > limit && last ? encodeCursor(cursorOf(last, order)) : null,
+      ...base,
+    };
+  }
+
+  // No query, or the index isn't built yet (142's fallback): `LIKE`, Best match as Recent.
+  const sort: CatalogueSort = order === "relevance" ? "recent" : order;
   const rows = await deps.catalogue.list({
-    search: query.q || undefined,
-    type: query.type ?? undefined,
-    types: query.types,
-    installable: query.installable,
-    scope: query.scope ?? undefined,
-    workspace: query.workspace ?? undefined,
-    tool: query.tool ?? undefined,
-    dependableFrom: query.dependableFrom,
-    favoriteOf: query.favoriteOf ?? undefined,
+    ...filterOf(query),
+    search: q || undefined,
     sort,
     after: decodeCursor(query.cursor, sort),
     limit: limit + 1,
@@ -162,6 +267,9 @@ export const searchCatalogue = async (
   return {
     entries,
     nextCursor: rows.length > limit && last ? encodeCursor(cursorOf(last, sort)) : null,
+    matches: null,
+    capped: false,
+    sort: order,
   };
 };
 
@@ -177,12 +285,17 @@ export const browseCatalogue = async (
   const scope = query.scope?.trim() || null;
   const workspace = query.workspace?.trim() || null;
   const tool = query.tool && rendererById(query.tool) ? query.tool : null;
-  const sort: CatalogueSort =
-    query.sort === "name" || query.sort === "installs" ? query.sort : "recent";
+  const sort: CatalogueOrder | undefined =
+    query.sort === "name" ||
+    query.sort === "installs" ||
+    query.sort === "recent" ||
+    query.sort === "relevance"
+      ? query.sort
+      : undefined;
   // The reader's own favorites (125); a favorite of an item with no installable version is hidden.
   const favorites = (query.favorites === true || query.favorites === "1") && Boolean(actor.user);
   const favoriteOf = favorites ? (actor.user?.id ?? null) : null;
-  const { entries, nextCursor } = await searchCatalogue(deps, actor, {
+  const found = await searchCatalogue(deps, actor, {
     q,
     types: types.length > 0 ? types : undefined,
     scope,
@@ -193,10 +306,17 @@ export const browseCatalogue = async (
     sort,
     cursor: query.cursor,
   });
+  const { entries, nextCursor } = found;
+  // With the index, each type counts its own best matches (142): what choosing it would list, as
+  // the list asks the engine for the chosen types' best 1,000, not the best 1,000 of all.
+  const counted =
+    found.matches && deps.matchedIdsByType && q
+      ? await deps.matchedIdsByType({ q, workspace }, ITEM_TYPES)
+      : null;
   const counts = new Map(
     (
       await deps.catalogue.typeCounts({
-        search: q || undefined,
+        ...(counted?.status === "ready" ? { ids: counted.ids } : { search: q || undefined }),
         scope: scope ?? undefined,
         workspace: workspace ?? undefined,
         tool: tool ?? undefined,
@@ -217,7 +337,8 @@ export const browseCatalogue = async (
         personal: workspaces.find((w) => w.personal)?.name ?? null,
       };
     })()),
-    query: { q, types, scope, workspace, tool, favorites, sort },
+    capped: found.capped,
+    query: { q, types, scope, workspace, tool, favorites, sort: found.sort },
   };
 };
 

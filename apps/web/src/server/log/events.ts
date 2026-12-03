@@ -126,6 +126,21 @@ export const EVENTS = {
     msg: "Plugin left out of a feed",
     fields: ["tool", "reason"],
   },
+  "search.built": {
+    level: "info",
+    msg: "Search index built",
+    fields: ["revision", "items", "ms"],
+  },
+  "search.updated": {
+    level: "info",
+    msg: "Search index updated",
+    fields: ["revision", "changed", "removed", "ms"],
+  },
+  "search.update_failed": {
+    level: "error",
+    msg: "Search index couldn't be built or updated: searches use the index as it is, or the simple search",
+    fields: ["err", "built"],
+  },
   "db.unavailable": { level: "error", msg: "Database unavailable", fields: ["err"] },
   "storage.unavailable": { level: "error", msg: "Storage unavailable", fields: ["err"] },
   "telemetry.started": {

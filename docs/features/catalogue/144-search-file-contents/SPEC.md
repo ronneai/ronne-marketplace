@@ -1,6 +1,6 @@
 # 144 — File contents in search, at scale
 
-> Milestone: M22 · Depends on: 142, 143, 044, 015, 022, 027 · Design: [MVP §9.4](../../../MVP/MVP.md#94-database) ("Search"), [MVP §6](../../../MVP/MVP.md#6-cli--rmk), [MVP §7](../../../MVP/MVP.md#7-registry-mcp-server), [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Search") · Contracts: `GET /api/v1/search` (142) gains file matches; `rmk search` and the MCP `search_items` move to it
+> Milestone: M22 · Depends on: 142, 044, 015, 022, 027 · Design: [MVP §9.4](../../../MVP/MVP.md#94-database) ("Search"), [MVP §6](../../../MVP/MVP.md#6-cli--rmk), [MVP §7](../../../MVP/MVP.md#7-registry-mcp-server), [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Search") · Contracts: `GET /api/v1/items?q=` (142) gains file matches; `rmk search` and the MCP `search_items` show them
 
 ## Goal
 
@@ -16,36 +16,38 @@ measured the feeds, so its limits are numbers rather than guesses.
 - **Text kept for search, in the database.** When a version is published (015, `publish.ts`), in
   the same transaction, Ronne writes its text files into `search_texts`: one row per version, the
   files' paths and text, at most 64 KiB in all (configurable, below). The index is built from these
-  rows, never from the artifacts, so a rebuild costs a database read on every replica and works the
+  rows, never from the artifacts, so building or updating costs a database read on every replica and works the
   same with S3 storage (110).
 - **Which files:** valid UTF-8 without NUL bytes, in path order, `ronne.yaml` and the body file
   first; binaries and files past the cap are skipped and the row says how many were left out.
 - **Backfill:** versions published before this feature get their row from their artifact (044's
   `artifactFiles`, checked against its sha256), in batches of 50 in the background after start;
   any process may do it, as rows are upserted (`db/upsert.ts`) and a version already done is
-  skipped. A missing or damaged artifact gets an empty row and a `warn` line.
+  skipped. A missing or damaged artifact gets an empty row and a `warn` line. Its progress is in
+  the log only (owner, 2026-12-02): an `info` line when it starts with the count left, one every
+  20 batches with the count done, and one when it ends.
 - **The index:** each item's listed version adds a `contents` field, ranked below the description
   (142's order).
 - **Snippets:** a result that matched in a file shows the file's path and up to 160 characters around
-  the first match, with the matched words marked; in 143's dialog (one line) and on `/search` (up
-  to three per item). Snippets are made after 142's visibility check, from the version's row.
-- **`GET /api/v1/search`** adds `contents` matches: `{ field: "contents", path, snippet }`.
-- **`rmk search` and MCP `search_items` use `GET /api/v1/search`** (MVP §6, §7): same arguments as
-  now; each result says where it matched (`matched in SKILL.md`), and `--json` and the tool's output
-  carry the matches. A server without the endpoint (an older instance: `404`) gets today's
-  `GET /api/v1/items?q=` and the old output, so `rmk` keeps working against both.
+  the first match, with the matched words marked, in the catalogue's cards (one line in the grid,
+  up to three in the list). Snippets are made after 142's visibility check, from the version's row.
+- **`GET /api/v1/items?q=`** adds `contents` matches: `{ field: "contents", path, snippet }`.
+- **`rmk search` and MCP `search_items` show them** (MVP §6, §7): same arguments as now; each result
+  says where it matched (`matched in SKILL.md`), and `--json` and the tool's output carry the
+  matches. An older server answers without `matches`, and `rmk` prints what it does today.
 - **Settings for the operator:** `RONNE_SEARCH_CONTENTS` (`on` by default, `off` to index metadata
   only) and `RONNE_SEARCH_CONTENTS_MAX_KIB` (64, from 8 to 512), for servers short on memory; read
   at start, listed in the install guide.
 - **The benchmark:** `pnpm --filter @ronneai/web bench:search [--items 1000,5000,10000]
   [--db sqlite|postgres|mysql] [--contents-kib 2,16,64]` (`apps/web/scripts/search-benchmark.ts`,
-  079's throwaway database and seeding). It prints, per size: the full rebuild time, heap after
+  079's throwaway database and seeding). It prints, per size: the first build time, an update after one release, heap after
   build, the median and 95th-percentile query time for one-word, three-word, prefix and typo
   queries, with a 1- and a 50-workspace viewer.
 - **Targets the numbers are judged against** (at 10,000 items with 16 KiB of text each, on the CI
-  runner): a query's 95th percentile under 50 ms, a rebuild under 10 s, the index under 512 MiB of
-  heap. If one is missed, the fix (a lower default cap, rebuilding only changed items, contents
-  off by default) is chosen with the numbers and recorded here before release.
+  runner): a query's 95th percentile under 50 ms, the first build under 10 s, an update after one
+  release under 1 s, the index under 512 MiB of heap. The default cap is then set from the numbers
+  (64 KiB until then); if a target is still missed, the fix (a lower cap, contents off by default)
+  is chosen with the numbers and recorded here before release.
 
 **Out** (and where it goes instead):
 - **Older versions' contents:** only the listed version is searched; the item page's Files viewer
@@ -60,9 +62,11 @@ measured the feeds, so its limits are numbers rather than guesses.
   `searchText(files, maxBytes)` function in the search domain and inserts the row with the version.
   A failure to build the row fails the release, as any other insert would; the text step can't
   throw on content (a file that can't be decoded is skipped).
-- **Rebuilding (142):** the builder joins `search_texts` on the listed version; a version without a
-  row (backfill not reached it) is indexed without contents until it has one, and the backfill's
-  batch raises the catalogue revision so the next search rebuilds.
+- **Building and updating (142):** the first build joins `search_texts` on the listed version; an
+  update reads `search_texts` only for the items it re-indexes. A version without a row (the
+  backfill hasn't reached it) is indexed without contents until it has one: whether it has one is
+  part of the item's fingerprint, and the backfill's batch raises the catalogue revision, so the
+  next update picks those items up.
 - **Matching:** words in `contents` are matched as in other fields (prefix on the last word, one
   typo from five letters). A query that matches the name and a file shows the name match first and
   the file's snippet under it.
@@ -73,7 +77,7 @@ measured the feeds, so its limits are numbers rather than guesses.
 
 - **An item whose text is mostly one huge file:** the cap cuts it; the row counts it as truncated,
   and words past the cap aren't found (documented).
-- **A version yanked and the listed version changed:** the next rebuild indexes the new listed
+- **A version yanked and the listed version changed:** the next update indexes the new listed
   version's row.
 - **`RONNE_SEARCH_CONTENTS=off`:** rows are still written (so turning it on needs no backfill),
   only the index leaves them out.
@@ -102,18 +106,18 @@ measured the feeds, so its limits are numbers rather than guesses.
 - **MCP** (`mcp`): `search_items` returns where it matched.
 - **Install guide** and the **Settings** runbook: `RONNE_SEARCH_CONTENTS` and
   `RONNE_SEARCH_CONTENTS_MAX_KIB`, with the benchmark's memory numbers.
-- Helpers: none new (143's helper points at `items#search`).
+- Helpers: none new (142's helper beside the catalogue's search box points at `items#search`).
 
 ## Acceptance criteria
 
 - [ ] A word that appears only in an item's file finds the item, with the file's path and a snippet,
-  in the dialog, on `/search`, in `GET /api/v1/search`, in `rmk search` and in `search_items`.
+  in the catalogue, in `GET /api/v1/items?q=`, in `rmk search` and in `search_items`.
 - [ ] Every newly published version gets its `search_texts` row in the release's transaction;
   existing versions get theirs from the backfill, which resumes after a restart and is safe on
   several processes at once.
 - [ ] Binary files and text past the cap are left out and counted.
 - [ ] Contents never show for an item the reader can't open (142's tests extended to snippets).
-- [ ] `rmk search` and the MCP server work against a server with and without `GET /api/v1/search`.
+- [ ] `rmk search` and the MCP server work against a server with and without `matches`.
 - [ ] The benchmark runs on SQLite and PostgreSQL at 1,000, 5,000 and 10,000 items; its numbers are
   in PLAN.md's Notes, and the targets are met or the chosen fix is recorded in this spec.
 - [ ] `RONNE_SEARCH_CONTENTS` and `RONNE_SEARCH_CONTENTS_MAX_KIB` work as described.
@@ -130,10 +134,13 @@ measured the feeds, so its limits are numbers rather than guesses.
 3. **A cap per version, settable by the operator** (Claude): the index lives in memory on every
    process, so its size must be bounded; 64 KiB covers typical skills and agents whole (the
    benchmark checks this against the examples in `examples/items/`).
-4. **`rmk` and MCP move to the new endpoint, with a fallback** (Claude): AI tools searching for an
-   item gain the most from contents; the fallback keeps a new `rmk` working against an instance not
-   yet upgraded.
+4. **`rmk` and MCP show where they matched** (Claude; the endpoint is 142's Decision 7): AI tools
+   searching for an item gain the most from contents; `matches` is an addition, so a new `rmk`
+   works against an instance not yet upgraded with no fallback.
+
+5. **The backfill's progress in the log, not in Admin** (owner, 2026-12-02): it runs once per
+   instance and resumes on its own; search works meanwhile, with contents arriving as it goes.
 
 ## Open questions
 
-- Should root see the backfill's progress in Admin (a line in Settings), or is the log enough?
+None.

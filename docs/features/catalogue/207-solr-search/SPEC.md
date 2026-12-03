@@ -1,0 +1,87 @@
+# 207 — Solr connector
+
+> Milestone: M22 · Depends on: 205, 142, 144 · Design: [MVP §15](../../../MVP/MVP.md#15-decision-log) ("Global search") · Contracts: none changed
+
+## Goal
+
+A connector for Apache Solr, so root can point Ronne's search at a Solr collection (205), with
+results that behave like the built-in engine's (142, 144).
+
+## Scope
+
+**In:**
+- **An adapter behind 142's port**, on Solr's JSON APIs with `fetch` (no client library).
+- **Versions:** Solr 9, and 10 if released when task 1 checks; SolrCloud and a standalone core alike
+  (the collection or core name is 205's index name).
+- **The collection is the operator's, the fields are Ronne's:** the operator creates the collection
+  or core (with the `_default` configset, the install guide shows the command); when 205 saves,
+  Ronne adds its field type and fields through the Schema API, if missing, and a marker document
+  (the instance id and the schema's version) that says the collection is Ronne's. A collection with
+  documents and no marker is refused.
+- **The field type:** the standard tokenizer, `LowerCaseFilter` and `ASCIIFoldingFilter`, no stemmer,
+  for `name`, `aliases`, `keywords`, `description` and `contents` (144); `workspace`,
+  `personal_owner` and `type` as strings; the fingerprint stored, not indexed.
+- **Searching:** `edismax` with `qf` boosted as 142 ranks the fields, every word required (`mm`
+  100%), a word of five letters or more with `~1`, the last word also by its start (`word*`); the
+  query's words escaped, never passed as Solr syntax; `fq` with the `terms` parser on the allowed
+  workspaces, and on the workspace and the types; `rows` 1,000; the highlighter on `contents` for
+  144's snippets.
+- **Updating:** `/update` with JSON for 205's batches (add, and delete by id), `commitWithin` 1 s,
+  and a soft commit after a full build.
+- **Authentication:** basic (Solr's Basic Authentication plugin); no credentials when the
+  operator's Solr has none and the address is one they allowed.
+- **Errors mapped** to 205's kinds.
+- **Tests:** the conformance suite (205) against a real Solr (the official `solr` image, Apache-2.0)
+  in CI, in the same job as 206's.
+
+**Out** (and where it goes instead):
+- **Creating the collection or core:** the operator's (Solr's Collections API needs admin rights a
+  search connection shouldn't have).
+- **Kerberos, JWT and PKI authentication:** later, if asked.
+- **Solr's dense vector search:** later, as 142.
+
+## Behaviour
+
+- **Differences from the built-in engine,** for the Documentation: scores are Solr's (BM25);
+  a fuzzy word and a prefix word are scored without Solr's term statistics, so they rank below an
+  exact match of the same word; highlighting marks Solr's matches.
+- **A schema that changes in a later Ronne:** new fields are added; a field whose type changes gets
+  a new name (`contents_v2`), and 205's rebuild fills it, as Solr can't change a field in place.
+
+## Edge cases
+
+- **Query syntax in what people type** (`name:x OR *:*`, quotes, brackets): escaped, so it is
+  searched as words; tested.
+- **A managed schema turned off** (`ClassicIndexSchemaFactory`): the Schema API refuses; Test
+  connection says the collection's schema must be managed, or the fields added by hand as the
+  install guide lists them.
+- **SolrCloud with a collection on several shards:** works as one collection; nothing shard-aware.
+
+## Documentation
+
+- **Admin › Search engine** (`admin#search`): connecting Solr, creating the collection, the
+  versions, credentials, and the differences above.
+- **Install guide:** the `solr create` command and the fields for a classic schema.
+- Helpers: none new (205's).
+
+## Acceptance criteria
+
+- [ ] The conformance suite passes against Solr (each supported major) in CI.
+- [ ] Ronne adds its fields to the operator's collection, marks it as its own, refuses one that
+  holds something else, and adds new fields when the schema's version changes.
+- [ ] What people type is never read as Solr syntax (tested with operators, field names, wildcards
+  and local parameters such as `{!...}`).
+- [ ] Searches, updates, snippets and errors work as above, with and without basic credentials.
+- [ ] The Documentation says what the connector does and how it differs.
+
+## Decisions
+
+1. **The operator creates the collection** (Claude): creating collections takes Solr admin rights;
+   a connection that only reads, writes documents and edits its own fields is the least it needs.
+2. **`edismax` with escaped words, not the standard parser** (Claude): the standard parser reads
+   what people type as Solr syntax; escaping every word and building the fuzzy and prefix forms in
+   Ronne keeps the query to what 142 says.
+
+## Open questions
+
+None.

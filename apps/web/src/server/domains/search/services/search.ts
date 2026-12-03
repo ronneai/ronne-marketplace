@@ -1,0 +1,236 @@
+import type { ItemType } from "@ronneai/core";
+import type { CatalogueRevision } from "../../../db/catalogue-revision";
+import type { Logger } from "../../../log";
+import { InvalidSearchError } from "../exceptions/errors";
+import { SEARCH_LIMIT, type SearchHit, type SearchIndex } from "../models/search";
+import type { SearchSourceRepository } from "../repositories/search-source-repository";
+import type { SearchViewRepository } from "../repositories/search-view-repository";
+import { buildSearchIndex, updateSearchIndex } from "./search-index";
+
+/** The longest query, as the read API and the catalogue's field take it (`api-query.ts`). */
+export const SEARCH_QUERY_MAX = 100;
+/** After a failed build or update, the next try waits this long (142). */
+export const SEARCH_RETRY_MS = 60_000;
+
+/** This process's index (142): built once, then kept current with the catalogue revision. */
+export type SearchState = {
+  /** Null until the first build ends: searches use `LIKE` until then. */
+  index: SearchIndex | null;
+  /** The revision the index holds. */
+  revision: CatalogueRevision | null;
+  /** The build or update running now; one at a time. */
+  running: Promise<void> | null;
+  /** When the last build or update failed, for the retry. */
+  failedAt: number | null;
+};
+
+export const newSearchState = (): SearchState => ({
+  index: null,
+  revision: null,
+  running: null,
+  failedAt: null,
+});
+
+export type SearchDeps = {
+  state: SearchState;
+  source: SearchSourceRepository;
+  createIndex: () => SearchIndex;
+  log: Logger;
+  now: () => number;
+};
+
+const sameRevision = (a: CatalogueRevision | null, b: CatalogueRevision | null) =>
+  a !== null && b !== null && a.instance === b.instance && a.revision === b.revision;
+
+/**
+ * Builds the index, or updates it, until it holds the revision the database has; logs each step,
+ * never a query. A failure keeps the index as it is (and a failed first build keeps none).
+ */
+const bringUpToDate = async (deps: SearchDeps): Promise<void> => {
+  const { state, source, log } = deps;
+  for (;;) {
+    const started = deps.now();
+    if (!state.index) {
+      const index = deps.createIndex();
+      const build = await buildSearchIndex(source, index);
+      // One assignment: searches see no index, then the whole one.
+      state.index = index;
+      state.revision = build.revision;
+      log.event("search.built", {
+        revision: build.revision.revision,
+        items: build.items,
+        ms: deps.now() - started,
+      });
+    } else {
+      const update = await updateSearchIndex(source, state.index);
+      state.revision = update.revision;
+      log.event("search.updated", {
+        revision: update.revision.revision,
+        changed: update.changed,
+        removed: update.removed,
+        ms: deps.now() - started,
+      });
+    }
+    state.failedAt = null;
+    // A change that landed meanwhile raised the revision again: one more round.
+    if (sameRevision(await source.revision(), state.revision)) return;
+  }
+};
+
+/**
+ * Starts a build or an update in the background when the index is missing or behind, unless one
+ * is running or the last one failed less than a minute ago. Reads one row; never waits for the
+ * build: the running one comes back inside an object, as a promise returned from an async function
+ * would be waited for. Tests and the start wait on it.
+ */
+export const keepSearchCurrent = async (
+  deps: SearchDeps,
+): Promise<{ running: Promise<void> | null }> => {
+  const { state } = deps;
+  if (state.running) return { running: state.running };
+  if (state.failedAt !== null) {
+    const since = deps.now() - state.failedAt;
+    // A clock set back counts as the minute passed, so a retry is never held off for longer.
+    if (since >= 0 && since < SEARCH_RETRY_MS) return { running: null };
+  }
+  if (state.index && sameRevision(await deps.source.revision(), state.revision))
+    return { running: null };
+  // Read again: another search may have started one while the revision was read.
+  if (state.running) return { running: state.running };
+  state.running = bringUpToDate(deps)
+    .catch((error: unknown) => {
+      state.failedAt = deps.now();
+      deps.log.event("search.update_failed", { err: error, built: state.index !== null });
+    })
+    .finally(() => {
+      state.running = null;
+    });
+  return { running: state.running };
+};
+
+export type ItemSearch = {
+  q: string;
+  /** Only this workspace's items, when named (as the catalogue's `?workspace=`). */
+  workspace?: string | null;
+  types?: readonly ItemType[];
+};
+
+/** Hits, best first, that the viewer may see now; `building` until the first build ends. */
+export type SearchAnswer =
+  | {
+      status: "ready";
+      revision: CatalogueRevision;
+      hits: SearchHit[];
+      /** The engine had more than `SEARCH_LIMIT` matches: only the best were kept. */
+      capped: boolean;
+    }
+  | { status: "building" };
+
+/**
+ * Searches the index (142): the engine is asked only about the workspaces the viewer may search,
+ * then every hit is read again through the catalogue with the viewer, and the ones it doesn't
+ * return are dropped. `building` tells the caller to use `LIKE` (142's fallback).
+ */
+export const searchItems = async (
+  deps: SearchDeps,
+  view: SearchViewRepository,
+  query: ItemSearch,
+): Promise<SearchAnswer> => {
+  const text = query.q.trim();
+  if (text.length > SEARCH_QUERY_MAX) throw new InvalidSearchError(SEARCH_QUERY_MAX);
+  try {
+    await keepSearchCurrent(deps);
+  } catch (error) {
+    // The revision couldn't be read: answer from the index as it is, and wait a minute before
+    // trying again, so a database that's down logs once a minute, not once a search.
+    deps.state.failedAt = deps.now();
+    deps.log.event("search.update_failed", { err: error, built: deps.state.index !== null });
+  }
+  const { index, revision } = deps.state;
+  if (!index || !revision) return { status: "building" };
+  const workspaceIds = await view.allowedWorkspaceIds(query.workspace ?? null);
+  if (workspaceIds.length === 0 || text === "")
+    return { status: "ready", revision, hits: [], capped: false };
+  // One more than the limit, to tell more than `SEARCH_LIMIT` matches from exactly that many.
+  const found = await index.search({
+    text,
+    workspaceIds,
+    types: query.types?.length ? query.types : undefined,
+    limit: SEARCH_LIMIT + 1,
+  });
+  const capped = found.length > SEARCH_LIMIT;
+  const hits = found.slice(0, SEARCH_LIMIT);
+  if (hits.length === 0) return { status: "ready", revision, hits, capped };
+  const visible = await view.visibleItemIds(
+    hits.map((hit) => hit.id),
+    workspaceIds,
+  );
+  return { status: "ready", revision, hits: hits.filter((hit) => visible.has(hit.id)), capped };
+};
+
+/**
+ * The ids a search of each type would start from (142): every type's best `SEARCH_LIMIT`, for the
+ * catalogue's type counts, so a type's count is what choosing it lists. Not read again here: the
+ * count query applies the viewer and the allowed workspaces itself.
+ */
+export const matchedIdsByType = async (
+  deps: SearchDeps,
+  view: SearchViewRepository,
+  query: Omit<ItemSearch, "types">,
+  types: readonly ItemType[],
+): Promise<{ status: "ready"; ids: string[] } | { status: "building" }> => {
+  const text = query.q.trim();
+  if (text.length > SEARCH_QUERY_MAX) throw new InvalidSearchError(SEARCH_QUERY_MAX);
+  const { index } = deps.state;
+  if (!index) return { status: "building" };
+  const workspaceIds = await view.allowedWorkspaceIds(query.workspace ?? null);
+  if (workspaceIds.length === 0 || text === "") return { status: "ready", ids: [] };
+  const ids = new Set<string>();
+  for (const type of types)
+    for (const hit of await index.search({
+      text,
+      workspaceIds,
+      types: [type],
+      limit: SEARCH_LIMIT,
+    }))
+      ids.add(hit.id);
+  return { status: "ready", ids: [...ids] };
+};
+
+type HitCursor = { o: number; r: number; i: string };
+
+/**
+ * One page of ranked hits (142: Best match pages by rank offset). The cursor carries the revision
+ * it was made under; one from another revision starts again at the top, as the ranks moved.
+ */
+export const pageOfHits = (
+  answer: { revision: CatalogueRevision; hits: readonly SearchHit[] },
+  cursor: string | undefined,
+  size: number,
+): { hits: SearchHit[]; next: string | null } => {
+  let offset = 0;
+  if (cursor && cursor.length <= 256) {
+    try {
+      const read = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as HitCursor;
+      if (
+        Number.isSafeInteger(read.o) &&
+        read.o > 0 &&
+        read.r === answer.revision.revision &&
+        read.i === answer.revision.instance
+      )
+        offset = read.o;
+    } catch {
+      // Not a cursor: the top.
+    }
+  }
+  const hits = answer.hits.slice(offset, offset + size);
+  const end = offset + hits.length;
+  const next =
+    end < answer.hits.length
+      ? Buffer.from(
+          JSON.stringify({ o: end, r: answer.revision.revision, i: answer.revision.instance }),
+          "utf8",
+        ).toString("base64url")
+      : null;
+  return { hits, next };
+};

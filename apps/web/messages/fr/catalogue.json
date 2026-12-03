@@ -40,6 +40,10 @@
     "sort": {
       "summary": "Trier : <value></value>",
       "label": "Trier",
+      "relevance": {
+        "label": "Pertinence",
+        "hint": "Correspondances dans le nom d’abord, puis les mots-clés, puis la description"
+      },
       "recent": {
         "label": "Publiés récemment",
         "hint": "Dernières versions en premier"
@@ -53,6 +57,7 @@
         "hint": "Par portée, puis par nom, de A à Z"
       }
     },
+    "capped": "Affichage des {limit, number} meilleures correspondances. Cherchez plus de mots ou ajoutez un filtre pour les réduire.",
     "empty": {
       "noMatch": "Aucun élément ne correspond. <see>Voir tous les éléments</see>.",
       "title": "Rien n’est encore publié.",

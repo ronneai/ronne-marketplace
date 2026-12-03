@@ -2,6 +2,7 @@ import { getCurrentUser } from "../../identity/actions/session";
 import { clientIp } from "../../identity/models/client-ip";
 import type { CurrentUser } from "../../identity/models/user";
 import { type AppAuth, getAppAuth } from "../../identity/repositories/auth-instance";
+import { matchedIdsByTypeAs, searchItemsAs } from "../../search/actions/search";
 import { viewerOf } from "../../workspaces/actions/viewer";
 import type { Viewer } from "../../workspaces/models/viewer";
 import { kyselyCatalogueRepository } from "../repositories/kysely-catalogue-repository";
@@ -15,9 +16,14 @@ export type {
   HomeLists,
 } from "../services/catalogue";
 
-/** The catalogue and the home page's lists (feature 018). Thin: the service checks everything. */
-const deps = ({ db, dialect }: AppAuth, viewer: Viewer): service.CatalogueDeps => ({
-  catalogue: kyselyCatalogueRepository(db, dialect, viewer),
+/**
+ * The catalogue and the home page's lists (feature 018). Thin: the service checks everything. A
+ * query goes to the search index (142) as this viewer may search it.
+ */
+const deps = (app: AppAuth, viewer: Viewer): service.CatalogueDeps => ({
+  catalogue: kyselyCatalogueRepository(app.db, app.dialect, viewer),
+  search: (query) => searchItemsAs(app, viewer, query),
+  matchedIdsByType: (query, types) => matchedIdsByTypeAs(app, viewer, query, types),
 });
 
 /** The actor, and what they see (093), built once for the request. */

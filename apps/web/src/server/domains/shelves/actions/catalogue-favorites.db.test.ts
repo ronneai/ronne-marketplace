@@ -13,6 +13,7 @@ import { browseCatalogue } from "../../items/actions/catalogue";
 import { createScope } from "../../items/actions/scopes";
 import { kyselyItemRepository } from "../../items/repositories/kysely-item-repository";
 import { CATALOGUE_PAGE_SIZE } from "../../items/services/catalogue";
+import { searchIndexReady } from "../../search/actions/search";
 import { UNFILTERED } from "../../workspaces/models/viewer";
 import { kyselyWorkspaceRepository } from "../../workspaces/repositories/kysely-workspace-repository";
 import { seedReleasedItem } from "../repositories/test-seed";
@@ -100,6 +101,7 @@ describe("the catalogue's Favorites filter (125)", () => {
     ];
     for (const id of [a, b, c]) await addFavorite(asMember, id, app);
     await seedReleasedItem(t, "team", "alpha-other", rootId);
+    await searchIndexReady(app);
     expect(await names(asMember, { q: "alpha" })).toEqual(["alpha-fmt", "alpha-lint"]);
     expect(await names(asMember, { q: "lint" })).toEqual(["alpha-lint"]);
     expect(await names(asMember, { scope: "acme-infra" })).toEqual(["deploy"]);

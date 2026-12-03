@@ -48,6 +48,7 @@ const pageOf = (overrides: Partial<CataloguePage> = {}): CataloguePage => ({
   scopes: ["team", "tools"],
   workspaces: ["global"],
   personal: null,
+  capped: false,
   query: {
     q: "",
     types: [],
@@ -269,7 +270,7 @@ describe("workspaces in the catalogue (090)", () => {
         workspace: "acme",
         tool: null,
         favorites: false,
-        sort: "recent",
+        sort: "relevance",
       },
     });
     expect(html).toContain('aria-label="Remove the workspace filter"');
@@ -388,7 +389,7 @@ describe("the current workspace on the catalogue (120)", () => {
           workspace: "acme",
           tool: null,
           favorites: false,
-          sort: "recent",
+          sort: "relevance",
         },
       }),
     );
@@ -409,7 +410,7 @@ describe("the current workspace on the catalogue (120)", () => {
           workspace: "acme",
           tool: null,
           favorites: false,
-          sort: "recent",
+          sort: "relevance",
         },
       }),
     );
@@ -560,5 +561,72 @@ describe("the grid and the list (126, owner)", () => {
       "/catalogue?sort=name",
     );
     expect(catalogueHref(query, { layout: "list" })).toBe("/catalogue?view=list");
+  });
+});
+
+describe("Best match and the search's limit (142)", () => {
+  const query = pageOf().query;
+  const view = (overrides: Partial<CataloguePage["query"]> = {}, capped = false) =>
+    renderToStaticMarkup(
+      <CatalogueView page={pageOf({ capped, query: { ...query, ...overrides } })} paged={false} />,
+    );
+  const sortLinks = (html: string) =>
+    [
+      ...(html.match(/<nav aria-label="Sort"[\s\S]*?<\/nav>/)?.[0] ?? "").matchAll(
+        /href="([^"]*)"/g,
+      ),
+    ].map((match) => match[1]);
+  const hiddenSorts = (html: string) =>
+    [...html.matchAll(/<input type="hidden" name="sort" value="(\w+)"\/>/g)].map((m) => m[1]);
+
+  it("comes first in the sort menu with a query, and is the current sort by default", () => {
+    const html = view({ q: "fmt", sort: "relevance" });
+    expect(html).toMatch(/Sort: <span[^>]*>Best match<\/span>/);
+    expect(sortLinks(html)).toEqual([
+      "/catalogue?q=fmt",
+      "/catalogue?q=fmt&amp;sort=recent",
+      "/catalogue?q=fmt&amp;sort=installs",
+      "/catalogue?q=fmt&amp;sort=name",
+    ]);
+    expect(html).toMatch(/<a aria-current="page"[^>]*href="\/catalogue\?q=fmt"/);
+    expect(html).toContain("Matches in the name first, then keywords, then the description");
+    // A new search or filter keeps Best match by leaving the sort out.
+    expect(hiddenSorts(html)).toEqual([]);
+  });
+
+  it("isn't offered without a query, where Recent stays the default", () => {
+    const html = view();
+    expect(html).not.toContain("Best match");
+    expect(html).toMatch(/Sort: <span[^>]*>Recently published<\/span>/);
+    expect(sortLinks(html)).toEqual([
+      "/catalogue",
+      "/catalogue?sort=installs",
+      "/catalogue?sort=name",
+    ]);
+    expect(hiddenSorts(html)).toEqual([]);
+  });
+
+  it("keeps Recent chosen with a query through a new search and the filters", () => {
+    const html = view({ q: "fmt", sort: "recent" });
+    expect(html).toMatch(/Sort: <span[^>]*>Recently published<\/span>/);
+    expect(html).toMatch(/<a aria-current="page"[^>]*href="\/catalogue\?q=fmt&amp;sort=recent"/);
+    expect(hiddenSorts(html)).toEqual(["recent", "recent"]);
+    expect(hiddenSorts(view({ q: "fmt", sort: "name" }))).toEqual(["name", "name"]);
+  });
+
+  it("says when only the best 1,000 matches are shown", () => {
+    expect(view({ q: "fmt", sort: "relevance" }, true)).toContain(
+      '<p role="status" class="text-sm text-muted">Showing the best 1,000 matches.',
+    );
+    expect(view({ q: "fmt", sort: "relevance" })).not.toContain("Showing the best");
+  });
+
+  it("has a helper beside the search box", () => {
+    const html = view();
+    const label = html.indexOf('for="catalogue-search"');
+    const helper = html.indexOf("What does search look in?");
+    expect(label).toBeGreaterThan(-1);
+    expect(helper).toBeGreaterThan(label);
+    expect(helper).toBeLessThan(html.indexOf('id="catalogue-search"'));
   });
 });

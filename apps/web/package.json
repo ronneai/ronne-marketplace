@@ -64,6 +64,7 @@
     "kysely": "0.29.9",
     "lucide-react": "1.82.0",
     "marked": "18.3.0",
+    "minisearch": "7.2.0",
     "mysql2": "3.24.6",
     "next": "16.4.6",
     "next-intl": "4.16.2",

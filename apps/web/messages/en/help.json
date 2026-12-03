@@ -442,5 +442,9 @@
   "system-services": {
     "question": "What are these services?",
     "answer": "Each service Ronne is set up to use, checked from Ronne itself. For containers, use docker compose ps on the server."
+  },
+  "catalogue-search": {
+    "question": "What does search look in?",
+    "answer": "An item’s name and old names, its keywords and its description, in the released version, among the items you can open. Words match whole or by their start, and one typo is forgiven in words of five letters or more."
   }
 }

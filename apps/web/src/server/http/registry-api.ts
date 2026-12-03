@@ -103,7 +103,16 @@ export const listItems = async (request: Request, deps: RegistryApiDeps = {}) =>
       },
       deps.app,
     );
-    return fresh({ items: page.entries.map(itemSummaryJson), nextCursor: page.nextCursor });
+    const { matches } = page;
+    // With a query answered from the index (142), each item says where it matched.
+    return fresh({
+      items: page.entries.map((entry) =>
+        matches
+          ? { ...itemSummaryJson(entry), matches: matches[entry.id] ?? [] }
+          : itemSummaryJson(entry),
+      ),
+      nextCursor: page.nextCursor,
+    });
   } catch (error) {
     return orDomainError(error);
   }

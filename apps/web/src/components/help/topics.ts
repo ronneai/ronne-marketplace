@@ -84,6 +84,7 @@ export const TOPICS = [
       { id: "manifest", title: "ronne.yaml and the files" },
       { id: "contents", title: "Reading an item before you install it" },
       { id: "history", title: "An item's history" },
+      { id: "search", title: "Searching" },
     ],
   },
   {

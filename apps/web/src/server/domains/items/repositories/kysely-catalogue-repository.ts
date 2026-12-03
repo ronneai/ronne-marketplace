@@ -88,6 +88,7 @@ export const kyselyCatalogueRepository = (
     >,
     {
       search,
+      ids,
       type,
       types,
       scope,
@@ -137,6 +138,7 @@ export const kyselyCatalogueRepository = (
           containsInsensitive("item_versions.keywords", words),
         ]),
       );
+    if (ids) q = ids.length ? q.where("items.id", "in", [...ids]) : q.where((eb) => eb.lit(false));
     if (type) q = q.where("items.type", "=", type);
     if (types)
       q = types.length ? q.where("items.type", "in", [...types]) : q.where((eb) => eb.lit(false));

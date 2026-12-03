@@ -104,6 +104,28 @@ test("a user searches from the home page, filters by type, reads a skill's conte
   await expect(page.getByRole("region", { name: "ronne.yaml" })).toBeVisible();
 });
 
+test("the search forgives a typo, and puts the best match first (142)", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(E2E_USERS.searcher);
+  await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).not.toHaveURL(/\/sign-in/);
+
+  // "scaner" is no part of any name, so only the search index finds "secret-scanner" (one letter
+  // missing); until its first build ends the catalogue answers as before, so try again until then.
+  const name = `@${E2E_SCOPE}/${E2E_SKILL}`;
+  await expect(async () => {
+    await page.goto("/catalogue?q=scaner");
+    await expect(page.getByRole("link", { name, exact: true })).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  // With a query, Best match is the sort, first in the menu.
+  await expect(page.locator("summary", { hasText: "Sort:" })).toContainText("Best match");
+  await page.locator("summary", { hasText: "Sort:" }).click();
+  const sorts = page.getByRole("navigation", { name: "Sort" }).getByRole("link");
+  await expect(sorts.first()).toContainText("Best match");
+  await expect(sorts.first()).toHaveAttribute("aria-current", "page");
+});
+
 test("an agent's Overview sums it up, shows its prompt and its dependencies on a read-only canvas", async ({
   page,
 }) => {
