@@ -15,7 +15,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - `docs/features/README.md` lists 144 in M22 with its dependencies.
   - *Done when:* the docs say this, and `pnpm witness:check` passes.
 
-- [ ] **2. The `search_texts` migration.** [risky]
+- [x] **2. The `search_texts` migration.** [risky]
   - The table as SPEC.md's Data says, with the cascade on `item_versions`.
   - *Done when:* the migration's db tests pass on SQLite and on the servers (`pnpm test:db:up`,
     then the migration files on PostgreSQL, MySQL and MariaDB), and `migrations.guard.test.ts` passes.

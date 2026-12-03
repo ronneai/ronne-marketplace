@@ -55,6 +55,18 @@ describe("0053_search_texts", () => {
     }).toEqual({ files_indexed: 2, files_skipped: 1, truncated: true });
   });
 
+  it("keeps the cap's worst case: 512 KiB that JSON escapes six times over (witness)", async () => {
+    const control = "\u0001".repeat(512 * 1024);
+    const files = JSON.stringify([{ path: "ctl.txt", text: control }]);
+    expect(files.length).toBeGreaterThan(3 * 1024 * 1024);
+    await t.db
+      .insertInto("search_texts")
+      .values({ ...row(), files })
+      .execute();
+    const read = await t.db.selectFrom("search_texts").select("files").executeTakeFirstOrThrow();
+    expect(JSON.parse(read.files)[0].text).toBe(control);
+  });
+
   it("allows one row per version, and none for a version that doesn't exist", async () => {
     await t.db.insertInto("search_texts").values(row()).execute();
     await expect(t.db.insertInto("search_texts").values(row()).execute()).rejects.toThrow();
