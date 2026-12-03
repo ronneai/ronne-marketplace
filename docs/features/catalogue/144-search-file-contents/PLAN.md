@@ -40,7 +40,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     the path, the setting off, and no snippet for an item the viewer can't open (142's stale-index
     cases rerun with contents).
 
-- [ ] **6. Snippets in the catalogue.**
+- [x] **6. Snippets in the catalogue.**
   - One line in the grid's cards, up to three in the list's, marks as `<mark>` with the theme's
     tokens.
   - *Done when:* component tests show the path and the marked words in both layouts, and the
@@ -99,3 +99,9 @@ shown only, from the listed version's row read again through the viewer
 (`SearchViewRepository.listedTexts`), plain text with `marks` offsets (Decision 6). Words split on
 any white space and punctuation, in the index and the snippets alike (the witness found tabs
 weren't). The API's `contents` entry is an object; the other matches stay field names.
+
+**Task 6, snippets in the catalogue (2026-12-03).** `ItemCard` takes the page's snippet: "In
+`SKILL.md`:" then the text, its words in `<mark>` on the teal tint (`bg-tint`), one line in the
+grid, up to three in the list. The text is rendered as text, never as markup; a mark out of order
+is skipped. The e2e test finds the seeded skill by a word only in its `SKILL.md`: the seed writes
+no row, so it also shows the backfill at the server's start.
