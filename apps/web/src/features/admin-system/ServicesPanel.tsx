@@ -1,22 +1,21 @@
-import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Help } from "@/components/help/Help";
 import { Badge } from "@/components/ui/Badge";
 import { LocalTime } from "@/components/ui/LocalTime";
-import { Table, Td, Th } from "@/components/ui/Table";
+import { Panel } from "@/components/ui/Panel";
 import {
   type ServiceRow,
   type SystemStatus,
   serviceKey,
 } from "@/server/domains/operations/models/system-status";
-import { PanelCard } from "./PanelCard";
 import { useSystemFormat } from "./useSystemFormat";
 
 /**
- * Services Ronne reaches (203): one row per service Ronne is set up to use, checked from Ronne
- * itself. Words and numbers only: no address, no response, no exception message ever arrives here.
+ * Services Ronne reaches (203): a small card for each service Ronne is set up to use, below the
+ * vital signs and checked from Ronne itself. Words and numbers only: no address, no response, no
+ * exception message ever arrives here.
  */
-export const ServicesCard = ({ result }: { result: SystemStatus["services"] }) => {
+export const ServicesStrip = ({ result }: { result: SystemStatus["services"] }) => {
   const t = useTranslations("adminSystem");
   const { number } = useSystemFormat();
 
@@ -35,65 +34,64 @@ export const ServicesCard = ({ result }: { result: SystemStatus["services"] }) =
           ? t(`services.mail.last.${row.mail.last.status}`)
           : t("services.mail.noResult"),
       ].join(" · ");
-    return "";
+    return null;
   };
 
   return (
-    <PanelCard
-      id="services"
-      title={t("services.title")}
-      icon={Network}
-      result={result}
-      titleAside={<Help id="system-services" iconOnly />}
-    >
-      {(data, levels) =>
-        data.rows.length === 0 ? (
-          <p role="status" className="text-sm text-muted">
-            {t("services.none")}
-          </p>
-        ) : (
-          <Table>
-            <caption className="sr-only">{t("services.title")}</caption>
-            <thead>
-              <tr>
-                <Th>{t("services.colService")}</Th>
-                <Th>{t("services.colState")}</Th>
-                <Th>{t("services.colLatency")}</Th>
-                <Th>{t("services.colChecked")}</Th>
-                <Th>{t("services.colDetail")}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.map((row) => {
-                const level = levels[serviceKey(row)];
-                return (
-                  <tr key={serviceKey(row)}>
-                    <Td>{nameOf(row)}</Td>
-                    <Td>
-                      <Badge
-                        tone={
-                          level === "error" ? "error" : level === "warning" ? "warning" : "accent"
-                        }
-                      >
-                        {t(`services.state.${row.state}`)}
-                      </Badge>
-                    </Td>
-                    <Td className="tabular-nums">
-                      {row.latencyMs === null
-                        ? ""
-                        : t("services.latencyValue", { ms: number(row.latencyMs, 0) })}
-                    </Td>
-                    <Td>
-                      <LocalTime value={row.checkedAt} />
-                    </Td>
-                    <Td className="[overflow-wrap:anywhere]">{detailOf(row)}</Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        )
-      }
-    </PanelCard>
+    <section aria-labelledby="system-services" className="grid gap-3">
+      <div className="flex items-center gap-1">
+        <h2 id="system-services" className="text-base font-semibold text-fg">
+          {t("services.title")}
+        </h2>
+        <Help id="system-services" iconOnly />
+      </div>
+      {!result.ok ? (
+        <p role="status" className="text-sm text-muted">
+          <span className="font-medium text-fg">{t("couldNotRead")}</span>
+          {" · "}
+          {t(`failure.${result.code}`)}
+        </p>
+      ) : result.data.rows.length === 0 ? (
+        <p role="status" className="text-sm text-muted">
+          {t("services.none")}
+        </p>
+      ) : (
+        <ul className="grid items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {result.data.rows.map((row) => {
+            const level = result.levels[serviceKey(row)];
+            const detail = detailOf(row);
+            return (
+              <li key={serviceKey(row)} className="min-w-0">
+                <Panel padding="md" className="flex h-full min-w-0 flex-col justify-between gap-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 text-xs font-medium uppercase tracking-wide text-muted [overflow-wrap:anywhere]">
+                      {nameOf(row)}
+                    </span>
+                    <Badge
+                      tone={
+                        level === "error" ? "error" : level === "warning" ? "warning" : "accent"
+                      }
+                    >
+                      {t(`services.state.${row.state}`)}
+                    </Badge>
+                  </div>
+                  {row.latencyMs === null ? null : (
+                    <p className="text-2xl font-semibold tabular-nums text-fg">
+                      {t("services.latencyValue", { ms: number(row.latencyMs, 0) })}
+                    </p>
+                  )}
+                  <div className="grid gap-1 border-t border-hairline pt-2 text-xs text-muted">
+                    {detail ? <span className="[overflow-wrap:anywhere]">{detail}</span> : null}
+                    <span>
+                      {t("services.checkedAt")} <LocalTime value={row.checkedAt} />
+                    </span>
+                  </div>
+                </Panel>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 };

@@ -8,7 +8,7 @@ import { Notice } from "@/components/ui/Notice";
 import { PageHeader } from "@/components/ui/Panel";
 import { useSystemStatus } from "./hooks";
 import { DatabaseCard, HostCard, InstanceCard, JobsCard, StorageCard } from "./panels";
-import { ServicesCard } from "./ServicesPanel";
+import { ServicesStrip } from "./ServicesPanel";
 import type { SystemRead } from "./types";
 import { Vitals } from "./Vitals";
 
@@ -45,15 +45,13 @@ export const SystemPage = ({ initial }: { initial: SystemRead }) => {
         ) : null}
         {failed ? <Notice kind="warn">{t("readFailed")}</Notice> : null}
         {status ? <Vitals status={status} /> : null}
+        {status ? <ServicesStrip result={status.services} /> : null}
         {status ? (
           <div className="grid items-stretch gap-4 lg:grid-cols-2">
             <InstanceCard result={status.instance} />
             <HostCard result={status.host} />
             <DatabaseCard result={status.database} />
             <StorageCard result={status.storage} />
-            <div className="lg:col-span-2">
-              <ServicesCard result={status.services} />
-            </div>
             <div className="lg:col-span-2">
               <JobsCard result={status.jobs} />
             </div>

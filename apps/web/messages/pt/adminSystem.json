@@ -138,11 +138,6 @@
   "services": {
     "title": "Serviços que o Ronne acessa",
     "none": "Nenhum outro serviço está configurado para o Ronne acessar. O proxy, o verificador, o servidor de e-mail, o coletor e os provedores de login aparecem aqui quando forem configurados.",
-    "colService": "Serviço",
-    "colState": "Estado",
-    "colLatency": "Respondeu em",
-    "colChecked": "Verificado",
-    "colDetail": "Detalhe",
     "latencyValue": "{ms} ms",
     "state": {
       "up": "No ar",
@@ -175,6 +170,7 @@
         "working": "Último resultado: funcionando",
         "failing": "Último resultado: falhando"
       }
-    }
+    },
+    "checkedAt": "Verificado"
   }
 }

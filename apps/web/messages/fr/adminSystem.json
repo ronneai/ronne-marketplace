@@ -138,11 +138,6 @@
   "services": {
     "title": "Services que Ronne joint",
     "none": "Aucun autre service n’est configuré pour que Ronne le joigne. Le proxy, l’analyseur, le serveur de courriel, le collecteur et les fournisseurs de connexion s’affichent ici une fois configurés.",
-    "colService": "Service",
-    "colState": "État",
-    "colLatency": "Réponse en",
-    "colChecked": "Vérifié",
-    "colDetail": "Détail",
     "latencyValue": "{ms} ms",
     "state": {
       "up": "Actif",
@@ -175,6 +170,7 @@
         "working": "Dernier résultat : fonctionne",
         "failing": "Dernier résultat : échec"
       }
-    }
+    },
+    "checkedAt": "Vérifié"
   }
 }

@@ -138,11 +138,6 @@
   "services": {
     "title": "Services Ronne reaches",
     "none": "No other service is set up for Ronne to reach. The proxy, scanner, mail server, collector and sign-in providers show here once they are.",
-    "colService": "Service",
-    "colState": "State",
-    "colLatency": "Answered in",
-    "colChecked": "Checked",
-    "colDetail": "Detail",
     "latencyValue": "{ms} ms",
     "state": {
       "up": "Up",
@@ -175,6 +170,7 @@
         "working": "Last result: working",
         "failing": "Last result: failing"
       }
-    }
+    },
+    "checkedAt": "Checked"
   }
 }
