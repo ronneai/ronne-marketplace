@@ -9,7 +9,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 ## Tasks
 
-- [ ] **1. Decision.**
+- [x] **1. Decision.**
   - MVP.md §9.4's "Search" row covers file contents and the cap, §6 and §7 say `rmk search` and
     `search_items` show where they matched, and §15's "Search" row is current.
   - `docs/features/README.md` lists 144 in M22 with its dependencies.
