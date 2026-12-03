@@ -170,7 +170,6 @@
         "working": "Dernier résultat : fonctionne",
         "failing": "Dernier résultat : échec"
       }
-    },
-    "checkedAt": "Vérifié"
+    }
   }
 }

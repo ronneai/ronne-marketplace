@@ -1,7 +1,6 @@
 import { useTranslations } from "next-intl";
 import { Help } from "@/components/help/Help";
 import { Badge } from "@/components/ui/Badge";
-import { LocalTime } from "@/components/ui/LocalTime";
 import { Panel } from "@/components/ui/Panel";
 import {
   type ServiceRow,
@@ -80,12 +79,11 @@ export const ServicesStrip = ({ result }: { result: SystemStatus["services"] }) 
                       {t("services.latencyValue", { ms: number(row.latencyMs, 0) })}
                     </p>
                   )}
-                  <div className="grid gap-1 border-t border-hairline pt-2 text-xs text-muted">
-                    {detail ? <span className="[overflow-wrap:anywhere]">{detail}</span> : null}
-                    <span>
-                      {t("services.checkedAt")} <LocalTime value={row.checkedAt} />
-                    </span>
-                  </div>
+                  {detail ? (
+                    <p className="border-t border-hairline pt-2 text-xs text-muted [overflow-wrap:anywhere]">
+                      {detail}
+                    </p>
+                  ) : null}
                 </Panel>
               </li>
             );
