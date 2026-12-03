@@ -10,6 +10,7 @@ import { type Viewer, visibleWorkspaces } from "../../workspaces/models/viewer";
 import type { WorkspaceVisibility } from "../../workspaces/models/workspace";
 import { GLOBAL_WORKSPACE_ID } from "../../workspaces/models/workspace";
 import { kyselySearchSourceRepository } from "../repositories/kysely-search-source-repository";
+import { kyselySearchTextRepository } from "../repositories/kysely-search-text-repository";
 import { kyselySearchViewRepository } from "../repositories/kysely-search-view-repository";
 import { miniSearchIndex } from "../repositories/minisearch-index";
 import type { SearchSourceRepository } from "../repositories/search-source-repository";
@@ -21,6 +22,7 @@ import {
   SEARCH_RETRY_MS,
   type SearchDeps,
   searchItems,
+  snippetsOf,
 } from "./search";
 
 // Runs on the database in TEST_DATABASE_URL (in-memory SQLite by default; 004 runs all of them).
@@ -252,6 +254,7 @@ describe("the search service (142)", () => {
         if (failing) throw new Error("database down");
         return real.listedPage(after, size);
       },
+      contents: (ids) => real.contents(ids),
     };
     const deps = depsWith(source);
     await ready(deps);
@@ -384,6 +387,7 @@ describe("the search service (142)", () => {
         }
         return page;
       },
+      contents: (ids) => real.contents(ids),
     };
     await bumpCatalogueRevision(t.db);
     const runs = await Promise.all([keepSearchCurrent(deps), keepSearchCurrent(deps)]);
@@ -422,6 +426,7 @@ describe("the search service (142)", () => {
         return real.revision();
       },
       listedPage: (after, size) => real.listedPage(after, size),
+      contents: (ids) => real.contents(ids),
     });
     await ready(deps);
     const view = kyselySearchViewRepository(
@@ -464,5 +469,123 @@ describe("the search service (142)", () => {
       }),
     ).toHaveLength(1);
     expect(await ids(deps, rootViewer, { q: "deploy" })).toEqual([s.labItem]);
+  });
+});
+
+/** The listed version's text for search (144), as publish or the backfill writes it. */
+const withText = async (itemId: string, text: string) => {
+  const { listed_version_id } = await t.db
+    .selectFrom("items")
+    .select("listed_version_id")
+    .where("id", "=", itemId)
+    .executeTakeFirstOrThrow();
+  await kyselySearchTextRepository(t.db, t.dialect).put(
+    listed_version_id ?? "",
+    { files: [{ path: "SKILL.md", text }], filesIndexed: 1, filesSkipped: 0, truncated: false },
+    new Date(),
+  );
+};
+
+describe("file contents in the index (144)", () => {
+  it("indexes a version's text once its row arrives, as the backfill writes it", async () => {
+    const s = await seed();
+    const deps = depsWith();
+    await ready(deps);
+    const rootViewer = await viewerOf({ id: root, role: "root" });
+    expect(await ids(deps, rootViewer, { q: "helmfile" })).toEqual([]);
+    // The backfill's batch: the row, then the revision raised in the same transaction.
+    await kyselySearchTextRepository(t.db, t.dialect).putBatch(
+      [
+        {
+          versionId: (
+            await t.db
+              .selectFrom("items")
+              .select("listed_version_id")
+              .where("id", "=", s.shared)
+              .executeTakeFirstOrThrow()
+          ).listed_version_id as string,
+          text: {
+            files: [{ path: "SKILL.md", text: "Applies the helmfile." }],
+            filesIndexed: 1,
+            filesSkipped: 0,
+            truncated: false,
+          },
+        },
+      ],
+      new Date(),
+    );
+    await ready(deps);
+    expect(await ids(deps, rootViewer, { q: "helmfile" })).toEqual([s.shared]);
+    expect(lines.filter((line) => line.event === "search.updated").at(-1)?.fields).toMatchObject({
+      changed: 1,
+    });
+  });
+
+  it("leaves contents out with RONNE_SEARCH_CONTENTS=off, and the rest as it was", async () => {
+    const s = await seed();
+    await withText(s.shared, "Applies the helmfile.");
+    const off = depsWith(kyselySearchSourceRepository(t.db, { contents: false }));
+    await ready(off);
+    const rootViewer = await viewerOf({ id: root, role: "root" });
+    expect(await ids(off, rootViewer, { q: "helmfile" })).toEqual([]);
+    expect(await ids(off, rootViewer, { q: "deploy-shared" })).toEqual([s.shared]);
+    // A row arriving changes no fingerprint when contents are off: nothing to re-index.
+    await withText(s.labItem, "More helmfile.");
+    await bumpCatalogueRevision(t.db);
+    await ready(off);
+    expect(lines.filter((line) => line.event === "search.updated").at(-1)?.fields).toMatchObject({
+      changed: 0,
+    });
+    const on = depsWith();
+    await ready(on);
+    expect(await ids(on, rootViewer, { q: "helmfile" })).toEqual([s.labItem, s.shared].sort());
+  });
+
+  it("reads a listed version's text only for an item the viewer sees", async () => {
+    const s = await seed();
+    await withText(s.shared, "Shared text.");
+    await withText(s.labItem, "Lab text.");
+    await withText(s.umaItem, "Uma's text.");
+    const texts = async (viewer: Viewer) =>
+      [
+        ...(
+          await kyselySearchViewRepository(t.db, t.dialect, viewer).listedTexts([
+            s.shared,
+            s.labItem,
+            s.umaItem,
+          ])
+        ).keys(),
+      ].sort();
+    expect(await texts(await viewerOf({ id: s.vic, role: "user" }))).toEqual([s.shared]);
+    expect(await texts(await viewerOf(null))).toEqual([]);
+    expect(await texts(await viewerOf({ id: s.uma, role: "user" }, [s.lab, s.personal]))).toEqual(
+      [s.shared, s.labItem, s.umaItem].sort(),
+    );
+    // Root, every workspace but other users' personal ones (114), as the catalogue reads them.
+    expect(await texts(await viewerOf({ id: root, role: "root" }))).toEqual(
+      expect.arrayContaining([s.shared, s.labItem]),
+    );
+  });
+
+  it("gives snippets for the given hits only, after reading them again with the viewer", async () => {
+    const s = await seed();
+    await withText(s.shared, "Runs the helmfile apply.");
+    await withText(s.labItem, "The lab's helmfile secrets.");
+    const vic = kyselySearchViewRepository(
+      t.db,
+      t.dialect,
+      await viewerOf({ id: s.vic, role: "user" }),
+    );
+    // A hit for the lab item, as a stale index could give: the read through the viewer drops it.
+    const snippets = await snippetsOf(vic, [
+      { id: s.shared, matches: ["contents"], contentsTerms: ["helmfile"] },
+      { id: s.labItem, matches: ["contents"], contentsTerms: ["helmfile"] },
+    ]);
+    expect(Object.keys(snippets)).toEqual([s.shared]);
+    expect(snippets[s.shared]).toEqual({
+      path: "SKILL.md",
+      text: "Runs the helmfile apply.",
+      marks: [[9, 17]],
+    });
   });
 });

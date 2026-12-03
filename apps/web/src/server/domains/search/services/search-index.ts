@@ -1,5 +1,5 @@
 import type { CatalogueRevision } from "../../../db/catalogue-revision";
-import type { SearchIndex } from "../models/search";
+import type { SearchDocument, SearchIndex } from "../models/search";
 import type { SearchSourceRepository } from "../repositories/search-source-repository";
 
 /** Listed items read per page, while building or updating (142). */
@@ -26,6 +26,20 @@ const eachPage = async (
   }
 };
 
+/** The documents with their files' text (144), read for them only, just before they're put. */
+const withContents = async (
+  source: SearchSourceRepository,
+  documents: readonly SearchDocument[],
+): Promise<SearchDocument[]> => {
+  const texts = await source.contents(
+    documents.flatMap((document) => (document.versionId ? [document.versionId] : [])),
+  );
+  return documents.map((document) => {
+    const contents = document.versionId ? texts.get(document.versionId) : undefined;
+    return contents === undefined ? document : { ...document, contents };
+  });
+};
+
 /** Fills an empty index with every listed item (142: once, when the process starts). */
 export const buildSearchIndex = async (
   source: SearchSourceRepository,
@@ -33,7 +47,7 @@ export const buildSearchIndex = async (
 ): Promise<SearchBuild> => {
   let items = 0;
   const revision = await eachPage(source, async (page) => {
-    await index.put(page);
+    await index.put(await withContents(source, page));
     items += page.length;
   });
   return { revision, items };
@@ -53,7 +67,7 @@ export const updateSearchIndex = async (
   const revision = await eachPage(source, async (page) => {
     const fresh = page.filter((document) => known.get(document.id) !== document.fingerprint);
     for (const document of page) seen.add(document.id);
-    if (fresh.length > 0) await index.put(fresh);
+    if (fresh.length > 0) await index.put(await withContents(source, fresh));
     changed += fresh.length;
   });
   const gone = [...known.keys()].filter((id) => !seen.has(id));

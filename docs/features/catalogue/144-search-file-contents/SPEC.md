@@ -31,8 +31,11 @@ measured the feeds, so its limits are numbers rather than guesses.
   (142's order).
 - **Snippets:** a result that matched in a file shows the file's path and up to 160 characters around
   the first match, with the matched words marked, in the catalogue's cards (one line in the grid,
-  up to three in the list). Snippets are made after 142's visibility check, from the version's row.
-- **`GET /api/v1/items?q=`** adds `contents` matches: `{ field: "contents", path, snippet }`.
+  up to three in the list). Snippets are made after 142's visibility check, from the version's row,
+  for the page shown only, its items' rows read again through the viewer.
+- **`GET /api/v1/items?q=`** adds `contents` matches: `{ field: "contents", path, snippet, marks }`,
+  `marks` the matched words' `[start, end)` offsets in `snippet`; the other matches stay field
+  names. A file match whose text no longer has the words (the index a step behind) is left out.
 - **`rmk search` and MCP `search_items` show them** (MVP §6, §7): same arguments as now; each result
   says where it matched (`matched in SKILL.md`), and `--json` and the tool's output carry the
   matches. An older server answers without `matches`, and `rmk` prints what it does today.
@@ -72,7 +75,8 @@ measured the feeds, so its limits are numbers rather than guesses.
   next update picks those items up.
 - **Matching:** words in `contents` are matched as in other fields (prefix on the last word, one
   typo from five letters). A query that matches the name and a file shows the name match first and
-  the file's snippet under it.
+  the file's snippet under it. A match only in files ranks below any match in another field, as
+  142's fields rank among themselves.
 - **`rmk search`** prints, under each item's line, `  matched in <path>: …<snippet>…` for contents
   matches (plain text, the marks dropped); nothing changes for name or description matches.
 
@@ -145,6 +149,10 @@ measured the feeds, so its limits are numbers rather than guesses.
 
 5. **The backfill's progress in the log, not in Admin** (owner, 2026-12-02): it runs once per
    instance and resumes on its own; search works meanwhile, with contents arriving as it goes.
+
+6. **Marks as offsets, not markup** (Claude, 2026-12-03): the snippet is plain text with the
+   marked words' offsets beside it, so the catalogue marks them without parsing anything a file
+   holds (no HTML from a published file reaches a page) and `rmk` drops them by ignoring `marks`.
 
 ## Open questions
 

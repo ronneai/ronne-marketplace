@@ -2,10 +2,16 @@ import type { ItemType } from "@ronneai/core";
 import type { CatalogueRevision } from "../../../db/catalogue-revision";
 import type { Logger } from "../../../log";
 import { InvalidSearchError } from "../exceptions/errors";
-import { SEARCH_LIMIT, type SearchHit, type SearchIndex } from "../models/search";
+import {
+  type ContentSnippet,
+  SEARCH_LIMIT,
+  type SearchHit,
+  type SearchIndex,
+} from "../models/search";
 import type { SearchSourceRepository } from "../repositories/search-source-repository";
 import type { SearchViewRepository } from "../repositories/search-view-repository";
 import { buildSearchIndex, updateSearchIndex } from "./search-index";
+import { snippetOf } from "./snippet";
 
 /** The longest query, as the read API and the catalogue's field take it (`api-query.ts`). */
 export const SEARCH_QUERY_MAX = 100;
@@ -195,6 +201,25 @@ export const matchedIdsByType = async (
     }))
       ids.add(hit.id);
   return { status: "ready", ids: [...ids] };
+};
+
+/**
+ * The snippets of the hits that matched in their files (144), by item id: called with one page's
+ * hits, after the catalogue read them with the viewer, and read again through the viewer here.
+ */
+export const snippetsOf = async (
+  view: SearchViewRepository,
+  hits: readonly SearchHit[],
+): Promise<Record<string, ContentSnippet>> => {
+  const wanted = hits.filter((hit) => hit.contentsTerms?.length);
+  if (wanted.length === 0) return {};
+  const texts = await view.listedTexts(wanted.map((hit) => hit.id));
+  const snippets: Record<string, ContentSnippet> = {};
+  for (const hit of wanted) {
+    const snippet = snippetOf(texts.get(hit.id) ?? [], hit.contentsTerms ?? []);
+    if (snippet) snippets[hit.id] = snippet;
+  }
+  return snippets;
 };
 
 type HitCursor = { o: number; r: number; i: string };

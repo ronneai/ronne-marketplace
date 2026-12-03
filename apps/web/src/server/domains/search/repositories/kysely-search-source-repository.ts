@@ -1,15 +1,20 @@
 import { formatItemName, type ItemType } from "@ronneai/core";
 import type { Kysely } from "kysely";
 import { catalogueRevision } from "../../../db/catalogue-revision";
+import { decodeJson } from "../../../db/json";
 import type { Database } from "../../../db/schema";
 import { fingerprintOf } from "../models/search";
+import type { SearchTextFile } from "../models/search-text";
 import type { SearchSourceRepository } from "./search-source-repository";
 
 /**
  * Every item with a listed version, whatever its workspace: who may find it is decided per search
  * (093, 114), and every hit is read again through the catalogue with the viewer (142, Decision 4).
  */
-export const kyselySearchSourceRepository = (db: Kysely<Database>): SearchSourceRepository => ({
+export const kyselySearchSourceRepository = (
+  db: Kysely<Database>,
+  options: { contents: boolean } = { contents: true },
+): SearchSourceRepository => ({
   revision: () => catalogueRevision(db),
 
   listedPage: async (after, size) => {
@@ -18,7 +23,9 @@ export const kyselySearchSourceRepository = (db: Kysely<Database>): SearchSource
       .innerJoin("scopes", "scopes.id", "items.scope_id")
       .innerJoin("workspaces", "workspaces.id", "scopes.workspace_id")
       .innerJoin("item_versions", "item_versions.id", "items.listed_version_id")
+      .leftJoin("search_texts", "search_texts.version_id", "item_versions.id")
       .select([
+        "search_texts.created_at as text_at",
         "items.id",
         "items.name",
         "items.type",
@@ -62,7 +69,30 @@ export const kyselySearchSourceRepository = (db: Kysely<Database>): SearchSource
         keywords: row.keywords ? row.keywords.split(" ").filter(Boolean) : [],
         workspaceId: row.workspace_id,
       };
-      return { ...document, fingerprint: fingerprintOf(document, row.version_id) };
+      // Whether the text is in, when contents are searched: a version the backfill reaches later
+      // changes its fingerprint, so the next update indexes its contents (144).
+      const contentsKey = options.contents ? String(row.text_at ?? "none") : null;
+      return {
+        ...document,
+        versionId: row.version_id,
+        fingerprint: fingerprintOf(document, row.version_id, contentsKey),
+      };
     });
+  },
+
+  contents: async (versionIds) => {
+    const found = new Map<string, string>();
+    if (!options.contents || versionIds.length === 0) return found;
+    const rows = await db
+      .selectFrom("search_texts")
+      .select(["version_id", "files"])
+      .where("version_id", "in", versionIds)
+      .execute();
+    for (const row of rows)
+      found.set(
+        row.version_id,
+        (decodeJson<SearchTextFile[]>(row.files) ?? []).map((file) => file.text).join("\n"),
+      );
+    return found;
   },
 });

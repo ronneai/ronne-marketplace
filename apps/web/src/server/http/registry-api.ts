@@ -7,6 +7,7 @@ import {
   itemPageAs,
   resolveAs,
 } from "../domains/items/actions/versions";
+import type { MatchField } from "../domains/search/models/search";
 import type { StorageAdapter } from "../storage";
 import {
   parseLimit,
@@ -103,12 +104,28 @@ export const listItems = async (request: Request, deps: RegistryApiDeps = {}) =>
       },
       deps.app,
     );
-    const { matches } = page;
-    // With a query answered from the index (142), each item says where it matched.
+    const { matches, snippets } = page;
+    // With a query answered from the index (142), each item says where it matched: a field's
+    // name, or for its files (144) `{ field: "contents", path, snippet, marks }`. A file match
+    // with no snippet (its text changed since the index read it) is left out.
+    type ApiMatch =
+      | Exclude<MatchField, "contents">
+      | {
+          field: "contents";
+          path: string;
+          snippet: string;
+          marks: readonly (readonly [number, number])[];
+        };
+    const matchesOf = (id: string): ApiMatch[] =>
+      (matches?.[id] ?? []).flatMap((field): ApiMatch[] => {
+        if (field !== "contents") return [field];
+        const found = snippets?.[id];
+        return found ? [{ field, path: found.path, snippet: found.text, marks: found.marks }] : [];
+      });
     return fresh({
       items: page.entries.map((entry) =>
         matches
-          ? { ...itemSummaryJson(entry), matches: matches[entry.id] ?? [] }
+          ? { ...itemSummaryJson(entry), matches: matchesOf(entry.id) }
           : itemSummaryJson(entry),
       ),
       nextCursor: page.nextCursor,

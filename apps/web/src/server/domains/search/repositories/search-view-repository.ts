@@ -1,3 +1,5 @@
+import type { SearchTextFile } from "../models/search-text";
+
 /** What a viewer may search (142), read from the database for each search. */
 export type SearchViewRepository = {
   /**
@@ -12,4 +14,9 @@ export type SearchViewRepository = {
    * index last saw it.
    */
   visibleItemIds(ids: readonly string[], workspaceIds: readonly string[]): Promise<Set<string>>;
+  /**
+   * The files' text of each item's listed version (144), for the snippets, by item id: only for
+   * items the viewer sees, read again here, and only those with a row.
+   */
+  listedTexts(ids: readonly string[]): Promise<Map<string, SearchTextFile[]>>;
 };

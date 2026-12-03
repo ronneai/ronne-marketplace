@@ -16,6 +16,7 @@ import {
 import { browseCatalogue } from "../domains/items/actions/catalogue";
 import { searchIndexReady } from "../domains/search/actions/search";
 import { SEARCH_LIMIT } from "../domains/search/models/search";
+import { kyselySearchTextRepository } from "../domains/search/repositories/kysely-search-text-repository";
 import { addFavorite } from "../domains/shelves/actions/favorites";
 import { seedReleasedItem, seedWorkspace } from "../domains/shelves/repositories/test-seed";
 import { GLOBAL_WORKSPACE_ID } from "../domains/workspaces/models/workspace";
@@ -328,5 +329,116 @@ describe("the catalogue and the API on the search index (142)", () => {
     await api(`q=${secret}${"x".repeat(100)}`);
     expect(lines.some((line) => line.includes("search.updated"))).toBe(true);
     expect(lines.filter((line) => line.includes(secret))).toEqual([]);
+  });
+});
+
+/** Gives an item's listed version its text for search (144), as publish or the backfill would. */
+const withText = async (itemId: string, files: { path: string; text: string }[]) => {
+  const { listed_version_id } = await t.db
+    .selectFrom("items")
+    .select("listed_version_id")
+    .where("id", "=", itemId)
+    .executeTakeFirstOrThrow();
+  await kyselySearchTextRepository(t.db, t.dialect).put(
+    listed_version_id ?? "",
+    { files, filesIndexed: files.length, filesSkipped: 0, truncated: false },
+    new Date(),
+  );
+};
+type ContentsMatch = {
+  field: "contents";
+  path: string;
+  snippet: string;
+  marks: [number, number][];
+};
+const matchesOf = async (query: string, token = rootToken) =>
+  Object.fromEntries(
+    ((await (await api(query, token)).json()).items as { name: string; matches: unknown[] }[]).map(
+      (i) => [i.name, i.matches],
+    ),
+  );
+
+describe("file contents in the search (144)", () => {
+  beforeEach(async () => {
+    await withText(ids.alpha, [
+      { path: "ronne.yaml", text: "name: deploy-alpha\ntype: skill\n" },
+      { path: "SKILL.md", text: "# Alpha\n\nRuns   kubectl rollout restart\nafter the release." },
+    ]);
+    await withText(ids.lab, [{ path: "SKILL.md", text: "The lab's kubectl secrets live here." }]);
+    await withText(ids.gamma, [{ path: "notes/lint.md", text: "Runs the linter before kubectl." }]);
+    // The index picks the rows up at its next update, as after the backfill's batch: each row
+    // changes the item's fingerprint.
+    await bumpCatalogueRevision(t.db);
+    await searchIndexReady(app);
+  });
+
+  it("finds a word only in a file, saying which file, with a snippet and its marks", async () => {
+    const found = await matchesOf("q=rollout");
+    expect(Object.keys(found)).toEqual(["@team/deploy-alpha"]);
+    const [match] = found["@team/deploy-alpha"] as ContentsMatch[];
+    expect(match).toEqual({
+      field: "contents",
+      path: "SKILL.md",
+      snippet: "# Alpha Runs kubectl rollout restart after the release.",
+      marks: [[21, 28]],
+    });
+    expect(match?.snippet.slice(...(match.marks[0] ?? [0, 0]))).toBe("rollout");
+  });
+
+  it("ranks a name match above a file match, and keeps the name match's fields", async () => {
+    const found = await matchesOf("q=lint");
+    expect(Object.keys(found)).toEqual(["@team/lint-check", "@tools/deploy-gamma"]);
+    expect(found["@team/lint-check"]).toEqual(["name", "description"]);
+    expect(found["@tools/deploy-gamma"]).toEqual([
+      expect.objectContaining({ field: "contents", path: "notes/lint.md" }),
+    ]);
+  });
+
+  it("shows a file match next to a name match for the same item", async () => {
+    const found = await matchesOf("q=alpha");
+    expect(found["@team/deploy-alpha"]).toEqual([
+      "name",
+      "description",
+      expect.objectContaining({ field: "contents", path: "ronne.yaml" }),
+    ]);
+  });
+
+  it("never shows a file of an item the reader can't open", async () => {
+    // Olly isn't in lab: its item, though its file has the word, isn't found, and no snippet shows.
+    const forOlly = await matchesOf("q=kubectl", ollyToken);
+    expect(Object.keys(forOlly).sort()).toEqual(["@team/deploy-alpha", "@tools/deploy-gamma"]);
+    expect(JSON.stringify(forOlly)).not.toContain("secrets");
+    const forMia = await matchesOf("q=kubectl", miaToken);
+    expect(forMia["@lab/secret/deploy-lab"]).toEqual([
+      expect.objectContaining({ snippet: "The lab's kubectl secrets live here." }),
+    ]);
+    // The catalogue's page as Mia: the same snippets, by id.
+    const page = await browseCatalogue(asMia, { q: "kubectl" }, app);
+    expect(page.snippets?.[ids.lab]?.path).toBe("SKILL.md");
+  });
+
+  it("shows nothing from an index a step behind: a scope moved into a private workspace", async () => {
+    const lab = await t.db
+      .selectFrom("workspaces")
+      .select("id")
+      .where("name", "=", "lab")
+      .executeTakeFirstOrThrow();
+    // Moved with no revision raise: the index still places gamma in the public workspace.
+    await t.db
+      .updateTable("scopes")
+      .set({ workspace_id: lab.id })
+      .where("name", "=", "tools")
+      .execute();
+    const asOlly = await matchesOf("q=linter", ollyToken);
+    expect(asOlly).toEqual({});
+    expect(await matchesOf("q=linter", miaToken)).toEqual({
+      "@lab/tools/deploy-gamma": [expect.objectContaining({ path: "notes/lint.md" })],
+    });
+  });
+
+  it("leaves a file match out of the API when its text changed since the index read it", async () => {
+    // The listed version's row rewritten without the word, and no revision raise.
+    await withText(ids.alpha, [{ path: "SKILL.md", text: "Nothing here now." }]);
+    expect(await matchesOf("q=rollout")).toEqual({ "@team/deploy-alpha": [] });
   });
 });

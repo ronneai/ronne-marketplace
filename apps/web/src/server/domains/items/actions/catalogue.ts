@@ -2,7 +2,7 @@ import { getCurrentUser } from "../../identity/actions/session";
 import { clientIp } from "../../identity/models/client-ip";
 import type { CurrentUser } from "../../identity/models/user";
 import { type AppAuth, getAppAuth } from "../../identity/repositories/auth-instance";
-import { matchedIdsByTypeAs, searchItemsAs } from "../../search/actions/search";
+import { matchedIdsByTypeAs, searchItemsAs, snippetsAs } from "../../search/actions/search";
 import { viewerOf } from "../../workspaces/actions/viewer";
 import type { Viewer } from "../../workspaces/models/viewer";
 import { kyselyCatalogueRepository } from "../repositories/kysely-catalogue-repository";
@@ -23,6 +23,7 @@ export type {
 const deps = (app: AppAuth, viewer: Viewer): service.CatalogueDeps => ({
   catalogue: kyselyCatalogueRepository(app.db, app.dialect, viewer),
   search: (query) => searchItemsAs(app, viewer, query),
+  snippets: (hits) => snippetsAs(app, viewer, hits),
   matchedIdsByType: (query, types) => matchedIdsByTypeAs(app, viewer, query, types),
 });
 

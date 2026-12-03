@@ -2,10 +2,12 @@ import type { ItemType } from "@ronneai/core";
 import { logger } from "../../../log";
 import { type AppAuth, getAppAuthIfConfigured } from "../../identity/repositories/auth-instance";
 import type { Viewer } from "../../workspaces/models/viewer";
+import type { SearchHit } from "../models/search";
 import { kyselySearchSourceRepository } from "../repositories/kysely-search-source-repository";
 import { kyselySearchViewRepository } from "../repositories/kysely-search-view-repository";
 import { miniSearchIndex } from "../repositories/minisearch-index";
 import * as service from "../services/search";
+import { searchContentsSettings } from "./contents-settings";
 
 export type { ItemSearch, SearchAnswer } from "../services/search";
 export { pageOfHits, SEARCH_QUERY_MAX } from "../services/search";
@@ -30,7 +32,7 @@ const log = logger.child({ domain: "search" });
 
 const deps = ({ db }: AppAuth): service.SearchDeps => ({
   state: state(db),
-  source: kyselySearchSourceRepository(db),
+  source: kyselySearchSourceRepository(db, { contents: searchContentsSettings().indexed }),
   createIndex: miniSearchIndex,
   log,
   now: Date.now,
@@ -60,6 +62,10 @@ export const matchedIdsByTypeAs = (
     query,
     types,
   );
+
+/** The snippets of one page's hits as `viewer` may read them (144). */
+export const snippetsAs = (app: AppAuth, viewer: Viewer, hits: readonly SearchHit[]) =>
+  service.snippetsOf(kyselySearchViewRepository(app.db, app.dialect, viewer), hits);
 
 /** A search as `viewer` (142); the catalogue and the read API call it with their own viewer. */
 export const searchItemsAs = (app: AppAuth, viewer: Viewer, query: service.ItemSearch) =>
