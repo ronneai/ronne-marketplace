@@ -388,7 +388,9 @@ describe("the search service (142)", () => {
     await bumpCatalogueRevision(t.db);
     const runs = await Promise.all([keepSearchCurrent(deps), keepSearchCurrent(deps)]);
     expect(runs[0].running).not.toBeNull();
-    expect(runs[1].running).toBe(runs[0].running);
+    // The second call joins the running update, or, when that update ended before its revision
+    // read came back (a busy pool), finds the index current: never a second update.
+    expect([runs[0].running, null]).toContain(runs[1].running);
     await runs[0].running;
     expect(lines.filter((line) => line.event === "search.updated")).toHaveLength(2);
     expect(deps.state.revision).toEqual(await real.revision());
