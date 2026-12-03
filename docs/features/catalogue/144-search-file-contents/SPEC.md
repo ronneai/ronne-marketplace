@@ -41,7 +41,9 @@ measured the feeds, so its limits are numbers rather than guesses.
   matches. An older server answers without `matches`, and `rmk` prints what it does today.
 - **Settings for the operator:** `RONNE_SEARCH_CONTENTS` (`on` by default, `off` to index metadata
   only) and `RONNE_SEARCH_CONTENTS_MAX_KIB` (64, from 8 to 512), for servers short on memory; read
-  at start, listed in the install guide.
+  at start, listed in the install guide. The cap applies when a row is written and again when the
+  index reads it, so lowering it bounds memory for versions written under a higher one too
+  (witness, task 5); raising it doesn't bring back text a row was cut to.
 - **The benchmark:** `pnpm --filter @ronneai/web bench:search [--items 1000,5000,10000]
   [--db sqlite|postgres|mysql] [--contents-kib 2,16,64]` (`apps/web/scripts/search-benchmark.ts`,
   079's throwaway database and seeding). It prints, per size: the first build time, an update after one release, heap after

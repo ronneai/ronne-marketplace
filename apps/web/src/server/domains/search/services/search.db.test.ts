@@ -589,3 +589,47 @@ describe("file contents in the index (144)", () => {
     });
   });
 });
+
+describe("contents after the witness of task 5 (144)", () => {
+  it("reads text at an update only for the items it re-indexes", async () => {
+    const s = await seed();
+    await withText(s.shared, "Applies the helmfile.");
+    await withText(s.labItem, "Lab words.");
+    const real = kyselySearchSourceRepository(t.db);
+    const asked: string[][] = [];
+    const deps = depsWith({
+      ...real,
+      contents: async (versionIds) => {
+        asked.push([...versionIds]);
+        return real.contents(versionIds);
+      },
+    });
+    await ready(deps);
+    expect(asked.flat()).toHaveLength(3);
+    asked.length = 0;
+    await withText(s.umaItem, "Uma's words.");
+    await bumpCatalogueRevision(t.db);
+    await ready(deps);
+    const { listed_version_id } = await t.db
+      .selectFrom("items")
+      .select("listed_version_id")
+      .where("id", "=", s.umaItem)
+      .executeTakeFirstOrThrow();
+    expect(asked.flat()).toEqual([listed_version_id]);
+  });
+
+  it("indexes a row written under a higher cap only up to today's", async () => {
+    const s = await seed();
+    await withText(s.shared, `${"early ".repeat(2000)}latecomer`);
+    const rootViewer = await viewerOf({ id: root, role: "root" });
+    const small = depsWith(
+      kyselySearchSourceRepository(t.db, { contents: true, maxBytes: 8 * 1024 }),
+    );
+    await ready(small);
+    expect(await ids(small, rootViewer, { q: "early" })).toEqual([s.shared]);
+    expect(await ids(small, rootViewer, { q: "latecomer" })).toEqual([]);
+    const whole = depsWith();
+    await ready(whole);
+    expect(await ids(whole, rootViewer, { q: "latecomer" })).toEqual([s.shared]);
+  });
+});

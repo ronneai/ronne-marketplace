@@ -1,5 +1,5 @@
 import type { PackageFile } from "@ronneai/core";
-import type { SearchText, SearchTextFile } from "../models/search-text";
+import { cut, type SearchText, type SearchTextFile } from "../models/search-text";
 
 /** The manifest's path in every item (MVP §5). */
 const MANIFEST_PATH = "ronne.yaml";
@@ -15,19 +15,6 @@ const textOf = (bytes: Uint8Array): string | null => {
   } catch {
     return null;
   }
-};
-
-/** The longest start of `text` that fits in `bytes` UTF-8 bytes, never splitting a character. */
-const cut = (text: string, bytes: number): string => {
-  let used = 0;
-  let end = 0;
-  for (const char of text) {
-    const size = encoder.encode(char).length;
-    if (used + size > bytes) break;
-    used += size;
-    end += char.length;
-  }
-  return text.slice(0, end);
 };
 
 const byPath = (a: PackageFile, b: PackageFile) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);

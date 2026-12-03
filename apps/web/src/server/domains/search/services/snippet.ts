@@ -34,6 +34,18 @@ export const snippetOf = (
     const first = words.find((word) => wanted.has(foldTerm(word.word)));
     if (!first) continue;
     const room = SNIPPET_LENGTH - 2 * ELLIPSIS.length;
+    // A match longer than the room (a hash, a line of base64): its start, cut, and marked.
+    if (first.end - first.start > room) {
+      let end = first.start + room;
+      if (isHighSurrogate(file.text.charCodeAt(end - 1))) end -= 1;
+      const lead = first.start > 0 ? ELLIPSIS : "";
+      const body = file.text.slice(first.start, end);
+      return {
+        path: file.path,
+        text: `${lead}${body}${ELLIPSIS}`,
+        marks: [[lead.length, lead.length + body.length]],
+      };
+    }
     let start = Math.max(0, first.start - BEFORE);
     // Start at a word, unless that would leave out the match.
     if (start > 0) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentsSettings } from "../models/search-text";
+import { capFiles, contentsSettings } from "../models/search-text";
 import { searchText } from "./search-text";
 
 const file = (path: string, content: string | Uint8Array) => ({
@@ -108,5 +108,19 @@ describe("the operator's contents settings (144)", () => {
       expect(contentsSettings({ searchContentsMaxKib }).maxBytes, searchContentsMaxKib).toBe(
         64 * 1024,
       );
+  });
+});
+
+describe("capFiles (144, witness of task 5)", () => {
+  it("keeps a row to today's cap, in its order, never splitting a character", () => {
+    const files = [
+      { path: "ronne.yaml", text: "name: x\n" },
+      { path: "SKILL.md", text: "é".repeat(10) },
+      { path: "z.md", text: "past the cap" },
+    ];
+    expect(capFiles(files, 1024)).toEqual(files);
+    // 8 bytes of ronne.yaml, then 7 bytes left: three é (2 bytes each), not half of a fourth.
+    expect(capFiles(files, 15)).toEqual([files[0], { path: "SKILL.md", text: "ééé" }]);
+    expect(capFiles(files, 8)).toEqual([files[0]]);
   });
 });

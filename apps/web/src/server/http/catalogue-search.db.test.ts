@@ -442,3 +442,141 @@ describe("file contents in the search (144)", () => {
     expect(await matchesOf("q=rollout")).toEqual({ "@team/deploy-alpha": [] });
   });
 });
+
+describe("no file text from an index a step behind (144, 142's cases with contents)", () => {
+  const labId = async () =>
+    (
+      await t.db
+        .selectFrom("workspaces")
+        .select("id")
+        .where("name", "=", "lab")
+        .executeTakeFirstOrThrow()
+    ).id;
+
+  beforeEach(async () => {
+    await withText(ids.alpha, [{ path: "SKILL.md", text: "Runs kubectl rollout restart." }]);
+    await withText(ids.lab, [{ path: "SKILL.md", text: "The lab's kubectl topsecret here." }]);
+    await withText(ids.gamma, [{ path: "notes/x.md", text: "gamma kubectl topsecret notes" }]);
+    await bumpCatalogueRevision(t.db);
+    await searchIndexReady(app);
+  });
+
+  it("shows none to a member removed from the workspace", async () => {
+    expect(JSON.stringify(await matchesOf("q=topsecret", miaToken))).toContain("lab's");
+    await t.db
+      .deleteFrom("workspace_members")
+      .where("workspace_id", "=", await labId())
+      .execute();
+    expect(JSON.stringify(await matchesOf("q=topsecret", miaToken))).not.toContain("lab's");
+  });
+
+  it("shows none to a non-member once the workspace is made private", async () => {
+    const pub = await seedWorkspace(t, "pub", "public");
+    await t.db
+      .updateTable("scopes")
+      .set({ workspace_id: pub })
+      .where("name", "=", "tools")
+      .execute();
+    await bumpCatalogueRevision(t.db);
+    await searchIndexReady(app);
+    expect(JSON.stringify(await matchesOf("q=topsecret", ollyToken))).toContain("gamma kubectl");
+    await t.db
+      .updateTable("workspaces")
+      .set({ visibility: "private" })
+      .where("id", "=", pub)
+      .execute();
+    expect(JSON.stringify(await matchesOf("q=topsecret", ollyToken))).not.toContain("gamma");
+  });
+
+  it("shows root none of an item just moved into another user's personal workspace, and keeps a named workspace to itself", async () => {
+    const mia = await t.db
+      .selectFrom("user")
+      .select("id")
+      .where("email", "=", "mia@example.com")
+      .executeTakeFirstOrThrow();
+    const personal = await seedWorkspace(t, "mia-personal", "private");
+    await t.db
+      .updateTable("workspaces")
+      .set({ owner_id: mia.id })
+      .where("id", "=", personal)
+      .execute();
+    await t.db
+      .updateTable("scopes")
+      .set({ workspace_id: personal })
+      .where("name", "=", "tools")
+      .execute();
+    expect(JSON.stringify(await matchesOf("q=topsecret"))).not.toContain("gamma kubectl");
+    const lab = await matchesOf("q=topsecret&workspace=lab");
+    expect(Object.keys(lab)).toEqual(["@lab/secret/deploy-lab"]);
+    expect(await matchesOf("q=topsecret&workspace=lab", ollyToken)).toEqual({});
+  });
+
+  it("takes the snippet from the listed version now, and indexes a new one's text after the update", async () => {
+    const relist = async (itemId: string, version: string, text: string | null) => {
+      const { listed_version_id } = await t.db
+        .selectFrom("items")
+        .select("listed_version_id")
+        .where("id", "=", itemId)
+        .executeTakeFirstOrThrow();
+      const row = await t.db
+        .selectFrom("item_versions")
+        .selectAll()
+        .where("id", "=", listed_version_id as string)
+        .executeTakeFirstOrThrow();
+      const id = newId();
+      await t.db
+        .insertInto("item_versions")
+        .values({ ...row, id, version })
+        .execute();
+      await t.db
+        .updateTable("items")
+        .set({ listed_version_id: id })
+        .where("id", "=", itemId)
+        .execute();
+      if (text !== null)
+        await kyselySearchTextRepository(t.db, t.dialect).put(
+          id,
+          { files: [{ path: "NEW.md", text }], filesIndexed: 1, filesSkipped: 0, truncated: false },
+          new Date(),
+        );
+    };
+    // Relisted without a revision raise: the old version's words find it, its new text doesn't have them.
+    await relist(ids.alpha, "2.0.0", "Nothing to see.");
+    expect(await matchesOf("q=rollout")).toEqual({ "@team/deploy-alpha": [] });
+    await relist(ids.alpha, "3.0.0", null);
+    expect(await matchesOf("q=rollout")).toEqual({ "@team/deploy-alpha": [] });
+    await t.db
+      .updateTable("items")
+      .set({ listed_version_id: null })
+      .where("id", "=", ids.alpha)
+      .execute();
+    expect(await matchesOf("q=rollout")).toEqual({});
+    await relist(ids.gamma, "2.0.0", "fresh zebrafish words");
+    await bumpCatalogueRevision(t.db);
+    await searchIndexReady(app);
+    expect(await matchesOf("q=zebrafish")).toEqual({
+      "@tools/deploy-gamma": [expect.objectContaining({ path: "NEW.md" })],
+    });
+    expect(JSON.stringify(await matchesOf("q=topsecret"))).not.toContain("gamma kubectl");
+  });
+
+  it("gives the catalogue's page no snippet of an item the reader can't open, in every sort", async () => {
+    await t.db
+      .updateTable("scopes")
+      .set({ workspace_id: await labId() })
+      .where("name", "=", "tools")
+      .execute();
+    const result = await signIn(
+      new Headers(),
+      { email: "olly@example.com", password, rememberMe: false },
+      app,
+    );
+    if (!result.ok) throw new Error(result.error);
+    const asOlly = cookieHeaders(result.headers.get("set-cookie"));
+    for (const sort of ["relevance", "recent", "name", "installs"]) {
+      const page = await browseCatalogue(asOlly, { q: "topsecret", sort }, app);
+      expect(page.entries).toEqual([]);
+      expect(page.snippets).toEqual({});
+    }
+  });
+});

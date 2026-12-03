@@ -53,10 +53,13 @@ export type SearchHit = {
   contentsTerms?: readonly string[];
 };
 
-/** What separates words, for the index and the snippets alike (144): spaces and punctuation. */
-export const WORD_SEPARATOR = /[\n\r\p{Z}\p{P}]+/u;
+/**
+ * What separates words, for the index and the snippets alike (144): any white space (tabs too, as
+ * in a Makefile or Go file: witness, task 5) and punctuation.
+ */
+export const WORD_SEPARATOR = /[\s\p{Z}\p{P}]+/u;
 /** One word, the separator's complement, to find words and where they are. */
-export const WORD = /[^\n\r\p{Z}\p{P}]+/gu;
+export const WORD = /[^\s\p{Z}\p{P}]+/gu;
 
 /** Accents and case folded alike everywhere (142): `Déploiement` and `deploiement` are one word. */
 export const foldTerm = (term: string): string =>

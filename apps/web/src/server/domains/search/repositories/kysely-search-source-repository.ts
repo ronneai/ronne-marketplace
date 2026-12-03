@@ -4,7 +4,7 @@ import { catalogueRevision } from "../../../db/catalogue-revision";
 import { decodeJson } from "../../../db/json";
 import type { Database } from "../../../db/schema";
 import { fingerprintOf } from "../models/search";
-import type { SearchTextFile } from "../models/search-text";
+import { capFiles, type SearchTextFile } from "../models/search-text";
 import type { SearchSourceRepository } from "./search-source-repository";
 
 /**
@@ -13,7 +13,7 @@ import type { SearchSourceRepository } from "./search-source-repository";
  */
 export const kyselySearchSourceRepository = (
   db: Kysely<Database>,
-  options: { contents: boolean } = { contents: true },
+  options: { contents: boolean; maxBytes?: number } = { contents: true },
 ): SearchSourceRepository => ({
   revision: () => catalogueRevision(db),
 
@@ -91,7 +91,10 @@ export const kyselySearchSourceRepository = (
     for (const row of rows)
       found.set(
         row.version_id,
-        (decodeJson<SearchTextFile[]>(row.files) ?? []).map((file) => file.text).join("\n"),
+        // Cut to today's cap: a row written under a higher one indexes no more than it allows.
+        capFiles(decodeJson<SearchTextFile[]>(row.files) ?? [], options.maxBytes ?? Infinity)
+          .map((file) => file.text)
+          .join("\n"),
       );
     return found;
   },

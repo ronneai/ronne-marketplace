@@ -78,3 +78,22 @@ describe("snippetOf (144)", () => {
     ]);
   });
 });
+
+describe("snippetOf after the witness of task 5 (144)", () => {
+  it("finds and marks a word after a tab or a CRLF", () => {
+    const tabs = snippetOf([{ path: "Makefile", text: "deploy:\n\tkubectl apply" }], ["kubectl"]);
+    expect(tabs?.text).toBe("deploy: kubectl apply");
+    expect(marked(tabs)).toEqual(["kubectl"]);
+    const crlf = snippetOf([{ path: "a.md", text: "a\r\n\r\n   needle\t\tb" }], ["needle"]);
+    expect(crlf?.text).toBe("a needle b");
+    expect(marked(crlf)).toEqual(["needle"]);
+  });
+
+  it("marks a match longer than a snippet, cut at the room", () => {
+    const long = "k".repeat(200);
+    const snippet = snippetOf([{ path: "p", text: `intro ${long} outro` }], [long]);
+    expect(snippet?.text.length).toBeLessThanOrEqual(SNIPPET_LENGTH);
+    expect(snippet?.text.startsWith("…k")).toBe(true);
+    expect(marked(snippet)?.[0]).toMatch(/^k{150,}$/);
+  });
+});

@@ -43,3 +43,39 @@ export const contentsSettings = (config: {
     maxBytes: (valid ? kib : CONTENTS_MAX_KIB.default) * KIB,
   };
 };
+
+const utf8 = new TextEncoder();
+
+/** The longest start of `text` that fits in `bytes` UTF-8 bytes, never splitting a character. */
+export const cut = (text: string, bytes: number): string => {
+  let used = 0;
+  let end = 0;
+  for (const char of text) {
+    const size = utf8.encode(char).length;
+    if (used + size > bytes) break;
+    used += size;
+    end += char.length;
+  }
+  return text.slice(0, end);
+};
+
+/**
+ * A row's files kept to `maxBytes` of text in all, in their order (144): the cap as the operator
+ * sets it now, so lowering it bounds the index's memory for rows written under a higher one too.
+ */
+export const capFiles = (files: readonly SearchTextFile[], maxBytes: number): SearchTextFile[] => {
+  const kept: SearchTextFile[] = [];
+  let left = maxBytes;
+  for (const file of files) {
+    if (left <= 0) break;
+    const size = utf8.encode(file.text).length;
+    if (size <= left) {
+      kept.push(file);
+      left -= size;
+    } else {
+      kept.push({ path: file.path, text: cut(file.text, left) });
+      left = 0;
+    }
+  }
+  return kept;
+};

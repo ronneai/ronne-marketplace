@@ -32,7 +32,10 @@ const log = logger.child({ domain: "search" });
 
 const deps = ({ db }: AppAuth): service.SearchDeps => ({
   state: state(db),
-  source: kyselySearchSourceRepository(db, { contents: searchContentsSettings().indexed }),
+  source: kyselySearchSourceRepository(db, {
+    contents: searchContentsSettings().indexed,
+    maxBytes: searchContentsSettings().maxBytes,
+  }),
   createIndex: miniSearchIndex,
   log,
   now: Date.now,

@@ -223,3 +223,17 @@ describe("fingerprintOf with contents (144)", () => {
     );
   });
 });
+
+describe("words after a tab (144, witness of task 5)", () => {
+  it("splits a Makefile's or Go file's words on tabs", async () => {
+    const index = await indexOf(
+      doc("make", {
+        contents: "test:\n\tgo test ./...\ndeploy:\n\tkubectl apply -f k8s\nvars\tregion\tzone",
+      }),
+    );
+    for (const word of ["go", "kubectl", "region", "zone"]) {
+      const [hit] = await index.search({ text: word, workspaceIds: ["w1"], limit: 1 });
+      expect(hit?.contentsTerms).toEqual([word]);
+    }
+  });
+});
