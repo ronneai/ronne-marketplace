@@ -10,18 +10,19 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 ## Tasks
 
-- [ ] **1. The `Probe` interface and the HTTP probes.** `[risky]`
+- [x] **1. The `Probe` interface and the HTTP probes.** `[risky]`
   - Write `server/domains/operations/services/probes/` with `{ kind, configured(config), run(signal) }`.
   - Add these probes:
     - the public address: `GET <PUBLIC_URL>/api/health`, no redirects, the body's shape checked
     - the scanners: reuse 156's address check function, never the scan key
     - the OIDC discovery documents: reuse 106's issuer rules, and check that `issuer` matches
-  - Before connecting, each probe re-runs the address's own check, so a name now resolving inward
-    is refused with `not_allowed`.
+  - Before connecting, each probe re-runs the address's own check, and an address that fails it is
+    refused with `not_allowed`. The mail probe (task 2) also refuses a name now resolving inward;
+    the scanner and sign-in checks are of shape only (SPEC, Safety).
 
   *Done when:*
   - The probe tests against local fake servers cover up, slow, refused, timeout, wrong answer and
-    an address that resolves to a private range.
+    an address refused before connecting.
   - A test captures every outgoing request and finds no key, token, login or secret.
 
 - [ ] **2. Mail and the collector.** `[risky]`

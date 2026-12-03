@@ -58,8 +58,12 @@ address.
 
 - **No SSRF:** the targets are read from configuration only. The action takes no address, and
   nothing on the page lets root edit one. Each address already passed its own checks where it was
-  set (156's, 189's `checkSmtpHost`, 106's issuer rules), and the probe reuses those checks before
-  connecting, so a DNS change since then can't turn it inward.
+  set (156's, 189's `checkSmtpHost`, 106's issuer rules), and the probe runs the same check again
+  before connecting. For the mail host that check resolves the name and refuses a private address,
+  so a DNS change since then can't turn it inward. The scanner and sign-in addresses are the
+  operator's or root's own services, often on an internal network by design, so their checks are
+  of shape only (`parseServiceUrl`, `checkIssuer`): `not_allowed` there means the address is no
+  longer a valid one. No probe follows a redirect.
 - **No credentials:** no scan key, SMTP login, API key or client secret goes on any probe. A test
   records every outgoing request and checks it.
 - **Rate:** probes run when the page reads (202's limit, 30 a minute per person) and from 204's

@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { healthRequest } from "./health-request";
 import { oidcProviders } from "./oidc";
 import { type ProbeConfig, SLOW_MS, stateOf } from "./probe";
@@ -74,6 +74,41 @@ describe("healthRequest", () => {
     });
   });
 
+  it("stops at 3 seconds by default", async () => {
+    const url = await serve(() => {});
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let result: unknown;
+      healthRequest(url, { signal: signal() }).then((r) => {
+        result = r;
+      });
+      await vi.advanceTimersByTimeAsync(2_999);
+      expect(result).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(result).toEqual({ ok: false, code: "timeout" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reads no more than 64 KiB of an answer", async () => {
+    const url = await serve((_, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ pad: "x".repeat(70 * 1024) }));
+    });
+    expect(await healthRequest(url, { signal: signal() })).toMatchObject({
+      ok: true,
+      status: 200,
+      body: null,
+    });
+  });
+
+  it("reports a service that answers late as slow", async () => {
+    const url = await serve((_, res) => setTimeout(() => json(res, 200, HEALTH_OK), SLOW_MS + 100));
+    const answer = await healthRequest(url, { signal: signal() });
+    expect(answer.ok && stateOf(answer)).toBe("slow");
+  }, 5000);
+
   it("doesn't follow a redirect", async () => {
     const target = await serve((_, res) => json(res, 200, HEALTH_OK));
     const url = await serve((_, res) => {
@@ -123,6 +158,11 @@ describe("the public address", () => {
       ok: false,
       code: "unexpected_answer",
     });
+  });
+
+  it("is down on a 502 even in Ronne's error shape", async () => {
+    const url = await serve((_, res) => json(res, 502, { error: { code: "x" } }));
+    expect(await probeOf(url.href)?.run(signal())).toEqual({ ok: false, code: "bad_status" });
   });
 
   it("is down on the proxy's own 502 and on a redirect", async () => {

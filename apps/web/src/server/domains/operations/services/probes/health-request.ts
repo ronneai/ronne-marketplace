@@ -21,7 +21,7 @@ const TLS_CODES = /^(CERT_|ERR_TLS_|DEPTH_ZERO|SELF_SIGNED|UNABLE_TO_|ERR_SSL_|H
 export const codeOfError = (error: unknown): ProbeCode => {
   const code = String((error as { code?: unknown } | null)?.code ?? "");
   if (code === "ENOTFOUND" || code === "EAI_AGAIN" || code === "EAI_NODATA") return "dns";
-  if (code === "ETIMEDOUT" || code === "ECONNRESET" || code === "ABORT_ERR") return "timeout";
+  if (code === "ETIMEDOUT" || code === "ABORT_ERR") return "timeout";
   if (TLS_CODES.test(code)) return "tls";
   return "refused";
 };
