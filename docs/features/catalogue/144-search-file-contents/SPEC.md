@@ -25,7 +25,8 @@ measured the feeds, so its limits are numbers rather than guesses.
   any process may do it, as rows are upserted (`db/upsert.ts`) and a version already done is
   skipped. A missing or damaged artifact gets an empty row and a `warn` line. Its progress is in
   the log only (owner, 2026-12-02): an `info` line when it starts with the count left, one every
-  20 batches with the count done, and one when it ends.
+  20 batches with the count done, and one when it ends; an `error` line if a batch can't be
+  written, after which it stops and goes on at the next start.
 - **The index:** each item's listed version adds a `contents` field, ranked below the description
   (142's order).
 - **Snippets:** a result that matched in a file shows the file's path and up to 160 characters around

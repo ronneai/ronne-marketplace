@@ -26,7 +26,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* unit tests cover binaries, invalid UTF-8, the order, the cap and truncation; db
     tests show a release (single and bulk, 055, 112) writes the row and a failed release writes none.
 
-- [ ] **4. The backfill.**
+- [x] **4. The backfill.**
   - Batches of 50 from the artifacts, upserted, resumable, a revision raise per batch, `warn` for a
     missing or damaged artifact, the progress lines at `info`.
   - *Done when:* db tests cover a fresh instance, a restart mid-way, two processes at once (no
@@ -82,3 +82,11 @@ bytes, cuts on a character, and a file filling it exactly isn't truncated. The s
 `config.ts` (`searchContents`, `searchContentsMaxKib`) and read once per process
 (`search/actions/contents-settings.ts`). The publish and bulk-release db tests pass on SQLite,
 PostgreSQL, MySQL and MariaDB.
+
+**Task 4, the backfill (2026-12-03).** `search/services/search-text-backfill.ts`, started from
+`instrumentation.ts` after the index's first build, once per database a process serves. It always
+takes the versions still without a row, so a restart resumes and two processes at once only write
+some rows twice (an upsert of the same text; the batch's transaction is retried on a deadlock). A
+missing or damaged package gets an empty row, so it isn't tried at every start. Five events:
+`search.backfill_started`, `_progress`, `_finished` (`info`), `_unreadable` (`warn`, the version's
+id only) and `_failed` (`error`). The db tests pass on SQLite, PostgreSQL, MySQL and MariaDB.
