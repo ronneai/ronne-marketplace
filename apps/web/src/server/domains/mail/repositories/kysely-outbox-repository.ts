@@ -124,6 +124,27 @@ export const kyselyOutboxRepository = (db: Db, dialect: DatabaseDialect) => {
         .execute();
     },
 
+    /**
+     * What the System page shows (203): the messages waiting, and the ones that failed for good
+     * since `since`. A failed row keeps no time of its own, so its last scheduled try stands for
+     * it. No address or text is read.
+     */
+    async health(since: Date): Promise<{ queued: number; failedSince: number }> {
+      // Two plain counts: `count(...) filter (where …)` isn't on every database.
+      const queued = await db
+        .selectFrom("mail_outbox")
+        .select((eb) => eb.fn.countAll<number>().as("n"))
+        .where("status", "in", ["queued", "sending"])
+        .executeTakeFirst();
+      const failed = await db
+        .selectFrom("mail_outbox")
+        .select((eb) => eb.fn.countAll<number>().as("n"))
+        .where("status", "=", "failed")
+        .where("next_attempt_at", ">", at(since))
+        .executeTakeFirst();
+      return { queued: Number(queued?.n ?? 0), failedSince: Number(failed?.n ?? 0) };
+    },
+
     /** Rows due now: queued and their time come, or a claim that ran out. Oldest first. */
     async dueIds(now: Date, limit: number): Promise<string[]> {
       const rows = await db

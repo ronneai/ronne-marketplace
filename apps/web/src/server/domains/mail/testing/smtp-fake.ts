@@ -67,12 +67,15 @@ export type FakeSmtp = {
   port: number;
   /** Each message accepted: its envelope and its raw data. */
   received: { from: string; to: string[]; data: string; tls: boolean; user: string | null }[];
+  /** Every command line a client sent, in order, bodies and AUTH answers left out (203). */
+  commands: string[];
   close: () => Promise<void>;
 };
 
 /** A minimal SMTP server in this process, enough for nodemailer's client and nothing more. */
 export const startFakeSmtp = async (options: FakeSmtpOptions): Promise<FakeSmtp> => {
   const received: FakeSmtp["received"] = [];
+  const commands: string[] = [];
   const sockets = new Set<Socket>();
 
   const session = (start: Socket, startsSecure: boolean) => {
@@ -118,6 +121,7 @@ export const startFakeSmtp = async (options: FakeSmtpOptions): Promise<FakeSmtp>
         }
         return;
       }
+      commands.push(line);
       const verb = line.slice(0, 4).toUpperCase();
       if (verb === "EHLO" || verb === "HELO") {
         const lines = ["250-fake.localhost"];
@@ -220,6 +224,7 @@ export const startFakeSmtp = async (options: FakeSmtpOptions): Promise<FakeSmtp>
   return {
     port,
     received,
+    commands,
     close: () =>
       new Promise<void>((resolve) => {
         for (const socket of sockets) socket.destroy();

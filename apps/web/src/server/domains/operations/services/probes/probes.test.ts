@@ -33,7 +33,13 @@ afterEach(async () => {
   for (const s of servers) s.closeAllConnections?.();
 });
 
-const empty: ProbeConfig = { publicUrl: undefined, scanner: null, oidc: [] };
+const empty: ProbeConfig = {
+  publicUrl: undefined,
+  scanner: null,
+  oidc: [],
+  mail: null,
+  collector: false,
+};
 const signal = () => new AbortController().signal;
 const HEALTH_OK = { status: "ok", checks: { database: "ok", storage: "ok" } };
 const SCAN_OK = { scanner: "skillspector", version: "1.2.3" };

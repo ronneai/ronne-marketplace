@@ -1,5 +1,11 @@
 /** The services Ronne reaches (203), each probed with one request that carries nothing of its own. */
-export type ProbeKind = "public" | "scanner" | "scanner_semantic" | "oidc";
+export type ProbeKind =
+  | "public"
+  | "scanner"
+  | "scanner_semantic"
+  | "oidc"
+  | "mail_smtp"
+  | "collector";
 
 /** Stable codes, never a response body or an exception's message (203, Behaviour). */
 export const PROBE_CODES = [
@@ -28,6 +34,16 @@ export type Probe = {
  * target ever comes from a request.
  */
 export type ProbeConfig = {
+  /** The mail setup when it is SMTP (189): where Ronne connects, with no user or password. */
+  mail: {
+    host: string;
+    port: number;
+    tls: "tls" | "starttls" | "none";
+    /** The operator's `RONNE_MAIL_HOSTS`: they skip the address check. */
+    allowedHosts: ReadonlySet<string>;
+  } | null;
+  /** Whether telemetry started (101): the collector is judged by its last export. */
+  collector: boolean;
   publicUrl: string | undefined;
   /** The scanner service's addresses in use (156), the environment's over root's. */
   scanner: { url: URL; semanticUrl: URL | null } | null;

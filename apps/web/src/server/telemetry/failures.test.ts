@@ -31,3 +31,23 @@ it("reports failed exports and passes every result on", () => {
   expect(reported).toEqual(["traces"]);
   expect(results).toEqual([1, 0]);
 });
+
+it("keeps the last export's result for the System page (203)", async () => {
+  const { exportStatus, markTelemetryStarted } = await import("./failures");
+  expect(exportStatus().started).toBe(false);
+  markTelemetryStarted();
+  let code = 1;
+  const exporter = watched(
+    { export: (_items: number[], done: (result: { code: number }) => void) => done({ code }) },
+    "metrics",
+    () => {},
+  );
+  exporter.export([1], () => {});
+  expect(exportStatus()).toMatchObject({ started: true, last: { ok: false } });
+  code = 0;
+  exporter.export([2], () => {});
+  expect(exportStatus().last?.ok).toBe(true);
+  // Reset so no other test sees a started telemetry.
+  (globalThis as unknown as Record<symbol, unknown>)[Symbol.for("ronne.telemetry.exports")] =
+    undefined;
+});
