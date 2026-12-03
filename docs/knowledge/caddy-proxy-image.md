@@ -16,6 +16,11 @@ E-16, the same case as E-9: `apk info -r libcrypto3` shows only apk, the CA bund
 `ssl_client` and `curl` need it, and the static Caddy binary never loads it. Docker Hub hadn't
 rebuilt `caddy:2.11.9` since 2026-11-16, so there was no fixed digest to move to.
 
+**2026-12-02:** Alpine's BusyBox in the same image (CVE-2026-140044, in BusyBox's `httpd`) became
+E-18. The image's BusyBox has no `httpd` applet at all (`busybox --list`; Alpine ships it in
+`busybox-extras`), so the vulnerable code isn't there to run. Still no rebuild of `caddy:2.11.9`
+on Docker Hub since 2026-11-16.
+
 ## Why it keeps failing
 
 The seven CVEs come from two places, and neither is Caddy's own code:
