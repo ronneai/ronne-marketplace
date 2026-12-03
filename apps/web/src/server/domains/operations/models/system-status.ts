@@ -87,7 +87,7 @@ export type JobsPanel = {
  * mail providers from the outbox. Never an address, a response or an exception's message.
  */
 export type ServiceRow = {
-  kind: ProbeKind | "mail_api";
+  kind: ProbeKind | "mail_api" | "database";
   /** Tells apart two rows of one kind: a sign-in provider's id, otherwise the kind. */
   id: string;
   state: ProbeState;

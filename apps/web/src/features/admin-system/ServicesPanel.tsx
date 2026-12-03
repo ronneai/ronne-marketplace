@@ -62,11 +62,17 @@ export const ServicesStrip = ({ result }: { result: SystemStatus["services"] }) 
             return (
               <li key={serviceKey(row)} className="min-w-0">
                 <Panel padding="md" className="flex h-full min-w-0 flex-col justify-between gap-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="min-w-0 text-xs font-medium uppercase tracking-wide text-muted [overflow-wrap:anywhere]">
-                      {nameOf(row)}
-                    </span>
+                  <span className="min-w-0 text-xs font-medium uppercase tracking-wide text-muted [overflow-wrap:anywhere]">
+                    {nameOf(row)}
+                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    {row.latencyMs === null ? null : (
+                      <p className="text-xl font-semibold tabular-nums text-fg">
+                        {t("services.latencyValue", { ms: number(row.latencyMs, 0) })}
+                      </p>
+                    )}
                     <Badge
+                      className="ml-auto"
                       tone={
                         level === "error" ? "error" : level === "warning" ? "warning" : "accent"
                       }
@@ -74,11 +80,6 @@ export const ServicesStrip = ({ result }: { result: SystemStatus["services"] }) 
                       {t(`services.state.${row.state}`)}
                     </Badge>
                   </div>
-                  {row.latencyMs === null ? null : (
-                    <p className="text-xl font-semibold tabular-nums text-fg">
-                      {t("services.latencyValue", { ms: number(row.latencyMs, 0) })}
-                    </p>
-                  )}
                   {detail ? (
                     <p className="border-t border-hairline pt-2 text-xs text-muted [overflow-wrap:anywhere]">
                       {detail}

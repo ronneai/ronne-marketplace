@@ -151,7 +151,8 @@
       "oidc": "Fournisseur de connexion : {provider}",
       "mail_smtp": "Serveur de courriel (SMTP)",
       "mail_api": "Boîte d’envoi des courriels",
-      "collector": "Collecteur OpenTelemetry"
+      "collector": "Collecteur OpenTelemetry",
+      "database": "Base de données"
     },
     "code": {
       "timeout": "La réponse a pris trop de temps.",

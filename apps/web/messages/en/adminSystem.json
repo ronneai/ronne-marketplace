@@ -151,7 +151,8 @@
       "oidc": "Sign-in provider: {provider}",
       "mail_smtp": "Mail server (SMTP)",
       "mail_api": "Email outbox",
-      "collector": "OpenTelemetry collector"
+      "collector": "OpenTelemetry collector",
+      "database": "Database"
     },
     "code": {
       "timeout": "It took too long to answer.",

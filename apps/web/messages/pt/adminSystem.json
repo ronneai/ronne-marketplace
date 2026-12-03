@@ -151,7 +151,8 @@
       "oidc": "Provedor de login: {provider}",
       "mail_smtp": "Servidor de e-mail (SMTP)",
       "mail_api": "Caixa de saída de e-mail",
-      "collector": "Coletor OpenTelemetry"
+      "collector": "Coletor OpenTelemetry",
+      "database": "Banco de dados"
     },
     "code": {
       "timeout": "A resposta demorou demais.",

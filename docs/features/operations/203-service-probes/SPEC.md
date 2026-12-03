@@ -37,6 +37,7 @@ A row appears only when the service is configured. Nothing configured, no row.
 
 | Service | When it's listed | Probe | Up when |
 |---|---|---|---|
+| Database | Always | No new request: the same timed round trip as 202's Database panel | The round trip answers (slow over 500 ms, as the panel warns) |
 | Proxy (the public address) | `PUBLIC_URL` is set | `GET <PUBLIC_URL>/api/health`, redirects not followed | 200 or 503 from Ronne's own health answer (the body's shape is checked), so the request went through the proxy and came back to Ronne |
 | Scanner service, static and semantic | `RONNE_SKILL_SCANNER_URL`, `…_SEMANTIC_URL` (156), or root's addresses in Admin › Settings › Security scan | `GET /health` without the scan key, exactly as 156's address check does (same function) | The scan service's own answer, or the proxy refusing for the key |
 | Mail (SMTP) | The mail setup's kind is `smtp` (189) | Connect to the host's checked addresses (`checkSmtpHost`), read the greeting, `EHLO`, `QUIT`. No `STARTTLS` handshake beyond what's needed, no `AUTH`, no `MAIL FROM` | A 220 greeting and a 250 to `EHLO` |
@@ -118,5 +119,4 @@ address.
 
 ## Open questions
 
-- Should a probe also be offered for the database server as a separate row when it's on another
-  host? 202's Database panel already measures its latency, so no for now.
+- ~~Should the database be a row?~~ Yes (owner, 2026-12-02): a card from the Database panel's own round trip, with no new request.

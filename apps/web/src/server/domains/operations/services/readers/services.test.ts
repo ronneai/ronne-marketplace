@@ -172,6 +172,29 @@ describe("the Services reader (203)", () => {
     ]);
   });
 
+  it("lists the database first, from one timed round trip", async () => {
+    const read = reader([source("public", async () => ({ ok: true, latencyMs: 5 }))], {
+      database: async () => 12.4,
+      now: () => new Date("2026-12-02T12:00:00.000Z"),
+    });
+    const { rows } = await read();
+    expect(rows.map((r) => r.kind)).toEqual(["database", "public"]);
+    expect(rows[0]).toMatchObject({ state: "up", latencyMs: 12.4, code: null });
+    const slow = await reader([], { database: async () => 600 })();
+    expect(slow.rows[0]).toMatchObject({ state: "slow" });
+  });
+
+  it("shows a database that doesn't answer as down, with its message kept out of the result and log", async () => {
+    const read = reader([], {
+      database: async () => {
+        throw new Error("password authentication failed for user ronne at 10.0.0.9");
+      },
+    });
+    const { rows } = await read();
+    expect(rows[0]).toMatchObject({ kind: "database", state: "down", code: "refused" });
+    expect(JSON.stringify(rows) + lines.join("")).not.toMatch(/10\.0\.0\.9|password/);
+  });
+
   it("shows the collector without a latency", async () => {
     const read = reader([source("collector", async () => ({ ok: true, latencyMs: 0 }))]);
     expect((await read()).rows[0]).toMatchObject({ kind: "collector", latencyMs: null });

@@ -1,4 +1,5 @@
 import { logger } from "../../../../log";
+import { DATABASE_LATENCY_WARNING_MS } from "../../models/system-levels";
 import type { ServiceRow, ServicesPanel } from "../../models/system-status";
 import type { MailApiState } from "../probes/mail-outbox";
 import {
@@ -20,9 +21,28 @@ export type ServicesReaderDeps = {
   config: () => Promise<ProbeConfig>;
   /** The API mail providers' outbox, or null when the setup isn't one of them. */
   mailApi: () => Promise<MailApiState | null>;
+  /** One timed round trip to the database, in milliseconds; it rejects when it doesn't answer. */
+  database?: () => Promise<number>;
   now?: () => Date;
   deadlineMs?: number;
   reuseMs?: number;
+};
+
+/** The database as a service: the same round trip as its panel, never a connection string. */
+const databaseRow = async (read: () => Promise<number>, at: number): Promise<ServiceRow> => {
+  const base = { kind: "database", id: "database", checkedAt: new Date(at).toISOString() } as const;
+  try {
+    const latencyMs = await read();
+    return {
+      ...base,
+      state: latencyMs > DATABASE_LATENCY_WARNING_MS ? "slow" : "up",
+      latencyMs,
+      code: null,
+    };
+  } catch {
+    log.event("system.probe_failed", { kind: "database", code: "refused" });
+    return { ...base, state: "down", latencyMs: null, code: "refused" };
+  }
 };
 
 type Cached = { at: number; outcome: ProbeOutcome };
@@ -60,7 +80,7 @@ export const createServicesReader = (deps: ServicesReaderDeps) => {
     const probes = deps.sources.flatMap((source) => source.configured(config));
     const live = new Set(probes.map((p) => `${p.kind}:${p.id}`));
     for (const key of cache.keys()) if (!live.has(key)) cache.delete(key);
-    const [rows, mail] = await Promise.all([
+    const [rows, mail, database] = await Promise.all([
       Promise.all(
         probes.map(async (probe): Promise<ServiceRow> => {
           const { at, outcome } = await outcomeOf(probe, `${probe.kind}:${probe.id}`);
@@ -76,6 +96,7 @@ export const createServicesReader = (deps: ServicesReaderDeps) => {
         }),
       ),
       deps.mailApi(),
+      deps.database ? databaseRow(deps.database, now()) : null,
     ]);
     if (mail)
       rows.push({
@@ -91,6 +112,6 @@ export const createServicesReader = (deps: ServicesReaderDeps) => {
           last: mail.last ? { status: mail.last.status, at: mail.last.at } : null,
         },
       });
-    return { rows };
+    return { rows: database ? [database, ...rows] : rows };
   };
 };

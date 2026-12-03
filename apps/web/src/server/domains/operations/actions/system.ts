@@ -72,6 +72,11 @@ const servicesReader = (app: AppAuth) => {
         telemetryStarted: exportStatus().started,
       });
     },
+    database: async () => {
+      const started = performance.now();
+      await kyselySystemRepository(app.db, app.dialect).serverVersion();
+      return Math.max(0, performance.now() - started);
+    },
     mailApi: async () => {
       const { transport } = await storedMailSetup(settings);
       if (!API_MAIL.includes(transport)) return null;
