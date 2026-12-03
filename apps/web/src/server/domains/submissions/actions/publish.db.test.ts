@@ -226,6 +226,26 @@ describe("publishSubmission", () => {
     });
   });
 
+  it("keeps the version's text for search with it: ronne.yaml, the body file, then the rest (144)", async () => {
+    const id = await approvedSkill();
+    const published = await publish(asAuthor, id);
+    const row = await t.db
+      .selectFrom("search_texts")
+      .selectAll()
+      .where("version_id", "=", published.versionId)
+      .executeTakeFirstOrThrow();
+    const files = JSON.parse(row.files) as { path: string; text: string }[];
+    expect(files.map((f) => f.path)).toEqual(["ronne.yaml", "SKILL.md", "README.md"]);
+    // What was released: the manifest with its version, as stored in the artifact.
+    expect(files[0]?.text).toContain("version: 1.0.0");
+    expect(files[2]?.text).toBe("# Secure coding\n\nChecks your code.\n");
+    expect({
+      indexed: row.files_indexed,
+      skipped: row.files_skipped,
+      truncated: Boolean(row.truncated),
+    }).toEqual({ indexed: 3, skipped: 0, truncated: false });
+  });
+
   it("releases a first pre-release on next, never latest", async () => {
     const id = await approvedSkill();
     const published = await publish(asModerator, id, {

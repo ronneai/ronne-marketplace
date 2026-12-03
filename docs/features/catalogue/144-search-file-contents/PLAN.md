@@ -20,7 +20,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* the migration's db tests pass on SQLite and on the servers (`pnpm test:db:up`,
     then the migration files on PostgreSQL, MySQL and MariaDB), and `migrations.guard.test.ts` passes.
 
-- [ ] **3. The text step and publish.**
+- [x] **3. The text step and publish.**
   - `searchText(files, maxBytes)`: UTF-8 check, NUL check, order, cap, counts.
   - `publish.ts` writes the row in the version's transaction.
   - *Done when:* unit tests cover binaries, invalid UTF-8, the order, the cap and truncation; db
@@ -67,3 +67,18 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 Things learned while building that the next person should know. Anything that changes behaviour
 goes into `SPEC.md` instead.
+
+**Task 2, the migration (2026-12-03).** `files` is JSON (`[{ path, text }]`), not the spec's first
+`path\0text` blocks: PostgreSQL's `text` refuses NUL (the witness saw `invalid byte sequence for
+encoding "UTF8": 0x00`). `longText`, because 512 KiB of text escapes to over 3 MiB of JSON at
+worst, past MySQL's 64 KB `text`.
+
+**Task 3, the text step (2026-12-03).** The text comes from the archive just packed, read back with
+`unpackItem` before the release's transaction, not from the revision's files: the packer adds
+`version:` to `ronne.yaml` and leaves `.ronne/` out, and the backfill reads the artifact, so both
+give a version the same row. "The body file" is `bodyPathOf` (044's main file), moved from the item
+page's model to `domains/items/models/body-path.ts` so the server can use it. The cap counts UTF-8
+bytes, cuts on a character, and a file filling it exactly isn't truncated. The settings are in
+`config.ts` (`searchContents`, `searchContentsMaxKib`) and read once per process
+(`search/actions/contents-settings.ts`). The publish and bulk-release db tests pass on SQLite,
+PostgreSQL, MySQL and MariaDB.

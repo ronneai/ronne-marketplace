@@ -2,6 +2,7 @@ import { getStorage, type StorageAdapter } from "../../../storage";
 import { getCurrentUser } from "../../identity/actions/session";
 import { clientIp } from "../../identity/models/client-ip";
 import { type AppAuth, getAppAuth } from "../../identity/repositories/auth-instance";
+import { searchContentsSettings } from "../../search/actions/contents-settings";
 import { viewerOf } from "../../workspaces/actions/viewer";
 import { kyselyReleaseStore } from "../repositories/kysely-release-store";
 import { kyselySubmissionRepository } from "../repositories/kysely-submission-repository";
@@ -35,6 +36,7 @@ const bound = async (headers: Headers, app: AppAuth, storage: StorageAdapter) =>
     repo: kyselySubmissionRepository(app.db, app.dialect, await viewerOf(user, app)),
     store: kyselyReleaseStore(app.db, app.dialect),
     storage,
+    searchTextMaxBytes: searchContentsSettings().maxBytes,
   };
   return [deps, { user, ip: clientIp(headers, app.trustProxy) }] as const;
 };

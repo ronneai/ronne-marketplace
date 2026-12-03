@@ -1,5 +1,6 @@
 import type { ItemType, RiskFlagKind } from "@ronneai/core";
 import type { useTranslations } from "next-intl";
+import { bodyPathOf } from "@/server/domains/items/models/body-path";
 
 /**
  * The words of this file, as a translator for `item.overview.model` (feature 130): the functions
@@ -34,30 +35,8 @@ const list = (value: unknown): Record<string, unknown>[] =>
 /** The type's settings block, `agent:` for an agent. A bundle has none. */
 const blockOf = (manifest: Manifest, type: ItemType) => record(manifest[type]);
 
-/**
- * The file that holds what the item is (manifest spec §2): a skill's entry, an agent's prompt, a
- * rule's, command's or output style's body, a hook's or status line's script. Null for the types
- * whose settings are the whole item, and for a hook that runs an inline command.
- */
-export const bodyPathOf = (manifest: Manifest, type: ItemType): string | null => {
-  const block = blockOf(manifest, type);
-  switch (type) {
-    case "skill":
-      return text(block.entry) ?? "SKILL.md";
-    case "agent":
-      return text(block.prompt);
-    case "rule":
-    case "command":
-    case "output-style":
-      return text(block.body);
-    case "hook":
-      return text(record(block.run).script);
-    case "statusline":
-      return text(block.script);
-    default:
-      return null;
-  }
-};
+/** The file that holds what the item is: in the items domain since 144, which search shares. */
+export { bodyPathOf };
 
 /** Rows without a value are left out, so a type shows only what its manifest sets. */
 const rows = (...candidates: [string, string[]][]): SettingRow[] =>

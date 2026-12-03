@@ -58,8 +58,10 @@ measured the feeds, so its limits are numbers rather than guesses.
 
 ## Behaviour
 
-- **At publish:** `publish.ts` already has the version's files to pack; it passes them to a
-  `searchText(files, maxBytes)` function in the search domain and inserts the row with the version.
+- **At publish:** `publish.ts` passes the files it just packed, read back from the archive (the
+  manifest with its version, no `.ronne/` files: what the backfill reads from an artifact), to
+  `searchText(files, bodyPath, maxBytes)` in the search domain, before the release's transaction,
+  and inserts the row with the version in it.
   A failure to build the row fails the release, as any other insert would; the text step can't
   throw on content (a file that can't be decoded is skipped).
 - **Building and updating (142):** the first build joins `search_texts` on the listed version; an

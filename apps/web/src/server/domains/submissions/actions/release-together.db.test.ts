@@ -212,9 +212,10 @@ describe("Release takes an item's unreleased dependencies with it (112)", () => 
     const failing: ReleaseStore = {
       ...store,
       transaction: (work) =>
-        store.transaction(({ submissions, items }) =>
+        store.transaction(({ submissions, items, searchTexts }) =>
           work({
             submissions,
+            searchTexts,
             items: {
               ...items,
               insertVersion: async (version) => {
@@ -242,6 +243,8 @@ describe("Release takes an item's unreleased dependencies with it (112)", () => 
     expect(inserts).toBe(2);
     expect([await statusOf(a), await statusOf(b)]).toEqual(["approved", "approved"]);
     expect([await versionsOf("a"), await versionsOf("b")]).toEqual([[], []]);
+    // The first version's text for search (144) went with it.
+    expect(await t.db.selectFrom("search_texts").select("version_id").execute()).toEqual([]);
   });
 });
 
@@ -273,6 +276,16 @@ describe("Releasing many goes in groups (112)", () => {
       "@team/held": "not_releasable",
     });
     expect(await statusOf(waiting)).toBe("submitted");
+    // Each version released in bulk has its text for search (144), and only those.
+    const texts = await t.db
+      .selectFrom("search_texts")
+      .innerJoin("item_versions", "item_versions.id", "search_texts.version_id")
+      .innerJoin("items", "items.id", "item_versions.item_id")
+      .select(["items.name", "search_texts.files"])
+      .orderBy("items.name")
+      .execute();
+    expect(texts.map((row) => row.name)).toEqual(["ping", "pong", "user"]);
+    for (const row of texts) expect(JSON.parse(row.files)[0]).toMatchObject({ path: "ronne.yaml" });
   });
 });
 
