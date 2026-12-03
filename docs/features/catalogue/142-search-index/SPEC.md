@@ -163,23 +163,23 @@ Tests run against the MiniSearch adapter and an in-memory fake, so services stay
 
 ## Acceptance criteria
 
-- [ ] Searching finds items by full name, old name, keywords and description, ranked in that order,
+- [x] Searching finds items by full name, old name, keywords and description, ranked in that order,
   with prefix matching and one typo, accents and case folded the same on SQLite, PostgreSQL and
   MySQL/MariaDB.
-- [ ] Nobody finds an item in a workspace they don't see; root doesn't find other users' personal
+- [x] Nobody finds an item in a workspace they don't see; root doesn't find other users' personal
   items unless the workspace is named. Tests cover a stale index after a member is removed, a
   workspace made private and a scope moved out.
-- [ ] A change to an indexed field is found after the update that its revision starts, on every
+- [x] A change to an indexed field is found after the update that its revision starts, on every
   process; before the first build, the `LIKE` fallback answers.
-- [ ] The catalogue with a query lists Best match first by default, the other sorts and every filter
+- [x] The catalogue with a query lists Best match first by default, the other sorts and every filter
   still work, and paging works in each sort; without a query it is unchanged.
-- [ ] `GET /api/v1/items?q=` answers ranked items with their match fields by default, with the read
+- [x] `GET /api/v1/items?q=` answers ranked items with their match fields by default, with the read
   API's errors and limits; without `q` it is unchanged; `rmk search` lists best match first.
-- [ ] "Best match", the 1,000-match line and the helper are messages in the three languages.
-- [ ] No new image, process or service: the Docker image, `rmk-server` and the bundles run it as
+- [x] "Best match", the 1,000-match line and the helper are messages in the three languages.
+- [x] No new image, process or service: the Docker image, `rmk-server` and the bundles run it as
   they are (the release smoke and the bundle smoke pass).
-- [ ] The query text is never logged.
-- [ ] The Documentation lists above say what the feature does.
+- [x] The query text is never logged.
+- [x] The Documentation lists above say what the feature does.
 
 ## Decisions
 

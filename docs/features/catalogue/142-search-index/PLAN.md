@@ -67,7 +67,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* component tests cover the sort menu with and without a query and the line; the
     parity and raw-text tests pass; the catalogue e2e test finds an item by a typo.
 
-- [ ] **8. Documentation.**
+- [x] **8. Documentation.**
   - The `items#search` section (website, three languages), `rmk search`, and the API reference, if
     it lists endpoints; `topics.ts` here and in ronne-web; the helper's link.
   - *Done when:* the docs render tests pass, and the section is reachable from `topics.ts`.
@@ -206,3 +206,10 @@ page shows, not the address. The helper links to the Items topic until task 8 ad
 here and on the website (the links check compares the two). The e2e search, `scaner`, is in no
 name, so only the index finds `secret-scanner`; it retries until the first build ends, and signs in
 as its own user (`searcher`), sign-ins being limited per email.
+
+**Task 8, the Documentation (2026-12-02).** In ronne-web `docs/marketplace-142-search`, checked out
+in `../ronne-web`: `items#search` ("Searching") in the three languages, with how words match, Best
+match and the 1,000 limit, what you find and when, and `rmk search`, the MCP server and
+`GET /api/v1/items?q=` (the website has no endpoint list, so the API's `sort=relevance` and
+`matches` are told there); the three `search.*` events in the Logs topic's table. The website's
+section is plain, not marked "Coming in": the branch goes live with M22's release.

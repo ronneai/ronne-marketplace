@@ -270,7 +270,7 @@ was planned:
 | [139](web-ui/139-notification-center/SPEC.md) | Notification center | web-ui | M21 | done |
 | [140](install/140-upgrade-check/SPEC.md) | Upgrade check: root learns a new version is out | install | M21 | done |
 | [141](web-ui/141-language-settings/SPEC.md) | Languages on and off, and the instance's default | web-ui | M19 | done |
-| [142](catalogue/142-search-index/SPEC.md) | Search index in the server | catalogue | M22 | specified |
+| [142](catalogue/142-search-index/SPEC.md) | Search index in the server | catalogue | M22 | done |
 | [143](catalogue/143-search-everywhere/SPEC.md) | Search on every page | catalogue | M22 | on hold |
 | [144](catalogue/144-search-file-contents/SPEC.md) | File contents in search, at scale | catalogue | M22 | specified |
 | [145](cli-api/145-mcp-server-references/SPEC.md) | Reference MCP servers from items | cli-api | M23 | specified |
