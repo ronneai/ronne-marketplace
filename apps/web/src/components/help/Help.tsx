@@ -342,6 +342,11 @@ export const HELP = {
   "audit-request": {
     href: docsHref("audit", "audit"),
   },
+  // Beside the catalogue's search box (142); its section, `items#search`, comes with the
+  // Documentation.
+  "catalogue-search": {
+    href: docsHref("items"),
+  },
   // Admin › System (202).
   "system-page": {
     href: docsHref("monitoring", "system-page"),

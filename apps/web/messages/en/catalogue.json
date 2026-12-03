@@ -40,6 +40,10 @@
     "sort": {
       "summary": "Sort: <value></value>",
       "label": "Sort",
+      "relevance": {
+        "label": "Best match",
+        "hint": "Matches in the name first, then keywords, then the description"
+      },
       "recent": {
         "label": "Recently published",
         "hint": "Newest releases first"
@@ -53,6 +57,7 @@
         "hint": "By scope, then name, A to Z"
       }
     },
+    "capped": "Showing the best {limit, number} matches. Search for more words, or add a filter, to narrow them.",
     "empty": {
       "noMatch": "No items match. <see>See every item</see>.",
       "title": "Nothing is published yet.",

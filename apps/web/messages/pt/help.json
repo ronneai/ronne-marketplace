@@ -442,5 +442,9 @@
   "system-services": {
     "question": "Que serviços são estes?",
     "answer": "Cada serviço que o Ronne está configurado para usar, verificado a partir do próprio Ronne. Para os contêineres, use docker compose ps no servidor."
+  },
+  "catalogue-search": {
+    "question": "Onde a pesquisa procura?",
+    "answer": "No nome e nos nomes antigos de um item, nas palavras-chave e na descrição, na versão lançada, entre os itens que você pode abrir. As palavras correspondem inteiras ou pelo início, e um erro de digitação é perdoado em palavras de cinco letras ou mais."
   }
 }

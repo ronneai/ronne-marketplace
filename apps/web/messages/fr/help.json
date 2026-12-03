@@ -442,5 +442,9 @@
   "system-services": {
     "question": "Quels sont ces services ?",
     "answer": "Chaque service que Ronne est configuré pour utiliser, vérifié depuis Ronne lui-même. Pour les conteneurs, utilisez docker compose ps sur le serveur."
+  },
+  "catalogue-search": {
+    "question": "Où la recherche cherche-t-elle?",
+    "answer": "Dans le nom et les anciens noms d’un élément, ses mots-clés et sa description, dans la version publiée, parmi les éléments que vous pouvez ouvrir. Les mots correspondent en entier ou par leur début, et une faute de frappe est pardonnée dans les mots de cinq lettres ou plus."
   }
 }

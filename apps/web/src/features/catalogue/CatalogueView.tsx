@@ -13,12 +13,14 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { CardGrid } from "@/components/catalogue/CardGrid";
 import { ItemCard } from "@/components/catalogue/ItemCard";
+import { Help } from "@/components/help/Help";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/components/ui/cn";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Input, inputClasses, Label } from "@/components/ui/Field";
 import { TYPE_CLASSES, TYPE_DOT } from "@/components/ui/TypeBadge";
 import type { CataloguePage } from "@/server/domains/items/actions/catalogue";
+import { SEARCH_LIMIT } from "@/server/domains/search/models/search";
 import { type CatalogueLayout, catalogueHref } from "./query";
 
 /** An active filter, shown next to the Filters button: a link that removes it. */
@@ -54,6 +56,8 @@ const typeOption =
 
 /** The sorts, each with what it puts first (owner, 2026-10-02); their words are `catalogue.view.sort.<id>`. */
 const SORTS = ["recent", "installs", "name"] as const;
+/** With a query, Best match comes first, and is the default (142). */
+const SEARCH_SORTS = ["relevance", ...SORTS] as const;
 
 /**
  * The catalogue (feature 018): search; a Filters button (type with counts, workspace (090), scope,
@@ -104,12 +108,19 @@ export const CatalogueView = ({
       ? [...page.workspaces, query.workspace]
       : page.workspaces;
   const none = { types: [], scope: null, workspace: null, tool: null, favorites: false };
-  const sort = SORTS.find((id) => id === query.sort) ?? SORTS[0];
+  const sorts = query.q ? SEARCH_SORTS : SORTS;
+  const sort = sorts.find((id) => id === query.sort) ?? sorts[0];
+  // The sort a new search or filter keeps: none when it's the default the next page would pick
+  // anyway (Best match with a query, Recent without), so Recent chosen with a query is kept.
+  const keptSort = sort === "relevance" || (!query.q && sort === "recent") ? null : sort;
   return (
     <div className="grid grid-cols-1 gap-5">
       <form method="get" action="/catalogue" className="flex flex-wrap items-end gap-2">
         <div className="grid min-w-0 flex-1 basis-60 gap-1.5">
-          <Label htmlFor="catalogue-search">{t("search.label")}</Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="catalogue-search">{t("search.label")}</Label>
+            <Help id="catalogue-search" />
+          </div>
           <Input
             id="catalogue-search"
             name="q"
@@ -128,7 +139,7 @@ export const CatalogueView = ({
         ) : null}
         {query.tool ? <input type="hidden" name="tool" value={query.tool} /> : null}
         {query.favorites ? <input type="hidden" name="favorites" value="1" /> : null}
-        {query.sort !== "recent" ? <input type="hidden" name="sort" value={query.sort} /> : null}
+        {keptSort ? <input type="hidden" name="sort" value={keptSort} /> : null}
         {layout === "list" ? <input type="hidden" name="view" value="list" /> : null}
         <button type="submit" className={buttonClasses("secondary")}>
           {t("search.submit")}
@@ -153,9 +164,7 @@ export const CatalogueView = ({
           >
             <form method="get" action="/catalogue" className="grid gap-4">
               {query.q ? <input type="hidden" name="q" value={query.q} /> : null}
-              {query.sort !== "recent" ? (
-                <input type="hidden" name="sort" value={query.sort} />
-              ) : null}
+              {keptSort ? <input type="hidden" name="sort" value={keptSort} /> : null}
               {layout === "list" ? <input type="hidden" name="view" value="list" /> : null}
               <details open={query.types.length > 0} className="group/types">
                 <summary className="flex min-h-9 pointer-coarse:min-h-11 cursor-pointer list-none items-center gap-2 rounded-control text-sm font-semibold text-fg outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden">
@@ -363,18 +372,18 @@ export const CatalogueView = ({
             }
           >
             <nav aria-label={t("sort.label")} className="grid gap-0.5">
-              {SORTS.map((option) => (
+              {sorts.map((option) => (
                 <Link
                   key={option}
                   href={href({ sort: option })}
-                  aria-current={query.sort === option ? "page" : undefined}
+                  aria-current={sort === option ? "page" : undefined}
                   className="grid grid-cols-[1rem_1fr] items-start gap-x-2 rounded-control px-3 py-2 pointer-coarse:py-3 text-sm text-fg hover:bg-tint aria-[current=page]:bg-tint"
                 >
                   <span className="pt-0.5">
-                    {query.sort === option ? <Check size={14} aria-hidden="true" /> : null}
+                    {sort === option ? <Check size={14} aria-hidden="true" /> : null}
                   </span>
                   <span className="grid">
-                    <span className={query.sort === option ? "font-semibold" : undefined}>
+                    <span className={sort === option ? "font-semibold" : undefined}>
                       {t(`sort.${option}.label`)}
                     </span>
                     <span className="text-xs text-muted">{t(`sort.${option}.hint`)}</span>
@@ -385,6 +394,12 @@ export const CatalogueView = ({
           </Disclosure>
         </div>
       </div>
+
+      {page.capped ? (
+        <p role="status" className="text-sm text-muted">
+          {t("capped", { limit: SEARCH_LIMIT })}
+        </p>
+      ) : null}
 
       {page.entries.length === 0 ? (
         filtered || paged ? (

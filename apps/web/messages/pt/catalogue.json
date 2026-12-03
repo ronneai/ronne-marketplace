@@ -40,6 +40,10 @@
     "sort": {
       "summary": "Ordenar: <value></value>",
       "label": "Ordenar",
+      "relevance": {
+        "label": "Mais relevantes",
+        "hint": "Correspondências no nome primeiro, depois nas palavras-chave e na descrição"
+      },
       "recent": {
         "label": "Publicados recentemente",
         "hint": "Lançamentos mais novos primeiro"
@@ -53,6 +57,7 @@
         "hint": "Por escopo e depois por nome, de A a Z"
       }
     },
+    "capped": "Mostrando as {limit, number} correspondências mais relevantes. Pesquise mais palavras ou adicione um filtro para restringi-las.",
     "empty": {
       "noMatch": "Nenhum item corresponde. <see>Ver todos os itens</see>.",
       "title": "Nada foi publicado ainda.",

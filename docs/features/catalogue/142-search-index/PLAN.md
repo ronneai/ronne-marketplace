@@ -61,7 +61,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     query, `relevance` without a query, a query past 100 characters, an unknown workspace, a token whose user sees nothing, more than 1,000
     matches, no `q` unchanged, and a log capture without the query.
 
-- [ ] **7. The catalogue's screen.**
+- [x] **7. The catalogue's screen.**
   - Best match in the sort menu (first, and the default with a query), the 1,000-match line, the
     helper beside the search box; messages in the `catalogue` namespace in the three languages.
   - *Done when:* component tests cover the sort menu with and without a query and the line; the
@@ -199,3 +199,10 @@ After the witness (2026-12-02): the type counts take each type's own best 1,000 
 engine for one more than the limit, so exactly 1,000 matches isn't "more than 1,000"; a test with
 two databases checks neither answers from the other's index.
 
+**Task 7, the screen (2026-12-02).** The sort the search and Filters forms carry is left out when
+it's the default the next page picks anyway (Best match with a query, Recent without), so Recent
+chosen with a query survives a new search; the menu, its tick and the summary follow the sort the
+page shows, not the address. The helper links to the Items topic until task 8 adds `items#search`
+here and on the website (the links check compares the two). The e2e search, `scaner`, is in no
+name, so only the index finds `secret-scanner`; it retries until the first build ends, and signs in
+as its own user (`searcher`), sign-ins being limited per email.

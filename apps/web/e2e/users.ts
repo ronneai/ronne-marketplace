@@ -183,6 +183,8 @@ export const E2E_USERS = {
   // Downloads their own data (104): they published a rule and commented on a review.
   dataOwner: "data-owner@e2e.test",
   browser: "browser@e2e.test",
+  // Finds an item by a typo (142): their own, sign-ins are limited to 5 a minute per email.
+  searcher: "searcher@e2e.test",
   proposer: "proposer@e2e.test",
   reader: "reader@e2e.test",
   downloader: "downloader@e2e.test",
@@ -455,6 +457,7 @@ export const E2E_NAMES: Record<keyof typeof E2E_USERS, string> = {
   erasable: "Erasable Person",
   dataOwner: "Data Owner",
   browser: "Bea Browser",
+  searcher: "Sam Searcher",
   proposer: "Pat Proposer",
   reader: "Rea Reader",
   downloader: "Dan Downloader",
