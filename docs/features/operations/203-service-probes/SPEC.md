@@ -103,17 +103,18 @@ address.
 
 ## Acceptance criteria
 
-- [ ] Only configured services are listed, each with up, slow or down, its latency and a stable
+- [x] Only configured services are listed, each with up, slow or down, its latency and a stable
       code (tests per probe with fake servers: up, slow, refused, timeout, wrong answer).
-- [ ] No probe carries a key, login, token or secret (a test captures every outgoing request and
+- [x] No probe carries a key, login, token or secret (a test captures every outgoing request and
       connection).
-- [ ] No probe takes a target from the request. The checks of 156, 189 and 106 run again before
-      connecting (a test with a name that resolves to a private address is refused with
-      `not_allowed`).
-- [ ] No response body or exception message reaches the page or the log.
-- [ ] The API mail providers show the outbox state, with no network call.
-- [ ] All text is in three languages.
-- [ ] The Documentation and inline helpers listed above say what the feature does now.
+- [x] No probe takes a target from the request. The checks of 156, 189 and 106 run again before
+      connecting (tests: the mail host's name that resolves to a private address is refused with
+      `not_allowed` and never connected to; the scanner and sign-in addresses that no longer pass
+      their own shape check are refused the same way).
+- [x] No response body or exception message reaches the page or the log.
+- [x] The API mail providers show the outbox state, with no network call.
+- [x] All text is in three languages.
+- [x] The Documentation and inline helpers listed above say what the feature does now.
 
 ## Open questions
 

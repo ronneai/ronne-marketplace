@@ -46,7 +46,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* the component tests pass, a test shows no response body or exception message in the
   result or the log, and the i18n tests pass.
 
-- [ ] **4. Documentation.** In ronne-web, the *Services* part of *The System page*, with what
+- [x] **4. Documentation.** In ronne-web, the *Services* part of *The System page*, with what
   each row checks, the error codes, and `docker compose ps` and `docker stats`. Also the inline
   helper.
 
