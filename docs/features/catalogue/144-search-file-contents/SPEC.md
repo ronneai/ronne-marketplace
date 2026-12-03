@@ -15,7 +15,7 @@ measured the feeds, so its limits are numbers rather than guesses.
 **In:**
 - **Text kept for search, in the database.** When a version is published (015, `publish.ts`), in
   the same transaction, Ronne writes its text files into `search_texts`: one row per version, the
-  files' paths and text, at most 64 KiB in all (configurable, below). The index is built from these
+  files' paths and text, at most 64 KiB of text in all (configurable, below). The index is built from these
   rows, never from the artifacts, so building or updating costs a database read on every replica and works the
   same with S3 storage (110).
 - **Which files:** valid UTF-8 without NUL bytes, in path order, `ronne.yaml` and the body file
@@ -94,9 +94,11 @@ measured the feeds, so its limits are numbers rather than guesses.
 ## Data
 
 - **Migration:** `search_texts` (`version_id` primary key and foreign key to `item_versions` with
-  cascade, `text` (a large text column on every dialect, as `column-types.ts` has), `files_indexed`,
-  `files_skipped`, `truncated` (boolean), `created_at`). One migration, all three dialects.
-- The text is stored as `path\0text` blocks so snippets can name the file.
+  cascade, `files` (a large text column on every dialect, `longText` in `column-types.ts`),
+  `files_indexed`, `files_skipped`, `truncated` (boolean), `created_at`). One migration, all three
+  dialects.
+- `files` is JSON, a list of `{ path, text }`, so snippets can name the file (not `path\0text`
+  blocks: PostgreSQL's `text` refuses NUL; Claude, 2026-12-03).
 
 ## Documentation
 
