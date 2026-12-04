@@ -82,7 +82,8 @@ export const MobileMenu = ({
   const label = (
     <>
       <Menu size={18} aria-hidden />
-      {t("title")}
+      {/* Under 360px the word is for screen readers only: root's top bar also holds System (202). */}
+      <span className="max-[359px]:sr-only">{t("title")}</span>
       {waiting ? <NavCount count={waiting} /> : null}
     </>
   );

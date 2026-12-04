@@ -709,7 +709,7 @@ describe("AppShell", () => {
       );
 
     it("links Menu to /menu until the script runs", () => {
-      expect(shell("user")).toMatch(/<\/svg>Menu<\/a>/);
+      expect(shell("user")).toMatch(/<\/svg><span class="max-\[359px\]:sr-only">Menu<\/span><\/a>/);
       expect(shell("user")).toContain('href="/menu"');
     });
 
@@ -742,7 +742,9 @@ describe("AppShell", () => {
       const html = shell("moderator", { "/reviews": 3 });
       expect(links(html)).toContain("Reviews 3");
       expect(sheet(html)).toMatch(/>Reviews<span[^>]*>3<span class="sr-only"> waiting/);
-      expect(html).toMatch(/Menu<span[^>]*>3<span class="sr-only"> waiting<\/span><\/span><\/a>/);
+      expect(html).toMatch(
+        /Menu<\/span><span[^>]*>3<span class="sr-only"> waiting<\/span><\/span><\/a>/,
+      );
       expect(sheet(html)).not.toMatch(/>moderator</);
     });
 
