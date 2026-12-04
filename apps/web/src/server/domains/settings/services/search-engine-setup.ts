@@ -78,6 +78,23 @@ export type SearchEngineSetup = {
 
 const trimmed = (value: string | undefined): string => value?.trim() ?? "";
 
+/**
+ * An address as the tab may show it: without a username or password, which only the environment's
+ * could hold (root's are refused on save), and which is refused before connecting anyway
+ * (witness, task 4). Null when it isn't a URL: its text could be anything, a secret included.
+ */
+const shownAddress = (url: string | null): string | null => {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    parsed.username = "";
+    parsed.password = "";
+    return parsed.href;
+  } catch {
+    return null;
+  }
+};
+
 export const searchEngineSetup = (input: {
   config: SearchEngineConfig | undefined;
   stored: StoredSearchEngine;
@@ -140,7 +157,7 @@ export const searchEngineSetup = (input: {
     shown: {
       engine,
       engineFrom,
-      url,
+      url: shownAddress(url),
       urlFrom,
       indexName,
       indexFrom,
@@ -199,6 +216,9 @@ export const checkSearchAddress = async (
   options: { allowedHosts: ReadonlySet<string>; resolve: Resolver },
 ): Promise<{ url: URL; addresses: readonly string[] | null }> => {
   if (value.length > MAX_URL) throw new InvalidSearchUrlError();
+  // Tested on the text: `new URL` reads an empty `?` or `#` as no query or fragment, and keeps it
+  // in `href` (witness, task 4), where a connector's path would land after it.
+  if (/[?#]/.test(value)) throw new InvalidSearchUrlError();
   const checked = await checkEndpoint(value, options);
   if (!checked.ok) throw new ADDRESS_ERRORS[checked.problem]();
   if (checked.url.search !== "" || checked.url.hash !== "") throw new InvalidSearchUrlError();

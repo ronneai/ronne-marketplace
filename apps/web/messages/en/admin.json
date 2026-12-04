@@ -849,7 +849,7 @@
         "search": {
           "engine": "the engine to {to}",
           "host": "the address to {to}",
-          "index": "the index to {to, select, default {the default} other {{to}}}",
+          "index": "the index to {which, select, default {the default} other {{to}}}",
           "nothing": "nothing"
         },
         "searchEngines": {

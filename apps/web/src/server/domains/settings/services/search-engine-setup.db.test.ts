@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { catalogueRevision } from "../../../db/catalogue-revision";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import type { Resolver } from "../../../net/endpoint";
@@ -296,6 +296,10 @@ describe("the engine's address checks (205)", () => {
     ["https://ronne:pw@search.example.com", SearchUrlCredentialsError],
     ["https://search.example.com/?x=1", InvalidSearchUrlError],
     ["https://search.example.com/#x", InvalidSearchUrlError],
+    // Empty: `new URL` reads no query or fragment, and keeps the `?` or `#` (witness, task 4).
+    ["https://search.example.com/?", InvalidSearchUrlError],
+    ["https://search.example.com/#", InvalidSearchUrlError],
+    ["https://search.example.com/x?#", InvalidSearchUrlError],
     ["ftp://search.example.com", InvalidSearchUrlError],
     ["https://search.example.com\\@10.0.0.1/", InvalidSearchUrlError],
     [`https://search.example.com/${"a".repeat(2048)}`, InvalidSearchUrlError],
@@ -406,6 +410,23 @@ describe("the environment's search settings (205)", () => {
     expect(stored).toEqual({ engine: null, url: null, index: null, credentialsEnc: null });
   });
 
+  it("never shows a username or password written into RONNE_SEARCH_URL (witness, task 4)", async () => {
+    const setup = await setupNow({
+      engine: "opensearch",
+      url: "https://admin:ENVPW@search.example.com:9200",
+    });
+    expect(setup.shown.url).toBe("https://search.example.com:9200/");
+    expect(JSON.stringify(searchEngineSettings({ user: root, ip: null }, setup))).not.toMatch(
+      /ENVPW|admin/,
+    );
+    // And it's refused before connecting.
+    await expect(
+      checkSearchAddress(setup.url ?? "", { allowedHosts: setup.allowedHosts, resolve }),
+    ).rejects.toBeInstanceOf(SearchUrlCredentialsError);
+    // Not a URL: nothing of its text is shown.
+    expect((await setupNow({ engine: "solr", url: "admin ENVPW search" })).shown.url).toBeNull();
+  });
+
   it("names an engine it doesn't know, and the built-in engine answers", async () => {
     const setup = await setupNow({ engine: "vespa" });
     expect(setup.engine).toBe("builtin");
@@ -413,6 +434,46 @@ describe("the environment's search settings (205)", () => {
       engineFrom: "environment",
       invalidEnvironmentEngine: true,
     });
+  });
+});
+
+describe("the search credentials and the logs (205, witness of task 4)", () => {
+  it("never writes them to the logs or the console: saved, opened, refused or rotated", async () => {
+    const written: string[] = [];
+    const keep = (chunk: unknown) => {
+      written.push(String(chunk));
+      return true;
+    };
+    const spies = [
+      vi.spyOn(process.stdout, "write").mockImplementation(keep),
+      vi.spyOn(process.stderr, "write").mockImplementation(keep),
+      ...(["log", "info", "warn", "error", "debug"] as const).map((name) =>
+        vi.spyOn(console, name).mockImplementation((...args) => {
+          written.push(args.map(String).join(" "));
+        }),
+      ),
+    ];
+    try {
+      await save({ engine: "opensearch", url: "https://search.example.com", apiKey: API_KEY });
+      await save({
+        engine: "opensearch",
+        url: "https://search.example.com",
+        username: "ronne-user",
+        password: PASSWORD,
+      });
+      await save({ engine: "solr", url: "https://search.example.com", apiKey: API_KEY }).catch(
+        () => {},
+      );
+      await setupNow();
+      await endSessionsForNewSecret(t.db, t.dialect, () => {}, {
+        from: AUTH_SECRET,
+        to: "new-secret-new-secret-new-secret-0002",
+      });
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+    const all = written.join("\n");
+    for (const secret of [API_KEY, PASSWORD, "ronne-user"]) expect(all).not.toContain(secret);
   });
 });
 

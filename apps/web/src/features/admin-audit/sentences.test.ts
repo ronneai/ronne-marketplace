@@ -112,6 +112,11 @@ describe("the email setup's sentence (189)", () => {
     expect(line("en", "settings.search", index)).toBe(
       "Changed the search engine: the index to the default",
     );
+    // An index root names `default` is that name (witness, task 4).
+    const named = { setup: { from: { index: null }, to: { index: "default" } } };
+    expect(line("en", "settings.search", named)).toBe(
+      "Changed the search engine: the index to default",
+    );
   });
 
   it("says reset by email was turned on or off, and why when the contact was cleared (194)", () => {

@@ -609,7 +609,11 @@ export const SUMMARIES: Record<AuditAction, Build> = {
         ? h.part("search.host", { to: text(to.host) })
         : null,
       text(from.index) !== text(to.index)
-        ? h.part("search.index", { to: text(to.index) || "default" })
+        ? h.part("search.index", {
+            to: text(to.index),
+            // Apart from the name, so an index root names `default` reads as that name.
+            which: text(to.index) ? "named" : "default",
+          })
         : null,
       h.tryWord("searchSecrets", text(m.credentialsChange)) ?? null,
     ].filter((part): part is string => part !== null);

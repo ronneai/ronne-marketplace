@@ -27,7 +27,8 @@ three engines are released together, with M22 (owner, 2026-12-02).
 - **Write-only credentials, encrypted at rest**, exactly as 136's key, sealed with the engine and
   the address's origin they were typed for and kept only while they open for the ones chosen
   (Built-in keeps them, for switching back), the username write-only too: AES-256-GCM under a key
-  derived from `AUTH_SECRET` with this feature's own `info` string, re-encrypted by `rotate-secret`
+  derived from `AUTH_SECRET` with 136's `info` string for secret settings, the setting's key
+  (`search_credentials_enc`) bound in as associated data so the value opens nowhere else, re-encrypted by `rotate-secret`
   (098), "No credentials" with a notice when they no longer decrypt; never sent to the browser,
   written to the audit log or logged.
 - **Address checks**, exactly as 136's endpoint: `https://` only, and `http://`, private, loopback,

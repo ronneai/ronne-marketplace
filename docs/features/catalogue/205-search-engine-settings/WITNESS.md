@@ -39,3 +39,29 @@ The fixes: `lease_until` renamed `lease_expires_at` (as 105's `lock_expires_at`)
 
 **Overall:** met. A holder name past 64 characters is refused on PostgreSQL and MySQL and stored whole on SQLite: holder ids are made in task 5, which keeps them short.
 
+## Task 4 — The settings, the credentials and the address checks
+
+Witnessed: 2026-12-03 22:18 EST, by a fresh agent (adversarial). Commit: 77516fb4. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The credentials never appear in what the page gets, the action's answer, the audit or the stored rows; refused saves don't echo them | no | confirmed | The test passes; probe P3 (a key ending in a newline, a NUL in the password, an object as the key, an array as the username) → only fixed messages, `leak? false` across errors, audit rows and `instance_settings` |
+| 2 | Nothing the tab shows from the environment leaks a secret | no | partly | Probe P1, `RONNE_SEARCH_URL=https://admin:ENVPW@search.example.com:9200` → `searchEngineSettings` returns that address whole: the password would reach the browser (refused before connecting, but shown) |
+| 3 | The credentials are absent from the logs, tested | no | partly | No logger or `console` call in the new files (grep); `rotate-secret` logs counts. No test captures the logs, which the *Done when* asks for |
+| 4 | Encrypted at rest (AES-256-GCM), bound to the setting, opening only for the engine and origin typed for | no | confirmed | The test passes; mutation dropping the origin comparison → 2 tests fail; probe P4: credentials for A don't open for B after Built-in and a new address, or with an environment address on another origin; `:443` spelled out still opens them |
+| 5 | Sealed with "this feature's own `info` string" (SPEC) | no | partly | `instance-secrets.ts` uses 136's shared `info`, kept apart by the setting's key as associated data, as 136's key: sound, but the SPEC's words don't match |
+| 6 | Removed when the engine or origin changes, kept for Built-in, audited `set`, `replaced`, `removed` | no | confirmed | The 3 tests pass; a concurrent save could leave credentials sealed for another origin, which don't open there (4), so are never sent |
+| 7 | Every refused address kind refused on save, writing nothing | no | confirmed | 17 refusals pass; mutation allowing all → 2 tests fail; probe P6 refused `0x7f.1`, `2130706433`, `127.1`, `%31%32%37.0.0.1`, `[::ffff:7f00:1]`, `[64:ff9b::a00:1]`, `[2002:a00:1::]`, `[fe80::1%25eth0]`, `LOCALHOST.`, full-width `.localhost`, `search.example.com.@127.0.0.1`, `search.example.com%2f@x` |
+| 8 | Refused again before connecting, after a DNS change too, with only the checked addresses returned | no | confirmed | The test passes: saved while public, refused once the name points to `10.9.9.9`; allowed → `addresses: ["93.184.215.14"]` |
+| 9 | An address has no query or fragment and is stored normalised | no | partly | `?x=1` and `#x` refused; probe P2: `https://search.example.com/?`, `/#` and `/x?#` accepted and stored with the `?` or `#` (`new URL` reports them empty) |
+| 10 | `RONNE_SEARCH_HTTP_HOSTS` and `RONNE_SEARCH_URL`'s host pass; others don't; a host dropped from the list is refused before connecting | no | confirmed | The test passes; with `RONNE_SEARCH_URL` set root can't type an address, so its host can't serve another |
+| 11 | The environment wins part by part, root can't override it, an unknown engine falls back to Built-in, the tab says `environment` | no | confirmed | 3 tests pass; mutation `credentialsFixed = false` → 1 fails; probe P5: root's `solr`, key and removal ignored, `ENVKEY` kept |
+| 12 | Saving and showing are root's only | no | confirmed | `settings.manage` is root's; mutation removing `requirePermission` → 1 test fails |
+| 13 | `rotate-secret` re-encrypts the credentials | no | confirmed | The test passes; mutation skipping them → it fails |
+| 14 | `settings.search` keeps the engine, host:port, index and `credentialsChange`, in three languages | no | partly | Mutation (the whole URL as the host) → the test fails; 480 audit and i18n tests pass; but an index root names `default` reads "the index to the default" (read, not run) |
+| 15 | The tests pass on PostgreSQL, MySQL and MariaDB | no | confirmed | `search-engine-setup.db.test.ts` → 16 passed on each, and on SQLite |
+
+**Overall:** not met: credentials, their binding, the address checks, the environment's priority, root-only access and `rotate-secret` hold, but an address in `RONNE_SEARCH_URL` with a password reaches the page (2, security), an empty `?` or `#` is stored (9), no test covers the logs (3), the SPEC's `info` wording is wrong (5), and an index named `default` reads as the default (14).
+
+The fixes, in the commit after 77516fb4: the shown address loses any username and password (null when it isn't a URL); `checkSearchAddress` refuses `?` and `#` in the text before parsing; a test captures stdout, stderr and `console` through saves, a refusal, an open and a rotation; SPEC says 136's `info` with the setting's key as associated data; the audit's index part tells the default apart by its own value. A security finding: a fresh adversarial pass re-checks them.
+
