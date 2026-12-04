@@ -14,6 +14,18 @@ export type ExternalSearchIndex = SearchIndex & {
   ensure(instanceId: string): Promise<void>;
   /** Deletes the index (the Search tab's Delete the external index, 205). */
   drop(): Promise<void>;
+  /** Test connection (205): the engine's version, whether the connector supports it, whose index. */
+  inspect(instanceId: string): Promise<SearchEngineInspection>;
+  /** How many items the index holds, for the Search tab's Status. */
+  count(): Promise<number>;
+};
+
+/** What Test connection found (205): never a response body. */
+export type SearchEngineInspection = {
+  version: string;
+  supported: boolean;
+  /** `ours`: this instance's marker; `foreign`: something else, or another Ronne's. */
+  index: "missing" | "ours" | "foreign";
 };
 
 /**

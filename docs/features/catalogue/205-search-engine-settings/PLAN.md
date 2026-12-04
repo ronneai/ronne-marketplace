@@ -49,11 +49,12 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   switching back, an engine that errors and one that is slow (fallback, warning, no leak), an index
   emptied from outside, and a stale index showing nothing the database wouldn't.
 
-- [ ] **7. Admin › Settings › Search.**
+- [x] **7. Admin › Settings › Search.**
   The tab: engine, connection, Test connection, Rebuild with progress, Status, the confirmation,
   Delete the external index; messages in the three languages.
   *Done when:* component tests cover each state; the parity and raw-text tests pass; the admin e2e
-  test switches to a fake engine and back.
+  test chooses an external engine, confirms, tests it and goes back to Built-in (switching to a
+  fake engine needs a connector: 206's e2e does it, against a fake OpenSearch server).
 
 - [ ] **8. Documentation.** `admin#search`, the install guide and the Settings runbook, the helper.
   *Done when:* the docs render tests pass, and the helper's link lands on a real section.
@@ -99,4 +100,12 @@ external engine to another, Built-in answers meanwhile (SPEC, Claude). No connec
 witness found five gaps (the connect outside the limit, two waits per page, a start build with the
 fallback off, no test needing the renewal, the external revision on a fallback answer): fixed, each
 with a test that fails without its fix.
+
+**Task 7 (2026-12-04).** `features/admin-settings/search/`: Status (what answers, a build's
+progress, the count, the revision, the last error, the fallback warning within the hour), the setup
+form (the environment's parts read-only, credentials write-only), Test connection, Rebuild. The
+confirmation is the server's answer to Save (`confirm`), so it works without JavaScript and can't
+be skipped; Delete the external index is a box on the Save back to Built-in. Test connection asks
+the engine saved, not the form. The e2e test can't switch to a fake engine until a connector
+exists (206); a test-only connector in the server was ruled out.
 

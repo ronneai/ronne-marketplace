@@ -3,6 +3,7 @@ import {
   type ExternalSearchIndex,
   failureKindOf,
   SearchEngineFailure,
+  type SearchEngineInspection,
   type SearchFailureKind,
 } from "../models/external-search";
 import type { SearchHit, SearchIndex, SearchQuery } from "../models/search";
@@ -58,6 +59,8 @@ export type SharedSearchState = {
   fallbacks: number;
   /** When the external engine last failed a search: searches skip it for a moment after. */
   downAt: number | null;
+  /** The items this process has written in the build or update running now (the tab's progress). */
+  progress: number | null;
   connected: { key: string; index: ExternalSearchIndex; at: number } | null;
 };
 
@@ -69,6 +72,7 @@ export const newSharedSearchState = (): SharedSearchState => ({
   warnedAt: null,
   fallbacks: 0,
   downAt: null,
+  progress: null,
   connected: null,
 });
 
@@ -214,7 +218,11 @@ const planOf = (
 };
 
 /** An index whose writes first renew the lease and check the choice still stands. */
-const leased = (index: ExternalSearchIndex, check: () => Promise<void>): SearchIndex => ({
+const leased = (
+  index: ExternalSearchIndex,
+  check: () => Promise<void>,
+  written: (count: number) => void,
+): SearchIndex => ({
   kind: index.kind,
   supports: index.supports,
   fingerprints: () => index.fingerprints(),
@@ -222,6 +230,7 @@ const leased = (index: ExternalSearchIndex, check: () => Promise<void>): SearchI
   put: async (documents) => {
     await check();
     await index.put(documents);
+    written(documents.length);
   },
   remove: async (ids) => {
     await check();
@@ -239,6 +248,7 @@ const syncShared = async (
   ext: SharedSearchDeps,
   chosen: ChosenEngine,
   plan: Exclude<Plan, "none">,
+  state: SharedIndexState,
   current: CatalogueRevision,
   switching: boolean,
 ): Promise<void> => {
@@ -262,13 +272,24 @@ const syncShared = async (
     }
     const started = deps.now();
     const index = await connected(deps, ext, chosen);
+    // Rebuild (root's, 205): the index recorded and chosen, its revision forgotten: dropped first,
+    // so it's built again from the database, not compared.
+    const rebuilding =
+      state.engine === chosen.engine && state.indexName === chosen.key && state.revision === null;
+    ext.shared.progress = 0;
+    if (rebuilding) await index.drop();
     await index.ensure(current.instance);
     const check = async () => {
       if (!(await repo.takeLease(holder, at()))) throw new SearchEngineFailure("lease_lost");
       const now = await ext.chosen();
       if (now.engine === "builtin" || now.key !== chosen.key) throw new SearchBuildCancelled();
     };
-    const update = await updateSearchIndex(deps.source, leased(index, check));
+    const update = await updateSearchIndex(
+      deps.source,
+      leased(index, check, (count) => {
+        ext.shared.progress = (ext.shared.progress ?? 0) + count;
+      }),
+    );
     await check();
     const recorded = await repo.recordIndexed(holder, at(), {
       engine: chosen.engine,
@@ -292,6 +313,7 @@ const syncShared = async (
     }
     throw error;
   } finally {
+    ext.shared.progress = null;
     await repo.releaseLease(holder).catch(() => {});
   }
 };
@@ -323,7 +345,7 @@ export const keepSharedCurrent = (
   const plan = planOf(deps, ext, chosen, state, current);
   if (plan === "none") return { running: null };
   const switching = chosen.engine !== "builtin" && !answersFromExternal(chosen, state);
-  shared.running = syncShared(deps, ext, chosen, plan, current, switching)
+  shared.running = syncShared(deps, ext, chosen, plan, state, current, switching)
     .then(() => {
       shared.failedAt = null;
     })
@@ -337,4 +359,106 @@ export const keepSharedCurrent = (
       shared.running = null;
     });
   return { running: shared.running };
+};
+
+/** How long the Search tab's calls to the engine may take (Test connection, the item count). */
+export const SEARCH_ADMIN_TIMEOUT_MS = 10_000;
+
+/** The Search tab's Status (205): never an address, a response or an exception's message. */
+export type SearchEngineStatus = {
+  chosen: SearchEngine;
+  /** The engine answering searches now: Built-in while an external index is built. */
+  answering: SearchEngine;
+  /** The chosen external index being built (or rebuilt): Built-in answers meanwhile. */
+  building: boolean;
+  /** Items this process has written so far, when it's the one building. */
+  progress: number | null;
+  revision: number | null;
+  /** Items in the index answering, null when it couldn't be counted. */
+  items: number | null;
+  updatedAt: string;
+  lastError: { kind: string; at: string } | null;
+  /** Searches the fallback answered in this process since it started. */
+  fallbacks: number;
+  builtinFallback: boolean;
+};
+
+/** The Status, read now (205). */
+export const searchEngineStatus = async (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+): Promise<SearchEngineStatus> => {
+  const [chosen, state] = await Promise.all([ext.chosen(), ext.stateRepo.read()]);
+  const external = answersFromExternal(chosen, state);
+  let items: number | null = null;
+  if (external && chosen.engine !== "builtin")
+    items = await within(
+      connected(deps, ext, chosen).then((index) => index.count()),
+      SEARCH_ADMIN_TIMEOUT_MS,
+    ).catch(() => null);
+  else if (deps.state.index) items = (await deps.state.index.fingerprints()).size;
+  return {
+    chosen: chosen.engine,
+    answering: external ? state.engine : "builtin",
+    building: chosen.engine !== "builtin" && !external,
+    progress: ext.shared.progress,
+    revision: external ? state.revision : (deps.state.revision?.revision ?? null),
+    items,
+    updatedAt: state.updatedAt.toISOString(),
+    lastError:
+      state.lastErrorKind && state.lastErrorAt
+        ? { kind: state.lastErrorKind, at: state.lastErrorAt.toISOString() }
+        : null,
+    fallbacks: ext.shared.fallbacks,
+    builtinFallback: ext.builtinFallback,
+  };
+};
+
+/** What Test connection answers (205): what the engine said, or why it couldn't be asked. */
+export type SearchConnectionTest =
+  | ({ ok: true } & SearchEngineInspection)
+  | { ok: false; kind: SearchFailureKind | "builtin" };
+
+/** Test connection (205): the chosen engine, connected and asked, within the time allowed. */
+export const testSearchConnection = async (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+): Promise<SearchConnectionTest> => {
+  const chosen = await ext.chosen();
+  if (chosen.engine === "builtin") return { ok: false, kind: "builtin" };
+  const instance = (await deps.source.revision()).instance;
+  try {
+    const found = await within(
+      chosen.connect().then((index) => index.inspect(instance)),
+      SEARCH_ADMIN_TIMEOUT_MS,
+    );
+    return { ok: true, ...found };
+  } catch (error) {
+    return { ok: false, kind: failureKindOf(error) };
+  }
+};
+
+/** Rebuild (205): false when Built-in answers, which every process builds at its start. */
+export const rebuildSearchIndex = async (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+): Promise<boolean> => {
+  const done = await ext.stateRepo.requestRebuild(new Date(deps.now()));
+  // This process's next turn needn't wait out a failure or a busy lease seen a moment ago.
+  ext.shared.failedAt = null;
+  ext.shared.busyUntil = null;
+  return done;
+};
+
+/**
+ * Delete the external index (205), as root switches back to Built-in: the chosen engine's index,
+ * connected as it is now. Throws `SearchEngineFailure` by kind.
+ */
+export const dropChosenIndex = async (ext: SharedSearchDeps): Promise<void> => {
+  const chosen = await ext.chosen();
+  if (chosen.engine === "builtin") return;
+  await within(
+    chosen.connect().then((index) => index.drop()),
+    SEARCH_ADMIN_TIMEOUT_MS,
+  );
 };

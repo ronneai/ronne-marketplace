@@ -134,3 +134,18 @@ describe("the shared index's lease (205)", () => {
     expect(state.lastErrorAt?.getTime()).toBe(at(5).getTime());
   });
 });
+
+describe("Rebuild (205)", () => {
+  it("forgets the external index's revision, and does nothing while Built-in answers", async () => {
+    const repo = kyselySearchStateRepository(t.db, t.dialect);
+    expect(await repo.requestRebuild(at(1))).toBe(false);
+    expect((await repo.read()).engine).toBe("builtin");
+    await repo.takeLease("a", at(2));
+    await repo.recordIndexed("a", at(3), indexed(9));
+    expect(await repo.requestRebuild(at(4))).toBe(true);
+    const state = await repo.read();
+    expect(state).toMatchObject({ engine: indexed(9).engine, indexName: indexed(9).indexName });
+    expect(state.revision).toBeNull();
+    expect(state.updatedAt.getTime()).toBe(at(4).getTime());
+  });
+});

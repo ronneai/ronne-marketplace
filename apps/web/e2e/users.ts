@@ -58,6 +58,8 @@ export const E2E_USERS = {
   importRoot: "import-root@e2e.test",
   // 201: links a Gitea repository for reading, opens it under Sources, imports two items: a root.
   sourcesRoot: "sources-root@e2e.test",
+  // 205: chooses an external search engine on Admin › Settings › Search, then Built-in again: a root.
+  searchRoot: "search-root@e2e.test",
   // Choose a language on Account › Language and Save (129): one with JavaScript, one without. Each
   // changes its own profile, so neither can be shared.
   languageChooser: "language-chooser@e2e.test",
@@ -372,6 +374,7 @@ export const E2E_NAMES: Record<keyof typeof E2E_USERS, string> = {
   gitRoot: "Git Root",
   importRoot: "Import Root",
   sourcesRoot: "Sources Root",
+  searchRoot: "Search Root",
   phoneLanguages: "Phone Languages",
   phoneWebkitLanguages: "Phone WebKit Languages",
   tabletLanguages: "Tablet Languages",
@@ -623,6 +626,7 @@ export const E2E_ROOTS: readonly (keyof typeof E2E_USERS)[] = [
   "gitRoot",
   "importRoot",
   "sourcesRoot",
+  "searchRoot",
   "overrideRoot",
   "phoneOverrideRoot",
   "phoneWebkitOverrideRoot",

@@ -2,7 +2,13 @@ import { createHash, randomUUID } from "node:crypto";
 import type { ItemType } from "@ronneai/core";
 import { loadConfig } from "../../../config";
 import { logger } from "../../../log";
-import { type AppAuth, getAppAuthIfConfigured } from "../../identity/repositories/auth-instance";
+import { getCurrentUser } from "../../identity/actions/session";
+import { requirePermission } from "../../identity/models/permissions";
+import {
+  type AppAuth,
+  getAppAuth,
+  getAppAuthIfConfigured,
+} from "../../identity/repositories/auth-instance";
 import { systemResolver } from "../../scans/services/system-resolver";
 import { searchEngineNow } from "../../settings/actions/search-engine";
 import type { SearchEngineSetup } from "../../settings/services/search-engine-setup";
@@ -18,8 +24,13 @@ import { SEARCH_CONNECTORS } from "../repositories/search-connectors";
 import * as service from "../services/search";
 import {
   type ChosenEngine,
+  dropChosenIndex,
   newSharedSearchState,
+  rebuildSearchIndex as rebuild,
+  type SharedSearchDeps,
   type SharedSearchState,
+  searchEngineStatus as statusOf,
+  testSearchConnection as testConnection,
 } from "../services/shared-search";
 import { searchContentsSettings } from "./contents-settings";
 
@@ -165,3 +176,43 @@ export const snippetsAs = (app: AppAuth, viewer: Viewer, hits: readonly SearchHi
 /** A search as `viewer` (142); the catalogue and the read API call it with their own viewer. */
 export const searchItemsAs = (app: AppAuth, viewer: Viewer, query: service.ItemSearch) =>
   service.searchItems(deps(app), kyselySearchViewRepository(app.db, app.dialect, viewer), query);
+
+/** Root's deps for the Search tab (205): `settings.manage`, as the tab's page checks. */
+const rootDeps = async (
+  headers: Headers,
+  app: AppAuth,
+): Promise<service.SearchDeps & { external: SharedSearchDeps }> => {
+  requirePermission(await getCurrentUser(headers, app), "settings.manage");
+  const found = deps(app);
+  if (!found.external) throw new Error("search deps without the external engine");
+  return { ...found, external: found.external };
+};
+
+/** The Search tab's Status (205). */
+export const searchEngineStatusFor = async (headers: Headers, app: AppAuth = getAppAuth()) => {
+  const d = await rootDeps(headers, app);
+  return statusOf(d, d.external);
+};
+
+/** Test connection, on the engine saved (205). */
+export const testSearchConnectionFor = async (headers: Headers, app: AppAuth = getAppAuth()) => {
+  const d = await rootDeps(headers, app);
+  return testConnection(d, d.external);
+};
+
+/** Rebuild the external index (205); false when Built-in answers. */
+export const rebuildSearchIndexFor = async (headers: Headers, app: AppAuth = getAppAuth()) => {
+  const d = await rootDeps(headers, app);
+  return rebuild(d, d.external);
+};
+
+/** Delete the external index saved, as root switches back to Built-in (205). */
+export const dropSearchIndexFor = async (headers: Headers, app: AppAuth = getAppAuth()) => {
+  const d = await rootDeps(headers, app);
+  await dropChosenIndex(d.external);
+};
+
+/** After root saves: the next search reads the engine chosen at once, not 5 s later. */
+export const forgetChosenEngine = (app: AppAuth = getAppAuth()): void => {
+  store.__ronneSearchChosen?.delete(app.db);
+};

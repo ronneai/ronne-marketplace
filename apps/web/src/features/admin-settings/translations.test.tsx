@@ -270,6 +270,7 @@ describe("Settings › Authentication in three languages (132)", () => {
       "Privacidade",
       "Comunicado",
       "Verificação de segurança",
+      "Pesquisa",
       "Atualizações",
       "Idiomas",
     ]);
@@ -283,6 +284,7 @@ describe("Settings › Authentication in three languages (132)", () => {
       "Confidentialité",
       "Avis",
       "Analyse de sécurité",
+      "Recherche",
       "Mises à jour",
       "Langues",
     ]);

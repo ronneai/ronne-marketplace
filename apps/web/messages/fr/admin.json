@@ -1053,6 +1053,7 @@
       "privacy": "Confidentialité",
       "notice": "Avis",
       "scan": "Analyse de sécurité",
+      "search": "Recherche",
       "updates": "Mises à jour",
       "languages": "Langues"
     },
@@ -1497,6 +1498,118 @@
         "label": "Score qui bloque l’approbation",
         "hint": "Une soumission dont l’analyse atteint ou dépasse ce score, ou qui n’a pas d’analyse terminée, ne peut pas être approuvée; seul root peut déroger. Laissez vide pour seulement indiquer.",
         "range": "Saisissez un nombre entier de 1 à 100, ou laissez vide."
+      }
+    },
+    "search": {
+      "setup": {
+        "title": "Moteur de recherche",
+        "intro": "Ronne cherche avec son moteur intégré, qui n’a besoin de rien d’autre. Une organisation qui a une grappe OpenSearch, Elasticsearch ou Solr peut l’utiliser à sa place : Ronne y copie ce qu’il cherche et vérifie toujours chaque résultat selon ce que chaque personne peut ouvrir."
+      },
+      "engine": {
+        "label": "Moteur",
+        "hint": "Le moteur intégré garde un index dans chaque processus de Ronne. Un autre moteur est une grappe que votre organisation exploite."
+      },
+      "fromEnvironment": "Défini par {variable} sur le serveur : changez-le là.",
+      "invalidEnvironmentEngine": "RONNE_SEARCH_ENGINE ne nomme aucun moteur que Ronne connaît, donc le moteur intégré est utilisé.",
+      "invalidEnvironmentIndex": "RONNE_SEARCH_INDEX n’est pas un nom que tous les moteurs acceptent, donc le nom par défaut est utilisé.",
+      "url": {
+        "label": "Adresse",
+        "hint": "L’adresse https:// de la grappe, comme https://search.example.com:9200. Pour Solr, sa base, qui se termine par /solr/."
+      },
+      "index": {
+        "label": "Nom de l’index",
+        "labelSolr": "Nom de la collection",
+        "hint": "Lettres minuscules, chiffres, points, tirets et traits de soulignement. Vide, c’est {name} : celui de cette instance, pour que deux instances puissent partager une grappe."
+      },
+      "credentials": {
+        "title": "Identifiants",
+        "saved": {
+          "none": "Aucun enregistré : Ronne interroge le moteur sans se connecter.",
+          "basic": "Un nom d’utilisateur et un mot de passe sont enregistrés.",
+          "apiKey": "Une clé d’API est enregistrée.",
+          "unreadable": "Enregistrés, mais illisibles."
+        },
+        "unreadable": "Les identifiants enregistrés l’ont été pour un autre moteur ou une autre adresse, ou avec un autre AUTH_SECRET : Ronne ne les envoie pas. Saisissez-les de nouveau.",
+        "username": "Nom d’utilisateur",
+        "password": "Mot de passe",
+        "apiKey": "Clé d’API (au lieu d’un nom d’utilisateur et d’un mot de passe)",
+        "hint": "En écriture seule : Ronne ne les affiche plus jamais. Laissez vide pour garder ceux qui sont enregistrés.",
+        "remove": "Retirer les identifiants enregistrés"
+      },
+      "deleteIndex": {
+        "label": "Supprimer aussi l’index {engine}",
+        "hint": "Sa copie du catalogue. Laissée, elle reste dans la grappe jusqu’à ce que quelqu’un la supprime."
+      },
+      "deleteFailed": "L’index externe n’a pas pu être supprimé ({reason}), donc rien n’a été enregistré.",
+      "confirm": {
+        "title": "Copier le catalogue vers {engine} à {host} ?",
+        "body": "Les détails et le contenu des fichiers de chaque élément publié, ceux des espaces de travail privés compris, sont copiés vers ce moteur, et quiconque l’exploite peut les lire. Le moteur actuel continue de répondre jusqu’à la fin de la copie.",
+        "button": "Copier et changer",
+        "cancel": "Annuler"
+      },
+      "save": "Enregistrer",
+      "done": {
+        "saved": "Moteur de recherche enregistré.",
+        "unchanged": "Rien n’a changé."
+      },
+      "status": {
+        "title": "État",
+        "answering": "Les recherches sont traitées par : {engine}.",
+        "building": "Construction de l’index {engine} : le moteur intégré répond en attendant.",
+        "progress": "{count, plural, one {# élément copié} other {# éléments copiés}} jusqu’ici.",
+        "buildFailed": "L’index n’a pas pu être construit",
+        "fellBack": "Le moteur externe n’a pas répondu à toutes les recherches",
+        "lastError": "{reason}, <date></date>",
+        "fallbackBuiltin": "Ces recherches ont été traitées par le moteur intégré.",
+        "fallbackLike": "Ces recherches ont été traitées par la recherche simple : RONNE_SEARCH_BUILTIN_FALLBACK est désactivé.",
+        "items": "Éléments dans l’index",
+        "count": "{count, plural, one {# élément} other {# éléments}}",
+        "noCount": "Impossible à compter",
+        "revision": "Révision du catalogue",
+        "updated": "Dernier changement",
+        "lastErrorLabel": "Dernière erreur",
+        "none": "Aucune"
+      },
+      "failures": {
+        "unreachable": "le moteur n’a pas pu être joint",
+        "timeout": "le moteur a mis trop de temps à répondre",
+        "unauthorized": "le moteur a refusé les identifiants",
+        "bad_answer": "la réponse du moteur n’a pas pu être lue",
+        "unsupported_version": "cette version du moteur n’est pas prise en charge",
+        "foreign_index": "l’index contient autre chose, ou celui d’un autre Ronne : choisissez un autre nom",
+        "not_allowed": "l’adresse ne passe plus les vérifications d’adresse",
+        "no_connector": "Ronne n’a pas encore de connecteur pour ce moteur",
+        "lease_lost": "un autre processus de Ronne a pris la mise à jour",
+        "failed": "le moteur a échoué"
+      },
+      "test": {
+        "title": "Tester la connexion",
+        "intro": "Demande à {engine}, à l’adresse enregistrée, sa version et si l’index est celui de cette instance.",
+        "button": "Tester la connexion",
+        "answered": "{engine} {version} a répondu.",
+        "unsupported": "{engine} {version} a répondu, mais Ronne ne prend pas en charge cette version.",
+        "index": {
+          "missing": "L’index n’existe pas encore : Ronne le crée en copiant le catalogue.",
+          "ours": "L’index est celui de cette instance.",
+          "foreign": "Cet index contient autre chose, ou celui d’un autre Ronne : choisissez un autre nom."
+        },
+        "failed": "L’essai n’a pas joint le moteur : {reason}.",
+        "builtin": "le moteur intégré est enregistré"
+      },
+      "rebuild": {
+        "title": "Reconstruire l’index",
+        "intro": "Supprime l’index {engine} et copie de nouveau le catalogue à partir de la base de données. Le moteur intégré répond en attendant.",
+        "button": "Reconstruire",
+        "done": {
+          "rebuilding": "Reconstruction : le moteur intégré répond jusqu’à la fin.",
+          "nothing": "Rien à reconstruire : le moteur intégré répond."
+        }
+      },
+      "engines": {
+        "builtin": "Intégré",
+        "opensearch": "OpenSearch",
+        "elasticsearch": "Elasticsearch",
+        "solr": "Solr"
       }
     },
     "email": {

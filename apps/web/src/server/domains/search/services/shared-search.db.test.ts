@@ -27,10 +27,14 @@ import {
 } from "./search";
 import {
   type ChosenEngine,
+  dropChosenIndex,
   newSharedSearchState,
+  rebuildSearchIndex,
   SEARCH_RECHECK_MS,
   SHARED_RETRY_MS,
   type SharedSearchDeps,
+  searchEngineStatus,
+  testSearchConnection,
 } from "./shared-search";
 
 // Runs on the database in TEST_DATABASE_URL (in-memory SQLite by default; 004 runs all of them).
@@ -69,6 +73,7 @@ const externalEngine = () => {
   const inner = fakeSearchIndex("shared");
   const ctl = {
     ensured: 0,
+    dropped: 0,
     owner: null as string | null,
     searches: 0,
     failPut: null as SearchFailureKind | null,
@@ -87,7 +92,16 @@ const externalEngine = () => {
       ctl.owner = instanceId;
       ctl.ensured += 1;
     },
-    drop: async () => inner.documents.clear(),
+    drop: async () => {
+      ctl.dropped += 1;
+      inner.documents.clear();
+    },
+    inspect: async (instanceId) => ({
+      version: "2.19.0",
+      supported: true,
+      index: ctl.owner === null ? "missing" : ctl.owner === instanceId ? "ours" : "foreign",
+    }),
+    count: async () => inner.documents.size,
     fingerprints: () => inner.fingerprints(),
     put: async (documents) => {
       ctl.onPut?.();
@@ -511,5 +525,99 @@ describe("keeping the shared index current (205)", () => {
     const vic = await viewerOf({ id: s.vic, role: "user" });
     expect(await ids(deps, "deploy", vic)).toEqual([s.shared]);
     expect(engine.ctl.searches).toBe(1);
+  });
+});
+
+describe("the Search tab's status and actions (205)", () => {
+  it("says what answers, what's built, how many items and the last error, never a body", async () => {
+    const s = await seed();
+    const engine = externalEngine();
+    const deps = depsWith();
+    await search(deps);
+    await settle(deps);
+    expect(await searchEngineStatus(deps, deps.external)).toMatchObject({
+      chosen: "builtin",
+      answering: "builtin",
+      building: false,
+      items: 2,
+      lastError: null,
+      builtinFallback: true,
+    });
+    engine.ctl.failPut = "unauthorized";
+    chosen = opensearch(engine.index);
+    await search(deps);
+    await settle(deps);
+    const failing = await searchEngineStatus(deps, deps.external);
+    expect(failing).toMatchObject({
+      chosen: "opensearch",
+      answering: "builtin",
+      building: true,
+      progress: null,
+      lastError: { kind: "unauthorized" },
+    });
+    engine.ctl.failPut = null;
+    clock += SHARED_RETRY_MS;
+    await search(deps);
+    await settle(deps);
+    const built = await searchEngineStatus(deps, deps.external);
+    expect(built).toMatchObject({ chosen: "opensearch", answering: "opensearch", building: false });
+    expect(built.items).toBe(2);
+    expect(built.revision).toBe((await stateNow()).revision);
+    expect(s.shared).toBeTruthy();
+  });
+
+  it("tests the connection: the version, whether it's supported, whose index", async () => {
+    await seed();
+    const engine = externalEngine();
+    const deps = depsWith();
+    expect(await testSearchConnection(deps, deps.external)).toEqual({ ok: false, kind: "builtin" });
+    chosen = opensearch(engine.index);
+    expect(await testSearchConnection(deps, deps.external)).toEqual({
+      ok: true,
+      version: "2.19.0",
+      supported: true,
+      index: "missing",
+    });
+    engine.ctl.owner = "another-instance";
+    expect(await testSearchConnection(deps, deps.external)).toMatchObject({ index: "foreign" });
+    chosen = {
+      engine: "solr",
+      key: "x@y",
+      connect: async () => {
+        throw new SearchEngineFailure("no_connector");
+      },
+    };
+    expect(await testSearchConnection(deps, deps.external)).toEqual({
+      ok: false,
+      kind: "no_connector",
+    });
+  });
+
+  it("rebuilds from the database: dropped, built again, Built-in answering meanwhile", async () => {
+    const { s, engine, deps } = await switched();
+    engine.documents.set("ghost", doc("ghost", { name: "@team/deploy-ghost" }));
+    expect(await rebuildSearchIndex(deps, deps.external)).toBe(true);
+    expect((await searchEngineStatus(deps, deps.external)).building).toBe(true);
+    // The next search starts it; Built-in answers this one.
+    expect(await ids(deps)).toEqual([s.shared, s.labItem].sort());
+    expect(engine.ctl.searches).toBe(0);
+    await settle(deps);
+    expect(engine.ctl.dropped).toBe(1);
+    expect([...engine.documents.keys()].sort()).toEqual([s.shared, s.labItem].sort());
+    expect((await searchEngineStatus(deps, deps.external)).answering).toBe("opensearch");
+    // Nothing to rebuild while Built-in answers.
+    chosen = { engine: "builtin" };
+    await search(deps);
+    await settle(deps);
+    expect(await rebuildSearchIndex(deps, deps.external)).toBe(false);
+  });
+
+  it("deletes the chosen engine's index, and does nothing for Built-in", async () => {
+    const { engine, deps } = await switched();
+    await dropChosenIndex(deps.external);
+    expect(engine.documents.size).toBe(0);
+    chosen = { engine: "builtin" };
+    await dropChosenIndex(deps.external);
+    expect(engine.ctl.dropped).toBe(1);
   });
 });

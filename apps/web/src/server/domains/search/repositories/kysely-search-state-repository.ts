@@ -102,6 +102,16 @@ export const kyselySearchStateRepository = (
         }),
       ),
 
+    requestRebuild: async (now) => {
+      const result = await db
+        .updateTable("search_state")
+        .set({ revision: null, updated_at: toDbDate(now, dialect) })
+        .where("id", "=", 1)
+        .where("engine", "!=", "builtin")
+        .executeTakeFirst();
+      return Number(result.numUpdatedRows) > 0;
+    },
+
     recordError: async (kind, now) => {
       await db
         .updateTable("search_state")

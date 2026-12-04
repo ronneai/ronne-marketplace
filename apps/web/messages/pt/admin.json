@@ -1053,6 +1053,7 @@
       "privacy": "Privacidade",
       "notice": "Comunicado",
       "scan": "Verificação de segurança",
+      "search": "Pesquisa",
       "updates": "Atualizações",
       "languages": "Idiomas"
     },
@@ -1497,6 +1498,118 @@
         "label": "Pontuação que bloqueia a aprovação",
         "hint": "Uma submissão cuja verificação chegar a essa pontuação ou passar dela, ou que não tiver verificação concluída, não pode ser aprovada; só o root pode abrir uma exceção. Deixe vazio para só indicar.",
         "range": "Informe um número inteiro de 1 a 100, ou deixe vazio."
+      }
+    },
+    "search": {
+      "setup": {
+        "title": "Mecanismo de pesquisa",
+        "intro": "O Ronne pesquisa com o mecanismo integrado, que não precisa de mais nada. Uma organização com um cluster OpenSearch, Elasticsearch ou Solr pode usá-lo no lugar dele: o Ronne copia para lá o que pesquisa e continua conferindo cada resultado com o que cada pessoa pode abrir."
+      },
+      "engine": {
+        "label": "Mecanismo",
+        "hint": "O integrado mantém um índice em cada processo do Ronne. Outro mecanismo é um cluster que sua organização mantém."
+      },
+      "fromEnvironment": "Definido por {variable} no servidor: altere lá.",
+      "invalidEnvironmentEngine": "RONNE_SEARCH_ENGINE não indica nenhum mecanismo que o Ronne conheça, então o integrado é usado.",
+      "invalidEnvironmentIndex": "RONNE_SEARCH_INDEX não é um nome que todos os mecanismos aceitam, então o nome padrão é usado.",
+      "url": {
+        "label": "Endereço",
+        "hint": "O endereço https:// do cluster, como https://search.example.com:9200. Para o Solr, a base, terminando em /solr/."
+      },
+      "index": {
+        "label": "Nome do índice",
+        "labelSolr": "Nome da coleção",
+        "hint": "Letras minúsculas, dígitos, pontos, hifens e sublinhados. Vazio, é {name}: o desta instância, para que duas instâncias possam compartilhar um cluster."
+      },
+      "credentials": {
+        "title": "Credenciais",
+        "saved": {
+          "none": "Nenhuma salva: o Ronne consulta o mecanismo sem entrar.",
+          "basic": "Um nome de usuário e uma senha estão salvos.",
+          "apiKey": "Uma chave de API está salva.",
+          "unreadable": "Salvas, mas ilegíveis."
+        },
+        "unreadable": "As credenciais salvas foram salvas para outro mecanismo ou endereço, ou com outro AUTH_SECRET: o Ronne não as envia. Digite-as de novo.",
+        "username": "Nome de usuário",
+        "password": "Senha",
+        "apiKey": "Chave de API (no lugar de nome de usuário e senha)",
+        "hint": "Somente escrita: o Ronne nunca as mostra de novo. Deixe vazio para manter as salvas.",
+        "remove": "Remover as credenciais salvas"
+      },
+      "deleteIndex": {
+        "label": "Excluir também o índice do {engine}",
+        "hint": "A cópia do catálogo que ele guarda. Se ficar, permanece no cluster até alguém excluí-la."
+      },
+      "deleteFailed": "Não foi possível excluir o índice externo ({reason}), então nada foi salvo.",
+      "confirm": {
+        "title": "Copiar o catálogo para o {engine} em {host}?",
+        "body": "Os detalhes e o conteúdo dos arquivos de cada item listado, inclusive os de espaços de trabalho privados, são copiados para esse mecanismo, e quem o mantém pode lê-los. O mecanismo atual continua respondendo até a cópia terminar.",
+        "button": "Copiar e trocar",
+        "cancel": "Cancelar"
+      },
+      "save": "Salvar",
+      "done": {
+        "saved": "Mecanismo de pesquisa salvo.",
+        "unchanged": "Nada mudou."
+      },
+      "status": {
+        "title": "Situação",
+        "answering": "As pesquisas são respondidas por: {engine}.",
+        "building": "Criando o índice do {engine}: o mecanismo integrado responde enquanto isso.",
+        "progress": "{count, plural, one {# item copiado} other {# itens copiados}} até agora.",
+        "buildFailed": "Não foi possível criar o índice",
+        "fellBack": "O mecanismo externo não respondeu a todas as pesquisas",
+        "lastError": "{reason}, <date></date>",
+        "fallbackBuiltin": "Essas pesquisas foram respondidas pelo mecanismo integrado.",
+        "fallbackLike": "Essas pesquisas foram respondidas pela pesquisa simples: RONNE_SEARCH_BUILTIN_FALLBACK está desativado.",
+        "items": "Itens no índice",
+        "count": "{count, plural, one {# item} other {# itens}}",
+        "noCount": "Não foi possível contar",
+        "revision": "Revisão do catálogo",
+        "updated": "Última alteração",
+        "lastErrorLabel": "Último erro",
+        "none": "Nenhum"
+      },
+      "failures": {
+        "unreachable": "não foi possível alcançar o mecanismo",
+        "timeout": "o mecanismo demorou demais para responder",
+        "unauthorized": "o mecanismo recusou as credenciais",
+        "bad_answer": "não foi possível ler a resposta do mecanismo",
+        "unsupported_version": "esta versão do mecanismo não é compatível",
+        "foreign_index": "o índice guarda outra coisa, ou é de outro Ronne: escolha outro nome",
+        "not_allowed": "o endereço não passa mais nas verificações de endereço",
+        "no_connector": "o Ronne ainda não tem conector para este mecanismo",
+        "lease_lost": "outro processo do Ronne assumiu a atualização",
+        "failed": "o mecanismo falhou"
+      },
+      "test": {
+        "title": "Testar conexão",
+        "intro": "Pergunta ao {engine}, no endereço salvo, a versão dele e se o índice é desta instância.",
+        "button": "Testar conexão",
+        "answered": "O {engine} {version} respondeu.",
+        "unsupported": "O {engine} {version} respondeu, mas o Ronne não é compatível com esta versão.",
+        "index": {
+          "missing": "O índice ainda não existe: o Ronne o cria ao copiar o catálogo.",
+          "ours": "O índice é desta instância.",
+          "foreign": "Este índice guarda outra coisa, ou é de outro Ronne: escolha outro nome."
+        },
+        "failed": "O teste não alcançou o mecanismo: {reason}.",
+        "builtin": "o mecanismo integrado está salvo"
+      },
+      "rebuild": {
+        "title": "Recriar o índice",
+        "intro": "Exclui o índice do {engine} e copia o catálogo de novo a partir do banco de dados. O mecanismo integrado responde enquanto isso.",
+        "button": "Recriar",
+        "done": {
+          "rebuilding": "Recriando: o mecanismo integrado responde até terminar.",
+          "nothing": "Nada a recriar: o mecanismo integrado responde."
+        }
+      },
+      "engines": {
+        "builtin": "Integrado",
+        "opensearch": "OpenSearch",
+        "elasticsearch": "Elasticsearch",
+        "solr": "Solr"
       }
     },
     "email": {

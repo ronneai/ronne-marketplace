@@ -16,6 +16,11 @@ export type SearchStateRepository = {
   releaseLease(holder: string): Promise<void>;
   /** Records what the index holds, only while `holder` holds the lease; false if it doesn't. */
   recordIndexed(holder: string, now: Date, indexed: IndexedRevision): Promise<boolean>;
+  /**
+   * Rebuild (205): forgets the revision the external index holds, so the next holder drops it and
+   * builds it again, Built-in answering meanwhile. False when Built-in answers: nothing to rebuild.
+   */
+  requestRebuild(now: Date): Promise<boolean>;
   /** Records the last failure's kind (never a response body), for the Search tab's Status. */
   recordError(kind: string, now: Date): Promise<void>;
 };

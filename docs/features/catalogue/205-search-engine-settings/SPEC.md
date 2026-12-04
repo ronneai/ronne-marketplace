@@ -19,9 +19,12 @@ three engines are released together, with M22 (owner, 2026-12-02).
   - for an external engine: the address, the index (or Solr collection) name, prefilled
     `ronne-<instance id>` so two instances can share a cluster, and the credentials: a username and
     password, or an API key (OpenSearch and Elasticsearch), each write-only;
-  - **Test connection**: reaches the engine, reads its version, and says whether it's supported and
-    whether the index exists and is Ronne's (a marker in its settings or schema);
-  - **Rebuild the index**: builds it again from the database, with its progress;
+  - **Test connection**, on the engine saved: reaches the engine, reads its version, and says
+    whether it's supported and whether the index exists and is Ronne's (a marker in its settings or
+    schema);
+  - **Rebuild the index**, once the external engine answers: deletes it and builds it again from
+    the database, Built-in answering meanwhile, with its progress (the items copied so far, as the
+    process building counts them). Built-in has no Rebuild: every process builds its own at start;
   - **Status**: the engine answering searches now, the revision indexed, the item count, the last
     update and the last error (its kind and time, never a response body).
 - **Write-only credentials, encrypted at rest**, exactly as 136's key, sealed with the engine and
@@ -105,8 +108,8 @@ three engines are released together, with M22 (owner, 2026-12-02).
   it and keeps the current engine. A build that fails keeps the current engine and shows why.
 - **Switching back to Built-in** takes effect at once (every process has its built-in index, unless
   `RONNE_SEARCH_BUILTIN_FALLBACK=off`, when it is built first, `LIKE` answering meanwhile). The
-  external index is left as it is, and the tab offers **Delete the external index**, which asks
-  first.
+  external index is left as it is unless root ticks **Also delete the index** on the same Save: it
+  is deleted first, and if it can't be, nothing is saved.
 - **A process that starts** reads the engine from the settings (or the environment), at most every
   5 seconds after that, and asks the external engine once its index is built, falling back as any
   search does.
