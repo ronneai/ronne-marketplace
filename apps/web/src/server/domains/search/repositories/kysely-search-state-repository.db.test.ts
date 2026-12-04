@@ -25,7 +25,7 @@ describe("search_state (205)", () => {
       indexName: null,
       revision: null,
       holder: null,
-      leaseUntil: null,
+      leaseExpiresAt: null,
       lastErrorKind: null,
       lastErrorAt: null,
     });
@@ -37,10 +37,12 @@ describe("the shared index's lease (205)", () => {
   it("lets one holder take it, renew it and record what it indexed", async () => {
     const repo = kyselySearchStateRepository(t.db, t.dialect);
     expect(await repo.takeLease("a", at(0))).toBe(true);
-    expect((await repo.read()).leaseUntil?.getTime()).toBe(at(SEARCH_LEASE_MS).getTime());
+    expect((await repo.read()).leaseExpiresAt?.getTime()).toBe(at(SEARCH_LEASE_MS).getTime());
     // Renewed before it passes: held until 30 s after the renewal.
     expect(await repo.takeLease("a", at(20_000))).toBe(true);
-    expect((await repo.read()).leaseUntil?.getTime()).toBe(at(20_000 + SEARCH_LEASE_MS).getTime());
+    expect((await repo.read()).leaseExpiresAt?.getTime()).toBe(
+      at(20_000 + SEARCH_LEASE_MS).getTime(),
+    );
     expect(await repo.recordIndexed("a", at(21_000), indexed(7))).toBe(true);
     expect(await repo.read()).toMatchObject({
       engine: "opensearch",
@@ -53,7 +55,10 @@ describe("the shared index's lease (205)", () => {
 
   it("gives it to exactly one of two processes taking it at once", async () => {
     for (let round = 0; round < 20; round++) {
-      await t.db.updateTable("search_state").set({ holder: null, lease_until: null }).execute();
+      await t.db
+        .updateTable("search_state")
+        .set({ holder: null, lease_expires_at: null })
+        .execute();
       // Two repositories, as two processes would have; on a server database, two connections.
       const one = kyselySearchStateRepository(t.db, t.dialect);
       const two = kyselySearchStateRepository(t.db, t.dialect);
@@ -105,11 +110,19 @@ describe("the shared index's lease (205)", () => {
     expect(await repo.recordIndexed("a", at(SEARCH_LEASE_MS + 1), indexed(3))).toBe(true);
   });
 
+  it("lets only its holder give it up, comparing the holder exactly (witness, task 3)", async () => {
+    const repo = kyselySearchStateRepository(t.db, t.dialect);
+    await repo.takeLease("a", at(0));
+    // MySQL's collation would match these in SQL.
+    for (const other of ["A", "a ", "b"]) await repo.releaseLease(other);
+    expect((await repo.read()).holder).toBe("a");
+  });
+
   it("lets a holder give it up, so another needn't wait", async () => {
     const repo = kyselySearchStateRepository(t.db, t.dialect);
     await repo.takeLease("a", at(0));
     await repo.releaseLease("a");
-    expect(await repo.read()).toMatchObject({ holder: null, leaseUntil: null });
+    expect(await repo.read()).toMatchObject({ holder: null, leaseExpiresAt: null });
     expect(await repo.takeLease("b", at(1))).toBe(true);
   });
 

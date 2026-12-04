@@ -16,7 +16,7 @@ export type SharedIndexState = {
   /** The catalogue revision the external index holds; null before its first build. */
   revision: number | null;
   holder: string | null;
-  leaseUntil: Date | null;
+  leaseExpiresAt: Date | null;
   lastErrorKind: string | null;
   lastErrorAt: Date | null;
   updatedAt: Date;

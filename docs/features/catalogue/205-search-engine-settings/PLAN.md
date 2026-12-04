@@ -19,10 +19,10 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* it covers ranking, prefix, typo, accents, no word forms, filters, update, remove,
   matches and snippets, and passes on both.
 
-- [ ] **3. `search_state` and the lease.** [risky]
+- [x] **3. `search_state` and the lease.** [risky]
   The migration, and taking, renewing and losing the lease.
   *Done when:* db tests on the four databases cover one holder, two at once (one wins), a holder
-  that stops (another takes over after `lease_until`) and a holder that lost it stopping.
+  that stops (another takes over after `lease_expires_at`) and a holder that lost it stopping.
 
 - [ ] **4. The settings, the credentials and the address checks.** [risky]
   The engine settings in `instance_settings`, the write-only credentials (136's encryption and
@@ -66,3 +66,11 @@ meet it (it ranked in insertion order and had no typos), so it can stand in for 
 in task 5. `skip` names a test an engine can't pass; its connector's spec says why. Checked by
 breaking the fake four ways (typo from four letters, no tiers, every word by its start, file words
 from other fields): the first version missed three, so tests were added until each broke one.
+
+**Task 3 (2026-12-03).** `search_state` (0054) holds the lease and what the external index holds.
+The lease is taken and renewed in `writeTransaction` with the row locked; recording the revision
+and releasing check the holder on the locked row, in code, since MySQL's collation ignores case.
+The witness (WITNESS.md) found the column `lease_until` broke restore's `_at` rule, `releaseLease`
+compared in SQL, and 0054's insert had no guard: fixed and re-checked. Lesson: a migration's
+change runs `src/server/backup/` on the servers too, as `timestamp-names.md` says.
+

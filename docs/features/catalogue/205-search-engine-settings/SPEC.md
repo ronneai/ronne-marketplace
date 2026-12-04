@@ -52,7 +52,7 @@ three engines are released together, with M22 (owner, 2026-12-02).
     `credentialsChange` (`set`, `replaced`, `removed`), never the credentials or the full address.
 - **One shared index, one writer.** An external index is shared by every process, so only one
   updates it: a lease in a new `search_state` row (engine, index, revision indexed, holder,
-  `lease_until`), taken and renewed in the database (109's `writeTransaction`, the row locked), with a
+  `lease_expires_at`), taken and renewed in the database (109's `writeTransaction`, the row locked), with a
   holder that stops updating as soon as it loses it: it renews before each batch, and records the
   revision only while it still holds the lease, checked in the same transaction. The processes'
   clocks are compared, so they must agree to well within the lease's 30 s. The update is 142's: fingerprints compared,
@@ -103,7 +103,7 @@ three engines are released together, with M22 (owner, 2026-12-02).
   refused ("This index belongs to another Ronne").
 - **The external index deleted or emptied from outside:** the next update finds it missing,
   recreates it and rebuilds it; searches fall back meanwhile.
-- **The lease holder dies:** another process takes the lease once `lease_until` passes (30 s) and
+- **The lease holder dies:** another process takes the lease once `lease_expires_at` passes (30 s) and
   goes on from the revision recorded.
 - **An engine version the connector doesn't support:** Test connection and Save say which versions
   are; nothing is written.
@@ -119,7 +119,7 @@ three engines are released together, with M22 (owner, 2026-12-02).
 ## Data
 
 - **Migration:** `search_state` (`id` = 1, `engine`, `index_name`, `revision`, `holder`,
-  `lease_until`, `last_error_kind`, `last_error_at`, `updated_at`); the engine settings and the
+  `lease_expires_at`, `last_error_kind`, `last_error_at`, `updated_at`); the engine settings and the
   encrypted credentials in `instance_settings`, as 136's.
 
 ## Documentation

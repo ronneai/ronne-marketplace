@@ -900,7 +900,7 @@ export interface SearchTextTable {
 
 /**
  * The shared search index's state (migration 0054_search_state, feature 205): one row, `id` = 1;
- * who updates an external index now (`holder`, until `lease_until`) and what it holds.
+ * who updates an external index now (`holder`, until `lease_expires_at`) and what it holds.
  */
 export interface SearchStateTable {
   id: number;
@@ -909,9 +909,9 @@ export interface SearchStateTable {
   index_name: string | null;
   /** The catalogue revision the external index holds; null before its first build. */
   revision: number | null;
-  /** The process updating the external index, while `lease_until` hasn't passed. */
+  /** The process updating the external index, while `lease_expires_at` hasn't passed. */
   holder: string | null;
-  lease_until: Timestamp | null;
+  lease_expires_at: Timestamp | null;
   /** The last failure's kind (never a response body) and when. */
   last_error_kind: string | null;
   last_error_at: Timestamp | null;

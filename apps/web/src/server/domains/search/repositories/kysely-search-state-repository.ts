@@ -16,10 +16,10 @@ const engineOf = (value: string): SearchEngine =>
 
 /** Whether `holder` holds the lease at `now`, by the row as locked. */
 const holds = (
-  row: { holder: string | null; lease_until: Date | string | null },
+  row: { holder: string | null; lease_expires_at: Date | string | null },
   holder: string,
   now: Date,
-) => row.holder === holder && (fromDbDate(row.lease_until)?.getTime() ?? 0) > now.getTime();
+) => row.holder === holder && (fromDbDate(row.lease_expires_at)?.getTime() ?? 0) > now.getTime();
 
 export const kyselySearchStateRepository = (
   db: Kysely<Database>,
@@ -28,7 +28,7 @@ export const kyselySearchStateRepository = (
   /** The row, locked until the transaction ends (SQLite: the write lock taken at BEGIN). */
   const locked = (trx: Kysely<Database>) =>
     forUpdate(
-      trx.selectFrom("search_state").select(["holder", "lease_until"]).where("id", "=", 1),
+      trx.selectFrom("search_state").select(["holder", "lease_expires_at"]).where("id", "=", 1),
       dialect,
     ).executeTakeFirstOrThrow();
 
@@ -44,7 +44,7 @@ export const kyselySearchStateRepository = (
         indexName: row.index_name,
         revision: row.revision === null ? null : Number(row.revision),
         holder: row.holder,
-        leaseUntil: fromDbDate(row.lease_until),
+        leaseExpiresAt: fromDbDate(row.lease_expires_at),
         lastErrorKind: row.last_error_kind,
         lastErrorAt: fromDbDate(row.last_error_at),
         updatedAt: fromDbDate(row.updated_at) ?? new Date(0),
@@ -55,14 +55,14 @@ export const kyselySearchStateRepository = (
       retryOnDeadlock(() =>
         writeTransaction(db, dialect, async (trx) => {
           const row = await locked(trx);
-          const until = fromDbDate(row.lease_until)?.getTime() ?? 0;
+          const until = fromDbDate(row.lease_expires_at)?.getTime() ?? 0;
           const free = row.holder === null || row.holder === holder || until <= now.getTime();
           if (!free) return false;
           await trx
             .updateTable("search_state")
             .set({
               holder,
-              lease_until: toDbDate(new Date(now.getTime() + SEARCH_LEASE_MS), dialect),
+              lease_expires_at: toDbDate(new Date(now.getTime() + SEARCH_LEASE_MS), dialect),
             })
             .where("id", "=", 1)
             .execute();
@@ -70,14 +70,19 @@ export const kyselySearchStateRepository = (
         }),
       ),
 
-    releaseLease: async (holder) => {
-      await db
-        .updateTable("search_state")
-        .set({ holder: null, lease_until: null })
-        .where("id", "=", 1)
-        .where("holder", "=", holder)
-        .execute();
-    },
+    // The holder is compared here, on the locked row, not in SQL: MySQL's default collation ignores
+    // case and trailing spaces, so `"A"` would release `"a"`'s lease (witness, task 3).
+    releaseLease: (holder) =>
+      retryOnDeadlock(() =>
+        writeTransaction(db, dialect, async (trx) => {
+          if ((await locked(trx)).holder !== holder) return;
+          await trx
+            .updateTable("search_state")
+            .set({ holder: null, lease_expires_at: null })
+            .where("id", "=", 1)
+            .execute();
+        }),
+      ),
 
     recordIndexed: (holder, now, indexed) =>
       retryOnDeadlock(() =>
