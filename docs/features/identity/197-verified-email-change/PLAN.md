@@ -50,7 +50,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     changes an email with a code read from the test mail transport and checks the old address's
     notice and the other session ended.
 
-- [ ] **6. Data protection.**
+- [x] **6. Data protection.**
   - Retention (102), erasure (103) and Your data (104) cover `email_changes`.
   - *Done when:* their db tests cover the new table.
 

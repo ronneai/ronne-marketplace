@@ -151,7 +151,11 @@ export const kyselyEraseRepository = (
           .where("user_id", "=", userId)
           .execute()
       ).map((row) => row.id);
-      const subjects = [userId, ...pending, ...flows];
+      // An open email change (197): its code's subject is the change.
+      const changes = (
+        await db.selectFrom("email_changes").select("id").where("user_id", "=", userId).execute()
+      ).map((row) => row.id);
+      const subjects = [userId, ...pending, ...flows, ...changes];
       const counts = [
         await db.deleteFrom("terms_acceptances").where("user_id", "=", userId).executeTakeFirst(),
         await db.deleteFrom("email_codes").where("subject_id", "in", subjects).executeTakeFirst(),
@@ -170,6 +174,7 @@ export const kyselyEraseRepository = (
           .deleteFrom("password_reset_flows")
           .where("user_id", "=", userId)
           .executeTakeFirst(),
+        await db.deleteFrom("email_changes").where("user_id", "=", userId).executeTakeFirst(),
         ...(pending.length
           ? [await db.deleteFrom("pending_sign_ups").where("id", "in", pending).executeTakeFirst()]
           : []),

@@ -757,8 +757,29 @@ describe("eraseUser (103)", () => {
           consumed_at: now,
         })
         .execute();
+    // Bob's and Cy's open email changes (197), each with its code: Bob's go, Cy's stay.
+    for (const [changeId, user] of [
+      ["01CHANGEBOB000000000000000", bob.id],
+      ["01CHANGECY0000000000000000", other],
+    ] as const) {
+      await t.db
+        .insertInto("email_changes")
+        .values({
+          id: changeId,
+          user_id: user,
+          new_email: `${changeId.toLowerCase()}@newco.com`,
+          created_at: now,
+          expires_at: now,
+        })
+        .execute();
+      await code(`${changeId.slice(0, 20)}CODE00`, changeId);
+    }
     await adminEraseUser(asRoot, bob.id, "bob@example.com", app);
     vi.unstubAllEnvs();
+    expect(await rows("email_changes", "user_id", bob.id)).toEqual([]);
+    expect(await rows("email_codes", "subject_id", "01CHANGEBOB000000000000000")).toEqual([]);
+    expect(await rows("email_changes", "user_id", other)).toHaveLength(1);
+    expect(await rows("email_codes", "subject_id", "01CHANGECY0000000000000000")).toHaveLength(1);
     expect(await rows("email_codes", "id", "01ENDEDCODEBOB000000000000")).toEqual([]);
     expect(await rows("email_codes", "id", "01ENDEDCODECY0000000000000")).toHaveLength(1);
     expect(await rows("notifications", "subject_id", bob.id)).toEqual([]);

@@ -53,6 +53,8 @@ export type UserDataAccount = {
   termsAcceptances: { version: string; acceptedAt: Date }[];
   /** The forgot-password resets still kept (194): the step and when it ends, never the code or the token. */
   passwordResets: { step: string; expiresAt: Date }[];
+  /** An open email change (197): the new address and when its code ends, never the code. */
+  emailChange: { newEmail: string; expiresAt: Date } | null;
   signInMethods: UserDataSignInMethod[];
   scim: { provider: string; externalId: string | null; active: boolean } | null;
 };

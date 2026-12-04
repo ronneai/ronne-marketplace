@@ -867,6 +867,42 @@ describe("self-registration's data in the purge (190)", () => {
     ).toEqual([]);
   });
 
+  it("deletes an email change a day past its end, no sooner (197)", async () => {
+    const other = newId();
+    await t.db
+      .insertInto("user")
+      .values({
+        id: other,
+        name: "Bo",
+        email: "bo@example.com",
+        email_verified: t.dialect === "sqlite" ? 1 : true,
+        image: null,
+        created_at: at(NOW),
+        updated_at: at(NOW),
+      })
+      .execute();
+    const change = (id: string, user: string, expiresAt: Date) =>
+      t.db
+        .insertInto("email_changes")
+        .values({
+          id,
+          user_id: user,
+          new_email: `${id.toLowerCase()}@newco.com`,
+          created_at: at(new Date(expiresAt.getTime() - 15 * 60_000)),
+          expires_at: at(expiresAt),
+        })
+        .execute();
+    await change("01OLDCHANGE000000000000000", userId, ended(DAY + 1000));
+    await change("01NEWCHANGE000000000000000", other, ended(DAY - 1000));
+    expect(
+      (await runRetentionPurge(t.db, t.dialect, POLICY, NOW, { dryRun: true })).signUpsDeleted,
+    ).toBe(1);
+    expect((await runRetentionPurge(t.db, t.dialect, POLICY, NOW)).signUpsDeleted).toBe(1);
+    expect(await t.db.selectFrom("email_changes").select("id").execute()).toEqual([
+      { id: "01NEWCHANGE000000000000000" },
+    ]);
+  });
+
   it("clears the emails typed at sign-up with the IP retention, as failed sign-ins' are", async () => {
     const actions = [
       "auth.sign_up_requested",
