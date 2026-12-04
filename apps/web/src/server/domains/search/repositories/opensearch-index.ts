@@ -63,10 +63,21 @@ const MARK_END = "\uE001";
  * and case: the Java pattern is the same classes, white space and Unicode separators and
  * punctuation.
  */
+const slowlogOff = { warn: "-1", info: "-1", debug: "-1", trace: "-1" };
+
 export const OPENSEARCH_SETTINGS = {
   // No ingest pipeline, whatever an index template says: the create request's settings win, and
   // a pipeline could send the documents elsewhere (witness, task 3).
-  index: { default_pipeline: "_none", final_pipeline: "_none" },
+  // One shard, whatever a template says (witness, task 3): scores are counted per shard, so more
+  // would rank Ronne's hits by the other documents beside them. No slow log: it would copy the
+  // documents, file text included, and readers' words into the engine's own log.
+  index: {
+    default_pipeline: "_none",
+    final_pipeline: "_none",
+    number_of_shards: 1,
+    indexing: { slowlog: { source: false, threshold: { index: slowlogOff } } },
+    search: { slowlog: { threshold: { query: slowlogOff, fetch: slowlogOff } } },
+  },
   analysis: {
     tokenizer: {
       ronne_words: {
@@ -167,7 +178,10 @@ const settingsOf = (flavour: OpenSearchFlavour) =>
   flavour === "opensearch"
     ? {
         ...OPENSEARCH_SETTINGS,
-        index: { ...OPENSEARCH_SETTINGS.index, search: { default_pipeline: "_none" } },
+        index: {
+          ...OPENSEARCH_SETTINGS.index,
+          search: { ...OPENSEARCH_SETTINGS.index.search, default_pipeline: "_none" },
+        },
       }
     : OPENSEARCH_SETTINGS;
 

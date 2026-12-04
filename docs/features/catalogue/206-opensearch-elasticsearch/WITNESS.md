@@ -172,3 +172,25 @@ Witnessed: 2026-12-04 02:14 EST, by a fresh agent (adversarial). Commit: 4692842
 **Overall:** not met: a template's analysis settings merge into Ronne's index and empty every answer while `inspect` says `ours` (9e-7c); SPEC is wrong on it (9e-7e).
 
 The fixes, in the commit after 46928424: `ensure`, each write and `inspect` compare the index's analysis settings and mapping (but its marker) exactly with what Ronne sent (`sameShape`: key order ignored, values as text, anything added, missing or changed a difference), and refuse a similarity, so any template merge refuses the index (`foreign_index`); unit tests for the comparison and for a default search analyzer, a key on the tokenizer, a similarity and a mapping field; SPEC's "Updating" names the merge, what is refused, and the limits that make requests fail (A5, A6, a write block). The e2e test's fake keeps its settings and mapping as created. Probe re-run on it: `probe-analysis.mts` A2, A2b, A1b, A4b, A4c, A11, A12 → `ensure fail foreign_index`, `inspect foreign`, A0 (no template) `z | z | z`, A10 (the create request wins) `ours` and found; `probe-tpl.mts` T1 finds z, T2 and T3 `foreign_index`, T4 put `failed`, T5 `failed`; `probe-after.mts`, `probe-pipe.mts`, `probe-9e.mts` unchanged; the search tests on OpenSearch 3.10.1 (219 passed) and 2.19.8 (`pnpm test:search`), and the e2e test, pass.
+
+## Task 3 — re-check of the index's shape
+
+Witnessed: 2026-12-04 02:28 EST, by a fresh agent (adversarial). Commit: a5aedc63. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | A search answers up to the limit asked | no | confirmed | `probe-recheck.mts` |
+| 9a–9d | `_bulk` failures, foreign markers, deletions, the build's end check | no | confirmed | `probe-bulk.mts`, `probe-recheck2.mts`, `probe-recheck.mts`; 219 passed |
+| 9e-1 to 9e-6 | The write alias, the write index, ingest pipelines, redirected items, `inspect`, failures | no | confirmed | `probe-9e.mts`, `probe-wi.mts`, `probe-pipe.mts`, `probe-after.mts` |
+| 9e-7a | A template's search pipeline doesn't change answers | no | confirmed | `probe-tpl.mts` T1 |
+| 9e-7b | An alias a template adds is refused | no | confirmed | T2, A12 |
+| 9e-7c | No other template setting changes answers without the index being refused | no | not met | Analysis, similarity, mapping refused (A2, A2b, A1b, A4b, A4c, A11, T3). But `probe-shards.mts`: a template's `number_of_shards: 4` → `search 'foo'` `b, a` instead of `a, b`, `inspect` `ours` (term statistics per shard). Harmless or refused: `index.sort`, `query.default_field`, `ignore_malformed`, `coerce`, a template `_meta`, `derived_source` |
+| 9e-7d | No template setting makes Ronne's requests fail silently | no | confirmed | `probe-shape.mts` B2 (`refresh_interval -1`) → `timeout`; B3 (`append_only`), B5, T4 → `failed`; T5 → `ensure failed` |
+| 9e-7f | No template setting lets the documents, file text included, be reached without rights on Ronne's index | no | not met | `probe-shape.mts` B6: a template's `indexing.slowlog.threshold.index.warn: 0ms` → the engine's log holds each document's source, `contents` included |
+| 9e-7g | Setting families not tried: OpenSearch pull-based ingestion, Elasticsearch `index.mapping.ignore_above` | no | can't check here | The ingestion plugin isn't installed; Elasticsearch can't run (E-17). Also not compared: `index.opendistro.index_state_management.policy_id`, `index.lifecycle.name` |
+| 9e-7h | The comparison doesn't refuse an index Ronne made on an untouched cluster | no | partly | OpenSearch 3.10.1 confirmed; 2.19 and Elasticsearch reasoned only |
+| 9e-7e | SPEC's "Updating" is accurate and complete | no | partly | Contradicted by 9e-7c and 9e-7f; doesn't name 9e-7g's families or cluster-wide rights (snapshots) |
+
+**Overall:** not met: a template's shard count reorders answers (9e-7c), its slow log copies file text into the engine's log (9e-7f), and SPEC says neither can happen (9e-7e).
+
+The fixes, in the commit after a5aedc63: the create request pins one shard and turns the slow logs off (`indexing.slowlog.source: false`, every indexing and search threshold `-1`), which a template's settings can't override; a unit test on the create body; SPEC's "Updating" says so, lists the limits that make requests fail, and names what stays the operator's: plugin and policy settings (OpenSearch pull-based ingestion and ISM, Elasticsearch index lifecycle and `index.mapping.ignore_above`) and rights over the whole cluster; "Out" now says one shard. Probe re-run on it: `probe-shards.mts` C1 (template, 4 shards) → `a, b` like C0; `probe-shape.mts` B6 → `ensure ok`, found, and `docker logs --since 3m ronne-206-opensearch | grep -c topsecret` → 0; the search tests on OpenSearch 3.10.1 (219 passed) and 2.19.8 (`pnpm test:search`) pass. 9e-7h for 2.19 is now run: the suite passes there.

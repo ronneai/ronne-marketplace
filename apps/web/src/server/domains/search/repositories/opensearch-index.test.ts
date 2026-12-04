@@ -166,6 +166,13 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       expect(created.mappings.properties.workspace?.type).toBe("keyword");
       expect(created.mappings.properties.fingerprint).toEqual({ type: "keyword", index: false });
       expect(created.settings.analysis.tokenizer.ronne_words?.pattern).toBe("[\\s\\p{Z}\\p{P}]+");
+      // One shard and no slow log, whatever a template says (witness, task 3).
+      expect(
+        (created.settings as unknown as { index: Record<string, unknown> }).index,
+      ).toMatchObject({
+        number_of_shards: 1,
+        indexing: { slowlog: { source: false } },
+      });
       // No ingest pipeline, whatever a template says (witness, task 3).
       expect((created.settings as { index?: unknown }).index).toMatchObject({
         default_pipeline: "_none",
@@ -277,9 +284,9 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
         settings: { index: { search?: unknown } };
       };
       // Elasticsearch has no search pipelines, and refuses the setting.
-      expect(created.settings.index.search).toEqual(
-        flavour === "opensearch" ? { default_pipeline: "_none" } : undefined,
-      );
+      expect(
+        (created.settings.index.search as { default_pipeline?: unknown }).default_pipeline,
+      ).toBe(flavour === "opensearch" ? "_none" : undefined);
       expect(e.paths().filter((path) => path.includes("_search"))).toEqual([
         flavour === "opensearch"
           ? "POST /ronne-x/_search?search_pipeline=_none"

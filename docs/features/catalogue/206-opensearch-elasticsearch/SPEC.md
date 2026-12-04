@@ -68,9 +68,16 @@ engine's (142, 144).
   analysis settings and mapping exactly (a default search analyzer, a key added to its tokenizer,
   a field added to its mapping), no similarity, and no alias but its write alias (one would read
   Ronne's documents, file text included). Any difference refuses the index (`foreign_index`) until
-  the operator removes the template and Ronne builds the index again. A template's limits that
-  Ronne's requests exceed (`index.max_result_window`, `index.highlight.max_analyzed_offset`, a
-  write block) make searches or writes fail, reported, never answer differently. A batch any item
+  the operator removes the template and Ronne builds the index again. The create request also
+  pins what a template would otherwise set: one shard (scores are counted per shard, so more would
+  rank Ronne's hits by the documents beside them) and no slow log (it would copy documents, file
+  text included, and readers' words into the engine's log). A template's limits that Ronne's
+  requests exceed (`index.max_result_window`, `index.highlight.max_analyzed_offset`, a write block,
+  `refresh_interval: -1`) make searches or writes fail, reported, never answer differently. Not
+  pinned or compared, and so the operator's to keep off Ronne's index: settings of plugins and
+  policies (OpenSearch's pull-based ingestion and Index State Management, Elasticsearch's index
+  lifecycle and, from 8.16, `index.mapping.ignore_above`), and rights over the whole cluster
+  (snapshots, cluster settings), which reach every index whatever Ronne does. A batch any item
   of which the engine reports in another index fails. What remains: someone who, in the milliseconds between the check and the
   `_bulk`, takes the write index away from this one (moving the alias, rolling it over, or deleting
   the index and re-aliasing) gets that one batch written elsewhere; the batch is reported failed,
@@ -86,9 +93,8 @@ engine's (142, 144).
 
 **Out** (and where it goes instead):
 - **AWS SigV4, Elastic Cloud's own sign-in flows, client certificates:** 205's Out.
-- **Index aliases, shards and replicas tuning:** the cluster's defaults (an index template the
-  operator sets applies when Ronne creates the index); replicas can change afterwards, shards
-  can't.
+- **Index aliases, shards and replicas tuning:** one shard, always (a template's count is
+  overridden); replicas are the cluster's default, and the operator can change them afterwards.
 - **Elasticsearch's and OpenSearch's semantic and vector search:** later, as 142.
 
 ## Behaviour
