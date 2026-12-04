@@ -43,6 +43,11 @@ const fakeOpenSearch = () => {
       };
       const missing = () =>
         reply(404, { error: { type: "index_not_found_exception" }, status: 404 });
+      if (path === "_alias") {
+        if (index && index.alias === action)
+          return reply(200, { [index.name]: { aliases: { [action]: {} } } });
+        return reply(404, { error: "alias missing", status: 404 });
+      }
       if (url.pathname === "/")
         return reply(200, { version: { distribution: "opensearch", number: "3.10.1" } });
       if (request.method === "PUT" && !action) {

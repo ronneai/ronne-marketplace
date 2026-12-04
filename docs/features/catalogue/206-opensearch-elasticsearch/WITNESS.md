@@ -35,3 +35,43 @@ Witnessed: 2026-12-04 01:12 EST, by a fresh agent (adversarial). Commit: c531507
 **Overall:** not met: `search()` never answers more than 1,000 hits, so `capped` is never set (8); a 404 on an `index` action was a success, and writes went into an index the engine auto-created after a drop (9); folding finds more than the built-in engine, undocumented (7). Elasticsearch and a secured cluster can't be checked here (15, 18).
 
 The fixes, in the commit after c5315077: the search reads at least 1,000 hits and up to the limit asked (10,000 at most), with a contract test asking for 1,001 of 1,100; a 404 is a success only for a delete; before every `_bulk` the adapter checks the index is still this instance's with this mapping (missing → `failed`, otherwise `foreign_index`), and the shared build checks it again (`inspect`) before recording, each with a test; each request opens its own connection (`agent: false`), the remark on row 12; SPEC's differences list the folding and the emoji. Rows 8 and 9 are correctness findings: a re-check pass covers them.
+
+## Task 3 — re-check of rows 8, 9 and 12's remark
+
+Witnessed: 2026-12-04 01:29 EST, by a fresh agent (adversarial). Commit: 60d42791. Machine: macOS 27.2.0, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | A search answers up to the limit asked (205 asks `SEARCH_LIMIT + 1`) | no | confirmed | `probe-cap.mts` → OpenSearch 1001, built-in 1001; `probe-recheck.mts`, 1,100 matches, limits 1 … 20,000 → as asked, at most 1,100, 1,001 distinct ids. Mutation `size: MIN_HITS` fails the contract test only against a real engine: no unit test |
+| 9a | `_bulk`: a failed item fails the batch, a delete of a missing document doesn't | no | confirmed | `probe-bulk.mts`: a 600-character id → `failed`; `remove(["nope","d00000"])` → ok. Mutation "any 404 is ok" fails a unit test |
+| 9b | Nothing written into an index with no marker, another instance's, an older or newer mapping, or a malformed marker | no | confirmed | `probe-recheck.mts`, `probe-recheck2.mts`: each swap after `ensure` → `put` and `remove` `foreign_index`, 0 documents. Mutation removing `stillOurs()` fails 4 tests |
+| 9c | An index deleted before a write isn't created again by the write | no | confirmed | Drop then `put` → `failed`, `_mapping` 404; 15 random deletions in a 10-batch build → 15 × `failed`, none auto-created |
+| 9d | A shared build whose index stopped being Ronne's is never recorded | no | confirmed | `shared-search.db.test.ts` passes; mutating the `inspect` check makes it fail |
+| 9e | Nothing is ever written into an index that isn't Ronne's (a deletion at any moment) | no | partly | `probe-recheck.mts` "window": deleted after `stillOurs()` and before the `_bulk` → `put` ok, the engine auto-created the index (no `_meta`, contents in `_source`), and `search` answered from it |
+| 12r | Each request goes to the addresses checked for it, never a reused socket | no | confirmed | `probe-socket.mts`: 7 requests → 7 connections; a sender pinned elsewhere for the same name → `timeout`, nothing reached the live server |
+
+**Overall:** not met: 9e, the window between the marker check and the `_bulk`. Also: the 1,001 cap had no unit test.
+
+The fixes, in 664440cc: `ensure` puts a write alias (`<index>.ronne-write`) on Ronne's index, and every `_bulk` goes through it with `require_alias=true`, so a deleted index (its alias deleted with it) is never created again by a write; a delete's 404 is a success only with `result: "not_found"`; a unit test on `searchBody`'s `size` (1,000 at least, as asked, 10,000 at most). The re-check's probes on 664440cc: the "window" line → `put fail failed; index now 404`, random mid-build deletions → 15 × `failed / index gone`, every swap `foreign_index`; the search tests on OpenSearch 3.10.1 (207 passed) and 2.19.8 (`pnpm test:search`, 19 passed), and the e2e test with its fake OpenSearch taught the alias, pass. 9e is a data-integrity finding: a fresh re-check covers it.
+
+## Task 3 — re-check of row 9e
+
+Witnessed: 2026-12-04 01:38 EST, by a fresh agent (adversarial). Commit: 664440cc. Machine: macOS 27.2.0, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | A search answers up to the limit asked | no | confirmed | `probe-recheck.mts` → limits 1 … 20,000 answered as asked, at most 1,100; `searchBody`'s size clamped to 1,000–10,000 |
+| 9a | `_bulk`: a failed item fails the batch, a delete of a missing document doesn't | no | confirmed | `probe-bulk.mts`; mutation sending `_bulk` to the index without `require_alias` fails 2 unit tests |
+| 9b | Nothing written into an index with no marker, another instance's, an older or newer mapping, or a malformed marker | no | confirmed | `probe-recheck2.mts` → 5 swaps, `foreign_index`, 0 documents |
+| 9c | An index deleted before a write isn't created again by the write | no | confirmed | 300 puts under a delete loop → 299 `failed`, final index 404; 15 random mid-build deletions → `failed / index gone` |
+| 9d | A shared build whose index stopped being Ronne's is never recorded | no | confirmed | 207 passed; caveat: `inspect` checks the index's marker, not the alias |
+| 9e-1 | Deleted between the check and the `_bulk`: nothing auto-created, the write fails | no | confirmed | `probe-9e.mts` D, E and the "window" line → `failed`, 0 documents |
+| 9e-2 | A delete-only batch never writes elsewhere | no | partly | F → `failed`; but with the alias moved (A), `remove(["keep"])` deleted another index's document |
+| 9e-3 | An alias moved elsewhere is never followed | no | not met | `probe-9e.mts` A: `put ok`, Ronne's document in the other index; `inspect` → `ours` |
+| 9e-4 | An alias someone else made with the same name is never joined | no | not met | B: `ensure ok` (alias added to ours too), `put ok` into the other index; B2 and G refused |
+| 9e-5 | Deleted and the alias re-made elsewhere between the check and the `_bulk` | no | not met | C: `put ok` into the other index |
+| 9e-6 | A write that can't land fails rather than reporting success | no | confirmed | D, E, F, B2, G, 9c → `failed` or `foreign_index` |
+
+**Overall:** not met: the write alias was trusted without checking where it points (A, B, C).
+
+The fixes, in the commit after 664440cc: `ensure` reads where the alias points and refuses one on any other index (`foreign_index`), never joining it; before each `_bulk` the alias must be on this index alone; `inspect` (and so the build's end check) says `foreign` when it isn't; unit tests for a pre-made and a moved alias. `probe-9e.mts` on it: A and B → `put fail foreign_index`, foreign 1, A's `remove` refused, B's `ensure` `foreign_index`; D–G unchanged; C still `put ok`, now stated in SPEC as what remains (it needs the right to manage the cluster's aliases and indexes, which already reaches every index; the next write and the build's end check fail on it). `probe-recheck2.mts` unchanged; the search tests (209) and the e2e test pass.

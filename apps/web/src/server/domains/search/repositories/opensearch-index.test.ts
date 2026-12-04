@@ -37,6 +37,15 @@ const mappingWith = (instance: string, mapping = OPENSEARCH_MAPPING_VERSION) => 
 });
 
 const ALIAS_PUT = "PUT /ronne-x/_alias/ronne-x.ronne-write";
+const ALIAS_GET = "GET /_alias/ronne-x.ronne-write";
+const ALIAS_OURS: EngineAnswer = {
+  status: 200,
+  body: { "ronne-x": { aliases: { "ronne-x.ronne-write": {} } } },
+};
+const ALIAS_ELSEWHERE: EngineAnswer = {
+  status: 200,
+  body: { "someone-else": { aliases: { "ronne-x.ronne-write": { is_write_index: true } } } },
+};
 const ACKNOWLEDGED: EngineAnswer = { status: 200, body: { acknowledged: true } };
 
 /** A scripted engine: each request answered by the first route whose method and path match. */
@@ -46,8 +55,12 @@ const engine = (routes: [string, EngineAnswer | ((r: EngineRequest) => EngineAns
     sent.push(request);
     const route =
       routes.find(([key]) => key === `${request.method} ${request.path}`) ??
-      // The write alias `ensure` puts on the index, unless a test scripts it.
-      (`${request.method} ${request.path}` === ALIAS_PUT ? [ALIAS_PUT, ACKNOWLEDGED] : undefined);
+      // The write alias, on this index, unless a test scripts it.
+      (`${request.method} ${request.path}` === ALIAS_PUT
+        ? [ALIAS_PUT, ACKNOWLEDGED]
+        : `${request.method} ${request.path}` === ALIAS_GET
+          ? [ALIAS_GET, ALIAS_OURS]
+          : undefined);
     if (!route) throw new Error(`unexpected ${request.method} ${request.path}`);
     return typeof route[1] === "function" ? route[1](request) : route[1];
   };
@@ -128,7 +141,36 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
     ]);
     await openSearchIndex(e.send, "opensearch", "ronne-x").ensure("inst-1");
     // Only its write alias put on it again.
-    expect(e.paths()).toEqual(["GET /", "GET /ronne-x/_mapping", ALIAS_PUT]);
+    expect(e.paths()).toEqual(["GET /", "GET /ronne-x/_mapping", ALIAS_GET, ALIAS_PUT]);
+  });
+
+  it("refuses a write alias someone put on another index, and writes nothing (witness, task 3)", async () => {
+    const e = engine([
+      ["GET /", { status: 200, body: ROOT.opensearch("3.10.1") }],
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
+      [ALIAS_GET, ALIAS_ELSEWHERE],
+    ]);
+    const index = openSearchIndex(e.send, "opensearch", "ronne-x");
+    expect(await failure(index.ensure("inst-1"))).toBe("foreign_index");
+    expect(await failure(index.put([doc("a")]))).toBe("foreign_index");
+    expect(await failure(index.remove(["a"]))).toBe("foreign_index");
+    expect((await index.inspect("inst-1")).index).toBe("foreign");
+    expect(e.paths().filter((path) => path.includes("_bulk") || path === ALIAS_PUT)).toEqual([]);
+  });
+
+  it("writes nothing once its write alias is moved to another index (witness, task 3)", async () => {
+    let moved = false;
+    const e = engine([
+      ["GET /", { status: 200, body: ROOT.opensearch("3.10.1") }],
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
+      [ALIAS_GET, () => (moved ? ALIAS_ELSEWHERE : ALIAS_OURS)],
+    ]);
+    const index = openSearchIndex(e.send, "opensearch", "ronne-x");
+    await index.ensure("inst-1");
+    moved = true;
+    expect(await failure(index.put([doc("a")]))).toBe("foreign_index");
+    expect(await failure(index.remove(["a"]))).toBe("foreign_index");
+    expect(e.paths().filter((path) => path.includes("_bulk"))).toEqual([]);
   });
 
   it("fails when the write alias can't be put on it (deleted meanwhile)", async () => {
@@ -177,6 +219,7 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       "GET /ronne-x/_mapping",
       "DELETE /ronne-x",
       "PUT /ronne-x",
+      ALIAS_GET,
       ALIAS_PUT,
     ]);
   });

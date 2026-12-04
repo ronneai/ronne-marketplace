@@ -318,8 +318,24 @@ export const openSearchIndex = (
   /** The instance `ensure` made or found the index for: writes check it's still that one. */
   let owner: string | null = null;
 
-  /** Ronne's index found or made: its write alias put on it (again: idempotent), then owned. */
+  /**
+   * Where the write alias points (witness, task 3's second re-check): `ours` only when it's on
+   * this index and no other, `missing` when there's none, `elsewhere` otherwise (moved, or made by
+   * someone else on another index), which writes must never follow.
+   */
+  const aliasTarget = async (): Promise<"ours" | "missing" | "elsewhere"> => {
+    const answer = await send({ method: "GET", path: `/_alias/${encodeURIComponent(aliasName)}` });
+    if (answer.status === 404) return "missing";
+    const holders = Object.keys((expectOk(answer) as Record<string, unknown> | null) ?? {});
+    return holders.length === 1 && holders[0] === indexName ? "ours" : "elsewhere";
+  };
+
+  /**
+   * Ronne's index found or made: its write alias put on it (again: idempotent), then owned. An
+   * alias of that name on another index is refused, never joined.
+   */
   const own = async (instanceId: string) => {
+    if ((await aliasTarget()) === "elsewhere") throw new SearchEngineFailure("foreign_index");
     const answer = await send({
       method: "PUT",
       path: `${index}/_alias/${encodeURIComponent(aliasName)}`,
@@ -344,6 +360,9 @@ export const openSearchIndex = (
       typeof found.instance !== "string"
     )
       throw new SearchEngineFailure("foreign_index");
+    const target = await aliasTarget();
+    if (target === "missing") throw new SearchEngineFailure("failed");
+    if (target === "elsewhere") throw new SearchEngineFailure("foreign_index");
   };
 
   const bulk = async (lines: unknown[]) => {
@@ -403,15 +422,16 @@ export const openSearchIndex = (
     inspect: async (instanceId): Promise<SearchEngineInspection> => {
       const found = await version();
       const mark = await marker();
+      const ours =
+        mark !== null &&
+        mark.instance === instanceId &&
+        mark.mapping === OPENSEARCH_MAPPING_VERSION &&
+        // Its write alias, when there is one, on this index alone.
+        (await aliasTarget()) !== "elsewhere";
       return {
         version: found.number,
         supported: isSupported(found, flavour),
-        index:
-          mark === null
-            ? "missing"
-            : mark.instance === instanceId && mark.mapping === OPENSEARCH_MAPPING_VERSION
-              ? "ours"
-              : "foreign",
+        index: mark === null ? "missing" : ours ? "ours" : "foreign",
       };
     },
 
