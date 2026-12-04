@@ -415,9 +415,10 @@ export const searchEngineStatus = async (
     bytes: stats?.bytes ?? null,
     updatedAt: external
       ? state.updatedAt.toISOString()
-      : builtinAt === null
-        ? null
-        : new Date(builtinAt).toISOString(),
+      : // Only a real time: a state kept on globalThis from before this field (a dev reload) has none.
+        typeof builtinAt === "number" && Number.isFinite(builtinAt)
+        ? new Date(builtinAt).toISOString()
+        : null,
     lastError:
       state.lastErrorKind && state.lastErrorAt
         ? { kind: state.lastErrorKind, at: state.lastErrorAt.toISOString() }

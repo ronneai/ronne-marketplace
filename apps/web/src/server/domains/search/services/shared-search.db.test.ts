@@ -621,4 +621,14 @@ describe("the Search tab's status and actions (205)", () => {
     await dropChosenIndex(deps.external);
     expect(engine.ctl.dropped).toBe(1);
   });
+
+  it("shows no last update for a state kept from before its time was recorded (a dev reload)", async () => {
+    await seed();
+    const deps = depsWith();
+    await search(deps);
+    await settle(deps);
+    expect((await searchEngineStatus(deps, deps.external)).updatedAt).not.toBeNull();
+    (deps.state as { updatedAt?: number | null }).updatedAt = undefined;
+    expect((await searchEngineStatus(deps, deps.external)).updatedAt).toBeNull();
+  });
 });
