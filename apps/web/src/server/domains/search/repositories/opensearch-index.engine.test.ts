@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { afterAll, describe, it } from "vitest";
+import { afterAll, describe, it, vi } from "vitest";
 import { authorizationOf, engineSend } from "./engine-request";
 import type { OpenSearchFlavour } from "./opensearch-index";
 import { SEARCH_CONNECTORS } from "./search-connectors";
@@ -12,6 +12,9 @@ import { searchIndexContract } from "./search-index-contract";
  * connector: `RONNE_TEST_<ENGINE>_USERNAME` and `_PASSWORD`, or `RONNE_TEST_<ENGINE>_API_KEY`.
  * Every index made is deleted after.
  */
+// A real engine, cold on CI's runner: creating the first index alone can take seconds.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
+
 const made: { send: ReturnType<typeof engineSend>; name: string }[] = [];
 afterAll(async () => {
   await Promise.all(
