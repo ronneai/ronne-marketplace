@@ -51,7 +51,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* db tests (and the setup and CLI tests) show each place refusing a listed password
     with the same error code, and a generated password never checked.
 
-- [ ] **6. The check at sign-in.** [risky]
+- [x] **6. The check at sign-in.** [risky]
   - Migration: `password_checks` and the hold's `password_change_reason`.
   - After a right password (web and `POST /api/v1/auth/token`): the offline check every time, the
     range API at most once a day; a match sets the hold with `breached`, queues the notice (189),
@@ -61,12 +61,12 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     API, the once-a-day limit, the reason on the hold page, the row cleared on change and on
     erasure; an end-to-end test signs in with a listed password and is made to change it.
 
-- [ ] **7. The setting.**
+- [x] **7. The setting.**
   - On the Authentication tab: the switch, the privacy note, the status line; audited.
   - *Done when:* component and db tests cover on, off, the audit row and the failed-check status;
     the translation tests pass.
 
-- [ ] **8. Documentation.**
+- [x] **8. Documentation.**
   - ronne-web: `account#signing-in`, `authentication#overview`, the new `privacy#outbound`
     (`topics.ts` here and there), `security#security`, in all three languages.
   - Helpers: the password hint and the setting's helper.
@@ -83,3 +83,12 @@ goes into `SPEC.md` instead.
   where the data first came out, couldn't be read from here (Medium 403, the Wayback Machine
   unreachable): the owner may want to read it before the release. `notices.js` already had
   `BUNDLED_DATA` (190), so the list is one more entry there.
+- **Tasks 4–6 (2026-12-04), for the owner to confirm:**
+  - A check at sign-in that itself fails (a database error) fails the sign-in and ends the session
+    it opened, rather than letting the sign-in through unchecked. The witness left the choice open.
+  - Accents aren't folded: `JoseJose2024` passes for José, `IlkayIlkay2024` for İlkay. The spec asks
+    only for NFKC and case; folding would be a small change to `passwordKey`'s context side.
+  - The API's 403 for any hold now says "Choose a new password in the web app first" (was "your
+    own", which fit only root's hold).
+- **Task 8:** `privacy#outbound` lists every service Ronne calls, not only this check, so the
+  section isn't wrong from the day it ships.

@@ -25,6 +25,22 @@ export const rangeParts = async (
   return { prefix: hex.slice(0, 5), suffix: hex.slice(5) };
 };
 
+/** A line of a range's answer: a 35-character hex suffix, a colon and a count. */
+const RANGE_LINE = /^[0-9A-Fa-f]{35}:\d{1,12}$/;
+
+/**
+ * Whether a 200's body is a range's answer at all: with `Add-Padding`, every real one is hundreds
+ * of `SUFFIX:COUNT` lines and nothing else. A captive portal's or a proxy's page isn't, even with
+ * such a line inside it, and must not count as a clear check (196 witness).
+ */
+export const isRangeAnswer = (body: string): boolean => {
+  const lines = body
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  return lines.length > 0 && lines.every((line) => RANGE_LINE.test(line));
+};
+
 /**
  * The count the range's answer gives a suffix: lines of `SUFFIX:COUNT`. Padding lines (count 0)
  * and a suffix that isn't there are 0.
@@ -70,7 +86,9 @@ export const pwnedRangeCheck =
         signal: AbortSignal.timeout(options.timeoutMs ?? BREACH_CHECK_TIMEOUT_MS),
       });
       if (response.status !== 200) return fail(`status_${response.status}`);
-      return countInRange(await response.text(), suffix) > 0 ? "found" : "clear";
+      const body = await response.text();
+      if (!isRangeAnswer(body)) return fail("not_a_range");
+      return countInRange(body, suffix) > 0 ? "found" : "clear";
     } catch (error) {
       return fail(
         error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")

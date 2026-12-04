@@ -815,6 +815,10 @@ export const kyselyIdentityRepository = (
       return row !== undefined;
     },
 
+    async deleteSession(sessionId) {
+      await db.deleteFrom("session").where("id", "=", sessionId).execute();
+    },
+
     async deleteSessions(userId) {
       const result = await db
         .deleteFrom("session")

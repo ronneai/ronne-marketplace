@@ -159,6 +159,8 @@ export interface IdentityRepository {
   countSessions(userId: string): Promise<number>;
   /** Returns how many sessions ended. */
   deleteSessions(userId: string): Promise<number>;
+  /** Ends one session, by its id; the person's others stay (196). */
+  deleteSession(sessionId: string): Promise<void>;
   /**
    * Revokes the user's active tokens and withdraws their approved, unused device sign-ins (107,
    * 162), so none can make a token afterwards. Returns how many active tokens were revoked.

@@ -18,7 +18,7 @@
     "intro": "Ao alterar a senha, os outros navegadores e dispositivos são desconectados.",
     "current": "Senha atual",
     "next": "Nova senha",
-    "nextHint": "De 12 a 128 caracteres.",
+    "nextHint": "De 12 a 128 caracteres, e não uma senha comum ou vazada.",
     "confirm": "Confirmar a nova senha",
     "revokeTokens": "Revogar também meus tokens de acesso",
     "revokeTokensHint": "O rmk e o servidor MCP param até você criar um novo token. Desmarque só se tiver certeza de que nenhum token foi levado.",

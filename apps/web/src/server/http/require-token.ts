@@ -79,7 +79,7 @@ export const requireToken = async (
     return {
       ok: false,
       response: changeRequiredResponse(
-        "Choose your own password in the web app first: sign in there and you are taken to it.",
+        "Choose a new password in the web app first: sign in there and you are taken to it.",
       ),
     };
   return { ok: true, auth: result.value };

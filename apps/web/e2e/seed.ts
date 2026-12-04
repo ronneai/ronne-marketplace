@@ -29,6 +29,7 @@ import {
   E2E_ITEM_MOVE,
   E2E_JOIN,
   E2E_JOIN_MODERATORS,
+  E2E_LISTED_PASSWORD,
   E2E_LONG_SCOPE,
   E2E_MODERATORS,
   E2E_MOVE,
@@ -58,6 +59,8 @@ if (!url) throw new Error("DATABASE_URL is required");
 const { db, dialect } = createDb(url);
 const repo = kyselyIdentityRepository(db, dialect);
 const passwordHash = await argon2PasswordHasher.hash(E2E_PASSWORD);
+// Set straight in the database, as before 196: no form would take it now.
+const listedHash = await argon2PasswordHasher.hash(E2E_LISTED_PASSWORD);
 const ids: Partial<Record<keyof typeof E2E_USERS, string>> = {};
 for (const [key, email] of Object.entries(E2E_USERS) as [keyof typeof E2E_USERS, string][]) {
   if (key === "root") continue;
@@ -69,7 +72,7 @@ for (const [key, email] of Object.entries(E2E_USERS) as [keyof typeof E2E_USERS,
       createdVia: "root",
       // Moderators of global, as every moderator was before workspaces (091).
       globalRole: E2E_MODERATORS.includes(key) ? "moderator" : "user",
-      passwordHash,
+      passwordHash: key === "breachedPassword" ? listedHash : passwordHash,
     },
     new Date(),
   );

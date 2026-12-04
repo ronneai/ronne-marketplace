@@ -114,7 +114,7 @@
       "generate": "Gerar uma (20 caracteres)",
       "type": "Digitar uma",
       "new": "Nova senha",
-      "length": "De 12 a 128 caracteres."
+      "length": "De 12 a 128 caracteres, e não uma senha comum ou vazada."
     },
     "oneTime": {
       "title": "Mostrada uma só vez",

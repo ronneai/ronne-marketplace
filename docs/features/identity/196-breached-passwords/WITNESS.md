@@ -55,3 +55,62 @@ Witnessed: 2026-12-04 17:40 EST, by a probe re-run. Commit: 6361f477 + working t
 | 16 | The call sites behave the same on PostgreSQL, MySQL and MariaDB | no | confirmed | `pnpm test:db:up`, then `pnpm test:db:{postgres,mysql,mariadb} --` the 11 changed db test files (the 8 above, plus `0055_password_checks`, `breached-sign-in`, `install`) → 206 passed on each |
 
 **Overall:** met: every finding of the pass above is fixed, and the servers agree.
+
+## Task 6 — The check at sign-in
+
+Witnessed: 2026-12-04 17:29 EST, by a fresh agent (adversarial). Commit: 2decdf4e + working tree. Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Migration 0055 adds `password_checks` (`user_id` PK, FK cascade, `checked_at`) and a nullable `user.password_change_reason` | no | confirmed | `vitest run --project db …/0055_password_checks.db.test.ts` with the task's other files → 44 passed; `0055_password_checks.ts:36-48`: PK, `onDelete("cascade")`, `t.string(16)` nullable, `hasColumn` guard |
+| 2 | Web sign-in with a right listed password holds the account with reason `breached`, and the session lands on the hold | no | confirmed | `actions/breached-sign-in.db.test.ts` passes; removing the `signInCheck` call in `services/session.ts` → 6 tests fail; probe P7: fullwidth `Ｐａｓｓｗｏｒｄ１２３４` held too |
+| 3 | `POST /api/v1/auth/token` holds the same way; the token is refused (403 `password_change_required`) but for `/me` | no | confirmed | Removing the call in `token-exchange.ts:167` fails "holds an rmk login too…"; `authenticateToken` → `passwordChangeRequired: true`; `require-token.ts:79`; probe P10: two-factor account via the API held, then `two_factor_required` |
+| 4 | The check runs only after a right password | no | confirmed | `session.ts:174` and `token-exchange.ts:153` return before it; probe P4: `Password12345`, `password1234` → nothing held, no event |
+| 5 | Order against approval pending (190), root only (106), disabled (103) and two-factor (105), on web and API | no | confirmed | Probes P2 and P3: approval pending, disabled and root only → refused on both paths, nothing held, no event; two-factor held before the second step on both |
+| 6 | Have I Been Pwned is asked at most once a day per account | no | confirmed | `breached-sign-in.ts:56`; mutations `if (true)` → 2 tests fail, `>=` → `>` → 1 fails; 1 fetch for 2 sign-ins, URL only the 5-character prefix |
+| 7 | `password_checks` is cleared on every password change and on erasure, and tested | no | partly | Code clears it in `setPassword`, Better Auth's change and erasure; probes P5, P6 confirm. With both deletes removed, the task's tests and `erased-user.db.test.ts` still pass (58 passed): no test covers change or erasure |
+| 8 | Only a clear range answer is recorded; a failure isn't (fail open) | no | partly | Throw and 500 → sign-in goes on, no row, `lastFailedAt` set. Probe P9: a 200 with `<html>captive portal</html>` → a `password_checks` row written (`breach-check.ts:73`), so the range check is skipped for 24 h |
+| 9 | One `password_found_breached` notice and one `user.password_found_breached` event, never carrying the password | no | confirmed | `security-notices.db.test.ts` 196 case: one notice in French, body without `Password1234`; metadata only `{ source }` |
+| 10 | Concurrent sign-ins send one notice and record one event | no | confirmed | Probe P1: 3 web and 2 API sign-ins at once → all ok, 1 event, 1 outbox row; `holdForBreach` is a conditional UPDATE |
+| 11 | Root's hold (128) keeps its reason; clearing works | no | confirmed | Probe P11: held by root → listed sign-in keeps `root`, no event; a pre-196 hold reads as `root` |
+| 12 | The hold page says why, in all three languages | no | confirmed | `account/password/page.tsx` picks `password.requiredBreached`; mutating the check fails the page test; en, pt, fr keys present |
+| 13 | A failure inside the check doesn't break sign-in | no | partly | Probe P8: range check on, `password_checks` dropped → `signIn` throws and leaves 1 session row (no cookie handed out) |
+| 14 | SSO and device-flow sign-ins aren't checked; Better Auth's own `/sign-in/email` can't bypass it | no | confirmed | Called only from `session.ts` `signIn` and `token-exchange.ts`; `auth-http.ts:16` answers 404 for paths not in `HTTP_ENDPOINTS` |
+| 15 | No read inside the transaction hangs SQLite's single connection | no | confirmed | Reads and the range call precede `repo.transaction`; P1's concurrent run finished in about 0.1 s |
+| 16 | The same on PostgreSQL, MySQL and MariaDB | no | can't check here | Told not to start database servers |
+| 17 | An end-to-end test signs in with a listed password and is made to change it | no | can't check here | Read `e2e/password-change.e2e.ts`'s 196 test; told not to run Playwright |
+
+**Overall:** not met: no test covers the clearing on change and erasure, a 200 that isn't an answer is recorded as clear, a failing check leaves a session row, and the servers and the end-to-end run weren't checked here.
+
+### Re-check of rows 7, 16 and 17
+
+Witnessed: 2026-12-04 17:55 EST, by a probe re-run. Commit: 2decdf4e + working tree. Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 7 | `password_checks` is cleared on every password change and on erasure, and tested | no | confirmed | New tests in `actions/breached-sign-in.db.test.ts` (Change password through Better Auth, `adminEraseUser`) → 11 passed; commenting out the delete in `better-auth-change-password.ts` → 1 fails, in `kysely-erase-repository.ts` → 1 fails; probes P5, P6 pass |
+| 16 | The same on PostgreSQL, MySQL and MariaDB | no | confirmed | `pnpm test:db:{postgres,mysql,mariadb} --` the task's 8 files (`breached-sign-in` ×2, `security-notices`, `settings/breach-check`, `session`, `password-policy`, `two-factor-sign-in`, `api-v1`) → 117 passed on each; after the fixes, `breached-sign-in`, `session`, `api-v1`, `require-token` → 56 passed on each |
+| 17 | An end-to-end test signs in with a listed password and is made to change it | no | confirmed | `pnpm exec next build`, then `pnpm exec playwright test e2e/password-change.e2e.ts --project chromium` → 4 passed, the 196 test among them |
+
+**Overall:** met: the clearing is tested, and the servers and the end-to-end run agree.
+
+### Re-check of rows 8 and 13
+
+Witnessed: 2026-12-04 17:38 EST, by a fresh agent (adversarial). Commit: 2decdf4e + working tree. Machine: macOS (Darwin 27.2.0), Node v24.0.0 (SQLite only).
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | Only a clear range answer is recorded; a failure isn't (fail open) | no | partly | Probe `w8.test.ts`: captive-portal HTML, JSON, empty, 204, a redirect and a 50 MB body → `unavailable`; CRLF, lower-case hex and a padded answer → `clear`; a hit → `found`. But `<html>\n<35 hex>:5\n</html>` and a 5 MB count on a valid line → `clear`: `isRangeAnswer` needs only one matching line |
+| 13 | A failure inside the check fails the sign-in like a database error and leaves no session behind | no | confirmed | `breached-sign-in.db.test.ts` + probe `w13.db.test.ts` → 15 passed; only the new session ends (`deleteSession`); two-factor with the write failing → rejected, 0 sessions; `exchangePassword` with the write failing → rejected, 0 tokens; settings read failing → rejected, 0 sessions; range fetch throwing → fail open, signed in |
+
+**Overall:** not met: a body with one valid-looking line among junk is still recorded as clear.
+
+### Re-check of row 8
+
+Witnessed: 2026-12-04 17:45 EST, by a fresh agent (adversarial). Commit: 2decdf4e + working tree. Machine: macOS (Darwin 27.2.0), Node 26.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | Only a clear range answer is recorded; a failure isn't (fail open) | no | confirmed | `w8.test.ts` with the current `breach-check.ts`: 204, portal page, JSON, empty, one valid line among junk, a redirect, a huge body, a huge line, an HTML line with a colon → `unavailable`; CRLF and lower-case hex answers → `clear`; hits → `found`. `isRangeAnswer` (`breach-check.ts:36-42`) needs every non-empty line to match; `breach-check.test.ts` → 11 passed; `breached-sign-in.db.test.ts` → 12 passed |
+
+**Overall:** met: a non-answer can't count as clear, and real answers still do.

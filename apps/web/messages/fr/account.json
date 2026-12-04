@@ -18,7 +18,7 @@
     "intro": "Les autres navigateurs et appareils sont déconnectés lorsqu’il change.",
     "current": "Mot de passe actuel",
     "next": "Nouveau mot de passe",
-    "nextHint": "De 12 à 128 caractères.",
+    "nextHint": "De 12 à 128 caractères, et pas un mot de passe courant ou divulgué.",
     "confirm": "Confirmer le nouveau mot de passe",
     "revokeTokens": "Révoquer aussi mes jetons d’accès",
     "revokeTokensHint": "rmk et le serveur MCP s’arrêtent jusqu’à ce que vous créiez un nouveau jeton. Décochez seulement si vous savez qu’aucun jeton n’a été pris.",

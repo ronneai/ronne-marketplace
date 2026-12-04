@@ -9,7 +9,7 @@ import type { Instance } from "./harness";
 import { openUser } from "./helpers";
 import { recordSecret } from "./secrets";
 import { toastWith } from "./toast";
-import { E2E_PASSWORD, E2E_USERS } from "./users";
+import { E2E_LISTED_PASSWORD, E2E_PASSWORD, E2E_USERS } from "./users";
 
 // Feature 128 on the desktop: someone root asked to choose a new password is held on the change page
 // whatever they open, comes back to what they asked for (the rmk login code included), is taken to
@@ -176,4 +176,26 @@ test("root asks, stops asking, and a new account can be left alone", async ({ br
   const created = root.getByText(/Created Left Alone as user/).first();
   await expect(created).toBeVisible();
   await expect(created).not.toContainText("asking for a new password");
+});
+
+test("a password on the blocklist is found at sign-in, and must be replaced by one that isn't (196)", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await signIn(page, E2E_USERS.breachedPassword, E2E_LISTED_PASSWORD);
+  await expect(page).toHaveURL(/\/account\/password/);
+  await expect(page.getByText("Choose a new password to continue")).toBeVisible();
+  await expect(
+    page.getByText("Your password appears in a list of breached or common passwords"),
+  ).toBeVisible();
+  await page.goto("/catalogue");
+  await expect(page).toHaveURL(/\/account\/password\?next=%2Fcatalogue/);
+
+  // Another listed one is refused, with the reason, and the person stays held.
+  await changePassword(page, E2E_LISTED_PASSWORD, "qwertyuiopasdf");
+  await expect(page.getByText(/too common or appears in known data breaches/)).toBeVisible();
+  await expect(page).toHaveURL(/\/account\/password/);
+
+  await changePassword(page, E2E_LISTED_PASSWORD, "a fresh e2e passphrase nobody else uses");
+  await expect(page).toHaveURL(/\/catalogue/);
 });

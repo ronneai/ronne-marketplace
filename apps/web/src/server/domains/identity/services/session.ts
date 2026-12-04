@@ -8,6 +8,7 @@ import { requirePermission } from "../models/permissions";
 import { type CurrentUser, normalizeEmail } from "../models/user";
 import type { IdentityRepository } from "../repositories/identity-repository";
 import type { SessionStore } from "../repositories/session-store";
+import type { SignInPasswordCheck } from "./breached-sign-in";
 import { offlinePasswordChecker, type PasswordChecker } from "./password-check";
 
 export type SessionDeps = {
@@ -18,6 +19,11 @@ export type SessionDeps = {
   passwordPolicy?: () => Promise<"everyone" | "root_only">;
   /** The rule for a new password (196): the offline blocklist when left out. */
   checkPassword?: PasswordChecker;
+  /**
+   * The blocklist at sign-in (196), after a right password: a listed one holds the account until
+   * it's replaced. Nothing is checked when left out.
+   */
+  signInCheck?: SignInPasswordCheck;
   now?: () => Date;
 };
 
@@ -48,6 +54,18 @@ export const passwordChangeRequired = async (
 ): Promise<boolean> => {
   const session = await deps.sessions.currentSession(headers);
   return session ? deps.repo.passwordChangeRequired(session.userId) : false;
+};
+
+/**
+ * Why the request's signed-in person is held (128, 196): `root` asked for it, or their password
+ * was `breached`; null when they aren't held, or nobody is signed in.
+ */
+export const passwordChangeReason = async (
+  deps: SessionDeps,
+  headers: Headers,
+): Promise<"root" | "breached" | null> => {
+  const session = await deps.sessions.currentSession(headers);
+  return session ? deps.repo.passwordChangeReason(session.userId) : null;
 };
 
 export type SignInInput = { email: string; password: string; rememberMe: boolean };
@@ -162,10 +180,23 @@ export const signIn = async (
   }
   // Waiting for a root's approval (190): said only now that the password was right, so it tells
   // nothing to someone guessing. The session Better Auth just opened ends at once.
-  if ((await deps.repo.findCredentialByEmail(email))?.approvalPending) {
+  const credential = await deps.repo.findCredentialByEmail(email);
+  if (credential?.approvalPending) {
     if ("session" in result) await deps.repo.deleteSessions(result.session.userId);
     await failed("approval_pending");
     return { ok: false, error: "approval_pending" };
+  }
+  // A right password on the blocklist (196): the account is held (128's hold) before the second
+  // step or the session is handed out, so it must be replaced first either way.
+  // If the check itself fails (the database, say), the sign-in fails as any database error does:
+  // the session Better Auth just opened ends with it, so no row outlives the failure.
+  if (credential && deps.signInCheck) {
+    try {
+      await deps.signInCheck(credential.user, input.password, context.ip);
+    } catch (error) {
+      if ("session" in result) await deps.repo.deleteSession(result.session.sessionId);
+      throw error;
+    }
   }
   if ("challenge" in result) return { ok: true, headers: result.headers, twoFactor: true };
   await deps.repo.recordAudit(

@@ -126,9 +126,19 @@ breach and that he should change it anywhere else he used it.
   list with too few entries to be the real one makes the server refuse to start, naming the file. A
   password check must not be skipped silently.
 - **Have I Been Pwned is slow or blocked by a firewall**: each check waits at most 3 seconds, then
-  the offline check alone decides; the status line shows it.
+  the offline check alone decides; the status line shows it. A 200 whose body has no
+  `SUFFIX:COUNT` line (a captive portal's or a proxy's page) is a failure too (`not_a_range`), never
+  a clear answer: nothing is recorded in `password_checks`.
+- **The check at sign-in fails** (a database error): the sign-in fails as any database error does,
+  and the session Better Auth opened for it ends; the person's other sessions stay. It never lets a
+  sign-in through unchecked.
+- **Invisible characters and spaces**: a typed password is compared without format characters
+  (`\p{Cf}`, such as a zero-width space or a soft hyphen) and spaces at its ends, so they can't slip
+  a listed password past the list.
 - **An instance with no internet access**: leave the setting off; the offline check works.
-- **A password with non-Latin characters**: compared after NFKC, as the length rule counts.
+- **A password with non-Latin characters**: compared after NFKC, as the length rule counts. A
+  name's combining marks (Devanagari vowel signs, the dot of a lower-cased `İ`) stay part of its
+  words. Accents aren't folded: `JoseJose2024` passes for José.
 - **Root's terminal commands** (`reset-root-password`, the terminal setup) and the web setup's
   root account use only the offline check: settings may not be readable yet (no root has turned
   anything on before the first root exists), and the terminal has no setting of its own.
@@ -154,25 +164,26 @@ breach and that he should change it anywhere else he used it.
 - **Your account** (`account#signing-in`): which passwords are refused, and why a password may have
   to be changed at sign-in.
 - **Authentication** (`authentication#overview`): the setting, what it sends, and failing open.
-- **Privacy**: a new section, `privacy#outbound`, listing what Ronne sends to outside services
-  (this check; later ones add to it). New section id, so `topics.ts` changes here and in ronne-web.
+- **Privacy**: a new section, `privacy#outbound`, listing what Ronne sends to outside services:
+  this check, and the ones already there (the update check, email, identity providers, the security
+  scan's semantic analysis, an external search engine, git repositories, metrics and traces). New section id, so `topics.ts` changes here and in ronne-web.
 - **Security** (`security#security`): the password rules, now with the blocklist.
 - **Helpers**: the password fields' hint names the rule; the setting's helper.
 
 ## Acceptance criteria
 
-- [ ] Every place listed in Scope refuses a listed password, a context word and a repeat or run, with
+- [x] Every place listed in Scope refuses a listed password, a context word and a repeat or run, with
   the message in all three languages; generated passwords are not checked.
-- [ ] The list file is built by a script from a pinned SecLists commit, filtered to 12–128 characters,
+- [x] The list file is built by a script from a pinned SecLists commit, filtered to 12–128 characters,
   under 2 MB, credited in the shipped `THIRD_PARTY_NOTICES`, and the server doesn't build or start
   without it.
-- [ ] With the setting on, a known breached password is refused through the range API with
+- [x] With the setting on, a known breached password is refused through the range API with
   `Add-Padding: true` and only the prefix sent (tested against a stub); a timeout falls back to the
   offline check and shows on the tab.
-- [ ] A listed password at sign-in, or one the range API finds (at most once a day), sets the hold
+- [x] A listed password at sign-in, or one the range API finds (at most once a day), sets the hold
   with reason `breached`, sends the notice and is audited; the API refuses the token while held.
-- [ ] `password_checks` is cleared on a password change and deleted on erasure.
-- [ ] The Documentation and helpers say what the feature does.
+- [x] `password_checks` is cleared on a password change and deleted on erasure.
+- [x] The Documentation and helpers say what the feature does.
 
 ## Decisions
 

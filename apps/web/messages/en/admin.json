@@ -114,7 +114,7 @@
       "generate": "Generate one (20 characters)",
       "type": "Type one",
       "new": "New password",
-      "length": "12 to 128 characters."
+      "length": "12 to 128 characters, and not a common or breached password."
     },
     "oneTime": {
       "title": "Shown once",

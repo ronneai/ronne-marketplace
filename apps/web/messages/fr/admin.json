@@ -114,7 +114,7 @@
       "generate": "En générer un (20 caractères)",
       "type": "En saisir un",
       "new": "Nouveau mot de passe",
-      "length": "De 12 à 128 caractères."
+      "length": "De 12 à 128 caractères, et pas un mot de passe courant ou divulgué."
     },
     "oneTime": {
       "title": "Affiché une seule fois",

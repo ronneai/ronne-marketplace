@@ -18,7 +18,7 @@
     "intro": "Other browsers and devices are signed out when it changes.",
     "current": "Current password",
     "next": "New password",
-    "nextHint": "12 to 128 characters.",
+    "nextHint": "12 to 128 characters, and not a common or breached password.",
     "confirm": "Confirm new password",
     "revokeTokens": "Also revoke my access tokens",
     "revokeTokensHint": "rmk and the MCP server stop until you make a new token. Untick it only if you know no token was taken.",

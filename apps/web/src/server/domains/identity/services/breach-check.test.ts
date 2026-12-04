@@ -61,6 +61,27 @@ describe("Have I Been Pwned's range check (196)", () => {
     ).toBe("clear");
   });
 
+  it("fails open on a 200 that isn't a range's answer (a captive portal, a proxy's page)", async () => {
+    const failures: string[] = [];
+    const line = `${"A".repeat(35)}:5`;
+    for (const body of [
+      "<html>captive portal</html>",
+      "",
+      "OK",
+      "ABC:1\nnot hex at all",
+      `<html>\n${line}\n</html>`,
+      `${"A".repeat(35)}:${"9".repeat(5000)}`,
+    ])
+      expect(
+        await pwnedRangeCheck({
+          fetch: answer(200, body),
+          onFailure: (r) => void failures.push(r),
+        })(CANDIDATE),
+        body,
+      ).toBe("unavailable");
+    expect(failures).toEqual(Array(6).fill("not_a_range"));
+  });
+
   it("fails open on an error, a status other than 200 and a timeout, and says why", async () => {
     const failures: string[] = [];
     const onFailure = (reason: string) => {

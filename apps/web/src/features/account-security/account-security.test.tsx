@@ -20,7 +20,9 @@ const userData = vi.hoisted(() => ({
   myLastExport: vi.fn(async (): Promise<Date | null> => null),
 }));
 vi.mock("@/server/domains/identity/actions/user-data", () => userData);
-const session = vi.hoisted(() => ({ passwordChangeRequired: vi.fn(async () => false) }));
+const session = vi.hoisted(() => ({
+  passwordChangeReason: vi.fn(async (): Promise<"root" | "breached" | null> => null),
+}));
 vi.mock("@/server/domains/identity/actions/session", () => session);
 vi.mock("@/server/http/request-headers", () => ({ requestHeaders: async () => new Headers() }));
 vi.mock("next/navigation", () => ({
@@ -216,7 +218,7 @@ describe("/account/security", () => {
   });
 
   it("says why, shows only the form and keeps where they were going, for someone who must change it (128)", async () => {
-    session.passwordChangeRequired.mockResolvedValueOnce(true);
+    session.passwordChangeReason.mockResolvedValueOnce("root");
     const html = renderToStaticMarkup(
       await ChangePasswordPage({ searchParams: Promise.resolve({ next: "/items?q=a" }) }),
     );
@@ -225,12 +227,22 @@ describe("/account/security", () => {
     expect(html).not.toContain('aria-label="Account"');
     expect(html).not.toContain(">Your data</h2>");
     // A next that isn't a page of this site is dropped.
-    session.passwordChangeRequired.mockResolvedValueOnce(true);
+    session.passwordChangeReason.mockResolvedValueOnce("root");
     const off = renderToStaticMarkup(
       await ChangePasswordPage({ searchParams: Promise.resolve({ next: "//evil.test" }) }),
     );
     expect(off).toContain('name="returnTo" value="/"');
     expect(off).not.toContain("evil.test");
+  });
+
+  it("says the password was found on the blocklist, when that's why (196)", async () => {
+    session.passwordChangeReason.mockResolvedValueOnce("breached");
+    const html = renderToStaticMarkup(
+      await ChangePasswordPage({ searchParams: Promise.resolve({}) }),
+    );
+    expect(html).toContain("Your password appears in a list of breached or common passwords");
+    expect(html).not.toContain("An administrator set the password");
+    expect(html).not.toContain('aria-label="Account"');
   });
 
   it("shows when the data was last downloaded (104)", async () => {
