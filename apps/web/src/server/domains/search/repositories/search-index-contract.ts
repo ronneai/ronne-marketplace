@@ -71,10 +71,19 @@ export const searchIndexContract = (engine: string, options: ContractOptions): v
       await index.remove(["b"]);
       const one = await index.stats();
       expect(one.documents).toBe(1);
-      if (two.bytes !== null && one.bytes !== null && empty.bytes !== null) {
+      for (const { bytes } of [empty, two, one])
+        if (bytes !== null) expect(bytes).toBeGreaterThanOrEqual(0);
+      // The text this process holds moves with each write; an engine's store size (206, 207)
+      // changes only as it writes its segments, so it is only checked not to be negative.
+      if (
+        index.kind === "process" &&
+        two.bytes !== null &&
+        one.bytes !== null &&
+        empty.bytes !== null
+      ) {
         expect(two.bytes).toBeGreaterThan(empty.bytes);
-        expect(one.bytes).toBeLessThan(two.bytes + 100);
         expect(one.bytes).toBeGreaterThan(0);
+        expect(one.bytes).toBeLessThan(two.bytes + 100);
       }
     });
 

@@ -30,17 +30,28 @@ engine's (142, 144).
 - **The index, created by Ronne** when 205 saves: one index named as 205 says, its settings marking
   it Ronne's (`_meta`: the instance id and the mapping's version), and a mapping that matches the
   built-in engine:
-  - an analyzer with the standard tokenizer, `lowercase` and `asciifolding`, and no stemmer, for
+  - an analyzer splitting words as the built-in engine and 144's snippets do (a `pattern`
+    tokenizer on white space, Unicode separators and punctuation, not the standard tokenizer,
+    which keeps `k8s.io` or `a_b` whole), then `lowercase` and `asciifolding`, and no stemmer, for
     `name`, `aliases`, `keywords`, `description` and `contents` (144);
-  - `workspace`, `personal_owner` and `type` as `keyword`;
-  - the fingerprint (142) stored, not indexed.
-- **Searching:** a `bool` query whose `must` is a `multi_match` of type `bool_prefix` (the last word
-  by its start) over the fields boosted as 142 ranks them, `fuzziness: "AUTO:5,1000"` (one typo
-  from five letters), the operator `and`; `filter` on the allowed workspaces (`terms`), the
-  workspace and the types; `size` 1,000; `highlight` on `contents` for 144's snippets (160
-  characters, one fragment per file match), turned into 144's `{ path, snippet }`.
-- **Updating:** the `_bulk` API for 205's batches (index and delete by item id), with
-  `refresh=wait_for` on the last batch so a search after an update finds it.
+  - `id`, `workspace` and `type` as `keyword` (the workspace filter covers personal workspaces:
+    there is no separate owner field);
+  - the fingerprint (142) kept, not searched; `contents` stored for highlighting and kept out of
+    `_source`;
+  - `dynamic: strict`, so nothing else lands in it.
+- **Searching** (Claude, task 2: a `multi_match` with the operator `and` needs every word in the
+  same field, where the built-in engine needs each word in some field): a `bool` query with one
+  `must` clause per word, each a `should` over the fields boosted as 142 ranks them: a `match` with
+  `fuzziness: "AUTO:5,1000"` (one typo from five letters, a transposition counting as two, as the
+  built-in engine counts) and, for the last word, a `match_bool_prefix` too (its start). `filter`:
+  the allowed workspaces (`terms`), always sent, and the types. `size` 1,000; `highlight` on every
+  field (with marks from Unicode's private use area) says which fields matched and which words in
+  the files, which Ronne folds into 144's `contentsTerms`; 144's snippets are cut by Ronne, as for
+  the built-in engine. The hits are ranked as the built-in engine ranks them: the best field
+  matched, then the engine's score, then the name.
+- **Updating:** the `_bulk` API for 205's batches (index and delete by item id), each with
+  `refresh=wait_for`, so a search after a write finds it (205's contract); an item that fails
+  fails the batch, a delete of a missing one doesn't.
 - **Authentication:** a username and password (basic) on both; an API key (`Authorization: ApiKey`)
   on Elasticsearch, and on OpenSearch where its security plugin accepts one.
 - **Errors mapped** to 205's kinds: unreachable, timeout, refused credentials, unsupported version,
@@ -61,8 +72,13 @@ engine's (142, 144).
   (BM25), so equal-looking results can order differently; `bool_prefix` reads every word's start
   as well, so a word typed in full is also found as the start of a longer one (as with the
   built-in engine's last word); highlights mark the engine's matches, which may include a fuzzy one.
-- **A mapping that changes in a later Ronne** gets a new version in `_meta`: the adapter builds a new
-  index beside the old one, then swaps (205's build), never editing a mapping in place.
+- **A mapping that changes in a later Ronne** gets a new version in `_meta` and in 205's index key
+  (`mappingVersion`, Claude, task 2): the new key is a switch, so Built-in answers while `ensure`
+  deletes this instance's index with the older mapping and builds it again from nothing; a mapping
+  is never edited in place. An index with a newer mapping than this Ronne knows is not its to
+  write (`foreign_index`).
+- **Size** on the Search tab and the System page is the index's store size (`_stats/store`, the
+  primaries), which changes as the engine writes its segments, not with each item.
 
 ## Edge cases
 

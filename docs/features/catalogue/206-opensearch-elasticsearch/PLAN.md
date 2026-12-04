@@ -14,7 +14,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   releases and record the supported majors in SPEC.md (Elasticsearch in CI is decided: E-17).
   *Done when:* SPEC.md lists the versions.
 
-- [ ] **2. The adapter: index, mapping and marker.**
+- [x] **2. The adapter: index, mapping and marker.**
   Creating the index, `_meta`, refusing one that isn't Ronne's, a new index for a new mapping
   version, the flavour check; 205's port: `ensure`, `drop`, `inspect` (Test connection: the
   version, whether it's supported, whose index), and the index port's `stats` (the items, and the index's store size from

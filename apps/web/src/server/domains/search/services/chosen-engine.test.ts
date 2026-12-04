@@ -46,7 +46,7 @@ describe("connecting to the chosen engine checks its address again (205, witness
   it("gives the connector only the addresses just checked", async () => {
     const { connector, calls } = fakeConnector();
     const chosen = chosenEngine(setup(), {
-      connectors: { opensearch: connector },
+      connectors: { opensearch: { mappingVersion: 1, open: connector } },
       resolve: dnsOf({ "search.example.com": ["93.184.215.14"] }),
     });
     if (chosen.engine === "builtin") throw new Error("expected an external engine");
@@ -70,7 +70,7 @@ describe("connecting to the chosen engine checks its address again (205, witness
   ])("refuses %s, and never calls the connector", async (_, answers) => {
     const { connector } = fakeConnector();
     const chosen = chosenEngine(setup(), {
-      connectors: { opensearch: connector },
+      connectors: { opensearch: { mappingVersion: 1, open: connector } },
       resolve: dnsOf(answers),
     });
     if (chosen.engine === "builtin") throw new Error("expected an external engine");
@@ -84,7 +84,7 @@ describe("connecting to the chosen engine checks its address again (205, witness
     const listed = chosenEngine(
       { ...internal, allowedHosts: new Set(["search.internal"]) },
       {
-        connectors: { opensearch: connector },
+        connectors: { opensearch: { mappingVersion: 1, open: connector } },
         resolve: dnsOf({ "search.internal": ["10.1.2.3"] }),
       },
     );
@@ -92,7 +92,7 @@ describe("connecting to the chosen engine checks its address again (205, witness
     await listed.connect();
     expect(connector).toHaveBeenCalledTimes(1);
     const dropped = chosenEngine(internal, {
-      connectors: { opensearch: connector },
+      connectors: { opensearch: { mappingVersion: 1, open: connector } },
       resolve: dnsOf({ "search.internal": ["10.1.2.3"] }),
     });
     if (dropped.engine === "builtin") throw new Error("expected an external engine");
@@ -105,7 +105,7 @@ describe("connecting to the chosen engine checks its address again (205, witness
     const resolve = dnsOf({ "search.example.com": ["93.184.215.14"] });
     for (const url of ["https://search.example.com/?", "https://u:p@search.example.com", null]) {
       const chosen = chosenEngine(setup({ url }), {
-        connectors: { opensearch: connector },
+        connectors: { opensearch: { mappingVersion: 1, open: connector } },
         resolve,
       });
       if (chosen.engine === "builtin") throw new Error("expected an external engine");
@@ -121,5 +121,19 @@ describe("connecting to the chosen engine checks its address again (205, witness
     expect(
       chosenEngine(setup({ engine: "builtin" }), { connectors: {}, resolve: dnsOf({}) }),
     ).toEqual({ engine: "builtin" });
+  });
+
+  it("keys the index on the connector's mapping version: a new mapping is a new index (206)", () => {
+    const keyOf = (mappingVersion: number) => {
+      const chosen = chosenEngine(setup(), {
+        connectors: { opensearch: { mappingVersion, open: () => ({}) as ExternalSearchIndex } },
+        resolve: dnsOf({}),
+      });
+      if (chosen.engine === "builtin") throw new Error("expected an external engine");
+      return chosen.key;
+    };
+    expect(keyOf(1)).toBe(keyOf(1));
+    expect(keyOf(2)).not.toBe(keyOf(1));
+    expect(keyOf(1).startsWith("ronne-test@")).toBe(true);
   });
 });

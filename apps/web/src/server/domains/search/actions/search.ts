@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { ItemType } from "@ronneai/core";
 import { loadConfig } from "../../../config";
 import { logger } from "../../../log";
@@ -12,9 +12,7 @@ import {
 import { systemResolver } from "../../scans/services/system-resolver";
 import { searchEngineNow } from "../../settings/actions/search-engine";
 import type { SearchEngineSetup } from "../../settings/services/search-engine-setup";
-import { checkSearchAddress } from "../../settings/services/search-engine-setup";
 import type { Viewer } from "../../workspaces/models/viewer";
-import { SearchEngineFailure } from "../models/external-search";
 import type { SearchHit } from "../models/search";
 import { kyselySearchSourceRepository } from "../repositories/kysely-search-source-repository";
 import { kyselySearchStateRepository } from "../repositories/kysely-search-state-repository";

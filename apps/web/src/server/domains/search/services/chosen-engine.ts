@@ -23,8 +23,10 @@ export type ChosenEngineDeps = {
 export const chosenEngine = (setup: SearchEngineSetup, deps: ChosenEngineDeps): ChosenEngine => {
   if (setup.engine === "builtin") return { engine: "builtin" };
   const engine = setup.engine;
+  // The mapping's version too: a connector's new mapping is a new index to build (206).
+  const mapping = deps.connectors[engine]?.mappingVersion ?? 0;
   const where = createHash("sha256")
-    .update(`${engine} ${setup.url ?? ""}`)
+    .update(`${engine} ${setup.url ?? ""}${mapping ? ` m${mapping}` : ""}`)
     .digest("base64url")
     .slice(0, 12);
   return {
@@ -40,7 +42,7 @@ export const chosenEngine = (setup: SearchEngineSetup, deps: ChosenEngineDeps): 
       }).catch(() => {
         throw new SearchEngineFailure("not_allowed");
       });
-      return connector({
+      return connector.open({
         url: checked.url,
         addresses: checked.addresses,
         indexName: setup.indexName,

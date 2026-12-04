@@ -4,10 +4,10 @@ import { E2E_PASSWORD, E2E_USERS } from "./users";
 
 /**
  * Admin › Settings › Search (205): root chooses OpenSearch at an address on this machine (the
- * harness allows 127.0.0.1 in RONNE_SEARCH_HTTP_HOSTS), confirms the copy, and sees the build
- * waiting with the built-in engine answering; Test connection says no connector exists yet (206
- * adds it, and a fake engine to switch to); then Built-in again, at once. Searches never stop
- * meanwhile: Built-in answers them throughout.
+ * harness allows 127.0.0.1 in RONNE_SEARCH_HTTP_HOSTS) where nothing listens, confirms the copy,
+ * and sees the build waiting with the built-in engine answering; Test connection says the engine
+ * couldn't be reached; then Built-in again, at once. Searches never stop meanwhile: Built-in
+ * answers them throughout.
  */
 const signIn = async (page: Page) => {
   await page.goto("/sign-in");
@@ -37,7 +37,9 @@ test("root chooses an external engine, confirms, tests it, and goes back to Buil
   await expect(page.getByText("Building the OpenSearch index")).toBeVisible();
   await expect(page.getByText("Searches are answered by: Built-in.")).toBeVisible();
   await page.getByRole("button", { name: "Test connection" }).click();
-  await expect(page.getByText("Ronne has no connector for this engine yet")).toBeVisible();
+  await expect(
+    page.getByText("The test didn't reach the engine: the engine couldn't be reached."),
+  ).toBeVisible();
 
   // The catalogue still searches meanwhile.
   await page.goto("/catalogue?q=e2e");
