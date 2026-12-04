@@ -11,6 +11,13 @@ import {
 import type { SearchSourceRepository } from "../repositories/search-source-repository";
 import type { SearchViewRepository } from "../repositories/search-view-repository";
 import { buildSearchIndex, updateSearchIndex } from "./search-index";
+import {
+  answersFromExternal,
+  guardedExternal,
+  keepSharedCurrent,
+  SearchFallsBackToLike,
+  type SharedSearchDeps,
+} from "./shared-search";
 import { snippetOf } from "./snippet";
 
 /** The longest query, as the read API and the catalogue's field take it (`api-query.ts`). */
@@ -43,6 +50,8 @@ export type SearchDeps = {
   createIndex: () => SearchIndex;
   log: Logger;
   now: () => number;
+  /** The external engine root may choose (205); without it, the built-in engine alone (142). */
+  external?: SharedSearchDeps;
 };
 
 const sameRevision = (a: CatalogueRevision | null, b: CatalogueRevision | null) =>
@@ -121,6 +130,69 @@ export type ItemSearch = {
   types?: readonly ItemType[];
 };
 
+/** Brings the built-in index up to date in the background; a revision unreadable waits a minute. */
+const keepBuiltin = async (deps: SearchDeps): Promise<void> => {
+  try {
+    await keepSearchCurrent(deps);
+  } catch (error) {
+    // The revision couldn't be read: answer from the index as it is, and wait a minute before
+    // trying again, so a database that's down logs once a minute, not once a search.
+    deps.state.failedAt = deps.now();
+    deps.log.event("search.update_failed", { err: error, built: deps.state.index !== null });
+  }
+};
+
+type Answering = { index: SearchIndex; revision: CatalogueRevision };
+
+const builtinAnswering = (deps: SearchDeps): Answering | null => {
+  const { index, revision } = deps.state;
+  return index && revision ? { index, revision } : null;
+};
+
+/**
+ * The index that answers now (205): the external one once it's built for the engine chosen, the
+ * built-in one otherwise (kept beside it as the fallback unless `RONNE_SEARCH_BUILTIN_FALLBACK=off`),
+ * null for `LIKE`. Starts what needs doing in the background, never waiting for it.
+ */
+const answeringIndex = async (deps: SearchDeps): Promise<Answering | null> => {
+  const ext = deps.external;
+  if (!ext) {
+    await keepBuiltin(deps);
+    return builtinAnswering(deps);
+  }
+  let read: Awaited<ReturnType<typeof readShared>>;
+  try {
+    read = await readShared(deps, ext);
+  } catch (error) {
+    deps.log.event("search.update_failed", { err: error, built: deps.state.index !== null });
+    return builtinAnswering(deps);
+  }
+  const { chosen, state, current } = read;
+  const external = answersFromExternal(chosen, state);
+  if (!external || ext.builtinFallback) await keepBuiltin(deps);
+  else if (!deps.state.running) {
+    // No fallback kept: the built-in index is let go, for the memory.
+    deps.state.index = null;
+    deps.state.revision = null;
+  }
+  keepSharedCurrent(deps, ext, chosen, state, current);
+  if (external && chosen.engine !== "builtin")
+    return {
+      index: guardedExternal(deps, ext, chosen),
+      revision: { instance: current.instance, revision: state.revision ?? current.revision },
+    };
+  return builtinAnswering(deps);
+};
+
+const readShared = async (deps: SearchDeps, ext: SharedSearchDeps) => {
+  const [chosen, state, current] = await Promise.all([
+    ext.chosen(),
+    ext.stateRepo.read(),
+    deps.source.revision(),
+  ]);
+  return { chosen, state, current };
+};
+
 /** Hits, best first, that the viewer may see now; `building` until the first build ends. */
 export type SearchAnswer =
   | {
@@ -144,26 +216,25 @@ export const searchItems = async (
 ): Promise<SearchAnswer> => {
   const text = query.q.trim();
   if (text.length > SEARCH_QUERY_MAX) throw new InvalidSearchError(SEARCH_QUERY_MAX);
-  try {
-    await keepSearchCurrent(deps);
-  } catch (error) {
-    // The revision couldn't be read: answer from the index as it is, and wait a minute before
-    // trying again, so a database that's down logs once a minute, not once a search.
-    deps.state.failedAt = deps.now();
-    deps.log.event("search.update_failed", { err: error, built: deps.state.index !== null });
-  }
-  const { index, revision } = deps.state;
-  if (!index || !revision) return { status: "building" };
+  const answering = await answeringIndex(deps);
+  if (!answering) return { status: "building" };
+  const { index, revision } = answering;
   const workspaceIds = await view.allowedWorkspaceIds(query.workspace ?? null);
   if (workspaceIds.length === 0 || text === "")
     return { status: "ready", revision, hits: [], capped: false };
-  // One more than the limit, to tell more than `SEARCH_LIMIT` matches from exactly that many.
-  const found = await index.search({
-    text,
-    workspaceIds,
-    types: query.types?.length ? query.types : undefined,
-    limit: SEARCH_LIMIT + 1,
-  });
+  let found: SearchHit[];
+  try {
+    // One more than the limit, to tell more than `SEARCH_LIMIT` matches from exactly that many.
+    found = await index.search({
+      text,
+      workspaceIds,
+      types: query.types?.length ? query.types : undefined,
+      limit: SEARCH_LIMIT + 1,
+    });
+  } catch (error) {
+    if (error instanceof SearchFallsBackToLike) return { status: "building" };
+    throw error;
+  }
   const capped = found.length > SEARCH_LIMIT;
   const hits = found.slice(0, SEARCH_LIMIT);
   if (hits.length === 0) return { status: "ready", revision, hits, capped };
@@ -187,19 +258,25 @@ export const matchedIdsByType = async (
 ): Promise<{ status: "ready"; ids: string[] } | { status: "building" }> => {
   const text = query.q.trim();
   if (text.length > SEARCH_QUERY_MAX) throw new InvalidSearchError(SEARCH_QUERY_MAX);
-  const { index } = deps.state;
-  if (!index) return { status: "building" };
+  const answering = deps.external ? await answeringIndex(deps) : builtinAnswering(deps);
+  if (!answering) return { status: "building" };
+  const { index } = answering;
   const workspaceIds = await view.allowedWorkspaceIds(query.workspace ?? null);
   if (workspaceIds.length === 0 || text === "") return { status: "ready", ids: [] };
   const ids = new Set<string>();
-  for (const type of types)
-    for (const hit of await index.search({
-      text,
-      workspaceIds,
-      types: [type],
-      limit: SEARCH_LIMIT,
-    }))
-      ids.add(hit.id);
+  try {
+    for (const type of types)
+      for (const hit of await index.search({
+        text,
+        workspaceIds,
+        types: [type],
+        limit: SEARCH_LIMIT,
+      }))
+        ids.add(hit.id);
+  } catch (error) {
+    if (error instanceof SearchFallsBackToLike) return { status: "building" };
+    throw error;
+  }
   return { status: "ready", ids: [...ids] };
 };
 

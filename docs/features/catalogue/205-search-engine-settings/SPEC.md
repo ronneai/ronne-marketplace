@@ -48,7 +48,11 @@ three engines are released together, with M22 (owner, 2026-12-02).
     file contents (144), private workspaces' included, are copied to that engine, and whoever runs
     it can read them; root confirms;
   - the new engine's index is built in the background, and the current engine keeps answering
-    until it's complete; then the switch happens, in one step;
+    until it's complete; then the switch happens, in one step. From one external engine or address
+    to another, the built-in engine answers meanwhile: the old one's address and credentials were
+    replaced on Save, so Ronne can no longer reach it (Claude, 2026-12-04). An index is known by its
+    name and a digest of the engine and address, so an index at a new address is built from
+    nothing, never trusted;
   - `settings.search` in the audit log: the engine, the address's host, the index name and
     `credentialsChange` (`set`, `replaced`, `removed`), never the credentials or the full address.
 - **One shared index, one writer.** An external index is shared by every process, so only one
@@ -103,15 +107,18 @@ three engines are released together, with M22 (owner, 2026-12-02).
   `RONNE_SEARCH_BUILTIN_FALLBACK=off`, when it is built first, `LIKE` answering meanwhile). The
   external index is left as it is, and the tab offers **Delete the external index**, which asks
   first.
-- **A process that starts** reads the engine from the settings (or the environment), and while the
-  external engine has never answered it, searches go to the fallback.
+- **A process that starts** reads the engine from the settings (or the environment), at most every
+  5 seconds after that, and asks the external engine once its index is built, falling back as any
+  search does.
 
 ## Edge cases
 
 - **Two instances pointed at the same index name:** the marker holds the instance id; the second is
   refused ("This index belongs to another Ronne").
-- **The external index deleted or emptied from outside:** the next update finds it missing,
-  recreates it and rebuilds it; searches fall back meanwhile.
+- **The external index deleted or emptied from outside:** the lease holder compares every
+  fingerprint after it starts and every 10 minutes, besides each catalogue change, and creates the
+  index again if it's missing, so it refills it; meanwhile searches find less, or fall back while a
+  deleted index answers with an error.
 - **The lease holder dies:** another process takes the lease once `lease_expires_at` passes (30 s) and
   goes on from the revision recorded.
 - **An engine version the connector doesn't support:** Test connection and Save say which versions

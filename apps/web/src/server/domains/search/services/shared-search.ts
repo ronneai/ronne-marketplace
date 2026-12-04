@@ -1,0 +1,316 @@
+import type { CatalogueRevision } from "../../../db/catalogue-revision";
+import {
+  type ExternalSearchIndex,
+  failureKindOf,
+  SearchEngineFailure,
+  type SearchFailureKind,
+} from "../models/external-search";
+import type { SearchHit, SearchIndex, SearchQuery } from "../models/search";
+import { SEARCH_LEASE_MS, type SearchEngine, type SharedIndexState } from "../models/search-state";
+import type { SearchStateRepository } from "../repositories/search-state-repository";
+import type { SearchDeps } from "./search";
+import { updateSearchIndex } from "./search-index";
+
+/** A search the external engine hasn't answered by then is answered by the fallback (205). */
+export const SEARCH_TIMEOUT_MS = 2000;
+/** The holder compares every fingerprint this often, so an index emptied from outside refills. */
+export const SEARCH_RECHECK_MS = 10 * 60_000;
+/** The fallback's warning and recorded error, at most this often per process. */
+export const SEARCH_WARN_EVERY_MS = 60_000;
+/** After a failed update, the next try waits this long (205: credentials refused, once a minute). */
+export const SHARED_RETRY_MS = 60_000;
+/** A process that found the lease held tries again after this long, not on every search. */
+export const SHARED_BUSY_MS = SEARCH_LEASE_MS / 6;
+/** A connection is made again after this long, its address checked again (203's rule). */
+export const SEARCH_RECONNECT_MS = 60_000;
+
+type ExternalEngine = Exclude<SearchEngine, "builtin">;
+
+/**
+ * The engine root (or the environment) chose, as this process reads it (205). `key` names the
+ * index and where it is (its name and a digest of the engine and address), so a moved address is
+ * a new index to build; `connect` checks the address again and gives the connector's index, or
+ * throws `SearchEngineFailure` (`not_allowed`, `no_connector`).
+ */
+export type ChosenEngine =
+  | { engine: "builtin" }
+  | { engine: ExternalEngine; key: string; connect: () => Promise<ExternalSearchIndex> };
+
+/** What this process keeps about the external engine (205). */
+export type SharedSearchState = {
+  /** The update or switch running now; one at a time. */
+  running: Promise<void> | null;
+  failedAt: number | null;
+  /** Until when another process holds the lease, as last seen. */
+  busyUntil: number | null;
+  /**
+   * When this process last compared every fingerprint as the holder; null since it started, so
+   * its first turn compares all (205: a restore leaves the revisions equal and the index old).
+   */
+  checkedAt: number | null;
+  warnedAt: number | null;
+  /** Searches the fallback answered since the process started (for Status). */
+  fallbacks: number;
+  connected: { key: string; index: ExternalSearchIndex; at: number } | null;
+};
+
+export const newSharedSearchState = (): SharedSearchState => ({
+  running: null,
+  failedAt: null,
+  busyUntil: null,
+  checkedAt: null,
+  warnedAt: null,
+  fallbacks: 0,
+  connected: null,
+});
+
+export type SharedSearchDeps = {
+  shared: SharedSearchState;
+  chosen: () => Promise<ChosenEngine>;
+  stateRepo: SearchStateRepository;
+  /** This process's lease holder id: short (`search_state.holder` holds 64 characters). */
+  holder: string;
+  /** False with `RONNE_SEARCH_BUILTIN_FALLBACK=off`: no built-in index beside an external one. */
+  builtinFallback: boolean;
+  timeoutMs?: number;
+};
+
+/** Stopped because root chose another engine meanwhile (205's Cancel): not a failure. */
+class SearchBuildCancelled extends Error {}
+
+/** No fallback index: the caller answers with `LIKE` (142's fallback). */
+export class SearchFallsBackToLike extends Error {}
+
+/** Whether `state` says the chosen external index is built and answering. */
+export const answersFromExternal = (chosen: ChosenEngine, state: SharedIndexState): boolean =>
+  chosen.engine !== "builtin" &&
+  state.engine === chosen.engine &&
+  state.indexName === chosen.key &&
+  state.revision !== null;
+
+/** The connector's index for `chosen`, connected again once a minute (its address re-checked). */
+const connected = async (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+  chosen: Extract<ChosenEngine, { key: string }>,
+): Promise<ExternalSearchIndex> => {
+  const now = deps.now();
+  const kept = ext.shared.connected;
+  if (kept && kept.key === chosen.key && now - kept.at >= 0 && now - kept.at < SEARCH_RECONNECT_MS)
+    return kept.index;
+  const index = await chosen.connect();
+  ext.shared.connected = { key: chosen.key, index, at: now };
+  return index;
+};
+
+/** Rejects with `timeout` past `ms`; a late answer or failure is dropped, never left unhandled. */
+const within = <T>(work: Promise<T>, ms: number): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new SearchEngineFailure("timeout")), ms);
+  });
+  work.catch(() => {});
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+};
+
+/** Counts a fallback, and warns and records its kind at most once a minute (never the query). */
+const noteFallback = (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+  engine: ExternalEngine,
+  kind: SearchFailureKind,
+  to: "builtin" | "like",
+) => {
+  ext.shared.fallbacks += 1;
+  const now = deps.now();
+  const last = ext.shared.warnedAt;
+  if (last !== null && now - last >= 0 && now - last < SEARCH_WARN_EVERY_MS) return;
+  ext.shared.warnedAt = now;
+  deps.log.event("search.fallback", { engine, reason: kind, to });
+  ext.stateRepo.recordError(kind, new Date(now)).catch(() => {});
+};
+
+/**
+ * The external index as searches ask it (205): within the time allowed, else the built-in index
+ * (if this process keeps one) or `SearchFallsBackToLike`. Once it fails, the rest of the request
+ * goes straight to the fallback, so the type counts' searches don't each wait.
+ */
+export const guardedExternal = (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+  chosen: Extract<ChosenEngine, { key: string }>,
+): SearchIndex => {
+  let failed = false;
+  const fallback = (query: SearchQuery): Promise<SearchHit[]> => {
+    const index = ext.builtinFallback ? deps.state.index : null;
+    if (!index) throw new SearchFallsBackToLike();
+    return index.search(query);
+  };
+  const unused = () => Promise.reject(new Error("searches only"));
+  return {
+    kind: "shared",
+    supports: { snippets: false },
+    put: unused,
+    remove: unused,
+    fingerprints: unused,
+    search: async (query) => {
+      if (failed) return fallback(query);
+      try {
+        const index = await connected(deps, ext, chosen);
+        return await within(index.search(query), ext.timeoutMs ?? SEARCH_TIMEOUT_MS);
+      } catch (error) {
+        failed = true;
+        const to = ext.builtinFallback && deps.state.index ? "builtin" : "like";
+        noteFallback(deps, ext, chosen.engine, failureKindOf(error), to);
+        return fallback(query);
+      }
+    },
+  };
+};
+
+type Plan = "none" | "switch_builtin" | "update";
+
+const planOf = (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+  chosen: ChosenEngine,
+  state: SharedIndexState,
+  current: CatalogueRevision,
+): Plan => {
+  if (chosen.engine === "builtin") return state.engine === "builtin" ? "none" : "switch_builtin";
+  const checkedAt = ext.shared.checkedAt;
+  const since = checkedAt === null ? null : deps.now() - checkedAt;
+  return !answersFromExternal(chosen, state) ||
+    state.revision !== current.revision ||
+    since === null ||
+    since < 0 ||
+    since >= SEARCH_RECHECK_MS
+    ? "update"
+    : "none";
+};
+
+/** An index whose writes first renew the lease and check the choice still stands. */
+const leased = (index: ExternalSearchIndex, check: () => Promise<void>): SearchIndex => ({
+  kind: index.kind,
+  supports: index.supports,
+  fingerprints: () => index.fingerprints(),
+  search: (query) => index.search(query),
+  put: async (documents) => {
+    await check();
+    await index.put(documents);
+  },
+  remove: async (ids) => {
+    await check();
+    await index.remove(ids);
+  },
+});
+
+/**
+ * The holder's turn (205): switches back to Built-in, or brings the chosen external index up to
+ * the database (built from nothing the first time; 142's update, in batches, the lease renewed and
+ * the choice checked before each), then records it, which is the switch when it's a new index.
+ */
+const syncShared = async (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+  chosen: ChosenEngine,
+  plan: Exclude<Plan, "none">,
+  current: CatalogueRevision,
+  switching: boolean,
+): Promise<void> => {
+  const { stateRepo: repo, holder } = ext;
+  const at = () => new Date(deps.now());
+  if (!(await repo.takeLease(holder, at()))) {
+    ext.shared.busyUntil = deps.now() + SHARED_BUSY_MS;
+    return;
+  }
+  try {
+    if (plan === "switch_builtin" || chosen.engine === "builtin") {
+      if (
+        await repo.recordIndexed(holder, at(), {
+          engine: "builtin",
+          indexName: null,
+          revision: null,
+        })
+      )
+        deps.log.event("search.switched", { engine: "builtin" });
+      return;
+    }
+    const started = deps.now();
+    const index = await connected(deps, ext, chosen);
+    await index.ensure(current.instance);
+    const check = async () => {
+      if (!(await repo.takeLease(holder, at()))) throw new SearchEngineFailure("lease_lost");
+      const now = await ext.chosen();
+      if (now.engine === "builtin" || now.key !== chosen.key) throw new SearchBuildCancelled();
+    };
+    const update = await updateSearchIndex(deps.source, leased(index, check));
+    await check();
+    const recorded = await repo.recordIndexed(holder, at(), {
+      engine: chosen.engine,
+      indexName: chosen.key,
+      revision: update.revision.revision,
+    });
+    if (!recorded) throw new SearchEngineFailure("lease_lost");
+    ext.shared.checkedAt = deps.now();
+    deps.log.event("search.shared_updated", {
+      engine: chosen.engine,
+      revision: update.revision.revision,
+      changed: update.changed,
+      removed: update.removed,
+      ms: deps.now() - started,
+    });
+    if (switching) deps.log.event("search.switched", { engine: chosen.engine });
+  } catch (error) {
+    if (error instanceof SearchBuildCancelled) {
+      deps.log.event("search.build_cancelled", { engine: chosen.engine });
+      return;
+    }
+    throw error;
+  } finally {
+    await repo.releaseLease(holder).catch(() => {});
+  }
+};
+
+/**
+ * Starts the holder's turn in the background when there's something to do (205), unless one is
+ * running, the last failed less than a minute ago, or another process held the lease a moment
+ * ago. A failure keeps the engine answering as it is, and is recorded by kind for the Search tab.
+ */
+export const keepSharedCurrent = (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+  chosen: ChosenEngine,
+  state: SharedIndexState,
+  current: CatalogueRevision,
+): { running: Promise<void> | null } => {
+  const shared = ext.shared;
+  if (shared.running) return { running: shared.running };
+  const now = deps.now();
+  const waited = (since: number | null, ms: number) =>
+    since === null || now - since < 0 || now - since >= ms;
+  if (!waited(shared.failedAt, SHARED_RETRY_MS)) return { running: null };
+  if (
+    shared.busyUntil !== null &&
+    now < shared.busyUntil &&
+    now >= shared.busyUntil - SHARED_BUSY_MS
+  )
+    return { running: null };
+  const plan = planOf(deps, ext, chosen, state, current);
+  if (plan === "none") return { running: null };
+  const switching = chosen.engine !== "builtin" && !answersFromExternal(chosen, state);
+  shared.running = syncShared(deps, ext, chosen, plan, current, switching)
+    .then(() => {
+      shared.failedAt = null;
+    })
+    .catch((error: unknown) => {
+      const kind = failureKindOf(error);
+      shared.failedAt = deps.now();
+      deps.log.event("search.shared_failed", { engine: chosen.engine, kind });
+      return ext.stateRepo.recordError(kind, new Date(deps.now())).catch(() => {});
+    })
+    .finally(() => {
+      shared.running = null;
+    });
+  return { running: shared.running };
+};

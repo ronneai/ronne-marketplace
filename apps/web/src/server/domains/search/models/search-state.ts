@@ -22,5 +22,10 @@ export type SharedIndexState = {
   updatedAt: Date;
 };
 
-/** What a holder records after its last batch: the index and the revision it now holds. */
-export type IndexedRevision = { engine: SearchEngine; indexName: string; revision: number };
+/**
+ * What a holder records: after its last batch, the external index and the revision it now holds;
+ * or, switching back, the built-in engine with no index or revision.
+ */
+export type IndexedRevision =
+  | { engine: Exclude<SearchEngine, "builtin">; indexName: string; revision: number }
+  | { engine: "builtin"; indexName: null; revision: null };
