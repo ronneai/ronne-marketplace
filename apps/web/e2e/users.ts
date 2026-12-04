@@ -41,6 +41,8 @@ export const E2E_USERS = {
   // Resets a forgotten password by email (194): one without two-factor, one with it.
   resetByEmail: "reset-by-email@e2e.test",
   resetTwoFactor: "reset-two-factor@e2e.test",
+  // Changes their own email with a code to the new address (197).
+  emailChange: "email-change@e2e.test",
   // Folds the sidebar and opens the workspace switcher (119).
   sidebar: "sidebar@e2e.test",
   // Reads the shell in Portuguese and French (129): a moderator, who sees the Reviews link. One per
@@ -365,6 +367,7 @@ export const E2E_NAMES: Record<keyof typeof E2E_USERS, string> = {
   terms: "Terms Tester",
   resetByEmail: "Reset By Email",
   resetTwoFactor: "Reset Two Factor",
+  emailChange: "Email Change",
   sidebar: "Sid Sidebar",
   languageChooser: "Language Chooser",
   languageNoJs: "Language No JS",

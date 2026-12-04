@@ -60,7 +60,12 @@ const User = async ({ params }: { params: Promise<{ id: string }> }) => {
         ? []
         : (await listWorkspaces(request)).map(({ id, name, isGlobal }) => ({ id, name, isGlobal }));
     slots = {
-      role: <UserActionButton kind="role" user={row} />,
+      role: (
+        <>
+          <UserActionButton kind="role" user={row} />
+          <UserActionButton kind="email" user={row} />
+        </>
+      ),
       access: (
         <>
           <UserActionButton kind="reset" user={row} />

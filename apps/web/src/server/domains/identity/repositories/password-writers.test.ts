@@ -96,6 +96,10 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
   "src/server/telemetry/sanitize.ts": { kinds: ["Set"], what: "a word it redacts" },
   "src/server/setup/rotate-secret.ts": { kinds: ["text"], what: "a message's word" },
   "src/server/backup/run-restore.ts": { kinds: ["text"], what: "a message's word" },
+  "src/app/(app)/account/email/page.tsx": {
+    kinds: ["getTranslations"],
+    what: "the Account help topic",
+  },
   "src/app/(app)/account/language/page.tsx": {
     kinds: ["getTranslations"],
     what: "the Account help topic",

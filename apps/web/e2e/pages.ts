@@ -219,6 +219,7 @@ export const SWEEP_PAGES: readonly SweepPage[] = [
     urls: () => ["/account/terms"],
     skip: "Only while root asks everyone to accept new terms; with nothing to accept it sends you on (terms.e2e.ts covers it, 190)",
   },
+  { route: "/account/email", roles: EVERYONE, urls: () => ["/account/email"] },
   { route: "/account/language", roles: EVERYONE, urls: () => ["/account/language"] },
   { route: "/account/tokens", roles: EVERYONE, urls: () => ["/account/tokens"] },
   { route: "/device", roles: EVERYONE, urls: () => ["/device", "/device?user_code=WDJB-MJHT"] },

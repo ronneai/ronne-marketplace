@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./actions", () => ({
   changeRoleFromForm: vi.fn(),
+  changeEmailFromForm: vi.fn(),
   disableUserFromForm: vi.fn(),
   enableUserFromForm: vi.fn(),
   resetPasswordFromForm: vi.fn(),

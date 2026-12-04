@@ -179,3 +179,21 @@ A fixed run shows:
 - P14 on the servers: the notice to `ivan@middle.com` and `"from":"ivan@middle.com"`.
 - P10: `audit not_sent`.
 - P11: per-notice metadata with the old notice marked sent.
+
+### Re-check of rows 2, 4, 11–14
+
+Witnessed: 2026-12-04 23:30 UTC, by a fresh agent (adversarial). Commit: 232463c7. Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 2 | A demoted or disabled root is refused, even with a stale actor object | no | confirmed | Probes P1 and P2 pass on SQLite, PostgreSQL, MySQL and MariaDB; the test "refuses a root demoted or disabled meanwhile" passes. `lockAndRecheckActor` runs first in the transaction |
+| 4 | The reason is counted in characters (500); a missing or invisible-only reason is refused | no | confirmed | Probes P4–P6 on all four: a zero-width space, NBSP, CRLF only or `undefined` → `EmailChangeReasonError`. Mutation: `reason === ""` in place of the invisible-character check → "counts the reason in characters, and refuses one that's missing or invisible" fails |
+| 11 | The notice goes to the address read under the row lock, and the audited `from` is that address | no | confirmed | P14 (another connection commits `ivan@middle.com` just before `lockUser`) on PostgreSQL, MySQL and MariaDB → `previous` and audit `from` `ivan@middle.com`, `email_changed->ivan@middle.com`. Mutation: reading `target.email` from before the lock → "tells the address the account has when the row is held…" fails. Erasure between the reads (P15) → `UserErasedError`, nothing changed |
+| 12 | Without working email (not set up, or its last test failed) the change happens and the audit says neither notice was sent | no | confirmed | P10 (last status failing) → `oldNotice:"not_sent", newNotice:"not_sent"`; P11 (working, cap hit on the new address) → `"sent"`, `"not_sent"`. Mutation: `mailWorking = true` → "says nobody was told when email's last test failed" fails |
+| 13 | The audit records each address's email on its own, for root's change and the person's own | no | confirmed | `user-admin.ts` and `services/email-change.ts` write `oldNotice` and `newNotice`; P11 shows them differing. Mutation: `newNotice = told && confirmed` → "records each address's email on its own…" fails. `summary.ts` and en, pt, fr `admin.json` read both; `src/features/admin-audit` passes (96 tests) |
+| 14 | The reset codes sent to the old address and the open change's code end | no | confirmed | P13 on all four → no unconsumed `email_codes` after root's change; the test "ends the open change's code and the reset codes sent to the old address" passes |
+
+**Overall:** met: the race, the failed-last-test audit and the per-address notices are fixed, each with a test that fails when the fix is undone. No new bugs.
+
+Probes: `/private/tmp/claude-501/s/179614107834/scratchpad/197-t4-adv/witness-t4-re.db.test.ts` (18, passing on all four databases).
+

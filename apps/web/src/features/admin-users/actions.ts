@@ -9,6 +9,7 @@ import { approveAccount, declineAccount } from "@/server/domains/identity/action
 import { adminEraseUser } from "@/server/domains/identity/actions/erase-user";
 import {
   adminChangeRole,
+  adminChangeUserEmail,
   adminCreateUser,
   adminDisableImpact,
   adminDisableUser,
@@ -208,6 +209,20 @@ export const resetTwoFactorFromForm = serverAction(
       const { reset } = await adminResetTwoFactor(await requestHeaders(), text(form, "userId"));
       const t = await getTranslations("admin.done.users");
       return { done: reset ? t("twoFactorOff") : t("twoFactorNone") };
+    }),
+);
+
+/** Root changes someone's email, with a reason (197): both addresses are told. */
+export const changeEmailFromForm = serverAction(
+  async (_previous: AdminActionState, form: FormData): Promise<AdminActionState> =>
+    attempt(async () => {
+      const { email, notified } = await adminChangeUserEmail(
+        await requestHeaders(),
+        text(form, "userId"),
+        { email: text(form, "email"), reason: text(form, "reason") },
+      );
+      const t = await getTranslations("admin.done.users");
+      return { done: notified ? t("emailChanged", { email }) : t("emailChangedUnsent", { email }) };
     }),
 );
 

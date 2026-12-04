@@ -34,14 +34,14 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     working code, its email queued), a race on the address, each mid-change edge case in the spec,
     both refusals, and the notices queued after the commit.
 
-- [ ] **4. Root's change.** [risky]
+- [x] **4. Root's change.** [risky]
   - `changeUserEmail` in `services/user-admin.ts`: `users.manage`, a reason, the same checks with
     "taken" said plainly, the SCIM refusal, not root's own row, both notices (or the audit saying they
     couldn't be sent), audited.
   - *Done when:* db tests cover the change, the reason required, each refusal, and the notices with
     and without working email.
 
-- [ ] **5. The pages.**
+- [x] **5. The pages.**
   - `/account/email` in Account's navigation: the address, the change form, the code step with
     `CodeInput`, the provider refusal, the no-email message. Works without JavaScript.
   - *Change email* on the user page (123), in a dialog, with the reason.

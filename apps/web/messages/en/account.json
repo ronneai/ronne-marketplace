@@ -7,6 +7,7 @@
   "tabs": {
     "label": "Account",
     "password": "Password",
+    "email": "Email",
     "security": "Two-factor sign-in",
     "methods": "Sign-in methods",
     "tokens": "Access tokens",
@@ -43,6 +44,59 @@
       "rate_limited": "Too many attempts, wait a minute"
     },
     "changedToast": "Password changed. You're still signed in here; other sessions were signed out."
+  },
+  "email": {
+    "title": "Email address",
+    "intro": "Your email signs you in and gets Ronne's emails. A new one is used once you type the code we send to it.",
+    "current": "Current email",
+    "owner": {
+      "title": "{provider} manages your email",
+      "body": "Your account's email comes from {provider}. Change it there, and Ronne follows."
+    },
+    "noEmail": {
+      "title": "Ask an administrator",
+      "body": "Ronne can't send email right now, so it can't check a new address. An administrator can change your email for you."
+    },
+    "noPassword": {
+      "title": "Set a password first",
+      "body": "Changing your email asks for your password, and your account has none: it was made when you first signed in with a provider.",
+      "link": "Set a password on Sign-in methods"
+    },
+    "newEmail": "New email",
+    "password": "Your password",
+    "twoFactorCode": "A code from your authenticator app, or a backup code",
+    "submit": "Send a code",
+    "errors": {
+      "no_password": "Your account has no password. Set one on Sign-in methods first.",
+      "invalid_email": "Enter an email address, in plain letters (no accents)",
+      "same_email": "That's already your email",
+      "domain_not_allowed": "Your account can't use an address on this domain",
+      "wrong_password": "The password is wrong",
+      "code_required": "Enter a code from your authenticator app, or a backup code",
+      "wrong_code": "That code is wrong. Check the phone's clock if it keeps failing.",
+      "used": "That code was already used. Wait for the next one from the app.",
+      "locked": "Too many wrong codes. Wait a few minutes, then try again.",
+      "unreadable": "Two-factor sign-in can't be read on this account. Ask an administrator to reset it.",
+      "hourly": "Too many codes sent to this address this hour. Try again later.",
+      "wait": "A code was just sent. Wait {seconds, plural, one {# second} other {# seconds}} before asking for another.",
+      "rate_limited": "Too many attempts. Wait {seconds, plural, one {# second} other {# seconds}}."
+    },
+    "code": {
+      "title": "Check {email}",
+      "body": "Type the 6-digit code we sent there. It works until <when></when>. If nothing arrives, check the address: an address that already has a Ronne account gets no code.",
+      "label": "Code",
+      "submit": "Change email",
+      "another": "Use another address",
+      "errors": {
+        "wrong_code": "{attemptsLeft, plural, =0 {That code is wrong, and it no longer works. Use another address to start again.} one {That code is wrong. # try left.} other {That code is wrong. # tries left.}}",
+        "no_change": "This change has ended. Start again.",
+        "expired": "This code has expired. Use another address to start again.",
+        "spent": "This code no longer works after too many tries. Use another address to start again.",
+        "used": "This code was already used. Start again.",
+        "taken": "This address can't be used. Use another address.",
+        "domain_not_allowed": "Your account can't use an address on this domain any more. Use another address."
+      }
+    }
   },
   "data": {
     "title": "Your data",

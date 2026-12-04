@@ -10,6 +10,7 @@ import { inLocale } from "@/test/intl";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./actions", () => ({
   changeRoleFromForm: vi.fn(),
+  changeEmailFromForm: vi.fn(),
   disableImpactFor: vi.fn(),
   disableUserFromForm: vi.fn(),
   enableUserFromForm: vi.fn(),

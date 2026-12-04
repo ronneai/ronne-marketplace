@@ -21,6 +21,7 @@ vi.mock("@/server/domains/identity/actions/erase-user", () => erase);
 const admin = vi.hoisted(() => ({
   adminCreateUser: vi.fn(),
   adminChangeRole: vi.fn(),
+  adminChangeUserEmail: vi.fn(),
   adminDisableUser: vi.fn(),
   adminEnableUser: vi.fn(),
   adminResetPassword: vi.fn(),
@@ -512,5 +513,61 @@ describe("revokeUserTokenFromForm (162)", () => {
     const state = await actions.revokeUserTokenFromForm({}, data({ userId: "U1", tokenId: "T9" }));
     expect(state.error).toBeTruthy();
     expect(flash.flashToast).not.toHaveBeenCalled();
+  });
+});
+
+describe("root's Change email (197)", () => {
+  const user = { id: "u1", email: "ivan@oldco.com", role: "user" as const, disabled: false };
+
+  it("passes the address and the reason on, and says whether both addresses were told", async () => {
+    admin.adminChangeUserEmail.mockResolvedValueOnce({
+      email: "ivan@newco.com",
+      previous: "ivan@oldco.com",
+      notified: true,
+    });
+    const told = await actions.changeEmailFromForm(
+      {},
+      form({ userId: "u1", email: "ivan@newco.com", reason: "Left the old domain" }),
+    );
+    expect(admin.adminChangeUserEmail).toHaveBeenCalledWith(expect.any(Headers), "u1", {
+      email: "ivan@newco.com",
+      reason: "Left the old domain",
+    });
+    expect(told.done).toContain("ivan@newco.com");
+    admin.adminChangeUserEmail.mockResolvedValueOnce({
+      email: "ivan@newco.com",
+      previous: "ivan@oldco.com",
+      notified: false,
+    });
+    const untold = await actions.changeEmailFromForm(
+      {},
+      form({ userId: "u1", email: "ivan@newco.com", reason: "Left the old domain" }),
+    );
+    expect(untold.done).not.toBe(told.done);
+  });
+
+  it("says a refusal in words", async () => {
+    const { SameEmailError } = await import("@/server/domains/identity/exceptions/errors");
+    admin.adminChangeUserEmail.mockRejectedValueOnce(new SameEmailError());
+    expect(
+      await actions.changeEmailFromForm({}, form({ userId: "u1", email: "x", reason: "y" })),
+    ).toEqual({ error: "That's already this account's email." });
+  });
+
+  it("asks for the address and a reason", () => {
+    const html = renderToStaticMarkup(<ActionForm kind="email" user={user} onDone={() => {}} />);
+    expect(html).toContain('name="email"');
+    expect(html).toContain('name="reason"');
+    expect(html).toContain('maxLength="500"');
+    expect(html).toContain('type="submit"');
+  });
+
+  it("refuses an account SCIM manages, with no button to submit", () => {
+    const html = renderToStaticMarkup(
+      <ActionForm kind="email" user={{ ...user, managedBy: "Acme SSO" }} onDone={() => {}} />,
+    );
+    expect(html).toContain("Acme SSO");
+    expect(html).not.toContain('name="reason"');
+    expect(html).not.toContain('type="submit"');
   });
 });
