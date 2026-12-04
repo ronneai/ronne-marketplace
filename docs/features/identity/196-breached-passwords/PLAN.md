@@ -9,7 +9,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 ## Tasks
 
-- [ ] **1. Decision.**
+- [x] **1. Decision.**
   - MVP.md §15's "Web sign-in" row (or a new "Passwords" row) says new passwords are checked
     against a bundled blocklist, context words and patterns, and optionally Have I Been Pwned's range
     API (off by default), and that a compromised password is held at sign-in.
