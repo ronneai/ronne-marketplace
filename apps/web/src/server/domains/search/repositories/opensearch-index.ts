@@ -64,6 +64,9 @@ const MARK_END = "\uE001";
  * punctuation.
  */
 const SETTINGS = {
+  // No ingest pipeline, whatever an index template says: the create request's settings win, and
+  // a pipeline could send the documents elsewhere (witness, task 3).
+  index: { default_pipeline: "_none", final_pipeline: "_none" },
   analysis: {
     tokenizer: {
       ronne_words: {
@@ -259,16 +262,21 @@ const expectOk = (answer: { status: number; body: unknown }) => {
  * a document that was gone already (`not_found`) is no failure; any other 404 is a missing index or
  * alias (witness, task 3).
  */
-const bulkFailed = (body: unknown): boolean =>
-  (body as { errors?: unknown } | null)?.errors === true &&
-  ((body as { items?: Record<string, { status?: number; result?: string }>[] }).items ?? []).some(
-    (item) =>
-      Object.entries(item).some(
-        ([kind, action]) =>
+const bulkFailed = (body: unknown, indexName: string): boolean => {
+  const items =
+    (body as { items?: Record<string, { status?: number; result?: string; _index?: string }>[] })
+      ?.items ?? [];
+  return items.some((item) =>
+    Object.entries(item).some(
+      ([kind, action]) =>
+        // Landed in another index (a pipeline, an alias someone changed): never a success.
+        (action._index !== undefined && action._index !== indexName) ||
+        ((body as { errors?: unknown }).errors === true &&
           (action.status ?? 500) >= 300 &&
-          !(kind === "delete" && action.status === 404 && action.result === "not_found"),
-      ),
+          !(kind === "delete" && action.status === 404 && action.result === "not_found")),
+    ),
   );
+};
 
 export const openSearchIndex = (
   send: EngineSend,
@@ -319,6 +327,24 @@ export const openSearchIndex = (
   let owner: string | null = null;
 
   /**
+   * The index runs no ingest pipeline (witness, task 3): none set, or `_none`. Ronne creates it so;
+   * one set on it afterwards could change or send away what's written.
+   */
+  const noPipeline = async () => {
+    const answer = await send({ method: "GET", path: `${index}/_settings` });
+    if (answer.status === 404) return true;
+    const settings = (
+      expectOk(answer) as Record<
+        string,
+        { settings?: { index?: { default_pipeline?: unknown; final_pipeline?: unknown } } }
+      > | null
+    )?.[indexName]?.settings?.index;
+    return [settings?.default_pipeline, settings?.final_pipeline].every(
+      (pipeline) => pipeline === undefined || pipeline === "_none",
+    );
+  };
+
+  /**
    * Where the write alias points (witness, task 3's second re-check): `ours` only when it's on
    * this index and no other, `missing` when there's none, `elsewhere` otherwise (moved, or made by
    * someone else on another index), which writes must never follow.
@@ -335,7 +361,8 @@ export const openSearchIndex = (
    * alias of that name on another index is refused, never joined.
    */
   const own = async (instanceId: string) => {
-    if ((await aliasTarget()) === "elsewhere") throw new SearchEngineFailure("foreign_index");
+    if ((await aliasTarget()) === "elsewhere" || !(await noPipeline()))
+      throw new SearchEngineFailure("foreign_index");
     const answer = await send({
       method: "PUT",
       path: `${index}/_alias/${encodeURIComponent(aliasName)}`,
@@ -364,7 +391,8 @@ export const openSearchIndex = (
       throw new SearchEngineFailure("foreign_index");
     const target = await aliasTarget();
     if (target === "missing") throw new SearchEngineFailure("failed");
-    if (target === "elsewhere") throw new SearchEngineFailure("foreign_index");
+    if (target === "elsewhere" || !(await noPipeline()))
+      throw new SearchEngineFailure("foreign_index");
   };
 
   const bulk = async (lines: unknown[]) => {
@@ -374,12 +402,12 @@ export const openSearchIndex = (
     const body = expectOk(
       await send({
         method: "POST",
-        path: `${alias}/_bulk?refresh=wait_for&require_alias=true`,
+        path: `${alias}/_bulk?refresh=wait_for&require_alias=true&pipeline=_none`,
         ndjson: lines,
         timeoutMs: WRITE_TIMEOUT_MS,
       }),
     );
-    if (bulkFailed(body)) throw new SearchEngineFailure("failed");
+    if (bulkFailed(body, indexName)) throw new SearchEngineFailure("failed");
   };
 
   return {
@@ -428,8 +456,9 @@ export const openSearchIndex = (
         mark !== null &&
         mark.instance === instanceId &&
         mark.mapping === OPENSEARCH_MAPPING_VERSION &&
-        // Its write alias, when there is one, on this index alone.
-        (await aliasTarget()) !== "elsewhere";
+        // Its write alias, when there is one, on this index alone; no ingest pipeline.
+        (await aliasTarget()) !== "elsewhere" &&
+        (await noPipeline());
       return {
         version: found.number,
         supported: isSupported(found, flavour),

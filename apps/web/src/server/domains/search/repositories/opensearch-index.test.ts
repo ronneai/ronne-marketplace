@@ -38,6 +38,17 @@ const mappingWith = (instance: string, mapping = OPENSEARCH_MAPPING_VERSION) => 
 
 const ALIAS_PUT = "PUT /ronne-x/_alias/ronne-x.ronne-write";
 const ALIAS_GET = "GET /_alias/ronne-x.ronne-write";
+const SETTINGS_GET = "GET /ronne-x/_settings";
+const PLAIN_SETTINGS: EngineAnswer = {
+  status: 200,
+  body: {
+    "ronne-x": { settings: { index: { default_pipeline: "_none", final_pipeline: "_none" } } },
+  },
+};
+const PIPELINE_SETTINGS: EngineAnswer = {
+  status: 200,
+  body: { "ronne-x": { settings: { index: { default_pipeline: "elsewhere" } } } },
+};
 const ALIAS_OURS: EngineAnswer = {
   status: 200,
   body: { "ronne-x": { aliases: { "ronne-x.ronne-write": {} } } },
@@ -60,7 +71,9 @@ const engine = (routes: [string, EngineAnswer | ((r: EngineRequest) => EngineAns
         ? [ALIAS_PUT, ACKNOWLEDGED]
         : `${request.method} ${request.path}` === ALIAS_GET
           ? [ALIAS_GET, ALIAS_OURS]
-          : undefined);
+          : `${request.method} ${request.path}` === SETTINGS_GET
+            ? [SETTINGS_GET, PLAIN_SETTINGS]
+            : undefined);
     if (!route) throw new Error(`unexpected ${request.method} ${request.path}`);
     return typeof route[1] === "function" ? route[1](request) : route[1];
   };
@@ -131,6 +144,11 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       expect(created.mappings.properties.workspace?.type).toBe("keyword");
       expect(created.mappings.properties.fingerprint).toEqual({ type: "keyword", index: false });
       expect(created.settings.analysis.tokenizer.ronne_words?.pattern).toBe("[\\s\\p{Z}\\p{P}]+");
+      // No ingest pipeline, whatever a template says (witness, task 3).
+      expect((created.settings as { index?: unknown }).index).toEqual({
+        default_pipeline: "_none",
+        final_pipeline: "_none",
+      });
     },
   );
 
@@ -141,7 +159,13 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
     ]);
     await openSearchIndex(e.send, "opensearch", "ronne-x").ensure("inst-1");
     // Only its write alias put on it again.
-    expect(e.paths()).toEqual(["GET /", "GET /ronne-x/_mapping", ALIAS_GET, ALIAS_PUT]);
+    expect(e.paths()).toEqual([
+      "GET /",
+      "GET /ronne-x/_mapping",
+      ALIAS_GET,
+      SETTINGS_GET,
+      ALIAS_PUT,
+    ]);
     // As its write index, so the engine refuses a second one added on another index.
     expect(e.sent.find((r) => `${r.method} ${r.path}` === ALIAS_PUT)?.body).toEqual({
       is_write_index: true,
@@ -160,6 +184,38 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
     expect(await failure(index.remove(["a"]))).toBe("foreign_index");
     expect((await index.inspect("inst-1")).index).toBe("foreign");
     expect(e.paths().filter((path) => path.includes("_bulk") || path === ALIAS_PUT)).toEqual([]);
+  });
+
+  it("refuses an index with an ingest pipeline, and writes nothing (witness, task 3)", async () => {
+    let piped = false;
+    const e = engine([
+      ["GET /", { status: 200, body: ROOT.opensearch("3.10.1") }],
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
+      [SETTINGS_GET, () => (piped ? PIPELINE_SETTINGS : PLAIN_SETTINGS)],
+    ]);
+    const index = openSearchIndex(e.send, "opensearch", "ronne-x");
+    await index.ensure("inst-1");
+    piped = true;
+    expect(await failure(index.put([doc("a")]))).toBe("foreign_index");
+    expect((await index.inspect("inst-1")).index).toBe("foreign");
+    expect(await failure(index.ensure("inst-1"))).toBe("foreign_index");
+    expect(e.paths().filter((path) => path.includes("_bulk"))).toEqual([]);
+  });
+
+  it("fails a batch any item of which landed in another index (witness, task 3)", async () => {
+    const e = engine([
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
+      [
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true&pipeline=_none",
+        {
+          status: 200,
+          body: { errors: false, items: [{ index: { status: 201, _index: "someone-else" } }] },
+        },
+      ],
+    ]);
+    expect(await failure(openSearchIndex(e.send, "opensearch", "ronne-x").put([doc("a")]))).toBe(
+      "failed",
+    );
   });
 
   it("writes nothing once its write alias is moved to another index (witness, task 3)", async () => {
@@ -224,6 +280,7 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       "DELETE /ronne-x",
       "PUT /ronne-x",
       ALIAS_GET,
+      SETTINGS_GET,
       ALIAS_PUT,
     ]);
   });
@@ -317,7 +374,7 @@ describe("failures by kind, never a body (206)", () => {
     const failed = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
-        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true&pipeline=_none",
         { status: 200, body: { errors: true, items: [{ index: { status: 400 } }] } },
       ],
     ]);
@@ -327,7 +384,7 @@ describe("failures by kind, never a body (206)", () => {
     const missing = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
-        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true&pipeline=_none",
         {
           status: 200,
           body: { errors: true, items: [{ delete: { status: 404, result: "not_found" } }] },
@@ -339,7 +396,7 @@ describe("failures by kind, never a body (206)", () => {
     const noAlias = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
-        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true&pipeline=_none",
         {
           status: 200,
           body: {
@@ -356,7 +413,7 @@ describe("failures by kind, never a body (206)", () => {
     const gone = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
-        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true&pipeline=_none",
         { status: 200, body: { errors: true, items: [{ index: { status: 404 } }] } },
       ],
     ]);
@@ -382,7 +439,7 @@ describe("writing and reading (206)", () => {
       ["GET /", { status: 200, body: ROOT.opensearch("3.10.1") }],
       ["GET /ronne-x/_mapping", () => (created ? answer : mappingWith("inst-1"))],
       [
-        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true&pipeline=_none",
         { status: 200, body: { errors: false, items: [] } },
       ],
     ]);
@@ -398,7 +455,7 @@ describe("writing and reading (206)", () => {
     const e = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
-        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true&pipeline=_none",
         { status: 200, body: { errors: false, items: [] } },
       ],
     ]);

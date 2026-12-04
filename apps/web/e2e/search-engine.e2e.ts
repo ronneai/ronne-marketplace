@@ -71,6 +71,7 @@ const fakeOpenSearch = () => {
       }
       if (action === "_mapping")
         return reply(200, { [index.name]: { mappings: { _meta: index.meta } } });
+      if (action === "_settings") return reply(200, { [index.name]: { settings: { index: {} } } });
       if (action === "_count") return reply(200, { count: index.docs.size });
       if (action === "_stats")
         return reply(200, { _all: { primaries: { store: { size_in_bytes: 4096 } } } });

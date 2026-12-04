@@ -58,11 +58,15 @@ engine's (142, 144).
   shared build is recorded only if the index is still this instance's at its end. The alias must
   be on this index alone, as its write index (`is_write_index`, so the engine refuses a second
   write index added on another): one already on another index is refused by `ensure`, and each
-  write and `inspect` checks it again, so a moved alias is never followed. What remains: someone
-  who, in the milliseconds between that check and the `_bulk`, moves the alias off this index or
-  deletes the index and puts the alias on another gets that one batch; the next write and the
-  build's end check fail on it. Either needs alias or delete rights on Ronne's own index, which
-  already reach its documents, so Ronne doesn't defend against it.
+  write and `inspect` checks it again, so a moved alias is never followed. No ingest pipeline runs
+  on it: the index is created with `default_pipeline` and `final_pipeline` set to `_none` (an
+  index template's can't override them), each `_bulk` sends `pipeline=_none`, and an index with a
+  pipeline set afterwards is refused like another's. A batch any item of which the engine reports
+  in another index fails. What remains: someone who, in the milliseconds between the check and the
+  `_bulk`, takes the write index away from this one (moving the alias, rolling it over, or deleting
+  the index and re-aliasing) gets that one batch written elsewhere; the batch is reported failed,
+  and the next write and the build's end check fail too. Each needs alias or delete rights on
+  Ronne's own index, which already reach its documents, so Ronne doesn't defend against it.
 - **Authentication:** a username and password (basic) on both; an API key (`Authorization: ApiKey`)
   on Elasticsearch, and on OpenSearch where its security plugin accepts one.
 - **Errors mapped** to 205's kinds: unreachable, timeout, refused credentials, unsupported version,

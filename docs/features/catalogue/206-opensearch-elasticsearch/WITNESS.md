@@ -97,3 +97,28 @@ Witnessed: 2026-12-04 01:46 EST, by a fresh agent (adversarial). Commit: 6ba1e17
 **Overall:** not met: SPEC's account of the window is wrong (9e-5): adding the alias to another index as its write index is enough, without touching Ronne's index.
 
 The fixes, in the commit after 6ba1e17e: `ensure` puts the alias as this index's write index (`is_write_index: true`), so the engine refuses a second write index on another (the witness saw `illegal_state_exception … more than one write index`), with a unit test on the alias request's body; SPEC's "Updating" now names what remains, moving the alias off Ronne's index or deleting it and re-aliasing, both needing rights on Ronne's own index. Probe re-run on it: `probe-alias3.mts` M → the add refused (500), `put ok` with ours 1, other 0, the other index without the contents; `probe-alias2.mts` H and C′ → one batch, then `foreign_index` / `failed`, as SPEC says; I, J, K, L and `probe-9e.mts` A–G unchanged; the search tests on OpenSearch 3.10.1 → 209 passed.
+
+## Task 3 — re-check of the write index
+
+Witnessed: 2026-12-04 01:54 EST, by a fresh agent (adversarial). Commit: d2170db1. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | A search answers up to the limit asked | no | confirmed | `probe-recheck.mts` → as asked, at most 1,100; 1,001 unique ids |
+| 9a | `_bulk`: a failed item fails the batch, a delete of a missing document doesn't | no | confirmed | `probe-bulk.mts` |
+| 9b | Nothing written into an index with no marker, another instance's, an older or newer mapping, or a malformed marker | no | confirmed | `probe-recheck2.mts` → 5 swaps `foreign_index`, 0 documents |
+| 9c | An index deleted before a write isn't created again by the write | no | confirmed | 300 puts under a delete loop → 299 `failed`; 15 mid-build deletions `failed / index gone` |
+| 9d | A shared build whose index stopped being Ronne's is never recorded | no | confirmed | 209 passed; but see 9e-5d |
+| 9e-1 | Deleted between the check and the `_bulk`: nothing created again, the write fails | no | confirmed | `probe-9e.mts` D, E, F |
+| 9e-2 | A write or delete never follows the alias once moved | no | confirmed | A, H → `foreign_index` |
+| 9e-3 | `ensure` refuses an alias already on another index | no | confirmed | B, B2, K; `probe-wi.mts` R (added between `ensure`'s read and PUT) → `ensure` `failed`, 0 written |
+| 9e-4 | `inspect` says `foreign` when the alias is elsewhere | no | confirmed | A, H, I, P, U → `foreign` |
+| 9e-5a | The alias is the write index, so a second write index on another is refused | no | confirmed | `probe-wi.mts` N, `probe-alias3.mts` M → 500, the put in ours. Mutation → 1 unit test fails |
+| 9e-5b | An alias made before d2170db1 is updated by `ensure` | no | confirmed | N → `{}` then `{"is_write_index":true}`; N2 needs a write without `ensure`, which the app never does |
+| 9e-5c | SPEC lists exactly what is left in the window | no | partly | Also P (write flag moved off ours, alias kept) and U (rollover) → one batch elsewhere |
+| 9e-5d | Nothing that needs no rights on Ronne's index and alias redirects a write | no | not met | `probe-pipe.mts`, `probe-pipe2.mts`: an index template setting `index.default_pipeline` to a pipeline that sets `_index` to another index's alias → every put into the other index, contents in its `_source`, `inspect` `ours` |
+| 9e-6 | A write that can't land fails rather than reporting success | no | confirmed | D, E, F, G, L, R → `failed` / `foreign_index` |
+
+**Overall:** not met: an index template plus an ingest pipeline redirects every write (9e-5d); SPEC's window leaves out P and U (9e-5c).
+
+The fixes, in the commit after d2170db1: the index is created with `default_pipeline` and `final_pipeline` `_none` (a template can't override the create request's settings); each `_bulk` sends `pipeline=_none`; `ensure`, each write and `inspect` refuse an index with a pipeline set (`foreign_index`); a batch any item of which the engine reports in another `_index` fails; SPEC's window names taking the write index away (moving, rolling over, deleting and re-aliasing), reported as a failed batch. Unit tests for each. Probe re-run on it: `probe-pipe.mts`, all four variants → `put ok; ours 1, other 0`; `probe-wi.mts` V → ours 1, other's copy null, ours `default_pipeline` `"_none"`; P and U → `put fail failed` (one batch elsewhere, reported, as SPEC says), next `foreign_index`; N, R, M and `probe-9e.mts` A–G, `probe-recheck2.mts` unchanged; the search tests on OpenSearch 3.10.1 (211 passed) and 2.19.8 (`pnpm test:search`) pass.
