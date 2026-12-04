@@ -26,7 +26,16 @@ results that behave like the built-in engine's (142, 144).
   or core (with the `_default` configset, the install guide shows the command); when 205 saves,
   Ronne adds its field type and fields through the Schema API, if missing, and a marker document
   (the instance id and the schema's version) that says the collection is Ronne's. A collection with
-  documents and no marker is refused.
+  documents and no marker is refused. (Claude, task 2:) the marker is the document `ronne-marker`
+  (item ids are ULIDs, never that), with the fields `ronne_instance` and `ronne_schema`, read in
+  real time (`/get`) before every write, so a write never follows a marker another instance took
+  or that's gone. A field or the field type of Ronne's name defined otherwise, or a unique key other
+  than a string `id`, refuses the collection (`foreign_index`), never changes it. Two new failure
+  kinds, with words on the Search tab: `no_collection` (the collection doesn't exist: the operator
+  creates it) and `schema_not_managed` (below). Test connection says "missing" for an empty
+  collection without Ronne's fields, in Solr's own words (Ronne adds the fields, never the
+  collection). The collection should have a configset of its own (`solr create` copies `_default`
+  for it): Ronne's fields go into the configset's schema, so a shared one would get them too.
 - **The field type:** the standard tokenizer, `LowerCaseFilter` and `ASCIIFoldingFilter`, no stemmer,
   for `name`, `aliases`, `keywords`, `description` and `contents` (144); `workspace`,
   `personal_owner` and `type` as strings; the fingerprint stored, not indexed.
@@ -35,8 +44,11 @@ results that behave like the built-in engine's (142, 144).
   query's words escaped, never passed as Solr syntax; `fq` with the `terms` parser on the allowed
   workspaces, and on the workspace and the types; `rows` 1,000; the highlighter on `contents` for
   144's snippets.
-- **Updating:** `/update` with JSON for 205's batches (add, and delete by id), `commitWithin` 1 s,
-  and a soft commit after a full build.
+- **Updating:** `/update` with JSON for 205's batches (add, and delete by id), each with
+  `softCommit=true` (Claude, task 2: 205's contract needs a write searchable when it returns, which
+  `commitWithin` doesn't give; Solr's own hard commits keep it on disk). Delete the external index
+  (205) deletes Ronne's documents and its marker; the collection and its fields stay, the
+  operator's.
 - **Authentication:** basic (Solr's Basic Authentication plugin); no credentials when the
   operator's Solr has none and the address is one they allowed.
 - **Errors mapped** to 205's kinds.
@@ -53,7 +65,12 @@ results that behave like the built-in engine's (142, 144).
 
 - **Differences from the built-in engine,** for the Documentation: scores are Solr's (BM25);
   a fuzzy word and a prefix word are scored without Solr's term statistics, so they rank below an
-  exact match of the same word; highlighting marks Solr's matches.
+  exact match of the same word; highlighting marks Solr's matches. Folding goes further, as 206's
+  (`ASCIIFoldingFilter`: ß to ss, ł to l). Two letters swapped are one typo to Solr and two to
+  the built-in engine (Claude, task 2): Ronne drops a hit whose only match for a word is such a
+  swap, read from the highlights; a word whose match it can't see there keeps its hit.
+- **Size** on the Search tab and the System page: not reported (Solr gives a core's size, not a
+  collection's across its shards).
 - **A schema that changes in a later Ronne:** new fields are added; a field whose type changes gets
   a new name (`contents_v2`), and 205's rebuild fills it, as Solr can't change a field in place.
 
@@ -63,7 +80,8 @@ results that behave like the built-in engine's (142, 144).
   searched as words; tested.
 - **A managed schema turned off** (`ClassicIndexSchemaFactory`): the Schema API refuses; Test
   connection says the collection's schema must be managed, or the fields added by hand as the
-  install guide lists them.
+  install guide lists them (`schema_not_managed`, told by the collection's `schemaFactory`, never
+  by the answer's text). A classic schema with the fields added by hand works.
 - **SolrCloud with a collection on several shards:** works as one collection; nothing shard-aware.
 
 ## Documentation

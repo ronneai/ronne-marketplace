@@ -7,6 +7,7 @@ import {
   type OpenSearchFlavour,
   openSearchIndex,
 } from "./opensearch-index";
+import { SOLR_SCHEMA_VERSION, solrIndex } from "./solr-index";
 
 /** Where and how a connector reaches its engine (205): the address as checked just now. */
 export type SearchConnection = {
@@ -38,12 +39,23 @@ const openSearchConnector = (flavour: OpenSearchFlavour): SearchConnector => ({
     ),
 });
 
+/** Solr's (207): the collection (or core) is 205's index name. */
+const solrConnector: SearchConnector = {
+  mappingVersion: SOLR_SCHEMA_VERSION,
+  open: ({ url, addresses, indexName, credentials }) =>
+    solrIndex(
+      engineSend({ url, addresses, authorization: authorizationOf(credentials) }),
+      indexName,
+    ),
+};
+
 /**
- * The connectors (205): OpenSearch's and Elasticsearch's (206); 207 adds Solr's. An engine without
+ * The connectors (205): OpenSearch's and Elasticsearch's (206), and Solr's (207). An engine without
  * one is chosen but never answers: its updates fail as `no_connector`, and Built-in answers.
  */
 export const SEARCH_CONNECTORS: Partial<Record<Exclude<SearchEngine, "builtin">, SearchConnector>> =
   {
     opensearch: openSearchConnector("opensearch"),
     elasticsearch: openSearchConnector("elasticsearch"),
+    solr: solrConnector,
   };

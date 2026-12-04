@@ -1581,6 +1581,8 @@
         "bad_answer": "não foi possível ler a resposta do mecanismo",
         "unsupported_version": "esta versão do mecanismo não é compatível",
         "foreign_index": "o índice guarda outra coisa, ou é de outro Ronne: escolha outro nome",
+        "no_collection": "a coleção não existe: crie-a primeiro no Solr, como mostra o guia de instalação",
+        "schema_not_managed": "o schema da coleção não é gerenciado: torne-o gerenciado ou adicione à mão os campos do Ronne listados no guia de instalação",
         "not_allowed": "o endereço não passa mais nas verificações de endereço",
         "no_connector": "o Ronne ainda não tem conector para este mecanismo",
         "lease_lost": "outro processo do Ronne assumiu a atualização",
@@ -1594,6 +1596,7 @@
         "unsupported": "O {engine} {version} respondeu, mas o Ronne não é compatível com esta versão.",
         "index": {
           "missing": "O índice ainda não existe: o Ronne o cria ao copiar o catálogo.",
+          "missingSolr": "A coleção ainda não tem os campos do Ronne: o Ronne os adiciona quando copia o catálogo.",
           "ours": "O índice é desta instância.",
           "foreign": "Este índice guarda outra coisa, ou é de outro Ronne: escolha outro nome."
         },

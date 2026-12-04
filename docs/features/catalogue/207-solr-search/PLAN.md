@@ -13,7 +13,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 - [x] **1. Versions.** Check Solr's current releases and record the supported majors in SPEC.md.
   *Done when:* SPEC.md lists them.
 
-- [ ] **2. The adapter: fields and marker.**
+- [x] **2. The adapter: fields and marker.**
   The field type and fields through the Schema API, the marker document, refusing a collection
   that holds something else, new fields for a new schema version, a classic schema reported.
   *Done when:* unit tests with recorded answers cover each, and the fields are added on a real Solr.

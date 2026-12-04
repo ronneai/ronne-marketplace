@@ -59,7 +59,12 @@ export const SearchActions = ({
                 : t("test.unsupported", { engine: name, version: result.version })
             }
           >
-            <p className="mt-1">{t(`test.index.${result.index}`)}</p>
+            <p className="mt-1">
+              {/* Solr's collection is the operator's: Ronne adds its fields, never creates it. */}
+              {t(
+                `test.index.${result.index === "missing" && engine === "solr" ? "missingSolr" : result.index}`,
+              )}
+            </p>
           </Notice>
         ) : null}
         {result && !result.ok ? (
