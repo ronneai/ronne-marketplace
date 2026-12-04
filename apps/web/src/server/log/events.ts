@@ -141,6 +141,31 @@ export const EVENTS = {
     msg: "Search index couldn't be built or updated: searches use the index as it is, or the simple search",
     fields: ["err", "built"],
   },
+  "search.backfill_started": {
+    level: "info",
+    msg: "Keeping older versions' file text for search",
+    fields: ["left"],
+  },
+  "search.backfill_progress": {
+    level: "info",
+    msg: "Still keeping older versions' file text for search",
+    fields: ["done", "left"],
+  },
+  "search.backfill_finished": {
+    level: "info",
+    msg: "Kept older versions' file text for search",
+    fields: ["done", "ms"],
+  },
+  "search.backfill_unreadable": {
+    level: "warn",
+    msg: "A version's package is missing or damaged: it's searched without its files",
+    fields: ["versionId"],
+  },
+  "search.backfill_failed": {
+    level: "error",
+    msg: "Keeping older versions' file text for search stopped: it goes on at the next start",
+    fields: ["err", "done"],
+  },
   "db.unavailable": { level: "error", msg: "Database unavailable", fields: ["err"] },
   "storage.unavailable": { level: "error", msg: "Storage unavailable", fields: ["err"] },
   "telemetry.started": {

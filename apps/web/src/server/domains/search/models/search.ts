@@ -18,11 +18,24 @@ export type SearchDocument = {
   /** Filtered on, never searched: which workspaces a viewer sees is the database's to say (093). */
   workspaceId: string;
   fingerprint: string;
+  /** The listed version, whose `search_texts` row gives `contents` (144). */
+  versionId?: string;
+  /**
+   * Its files' text (144), searched below the description; read only for the documents put in the
+   * index, never kept by it. Absent when the version has no row yet or contents are off.
+   */
+  contents?: string;
 };
 
 /** Where a result matched, in rank order. */
-export type MatchField = "name" | "alias" | "keywords" | "description";
-export const MATCH_FIELDS: readonly MatchField[] = ["name", "alias", "keywords", "description"];
+export type MatchField = "name" | "alias" | "keywords" | "description" | "contents";
+export const MATCH_FIELDS: readonly MatchField[] = [
+  "name",
+  "alias",
+  "keywords",
+  "description",
+  "contents",
+];
 
 export type SearchQuery = {
   text: string;
@@ -33,7 +46,43 @@ export type SearchQuery = {
   limit: number;
 };
 
-export type SearchHit = { id: string; matches: readonly MatchField[] };
+export type SearchHit = {
+  id: string;
+  matches: readonly MatchField[];
+  /** The indexed words that matched in `contents`, folded (144): what a snippet marks. */
+  contentsTerms?: readonly string[];
+};
+
+/**
+ * What separates words, for the index and the snippets alike (144): any white space (tabs too, as
+ * in a Makefile or Go file: witness, task 5) and punctuation.
+ */
+export const WORD_SEPARATOR = /[\s\p{Z}\p{P}]+/u;
+/** One word, the separator's complement, to find words and where they are. */
+export const WORD = /[^\s\p{Z}\p{P}]+/gu;
+
+/** Accents and case folded alike everywhere (142): `Déploiement` and `deploiement` are one word. */
+export const foldTerm = (term: string): string =>
+  // Plain ASCII, most words in items, has no accents to take off: lower case is the whole fold,
+  // and skips the normalising that made most of the build's time (144's benchmark).
+  ASCII.test(term)
+    ? term.toLowerCase()
+    : term.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const ASCII = /^[ -~]*$/;
+
+/**
+ * Where a result matched in a file (144): the file's path and up to `SNIPPET_LENGTH` characters
+ * around the first match, `…` where it was cut, with the matched words' `[start, end)` offsets in
+ * `text` (JavaScript string offsets) so a page can mark them without parsing markup.
+ */
+export type ContentSnippet = {
+  path: string;
+  text: string;
+  marks: readonly (readonly [number, number])[];
+};
+
+/** A snippet's longest text, its `…` included (144). */
+export const SNIPPET_LENGTH = 160;
 
 /** The most ids a search answers (142, Decision 8). */
 export const SEARCH_LIMIT = 1000;
@@ -55,10 +104,14 @@ export type SearchIndex = {
   search(query: SearchQuery): Promise<SearchHit[]>;
 };
 
-/** The fingerprint of a document's fields and its listed version. */
+/**
+ * The fingerprint of a document's fields and its listed version, and of whether that version's
+ * text is in (144: `contentsKey`, the row's time, or null), so the backfill's rows are picked up.
+ */
 export const fingerprintOf = (
   document: Omit<SearchDocument, "fingerprint">,
   listedVersionId: string,
+  contentsKey: string | null = null,
 ): string =>
   createHash("sha256")
     .update(
@@ -70,6 +123,7 @@ export const fingerprintOf = (
         document.description,
         document.keywords,
         document.workspaceId,
+        ...(contentsKey === null ? [] : [contentsKey]),
       ]),
     )
     .digest("base64url")

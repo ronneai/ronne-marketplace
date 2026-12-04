@@ -27,6 +27,7 @@ export const fakeSearchIndex = (
     ["alias", document.aliases.flatMap(words)],
     ["keywords", document.keywords.flatMap(words)],
     ["description", words(document.description)],
+    ["contents", words(document.contents ?? "")],
   ];
   return {
     kind,

@@ -1,7 +1,7 @@
 import { formatItemName, ITEM_TYPES, type ItemType, parseItemName } from "@ronneai/core";
 import { rendererById } from "@ronneai/core/render";
 import { requirePermission } from "../../identity/models/permissions";
-import type { MatchField } from "../../search/models/search";
+import type { ContentSnippet, MatchField, SearchHit } from "../../search/models/search";
 import { type ItemSearch, pageOfHits, type SearchAnswer } from "../../search/services/search";
 import {
   type CatalogueCursor,
@@ -24,6 +24,8 @@ export type CatalogueDeps = {
    * index (the `LIKE` query until its first build ends); without it (the pickers), from `LIKE`.
    */
   search?: (query: ItemSearch) => Promise<SearchAnswer>;
+  /** The snippets of one page's hits that matched in their files (144); given with `search`. */
+  snippets?: (hits: readonly SearchHit[]) => Promise<Readonly<Record<string, ContentSnippet>>>;
   /** Each type's best matches, for the type counts (142); given with `search`. */
   matchedIdsByType?: (
     query: Omit<ItemSearch, "types">,
@@ -71,6 +73,8 @@ export type CataloguePage = {
   personal: string | null;
   /** More than the best 1,000 matched the query: only those are listed (142). */
   capped: boolean;
+  /** Where each listed item matched in its files (144), by id; empty without the index. */
+  snippets: Readonly<Record<string, ContentSnippet>>;
   /** The query as it was understood: unknown types and sorts are dropped. */
   query: {
     q: string;
@@ -141,6 +145,11 @@ export type CatalogueSearch = {
   nextCursor: string | null;
   /** Where each item matched (142), by id; null when the search didn't use the index. */
   matches: Readonly<Record<string, readonly MatchField[]>> | null;
+  /**
+   * Where each item on the page matched in its files (144), by id: only for those that did, and
+   * only when the search used the index.
+   */
+  snippets: Readonly<Record<string, ContentSnippet>> | null;
   /** More than the best `SEARCH_LIMIT` matched: only those are listed (142). */
   capped: boolean;
   /** The order the page is in: `relevance` only with a query. */
@@ -214,7 +223,11 @@ export const searchCatalogue = async (
     const ids = answer.hits.map((hit) => hit.id);
     const matches = Object.fromEntries(answer.hits.map((hit) => [hit.id, hit.matches]));
     const base = { matches, capped: answer.capped, sort: order };
-    if (ids.length === 0) return { entries: [], nextCursor: null, ...base };
+    if (ids.length === 0) return { entries: [], nextCursor: null, snippets: {}, ...base };
+    // Snippets for the page only (144), after the catalogue read its entries with the viewer.
+    const hitOf = new Map(answer.hits.map((hit) => [hit.id, hit]));
+    const snippetsFor = async (entries: readonly CatalogueEntry[]) =>
+      deps.snippets ? deps.snippets(entries.flatMap((entry) => hitOf.get(entry.id) ?? [])) : {};
     if (order === "relevance") {
       // Best match: the engine's order, kept to the matches every other filter lets through, paged
       // by rank offset with the revision in the cursor.
@@ -230,11 +243,8 @@ export const searchCatalogue = async (
         query.cursor,
         limit,
       );
-      return {
-        entries: page.hits.flatMap((hit) => found.get(hit.id) ?? []),
-        nextCursor: page.next,
-        ...base,
-      };
+      const entries = page.hits.flatMap((hit) => found.get(hit.id) ?? []);
+      return { entries, nextCursor: page.next, snippets: await snippetsFor(entries), ...base };
     }
     // Recent, Most installed and Name order the matches in the database, with their own cursors.
     const rows = await deps.catalogue.list({
@@ -249,6 +259,7 @@ export const searchCatalogue = async (
     return {
       entries,
       nextCursor: rows.length > limit && last ? encodeCursor(cursorOf(last, order)) : null,
+      snippets: await snippetsFor(entries),
       ...base,
     };
   }
@@ -268,6 +279,7 @@ export const searchCatalogue = async (
     entries,
     nextCursor: rows.length > limit && last ? encodeCursor(cursorOf(last, sort)) : null,
     matches: null,
+    snippets: null,
     capped: false,
     sort: order,
   };
@@ -338,6 +350,7 @@ export const browseCatalogue = async (
       };
     })()),
     capped: found.capped,
+    snippets: found.snippets ?? {},
     query: { q, types, scope, workspace, tool, favorites, sort: found.sort },
   };
 };

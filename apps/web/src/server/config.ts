@@ -37,6 +37,12 @@ export type AppConfig = {
    */
   mailHosts?: string;
   /**
+   * RONNE_SEARCH_CONTENTS and RONNE_SEARCH_CONTENTS_MAX_KIB as given (144): whether the search index
+   * holds items' file contents, and how much text a version keeps for it. domains/search reads them.
+   */
+  searchContents?: string;
+  searchContentsMaxKib?: string;
+  /**
    * The security scan (135): RONNE_SKILL_SCANNER and RONNE_SKILL_SCANNER_TIMEOUT as given, and every
    * RONNE_SKILL_SCANNER_ENV_* setting (the environment's over the file's). domains/scans reads them.
    */
@@ -93,6 +99,8 @@ export const loadConfig = (options: { appDir?: string; env?: Env } = {}): AppCon
     jobs: value("RONNE_JOBS"),
     updateCheck: value("RONNE_UPDATE_CHECK"),
     mailHosts: value("RONNE_MAIL_HOSTS"),
+    searchContents: value("RONNE_SEARCH_CONTENTS"),
+    searchContentsMaxKib: value("RONNE_SEARCH_CONTENTS_MAX_KIB"),
     otel: withPrefix("OTEL_"),
     skillScanner: {
       command: value("RONNE_SKILL_SCANNER"),

@@ -86,7 +86,8 @@
     "worksInNone": "não funciona em nenhuma ferramenta integrada",
     "installs": "{count, plural, one {# instalação} other {# instalações}}",
     "publishedLabel": "Publicado em",
-    "copyInstall": "Copiar o comando de instalação de {name}"
+    "copyInstall": "Copiar o comando de instalação de {name}",
+    "matchedIn": "Em <file>{path}</file>:"
   },
   "place": {
     "workspace": "Espaço de trabalho",

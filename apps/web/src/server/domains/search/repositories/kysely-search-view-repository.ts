@@ -1,9 +1,11 @@
 import { normalizeWorkspaceName } from "@ronneai/core";
 import type { Kysely } from "kysely";
+import { decodeJson } from "../../../db/json";
 import type { Database } from "../../../db/schema";
 import type { DatabaseDialect } from "../../../db/url";
 import type { Viewer } from "../../workspaces/models/viewer";
 import { inListedWorkspace, inVisibleWorkspace } from "../../workspaces/repositories/visible";
+import type { SearchTextFile } from "../models/search-text";
 import type { SearchViewRepository } from "./search-view-repository";
 
 /**
@@ -46,5 +48,20 @@ export const kyselySearchViewRepository = (
       .where(inVisibleWorkspace(viewer, "scopes.workspace_id"))
       .execute();
     return new Set(rows.map((row) => row.id));
+  },
+
+  listedTexts: async (ids) => {
+    const found = new Map<string, SearchTextFile[]>();
+    if (ids.length === 0 || (!viewer.root && viewer.workspaceIds.length === 0)) return found;
+    const rows = await db
+      .selectFrom("items")
+      .innerJoin("scopes", "scopes.id", "items.scope_id")
+      .innerJoin("search_texts", "search_texts.version_id", "items.listed_version_id")
+      .select(["items.id", "search_texts.files"])
+      .where("items.id", "in", ids)
+      .where(inVisibleWorkspace(viewer, "scopes.workspace_id"))
+      .execute();
+    for (const row of rows) found.set(row.id, decodeJson<SearchTextFile[]>(row.files) ?? []);
+    return found;
   },
 });

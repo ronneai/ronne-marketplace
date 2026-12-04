@@ -883,6 +883,21 @@ export interface ImportSourceListingTable {
   last_error_at: Timestamp | null;
 }
 
+/**
+ * The text of a version's files for search (migration 0053_search_texts, feature 144): written at
+ * publish, backfilled for older versions.
+ */
+export interface SearchTextTable {
+  version_id: string;
+  /** JSON: `{ path, text }` for each file kept, in path order, `ronne.yaml` and the body file first. */
+  files: string;
+  files_indexed: number;
+  files_skipped: number;
+  /** A file was cut at the cap. */
+  truncated: DbBoolean;
+  created_at: Timestamp;
+}
+
 export interface Database {
   user: UserTable;
   user_erasures: UserErasureTable;
@@ -902,6 +917,7 @@ export interface Database {
   git_repositories: GitRepositoryTable;
   item_imports: ItemImportTable;
   import_source_listings: ImportSourceListingTable;
+  search_texts: SearchTextTable;
   challenges_used: ChallengeUsedTable;
   terms_acceptances: TermsAcceptanceTable;
   workspaces: WorkspaceTable;

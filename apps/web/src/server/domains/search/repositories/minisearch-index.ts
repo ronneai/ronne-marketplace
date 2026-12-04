@@ -1,24 +1,25 @@
 import MiniSearch, { type SearchResult } from "minisearch";
 import {
+  foldTerm,
   MATCH_FIELDS,
   type MatchField,
   type SearchDocument,
   type SearchHit,
   type SearchIndex,
   type SearchQuery,
+  WORD_SEPARATOR,
 } from "../models/search";
 
-/** Accents and case folded alike everywhere (142): `Déploiement` and `deploiement` are one word. */
-export const foldTerm = (term: string): string =>
-  term.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export { foldTerm };
 
-/** Name and old names first, then keywords, then the description (142's ranking). */
-const BOOST = { name: 8, aliases: 8, keywords: 4, description: 1 };
+/** Name and old names first, then keywords, the description, then files (142, 144's ranking). */
+const BOOST = { name: 8, aliases: 8, keywords: 4, description: 1, contents: 0.5 };
 const FIELD_OF: Record<string, MatchField> = {
   name: "name",
   aliases: "alias",
   keywords: "keywords",
   description: "description",
+  contents: "contents",
 };
 /** A typo is allowed from this many letters (142). */
 const TYPO_FROM = 5;
@@ -33,12 +34,14 @@ type Stored = { workspaceId: string; type: string; name: string };
 export const miniSearchIndex = (): SearchIndex => {
   const fingerprints = new Map<string, string>();
   const engine = new MiniSearch<SearchDocument>({
-    fields: ["name", "aliases", "keywords", "description"],
+    fields: ["name", "aliases", "keywords", "description", "contents"],
     storeFields: ["workspaceId", "type", "name"],
     extractField: (document, field) => {
       const value = (document as Record<string, unknown>)[field];
       return Array.isArray(value) ? value.join(" ") : String(value ?? "");
     },
+    // The snippets find words the same way (144).
+    tokenize: (text) => text.split(WORD_SEPARATOR),
     processTerm: (term) => foldTerm(term) || null,
   });
 
@@ -84,7 +87,15 @@ export const miniSearchIndex = (): SearchIndex => {
             .map((field) => FIELD_OF[field]),
         );
         const matches = MATCH_FIELDS.filter((field) => fields.has(field));
-        return { result, matches, tier: MATCH_FIELDS.indexOf(matches[0] ?? "description") };
+        const contentsTerms = Object.entries(result.match)
+          .filter(([, found]) => found.includes("contents"))
+          .map(([term]) => term);
+        return {
+          result,
+          matches,
+          contentsTerms,
+          tier: MATCH_FIELDS.indexOf(matches[0] ?? "contents"),
+        };
       });
       // By the best field matched first (name, old name, keywords, description: 142), as the score
       // alone weighs a word by how rare it is in each field: in every name but one item's keywords,
@@ -97,9 +108,11 @@ export const miniSearchIndex = (): SearchIndex => {
           a.result.name.localeCompare(b.result.name) ||
           a.result.id.localeCompare(b.result.id),
       );
-      return ranked
-        .slice(0, limit)
-        .map(({ result, matches }) => ({ id: String(result.id), matches }));
+      return ranked.slice(0, limit).map(({ result, matches, contentsTerms }) => ({
+        id: String(result.id),
+        matches,
+        ...(contentsTerms.length > 0 ? { contentsTerms } : {}),
+      }));
     },
   };
 };

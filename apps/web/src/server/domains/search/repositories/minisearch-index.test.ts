@@ -176,3 +176,64 @@ describe("fingerprintOf", () => {
     expect(fingerprintOf({ ...fields, workspaceId: "w9" }, "v-a")).not.toBe(same);
   });
 });
+
+describe("file contents in the MiniSearch index (144)", () => {
+  it("finds a word only in a file, below every other field, with the words matched there", async () => {
+    const index = await indexOf(
+      doc("in-file", { contents: "Runs kubectl rollout before the release." }),
+      doc("in-description", { description: "a rollout helper" }),
+      doc("in-name", { name: "@team/rollout" }),
+    );
+    expect(await ids(index, "rollout")).toEqual(["in-name", "in-description", "in-file"]);
+    const hits = await index.search({ text: "rollout", workspaceIds: ["w1"], limit: 10 });
+    expect(hits.at(-1)).toEqual({
+      id: "in-file",
+      matches: ["contents"],
+      contentsTerms: ["rollout"],
+    });
+    // Only the words matched in a file: none for a name or description match.
+    expect(hits[0]).toEqual({ id: "in-name", matches: ["name"] });
+  });
+
+  it("matches in a file as elsewhere: by the last word's start, with one typo, folded", async () => {
+    const index = await indexOf(doc("a", { contents: "Le déploiement de Kubernetes" }));
+    expect(await ids(index, "deploiement")).toEqual(["a"]);
+    expect(await ids(index, "kuber")).toEqual(["a"]);
+    expect(await ids(index, "kubernetis")).toEqual(["a"]);
+    const [hit] = await index.search({ text: "kuber", workspaceIds: ["w1"], limit: 1 });
+    expect(hit?.contentsTerms).toEqual(["kubernetes"]);
+  });
+
+  it("forgets a file's words when the document is put again without them", async () => {
+    const index = await indexOf(doc("a", { contents: "helmfile" }));
+    await index.put([doc("a", { contents: "kustomize" })]);
+    expect(await ids(index, "helmfile")).toEqual([]);
+    expect(await ids(index, "kustomize")).toEqual(["a"]);
+  });
+});
+
+describe("fingerprintOf with contents (144)", () => {
+  it("changes when the version's text arrives, and not without a contents key", () => {
+    const fields = doc("a");
+    expect(fingerprintOf(fields, "v-a", null)).toBe(fingerprintOf(fields, "v-a"));
+    expect(fingerprintOf(fields, "v-a", "none")).not.toBe(fingerprintOf(fields, "v-a", "t1"));
+    // Its text isn't hashed: only whether, and when, it was written.
+    expect(fingerprintOf({ ...fields, contents: "x" }, "v-a", "t1")).toBe(
+      fingerprintOf(fields, "v-a", "t1"),
+    );
+  });
+});
+
+describe("words after a tab (144, witness of task 5)", () => {
+  it("splits a Makefile's or Go file's words on tabs", async () => {
+    const index = await indexOf(
+      doc("make", {
+        contents: "test:\n\tgo test ./...\ndeploy:\n\tkubectl apply -f k8s\nvars\tregion\tzone",
+      }),
+    );
+    for (const word of ["go", "kubectl", "region", "zone"]) {
+      const [hit] = await index.search({ text: word, workspaceIds: ["w1"], limit: 1 });
+      expect(hit?.contentsTerms).toEqual([word]);
+    }
+  });
+});

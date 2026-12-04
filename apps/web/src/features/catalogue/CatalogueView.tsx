@@ -431,7 +431,11 @@ export const CatalogueView = ({
         <ul className="grid grid-cols-1 gap-3">
           {page.entries.map((entry) => (
             <li key={entry.id}>
-              <ItemCard entry={entry} favorited={favorites?.includes(entry.id)} />
+              <ItemCard
+                entry={entry}
+                favorited={favorites?.includes(entry.id)}
+                snippet={page.snippets[entry.id]}
+              />
             </li>
           ))}
         </ul>
@@ -439,7 +443,12 @@ export const CatalogueView = ({
         <CardGrid>
           {page.entries.map((entry) => (
             <li key={entry.id}>
-              <ItemCard entry={entry} favorited={favorites?.includes(entry.id)} compact />
+              <ItemCard
+                entry={entry}
+                favorited={favorites?.includes(entry.id)}
+                snippet={page.snippets[entry.id]}
+                compact
+              />
             </li>
           ))}
         </CardGrid>

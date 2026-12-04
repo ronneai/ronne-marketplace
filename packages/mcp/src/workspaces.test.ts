@@ -124,6 +124,41 @@ describe("search_items and get_item", () => {
     expect(blank.isError).toBe(true);
   });
 
+  it("says which file matched and around what (144), and works with an older server's answer", async () => {
+    const item = (matches?: unknown[]) => ({
+      name: "@team/deploy",
+      type: "skill",
+      description: "Deploys.",
+      keywords: [],
+      version: "1.0.0",
+      publishedAt: "2026-09-20T00:00:00.000Z",
+      deprecated: null,
+      installable: true,
+      risky: false,
+      downloads: 0,
+      ...(matches ? { matches } : {}),
+    });
+    const matches = [
+      { field: "contents", path: "Makefile", snippet: "deploy: kubectl apply…", marks: [[8, 15]] },
+    ];
+    const withMatches = await start({
+      ...routes,
+      "GET /items": () => ({ json: { items: [item(matches)], nextCursor: null } }),
+    });
+    const found = await withMatches.call("search_items", { query: "kubectl" });
+    expect(found.text).toBe(
+      "@team/deploy@1.0.0  skill  Deploys.\n  matched in Makefile: deploy: kubectl apply…",
+    );
+    expect(found.data.items).toMatchObject([{ matches }]);
+    const older = await start({
+      ...routes,
+      "GET /items": () => ({ json: { items: [item()], nextCursor: null } }),
+    });
+    expect((await older.call("search_items", { query: "deploy" })).text).toBe(
+      "@team/deploy@1.0.0  skill  Deploys.",
+    );
+  });
+
   it("puts where to ask to join in any tool's not_a_member error", async () => {
     const { call } = await start({
       "GET /items": () => ({

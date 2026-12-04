@@ -66,7 +66,7 @@ export const createServer = (io: Io, options: ServerOptions = {}) => {
     {
       title: "Search the marketplace",
       description:
-        "Finds published items by name, description or keyword, optionally of one type, in one scope or workspace, or installable in one AI tool. Each result names its workspace.",
+        "Finds published items by name, description, keyword or the text of their files, optionally of one type, in one scope or workspace, or installable in one AI tool. Each result names its workspace, and says which file matched and the text around the match when it matched in a file.",
       inputSchema: {
         query: z.string().min(1).max(100),
         type: z.string().optional().describe("An item type, such as skill or mcp-server"),

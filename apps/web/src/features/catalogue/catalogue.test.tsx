@@ -58,6 +58,7 @@ const pageOf = (overrides: Partial<CataloguePage> = {}): CataloguePage => ({
     favorites: false,
     sort: "recent",
   },
+  snippets: {},
   ...overrides,
 });
 

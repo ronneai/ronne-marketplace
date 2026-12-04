@@ -86,7 +86,8 @@
     "worksInNone": "works in no built-in tool",
     "installs": "{count, plural, one {# install} other {# installs}}",
     "publishedLabel": "Published",
-    "copyInstall": "Copy the install command for {name}"
+    "copyInstall": "Copy the install command for {name}",
+    "matchedIn": "In <file>{path}</file>:"
   },
   "place": {
     "workspace": "Workspace",

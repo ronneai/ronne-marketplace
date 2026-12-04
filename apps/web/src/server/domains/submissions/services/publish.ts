@@ -16,15 +16,18 @@ import {
   tagProblem,
   tagProblemOf,
 } from "@ronneai/core";
-import { PackError, packItem } from "@ronneai/core/pack";
+import { PackError, packItem, unpackItem } from "@ronneai/core/pack";
 import { isId } from "../../../db/ids";
 import { logger } from "../../../log";
 import type { StorageAdapter } from "../../../storage";
 import { hooks, inSpan } from "../../../telemetry/hooks";
 import { ForbiddenError } from "../../identity/exceptions/errors";
 import { can } from "../../identity/models/permissions";
+import { bodyPathOf } from "../../items/models/body-path";
 import type { VersionFile } from "../../items/models/item";
 import type { ItemRepository } from "../../items/repositories/item-repository";
+import { type SearchText, STORED_TEXT_MAX_BYTES } from "../../search/models/search-text";
+import { searchText } from "../../search/services/search-text";
 import {
   BulkLimitError,
   DependencyNotVisibleError,
@@ -65,7 +68,12 @@ import { allIssues, type SubmissionActor, type SubmissionDeps } from "./submissi
  * the computed version, stored through the StorageAdapter, and recorded as the item's new version
  * with its dist-tag, in one transaction that also marks the submission `published`.
  */
-export type PublishDeps = SubmissionDeps & { store: ReleaseStore; storage: StorageAdapter };
+export type PublishDeps = SubmissionDeps & {
+  store: ReleaseStore;
+  storage: StorageAdapter;
+  /** The most text a version keeps for search (144): 512 KiB, the most the cap can be; tests set less. */
+  searchTextMaxBytes?: number;
+};
 
 export type PublishInput = {
   choice: ReleaseChoice;
@@ -325,6 +333,7 @@ export const releaseTogether = async (
   const packed: ((typeof members)[number] & {
     manifest: Manifest;
     pack: Awaited<ReturnType<typeof packItem>>;
+    text: SearchText;
     artifactPath: string;
   })[] = [];
   for (const member of members) {
@@ -369,10 +378,17 @@ export const releaseTogether = async (
     const manifest =
       (renamed?.encoding === "utf8" ? parseManifest(renamed.content).manifest : null) ??
       (member.manifest as Manifest);
-    packed.push({ ...member, files, manifest, pack, artifactPath });
+    // Its text for search (144) from what was packed, as the backfill reads it from the artifact:
+    // the manifest with its version, no `.ronne/` files.
+    const text = searchText(
+      unpackItem(pack.tgz, deps.limits ?? DEFAULT_LIMITS),
+      bodyPathOf(manifest, member.submission.type),
+      deps.searchTextMaxBytes ?? STORED_TEXT_MAX_BYTES,
+    );
+    packed.push({ ...member, files, manifest, pack, artifactPath, text });
   }
 
-  const released = await deps.store.transaction(async ({ submissions, items }) => {
+  const released = await deps.store.transaction(async ({ submissions, items, searchTexts }) => {
     // Locked in one order; each still approved, and still current (017).
     for (const member of [...packed].sort((a, b) => (a.submission.id < b.submission.id ? -1 : 1))) {
       await submissions.lockSubmission(member.submission.id);
@@ -464,7 +480,8 @@ export const releaseTogether = async (
 
     const released: ReleasedMember[] = [];
     for (const member of packed) {
-      const { submission, manifest, files, revision, version, tag, pack, artifactPath } = member;
+      const { submission, manifest, files, revision, version, tag, pack, artifactPath, text } =
+        member;
       const itemName = itemNameOf(submission);
       const itemId = itemIds.get(submission.id) ?? "";
       const dependencies: { itemId: string; range: string }[] = [];
@@ -559,6 +576,8 @@ export const releaseTogether = async (
         riskFlags: riskFlags(manifest, files.map(toPackageFile)),
         reviewed,
       });
+      // Its text for search (144), with the version: a release that fails leaves none.
+      await searchTexts.put(versionId, text, at);
       await items.updateDescription(itemId, String(manifest.description ?? ""));
       const previousId = await items.setTag(itemId, tag, versionId);
       const previous = previousId

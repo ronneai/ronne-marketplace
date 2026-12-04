@@ -50,6 +50,7 @@ import { gitRepositories } from "./0049_git_repositories";
 import { itemImports } from "./0050_item_imports";
 import { importSourceListings } from "./0051_import_source_listings";
 import { itemImportFingerprints } from "./0052_item_import_fingerprints";
+import { searchTexts } from "./0053_search_texts";
 import type { AppMigration } from "./types";
 
 /**
@@ -109,4 +110,5 @@ export const migrations: Record<string, AppMigration> = {
   "0050_item_imports": itemImports,
   "0051_import_source_listings": importSourceListings,
   "0052_item_import_fingerprints": itemImportFingerprints,
+  "0053_search_texts": searchTexts,
 };

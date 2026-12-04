@@ -126,6 +126,30 @@ test("the search forgives a typo, and puts the best match first (142)", async ({
   await expect(sorts.first()).toHaveAttribute("aria-current", "page");
 });
 
+test("finds an item by a word only in its file, with the file and the word marked (144)", async ({
+  page,
+}) => {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(E2E_USERS.searcher);
+  await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).not.toHaveURL(/\/sign-in/);
+
+  // "passwords" is only in the seeded skill's SKILL.md. The seed wrote no text for search, so the
+  // backfill at the server's start gives it one; try again until it and the index's update are done.
+  const name = `@${E2E_SCOPE}/${E2E_SKILL}`;
+  await expect(async () => {
+    await page.goto("/catalogue?q=passwords&view=list");
+    await expect(page.getByRole("link", { name, exact: true })).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  const snippet = page.getByTestId("snippet");
+  await expect(snippet).toContainText("In SKILL.md:");
+  await expect(snippet.locator("mark")).toHaveText("passwords");
+  // The grid's card says it in one line.
+  await page.goto("/catalogue?q=passwords");
+  await expect(page.getByTestId("snippet")).toContainText("SKILL.md");
+});
+
 test("an agent's Overview sums it up, shows its prompt and its dependencies on a read-only canvas", async ({
   page,
 }) => {

@@ -3,7 +3,7 @@ import { installsIn, RENDERERS } from "@ronneai/core/render";
 import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { CopyableCommand } from "@/components/ui/CopyableCommand";
 import { CopyIconButton } from "@/components/ui/CopyIconButton";
@@ -12,9 +12,27 @@ import { LocalTime } from "@/components/ui/LocalTime";
 import { TypeBadge } from "@/components/ui/TypeBadge";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import type { CatalogueEntry } from "@/server/domains/items/actions/catalogue";
+import type { ContentSnippet } from "@/server/domains/search/models/search";
 import { ItemPlace } from "./ItemPlace";
 
-/** An item's page (feature 018). */
+/** A snippet's text with its matched words in `<mark>` (144): plain text, never parsed as markup. */
+const markedText = ({ text, marks }: ContentSnippet) => {
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const [start, end] of marks) {
+    if (start < at || end <= start) continue;
+    if (start > at) parts.push(text.slice(at, start));
+    parts.push(
+      <mark key={start} className="rounded-sm bg-tint px-0.5 text-fg">
+        {text.slice(start, end)}
+      </mark>,
+    );
+    at = end;
+  }
+  if (at < text.length) parts.push(text.slice(at));
+  return parts;
+};
+
 /**
  * An item's page: `/items/<scope>/<name>` in `global`, `/workspaces/<workspace>/items/<scope>/<name>`
  * elsewhere (118), like its API path.
@@ -38,6 +56,7 @@ export const ItemCard = ({
   heading: Heading = "h2",
   favorited,
   compact = false,
+  snippet,
 }: {
   entry: CatalogueEntry;
   heading?: "h2" | "h3";
@@ -48,6 +67,11 @@ export const ItemCard = ({
    * the tools left to the item's page, the install line under it. Same facts, less width.
    */
   compact?: boolean;
+  /**
+   * Where a search matched in its files (144): the file's path and the text around the match,
+   * one line in a compact card, up to three in a full one.
+   */
+  snippet?: ContentSnippet;
 }) => {
   const t = useTranslations("catalogue.card");
   const place = useTranslations("catalogue.place");
@@ -145,6 +169,18 @@ export const ItemCard = ({
       <p className={cn("text-sm text-fg", compact && "line-clamp-2 min-h-10")}>
         {entry.description || t("noDescription")}
       </p>
+      {snippet ? (
+        <p
+          className={cn("text-xs text-muted", compact ? "line-clamp-1" : "line-clamp-3")}
+          data-testid="snippet"
+        >
+          {t.rich("matchedIn", {
+            path: snippet.path,
+            file: (chunks) => <span className="type-version text-fg">{chunks}</span>,
+          })}{" "}
+          {markedText(snippet)}
+        </p>
+      ) : null}
       {entry.deprecatedMessage ? (
         <p className="text-xs text-warning-text">
           {t("deprecatedNote", { message: entry.deprecatedMessage })}
