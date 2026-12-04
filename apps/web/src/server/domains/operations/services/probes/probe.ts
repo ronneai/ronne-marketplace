@@ -1,5 +1,11 @@
 /** The services Ronne reaches (203), each probed with one request that carries nothing of its own. */
-export type ProbeKind = "scanner" | "scanner_semantic" | "oidc" | "mail_smtp" | "collector";
+export type ProbeKind =
+  | "scanner"
+  | "scanner_semantic"
+  | "oidc"
+  | "mail_smtp"
+  | "collector"
+  | "search";
 
 /** Stable codes, never a response body or an exception's message (203, Behaviour). */
 export const PROBE_CODES = [
@@ -42,6 +48,15 @@ export type ProbeConfig = {
   scanner: { url: URL; semanticUrl: URL | null } | null;
   /** The enabled company sign-in providers (106). */
   oidc: { id: string; issuer: string; discoveryUrl?: string }[];
+  /**
+   * The external search engine chosen (205), the environment's over root's; null for Built-in.
+   * `allowedHosts` are those its address may use despite the checks (`RONNE_SEARCH_HTTP_HOSTS`).
+   */
+  search?: {
+    engine: "opensearch" | "elasticsearch" | "solr";
+    url: URL;
+    allowedHosts: ReadonlySet<string>;
+  } | null;
 };
 
 /** A kind of service: the probes it has under a configuration, none when it isn't set up. */

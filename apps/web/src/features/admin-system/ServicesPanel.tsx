@@ -21,7 +21,9 @@ export const ServicesStrip = ({ result }: { result: SystemStatus["services"] }) 
   const nameOf = (row: ServiceRow) =>
     row.kind === "oidc"
       ? t("services.name.oidc", { provider: row.id })
-      : t(`services.name.${row.kind}`);
+      : row.kind === "search"
+        ? t("services.name.search", { engine: row.id })
+        : t(`services.name.${row.kind}`);
 
   const detailOf = (row: ServiceRow) => {
     if (row.code) return t(`services.code.${row.code}`);

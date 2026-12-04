@@ -10,12 +10,14 @@ import { MAIL_KEYS, parseLastStatus, parseMailRelays } from "../../mail/models/m
 import { kyselyOutboxRepository } from "../../mail/repositories/kysely-outbox-repository";
 import { storedMailSetup } from "../../mail/services/mail-setup";
 import { scanSetupNow } from "../../scans/actions/scans";
+import { searchEngineNow } from "../../settings/actions/search-engine";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
 import { kyselySystemRepository } from "../repositories/kysely-system-repository";
 import { collector } from "../services/probes/collector";
 import { readMailApi } from "../services/probes/mail-outbox";
 import { oidcProviders } from "../services/probes/oidc";
 import { scannerServices } from "../services/probes/scanner";
+import { searchEngine } from "../services/probes/search";
 import { smtpServer } from "../services/probes/smtp";
 import { readDatabase } from "../services/readers/database";
 import { readHost } from "../services/readers/host";
@@ -45,13 +47,14 @@ const servicesReader = (app: AppAuth) => {
   const settings = kyselySettingsRepository(app.db, app.dialect);
   const config = loadConfig();
   const reader = createServicesReader({
-    sources: [scannerServices(), smtpServer(), oidcProviders(), collector()],
+    sources: [scannerServices(), smtpServer(), oidcProviders(), collector(), searchEngine()],
     // Read from Ronne's own configuration and settings only: nothing here comes from a request.
     config: async () => {
-      const [mail, scan, providers] = await Promise.all([
+      const [mail, scan, providers, search] = await Promise.all([
         storedMailSetup(settings),
         scanSetupNow(app),
         kyselyIdentityProviderRepository(app.db, app.dialect).list(),
+        searchEngineNow(app),
       ]);
       return buildProbeConfig({
         scanner: scan.service
@@ -68,6 +71,7 @@ const servicesReader = (app: AppAuth) => {
         mail,
         mailHosts: parseMailRelays(config.mailHosts),
         telemetryStarted: exportStatus().started,
+        search: { engine: search.engine, url: search.url, allowedHosts: search.allowedHosts },
       });
     },
     database: async () => {

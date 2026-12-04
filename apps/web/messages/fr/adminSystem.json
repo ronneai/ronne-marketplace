@@ -151,7 +151,8 @@
       "mail_smtp": "Serveur de courriel (SMTP)",
       "mail_api": "Boîte d’envoi des courriels",
       "collector": "Collecteur OpenTelemetry",
-      "database": "Base de données"
+      "database": "Base de données",
+      "search": "Moteur de recherche ({engine, select, opensearch {OpenSearch} elasticsearch {Elasticsearch} solr {Solr} other {{engine}}})"
     },
     "code": {
       "timeout": "La réponse a pris trop de temps.",

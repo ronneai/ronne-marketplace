@@ -69,6 +69,14 @@ three engines are released together, with M22 (owner, 2026-12-02).
   root sees a warning notice on the Search tab. The built-in index is kept current in every process
   while an external engine is chosen, for this (`RONNE_SEARCH_BUILTIN_FALLBACK=off` drops it, for
   large instances short on memory, falling back straight to `LIKE`).
+- **The engine on the System page** (owner, 2026-12-04): with an external engine chosen, 203's
+  Services panel on Admin › System gets a row for it ("Search engine (OpenSearch)"), probed as 203
+  probes the others: one bare GET with no credentials, `checkSearchAddress` run again first and the
+  request sent to the checked addresses only, no redirect followed. OpenSearch and Elasticsearch
+  are asked at the address's root and are up with a JSON `version`; Solr at `admin/info/system`
+  (the address being Solr's base, `…/solr/`), up with a JSON `lucene`; a 401 or 403 is a secured
+  cluster answering, so up too (the Search tab's Status says whether Ronne's credentials work).
+  Built-in runs inside Ronne: no row.
 - **Every result is checked again in the database** (142's Decision 4), whatever answers: an
   external index that is stale, misconfigured or written by someone else can't show an item the
   reader can't open.
@@ -130,6 +138,8 @@ three engines are released together, with M22 (owner, 2026-12-02).
 - **Install guide** and the **Settings** runbook: the `RONNE_SEARCH_*` variables,
   `RONNE_SEARCH_HTTP_HOSTS` for a cluster on a private network, `NODE_EXTRA_CA_CERTS`, and the
   memory the built-in fallback takes.
+- **Running Ronne › Monitoring** (`operations#monitoring`), the *Services* part: the search engine's
+  row, what it asks and why a secured cluster's 401 shows as up.
 - Helpers: on the Search tab, "What changes with another engine?" → `admin#search`.
 
 ## Acceptance criteria
@@ -146,6 +156,8 @@ three engines are released together, with M22 (owner, 2026-12-02).
   over when it stops (db tests with two holders).
 - [ ] With the external engine down or slow, searches are answered by the built-in engine or
   `LIKE`, root sees the warning, and nothing is shown that the database wouldn't.
+- [ ] With an external engine chosen, Admin › System's Services panel shows it up, slow or down, from
+  a request with no credentials to an address checked again (probe tests).
 - [ ] The conformance suite passes on the built-in adapter (and, in 206 and 207, on theirs).
 - [ ] Every word is a message in the three languages; the Documentation and the helper say what the
   feature does.

@@ -151,7 +151,8 @@
       "mail_smtp": "Servidor de e-mail (SMTP)",
       "mail_api": "Caixa de saída de e-mail",
       "collector": "Coletor OpenTelemetry",
-      "database": "Banco de dados"
+      "database": "Banco de dados",
+      "search": "Mecanismo de pesquisa ({engine, select, opensearch {OpenSearch} elasticsearch {Elasticsearch} solr {Solr} other {{engine}}})"
     },
     "code": {
       "timeout": "A resposta demorou demais.",

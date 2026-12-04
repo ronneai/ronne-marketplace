@@ -11,6 +11,21 @@ export type ProbeConfigInputs = {
   mailHosts: ReadonlySet<string>;
   /** `exportStatus().started`: telemetry running, so the collector has a row (101). */
   telemetryStarted: boolean;
+  /** The search engine chosen (205): its name, address and allowed hosts. */
+  search?: { engine: string; url: string | null; allowedHosts: ReadonlySet<string> };
+};
+
+const EXTERNAL = ["opensearch", "elasticsearch", "solr"] as const;
+
+/** The external engine to probe (205): none for Built-in, or an address that isn't a URL. */
+const searchOf = (search: ProbeConfigInputs["search"]): ProbeConfig["search"] => {
+  const engine = EXTERNAL.find((name) => name === search?.engine);
+  if (!engine || !search?.url) return null;
+  try {
+    return { engine, url: new URL(search.url), allowedHosts: search.allowedHosts };
+  } catch {
+    return null;
+  }
 };
 
 const PORT = /^\d{1,5}$/;
@@ -38,5 +53,6 @@ export const buildProbeConfig = (inputs: ProbeConfigInputs): ProbeConfig => {
         ? { host: mail.smtpHost, port, tls, allowedHosts: inputs.mailHosts }
         : null,
     collector: inputs.telemetryStarted,
+    search: searchOf(inputs.search),
   };
 };

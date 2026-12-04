@@ -32,7 +32,16 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   logs; every refused address kind refused on save and before connecting; `rotate-secret`
   re-encrypts; the environment shown read-only.
 
-- [ ] **5. The switch, the shared update and the fallback.** [risky]
+- [ ] **5. The search engine on the System page.** [risky]
+  A row in 203's Services panel for the external engine chosen (owner, 2026-12-04): one bare GET
+  with no credentials, after `checkSearchAddress` again, to the checked addresses only, no redirect
+  followed; OpenSearch and Elasticsearch at the address's root, Solr at `admin/info/system`; a 401
+  or 403 is the cluster answering.
+  *Done when:* probe tests cover up, slow, refused, a wrong answer, a secured cluster (401), an
+  address that no longer passes (`not_allowed`, never connected to) and no credentials on the
+  request; Built-in has no row; the row's name is in the three languages.
+
+- [ ] **6. The switch, the shared update and the fallback.** [risky]
   The background build and the switch in one step; the shared update under the lease; the
   2-second fallback to the built-in index or `LIKE`; `RONNE_SEARCH_BUILTIN_FALLBACK`; the database
   check on every result.
@@ -40,13 +49,13 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   switching back, an engine that errors and one that is slow (fallback, warning, no leak), an index
   emptied from outside, and a stale index showing nothing the database wouldn't.
 
-- [ ] **6. Admin › Settings › Search.**
+- [ ] **7. Admin › Settings › Search.**
   The tab: engine, connection, Test connection, Rebuild with progress, Status, the confirmation,
   Delete the external index; messages in the three languages.
   *Done when:* component tests cover each state; the parity and raw-text tests pass; the admin e2e
   test switches to a fake engine and back.
 
-- [ ] **7. Documentation.** `admin#search`, the install guide and the Settings runbook, the helper.
+- [ ] **8. Documentation.** `admin#search`, the install guide and the Settings runbook, the helper.
   *Done when:* the docs render tests pass, and the helper's link lands on a real section.
 
 ## Notes
