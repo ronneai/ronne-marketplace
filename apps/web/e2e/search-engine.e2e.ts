@@ -65,6 +65,10 @@ const fakeOpenSearch = () => {
         index = null;
         return reply(200, { acknowledged: true });
       }
+      if (request.method === "GET" && action === "_alias")
+        return reply(200, {
+          [index.name]: { aliases: index.alias ? { [index.alias]: { is_write_index: true } } : {} },
+        });
       if (request.method === "PUT" && action === "_alias") {
         index.alias = target ?? null;
         return reply(200, { acknowledged: true });

@@ -61,8 +61,12 @@ engine's (142, 144).
   write and `inspect` checks it again, so a moved alias is never followed. No ingest pipeline runs
   on it: the index is created with `default_pipeline` and `final_pipeline` set to `_none` (an
   index template's can't override them), each `_bulk` sends `pipeline=_none`, and an index with a
-  pipeline set afterwards is refused like another's. A batch any item of which the engine reports
-  in another index fails. What remains: someone who, in the milliseconds between the check and the
+  pipeline set afterwards is refused like another's. On OpenSearch no search pipeline runs either
+  (`index.search.default_pipeline` `_none` at creation, `search_pipeline=_none` on each `_search`,
+  one set afterwards refused), so nothing changes its answers. The index carries no alias but its
+  write alias: one an index template adds is refused (`foreign_index`) until the operator removes
+  it, as it would read Ronne's documents, file text included. A batch any item of which the engine
+  reports in another index fails. What remains: someone who, in the milliseconds between the check and the
   `_bulk`, takes the write index away from this one (moving the alias, rolling it over, or deleting
   the index and re-aliasing) gets that one batch written elsewhere; the batch is reported failed,
   and the next write and the build's end check fail too. Each needs alias or delete rights on

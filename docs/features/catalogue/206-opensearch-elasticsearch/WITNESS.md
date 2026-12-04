@@ -122,3 +122,31 @@ Witnessed: 2026-12-04 01:54 EST, by a fresh agent (adversarial). Commit: d2170db
 **Overall:** not met: an index template plus an ingest pipeline redirects every write (9e-5d); SPEC's window leaves out P and U (9e-5c).
 
 The fixes, in the commit after d2170db1: the index is created with `default_pipeline` and `final_pipeline` `_none` (a template can't override the create request's settings); each `_bulk` sends `pipeline=_none`; `ensure`, each write and `inspect` refuse an index with a pipeline set (`foreign_index`); a batch any item of which the engine reports in another `_index` fails; SPEC's window names taking the write index away (moving, rolling over, deleting and re-aliasing), reported as a failed batch. Unit tests for each. Probe re-run on it: `probe-pipe.mts`, all four variants → `put ok; ours 1, other 0`; `probe-wi.mts` V → ours 1, other's copy null, ours `default_pipeline` `"_none"`; P and U → `put fail failed` (one batch elsewhere, reported, as SPEC says), next `foreign_index`; N, R, M and `probe-9e.mts` A–G, `probe-recheck2.mts` unchanged; the search tests on OpenSearch 3.10.1 (211 passed) and 2.19.8 (`pnpm test:search`) pass.
+
+## Task 3 — re-check of the pipelines
+
+Witnessed: 2026-12-04 02:05 EST, by a fresh agent (adversarial). Commit: 4acd2d45. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | A search answers up to the limit asked | no | confirmed | `probe-recheck.mts` → as asked, at most 1,100 |
+| 9a | `_bulk`: a failed item fails the batch, a delete of a missing document doesn't | no | confirmed | `probe-bulk.mts` |
+| 9b | Nothing written into an index with no marker, another instance's, an older or newer mapping, or a malformed marker | no | confirmed | `probe-recheck2.mts` → `foreign_index`, 0 documents |
+| 9c | An index deleted before a write isn't created again by the write | no | confirmed | 300 puts under a delete loop → 299 `failed`; mid-build deletions `failed / index gone` |
+| 9d | A shared build whose index stopped being Ronne's is never recorded | no | confirmed | 211 passed |
+| 9e-1 | Deleted between the check and the `_bulk`: nothing created again | no | confirmed | `probe-9e.mts` D, E, F |
+| 9e-2 | A write or delete never follows the alias once moved | no | confirmed | A, H → `foreign_index` |
+| 9e-3 | `ensure` refuses an alias already on another index | no | confirmed | B, B2, K, R |
+| 9e-4 | `inspect` says `foreign` when the alias is elsewhere | no | confirmed | A, H, I, P, U |
+| 9e-5a | The alias is the write index; a second write index elsewhere is refused | no | confirmed | M, N → 500, the put in ours |
+| 9e-5b | An alias made before d2170db1 is updated by `ensure` | no | confirmed | N |
+| 9e-5c | SPEC states exactly what remains for writes | no | confirmed | P, U, H, C′ → one batch, `failed`, then `foreign_index` / `failed`; each needs rights on Ronne's index or alias |
+| 9e-5d | No ingest pipeline runs on Ronne's index or redirects its writes | no | confirmed | `probe-pipe.mts` 4 variants → ours 1, other 0; `probe-after.mts` → `foreign_index` until set back to `_none`. Mutations fail 1–3 tests each |
+| 9e-5e | A batch any item of which lands in another index is reported failed | no | confirmed | P, U → `failed`; mutation fails 1 test |
+| 9e-5f | `inspect` never says `ours` for an index whose writes can be sent elsewhere | no | confirmed | A, H, I, P, U, a pipeline → `foreign`; T4 (`index.blocks.write`) → `ours`, but every put `failed` |
+| 9e-6 | A write that can't land fails rather than reporting success | no | confirmed | D, E, F, G, L, R, T4 |
+| 9e-7 | No other route without rights on Ronne's index or alias reaches its documents or changes its answers | no | not met | `probe-tpl.mts` T1: a template's `index.search.default_pipeline` (a `filter_query`) → `search("zeta")` `[]` for a document that's there, `inspect` `ours`. T2: a template's `aliases` → a reader alias on Ronne's index returning contents, `inspect` `ours`. Harmless: T3 (mappings merge an extra field; `copy_to` dropped), T5 (data stream → `ensure failed`), T6 (a template's write alias replaced) |
+
+**Overall:** not met: a template can put a search pipeline (T1) or a reader alias (T2) on Ronne's index.
+
+The fixes, in the commit after 4acd2d45: on OpenSearch the index is created with `index.search.default_pipeline` `_none` and each `_search` (searches and fingerprints) sends `search_pipeline=_none` (Elasticsearch has no search pipelines, and refuses the setting); `ensure`, each write and `inspect` refuse an index with a search pipeline set, or with any alias but its write alias (`foreign_index`); unit tests for each, and for both flavours' create body and search path. Probe re-run on it: `probe-tpl.mts` T1 → `search 'zeta'` finds `z`, `search.default_pipeline` `_none`; T2 → `ensure` `foreign_index`, put `failed`, nothing read through the alias; `probe-after.mts`, `probe-pipe.mts`, `probe-wi.mts`, `probe-9e.mts` unchanged; the search tests on OpenSearch 3.10.1 (214 passed) and 2.19.8 (`pnpm test:search`) pass.

@@ -129,6 +129,15 @@ export const isSupported = (version: Version, flavour: OpenSearchFlavour): boole
   return version.major === current || (version.major === previous && version.minor >= 19);
 };
 
+/**
+ * The index's settings: SETTINGS, and on OpenSearch no search pipeline either (Elasticsearch has
+ * none, and refuses the setting), whatever an index template says.
+ */
+const settingsOf = (flavour: OpenSearchFlavour) =>
+  flavour === "opensearch"
+    ? { ...SETTINGS, index: { ...SETTINGS.index, search: { default_pipeline: "_none" } } }
+    : SETTINGS;
+
 type Marker = { instance?: unknown; mapping?: unknown };
 
 const markerOf = (mappings: unknown, index: string): Marker | null => {
@@ -284,6 +293,8 @@ export const openSearchIndex = (
   indexName: string,
 ): ExternalSearchIndex => {
   const index = `/${encodeURIComponent(indexName)}`;
+  /** OpenSearch's search pipelines run on none of Ronne's searches (witness, task 3). */
+  const searchPath = `${index}/_search${flavour === "opensearch" ? "?search_pipeline=_none" : ""}`;
   /**
    * Writes go through this alias, with `require_alias` (witness, task 3's re-check): deleting the
    * index deletes it too, so a write that comes after, even between the check and the `_bulk`, is
@@ -309,7 +320,7 @@ export const openSearchIndex = (
     const answer = await send({
       method: "PUT",
       path: index,
-      body: { settings: SETTINGS, mappings: openSearchMapping(instanceId) },
+      body: { settings: settingsOf(flavour), mappings: openSearchMapping(instanceId) },
       timeoutMs: WRITE_TIMEOUT_MS,
     });
     // Another process created it first: checked again by the caller.
@@ -327,21 +338,44 @@ export const openSearchIndex = (
   let owner: string | null = null;
 
   /**
-   * The index runs no ingest pipeline (witness, task 3): none set, or `_none`. Ronne creates it so;
-   * one set on it afterwards could change or send away what's written.
+   * The index is as Ronne made it (witness, task 3): no ingest or search pipeline (none set, or
+   * `_none`), which could change or send away what's written or answered, and no alias but its
+   * write alias.
    */
-  const noPipeline = async () => {
+  const untouched = async () => {
     const answer = await send({ method: "GET", path: `${index}/_settings` });
     if (answer.status === 404) return true;
     const settings = (
       expectOk(answer) as Record<
         string,
-        { settings?: { index?: { default_pipeline?: unknown; final_pipeline?: unknown } } }
+        {
+          settings?: {
+            index?: {
+              default_pipeline?: unknown;
+              final_pipeline?: unknown;
+              search?: { default_pipeline?: unknown };
+            };
+          };
+        }
       > | null
     )?.[indexName]?.settings?.index;
-    return [settings?.default_pipeline, settings?.final_pipeline].every(
-      (pipeline) => pipeline === undefined || pipeline === "_none",
+    const pipelines = [
+      settings?.default_pipeline,
+      settings?.final_pipeline,
+      settings?.search?.default_pipeline,
+    ];
+    if (!pipelines.every((pipeline) => pipeline === undefined || pipeline === "_none"))
+      return false;
+    // No alias but its write alias (witness, task 3): one an index template added would read its
+    // documents, file text included, under a name Ronne doesn't know.
+    const aliases = await send({ method: "GET", path: `${index}/_alias` });
+    if (aliases.status === 404) return true;
+    const names = Object.keys(
+      (expectOk(aliases) as Record<string, { aliases?: Record<string, unknown> }> | null)?.[
+        indexName
+      ]?.aliases ?? {},
     );
+    return names.every((name) => name === aliasName);
   };
 
   /**
@@ -361,7 +395,7 @@ export const openSearchIndex = (
    * alias of that name on another index is refused, never joined.
    */
   const own = async (instanceId: string) => {
-    if ((await aliasTarget()) === "elsewhere" || !(await noPipeline()))
+    if ((await aliasTarget()) === "elsewhere" || !(await untouched()))
       throw new SearchEngineFailure("foreign_index");
     const answer = await send({
       method: "PUT",
@@ -391,7 +425,7 @@ export const openSearchIndex = (
       throw new SearchEngineFailure("foreign_index");
     const target = await aliasTarget();
     if (target === "missing") throw new SearchEngineFailure("failed");
-    if (target === "elsewhere" || !(await noPipeline()))
+    if (target === "elsewhere" || !(await untouched()))
       throw new SearchEngineFailure("foreign_index");
   };
 
@@ -458,7 +492,7 @@ export const openSearchIndex = (
         mark.mapping === OPENSEARCH_MAPPING_VERSION &&
         // Its write alias, when there is one, on this index alone; no ingest pipeline.
         (await aliasTarget()) !== "elsewhere" &&
-        (await noPipeline());
+        (await untouched());
       return {
         version: found.number,
         supported: isSupported(found, flavour),
@@ -478,7 +512,7 @@ export const openSearchIndex = (
         const body = expectOk(
           await send({
             method: "POST",
-            path: `${index}/_search`,
+            path: searchPath,
             body: {
               size: 1000,
               track_total_hits: false,
@@ -517,7 +551,7 @@ export const openSearchIndex = (
       if (query.workspaceIds.length === 0 || query.limit <= 0) return [];
       if (!query.text.split(WORD_SEPARATOR).some((word) => word !== "")) return [];
       const body = expectOk(
-        await send({ method: "POST", path: `${index}/_search`, body: searchBody(query) }),
+        await send({ method: "POST", path: searchPath, body: searchBody(query) }),
       ) as { hits?: { hits?: RawHit[] } };
       return hitsOf(body.hits?.hits ?? [], query.limit);
     },

@@ -39,6 +39,11 @@ const mappingWith = (instance: string, mapping = OPENSEARCH_MAPPING_VERSION) => 
 const ALIAS_PUT = "PUT /ronne-x/_alias/ronne-x.ronne-write";
 const ALIAS_GET = "GET /_alias/ronne-x.ronne-write";
 const SETTINGS_GET = "GET /ronne-x/_settings";
+const ALIASES_GET = "GET /ronne-x/_alias";
+const ONLY_WRITE_ALIAS: EngineAnswer = {
+  status: 200,
+  body: { "ronne-x": { aliases: { "ronne-x.ronne-write": { is_write_index: true } } } },
+};
 const PLAIN_SETTINGS: EngineAnswer = {
   status: 200,
   body: {
@@ -73,7 +78,9 @@ const engine = (routes: [string, EngineAnswer | ((r: EngineRequest) => EngineAns
           ? [ALIAS_GET, ALIAS_OURS]
           : `${request.method} ${request.path}` === SETTINGS_GET
             ? [SETTINGS_GET, PLAIN_SETTINGS]
-            : undefined);
+            : `${request.method} ${request.path}` === ALIASES_GET
+              ? [ALIASES_GET, ONLY_WRITE_ALIAS]
+              : undefined);
     if (!route) throw new Error(`unexpected ${request.method} ${request.path}`);
     return typeof route[1] === "function" ? route[1](request) : route[1];
   };
@@ -145,7 +152,7 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       expect(created.mappings.properties.fingerprint).toEqual({ type: "keyword", index: false });
       expect(created.settings.analysis.tokenizer.ronne_words?.pattern).toBe("[\\s\\p{Z}\\p{P}]+");
       // No ingest pipeline, whatever a template says (witness, task 3).
-      expect((created.settings as { index?: unknown }).index).toEqual({
+      expect((created.settings as { index?: unknown }).index).toMatchObject({
         default_pipeline: "_none",
         final_pipeline: "_none",
       });
@@ -164,6 +171,7 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       "GET /ronne-x/_mapping",
       ALIAS_GET,
       SETTINGS_GET,
+      ALIASES_GET,
       ALIAS_PUT,
     ]);
     // As its write index, so the engine refuses a second one added on another index.
@@ -200,6 +208,68 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
     expect((await index.inspect("inst-1")).index).toBe("foreign");
     expect(await failure(index.ensure("inst-1"))).toBe("foreign_index");
     expect(e.paths().filter((path) => path.includes("_bulk"))).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a search pipeline",
+      SETTINGS_GET,
+      {
+        status: 200,
+        body: { "ronne-x": { settings: { index: { search: { default_pipeline: "sp" } } } } },
+      },
+    ],
+    [
+      "an alias of someone else's",
+      ALIASES_GET,
+      {
+        status: 200,
+        body: { "ronne-x": { aliases: { "ronne-x.ronne-write": {}, reader: {} } } },
+      },
+    ],
+  ] as const)("refuses an index with %s (witness, task 3)", async (_, path, answer) => {
+    const e = engine([
+      ["GET /", { status: 200, body: ROOT.opensearch("3.10.1") }],
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
+      [path, answer],
+    ]);
+    const index = openSearchIndex(e.send, "opensearch", "ronne-x");
+    expect(await failure(index.ensure("inst-1"))).toBe("foreign_index");
+    expect(await failure(index.put([doc("a")]))).toBe("foreign_index");
+    expect((await index.inspect("inst-1")).index).toBe("foreign");
+  });
+
+  it("creates the index with no search pipeline on OpenSearch, and searches with none", async () => {
+    for (const flavour of ["opensearch", "elasticsearch"] as const) {
+      const e = engine([
+        [
+          "GET /",
+          { status: 200, body: ROOT[flavour](flavour === "opensearch" ? "3.10.1" : "9.5.7") },
+        ],
+        ["GET /ronne-x/_mapping", NOT_FOUND],
+        ["PUT /ronne-x", ACKNOWLEDGED],
+        [
+          "POST /ronne-x/_search?search_pipeline=_none",
+          { status: 200, body: { hits: { hits: [] } } },
+        ],
+        ["POST /ronne-x/_search", { status: 200, body: { hits: { hits: [] } } }],
+      ]);
+      const index = openSearchIndex(e.send, flavour, "ronne-x");
+      await index.ensure("inst-1");
+      await index.search({ text: "x", workspaceIds: ["w1"], limit: 5 });
+      const created = e.sent.find((r) => r.path === "/ronne-x")?.body as {
+        settings: { index: { search?: unknown } };
+      };
+      // Elasticsearch has no search pipelines, and refuses the setting.
+      expect(created.settings.index.search).toEqual(
+        flavour === "opensearch" ? { default_pipeline: "_none" } : undefined,
+      );
+      expect(e.paths().filter((path) => path.includes("_search"))).toEqual([
+        flavour === "opensearch"
+          ? "POST /ronne-x/_search?search_pipeline=_none"
+          : "POST /ronne-x/_search",
+      ]);
+    }
   });
 
   it("fails a batch any item of which landed in another index (witness, task 3)", async () => {
@@ -281,6 +351,7 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       "PUT /ronne-x",
       ALIAS_GET,
       SETTINGS_GET,
+      ALIASES_GET,
       ALIAS_PUT,
     ]);
   });
@@ -482,7 +553,10 @@ describe("writing and reading (206)", () => {
     });
     let call = 0;
     const e = engine([
-      ["POST /ronne-x/_search", () => (call++ === 0 ? page(0, 1000) : page(1000, 3))],
+      [
+        "POST /ronne-x/_search?search_pipeline=_none",
+        () => (call++ === 0 ? page(0, 1000) : page(1000, 3)),
+      ],
     ]);
     const found = await openSearchIndex(e.send, "opensearch", "ronne-x").fingerprints();
     expect(found.size).toBe(1003);
