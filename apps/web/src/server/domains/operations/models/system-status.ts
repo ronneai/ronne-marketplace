@@ -95,6 +95,17 @@ export type ServiceRow = {
   latencyMs: number | null;
   checkedAt: string;
   code: ProbeCode | null;
+  /**
+   * The search index, for `search` (205): the engine answering, whether an external index is being
+   * built, its items, its size (the text indexed for Built-in) and when it last caught up.
+   */
+  search?: {
+    answering: string;
+    building: boolean;
+    documents: number | null;
+    bytes: number | null;
+    updatedAt: string | null;
+  };
   /** The outbox, for `mail_api`: waiting, failed in the last hour, and the last result. */
   mail?: {
     queued: number;

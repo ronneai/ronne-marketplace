@@ -1568,7 +1568,11 @@
         "revision": "Revisão do catálogo",
         "updated": "Última alteração",
         "lastErrorLabel": "Último erro",
-        "none": "Nenhum"
+        "none": "Nenhum",
+        "textIndexed": "Texto indexado",
+        "size": "Tamanho",
+        "noSize": "Não informado",
+        "notBuilt": "Ainda não criado"
       },
       "failures": {
         "unreachable": "não foi possível alcançar o mecanismo",

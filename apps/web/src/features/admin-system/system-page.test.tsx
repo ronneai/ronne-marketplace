@@ -206,6 +206,61 @@ describe("SystemPage (202)", () => {
     expect(html).toContain("Last result: failing");
   });
 
+  it("shows the search index on its card: Built-in's items, text and last update, or an external build (205)", () => {
+    const card = (row: Record<string, unknown>) =>
+      page({
+        ok: true,
+        status: status({
+          services: {
+            ok: true,
+            data: {
+              rows: [
+                {
+                  kind: "search",
+                  state: "up",
+                  latencyMs: null,
+                  checkedAt: "2026-12-02T12:00:00.000Z",
+                  code: null,
+                  ...row,
+                } as never,
+              ],
+            },
+            levels: {},
+          },
+        }),
+      });
+    const builtin = card({
+      id: "builtin",
+      search: {
+        answering: "builtin",
+        building: false,
+        documents: 1234,
+        bytes: 2_150_000,
+        updatedAt: "2026-12-02T11:00:00.000Z",
+      },
+    });
+    expect(builtin).toContain("Search engine (Built-in)");
+    expect(builtin).toContain("1,234 items");
+    expect(builtin).toContain("2.1 MB of text");
+    expect(builtin).toContain("Updated");
+    const external = card({
+      id: "opensearch",
+      state: "down",
+      code: "refused",
+      search: {
+        answering: "builtin",
+        building: true,
+        documents: null,
+        bytes: null,
+        updatedAt: null,
+      },
+    });
+    expect(external).toContain("Search engine (OpenSearch)");
+    expect(external).toContain("Building the index: Built-in answers meanwhile.");
+    expect(external).toContain("Items not counted");
+    expect(external).toContain("Not built yet");
+  });
+
   it("opens with four vital signs, each with its figure and a bar where it is a share", () => {
     const html = page({ ok: true, status: status() });
     const vitals = /<section aria-label="Vital signs"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";

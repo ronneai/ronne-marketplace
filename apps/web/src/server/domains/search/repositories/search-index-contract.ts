@@ -58,6 +58,26 @@ export const searchIndexContract = (engine: string, options: ContractOptions): v
     (await index.search({ text, workspaceIds: ["w1"], limit: 1 }))[0];
 
   describe(`${engine} meets the search contract (205)`, () => {
+    test("counts its items, and its size grows and shrinks with them, if it reports one", async () => {
+      const index = await indexOf();
+      const empty = await index.stats();
+      expect(empty.documents).toBe(0);
+      await index.put([doc("a", { description: "alpha" }), doc("b", { description: "beta" })]);
+      const two = await index.stats();
+      expect(two.documents).toBe(2);
+      // Putting the same item again replaces it: still two.
+      await index.put([doc("a", { description: "alpha again" })]);
+      expect((await index.stats()).documents).toBe(2);
+      await index.remove(["b"]);
+      const one = await index.stats();
+      expect(one.documents).toBe(1);
+      if (two.bytes !== null && one.bytes !== null && empty.bytes !== null) {
+        expect(two.bytes).toBeGreaterThan(empty.bytes);
+        expect(one.bytes).toBeLessThan(two.bytes + 100);
+        expect(one.bytes).toBeGreaterThan(0);
+      }
+    });
+
     test("ranks a name match, then an old name, then keywords, then the description, then files", async () => {
       const index = await indexOf(
         doc("f", { name: "@team/other-f", contents: "Runs deploy before the release." }),

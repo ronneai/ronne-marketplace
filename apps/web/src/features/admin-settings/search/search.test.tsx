@@ -65,7 +65,8 @@ const STATUS: SearchEngineStatus = {
   building: false,
   progress: null,
   revision: 41,
-  items: 12,
+  documents: 12,
+  bytes: 2_150_000,
   updatedAt: "2026-12-04T11:00:00.000Z",
   lastError: null,
   fallbacks: 0,
@@ -111,6 +112,8 @@ describe("the Search tab's status (205)", () => {
     const page = html(<SearchStatus status={STATUS} now={NOW} />);
     expect(page).toContain("Searches are answered by: Built-in.");
     expect(page).toContain("12 items");
+    expect(page).toContain("Text indexed");
+    expect(page).toContain("2.1 MB");
     expect(page).toContain(">41<");
     expect(page).toContain('dateTime="2026-12-04T11:00:00.000Z"');
     expect(page).toContain(">None<");

@@ -10,6 +10,7 @@ import { MAIL_KEYS, parseLastStatus, parseMailRelays } from "../../mail/models/m
 import { kyselyOutboxRepository } from "../../mail/repositories/kysely-outbox-repository";
 import { storedMailSetup } from "../../mail/services/mail-setup";
 import { scanSetupNow } from "../../scans/actions/scans";
+import { searchSummaryNow } from "../../search/actions/search";
 import { searchEngineNow } from "../../settings/actions/search-engine";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
 import { kyselySystemRepository } from "../repositories/kysely-system-repository";
@@ -74,6 +75,7 @@ const servicesReader = (app: AppAuth) => {
         search: { engine: search.engine, url: search.url, allowedHosts: search.allowedHosts },
       });
     },
+    search: () => searchSummaryNow(app),
     database: async () => {
       const started = performance.now();
       await kyselySystemRepository(app.db, app.dialect).serverVersion();

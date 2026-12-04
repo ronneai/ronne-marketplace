@@ -25,8 +25,11 @@ three engines are released together, with M22 (owner, 2026-12-02).
   - **Rebuild the index**, once the external engine answers: deletes it and builds it again from
     the database, Built-in answering meanwhile, with its progress (the items copied so far, as the
     process building counts them). Built-in has no Rebuild: every process builds its own at start;
-  - **Status**: the engine answering searches now, the revision indexed, the item count, the last
-    update and the last error (its kind and time, never a response body).
+  - **Status**: the engine answering searches now, the revision indexed, the item count, the
+    index's size, the last update and the last error (its kind and time, never a response body).
+    The size is the engine's own store size for an external engine ("not reported" when it doesn't
+    say), and for Built-in the text indexed: MiniSearch can't say what memory it takes, so the label
+    says "Text indexed", not "Size".
 - **Write-only credentials, encrypted at rest**, exactly as 136's key, sealed with the engine and
   the address's origin they were typed for and kept only while they open for the ones chosen
   (Built-in keeps them, for switching back), the username write-only too: AES-256-GCM under a key
@@ -84,6 +87,12 @@ three engines are released together, with M22 (owner, 2026-12-02).
   are asked at the address's root and are up with a JSON `version`; Solr at `admin/info/system`
   (the address being Solr's base, `…/solr/`), up with a JSON `lucene`; a 401 or 403 is a secured
   cluster answering, so up too (the Search tab's Status says whether Ronne's credentials work).
+  The card also shows the index (owner, 2026-12-04): its items, its size, when it last caught up,
+  and "building" while an external index is built, Built-in answering. With Built-in chosen, the
+  panel shows a "Search engine (Built-in)" card, always up (it runs inside Ronne: nothing to probe)
+  with its index's items, text indexed and last update. The index's state is read at most twice a
+  minute, as the probes are, an external engine given 3 seconds to count; when it can't be read,
+  the card shows no index details (Built-in's card is left out).
   Built-in runs inside Ronne: no row.
 - **Every result is checked again in the database** (142's Decision 4), whatever answers: an
   external index that is stale, misconfigured or written by someone else can't show an item the
@@ -150,7 +159,8 @@ three engines are released together, with M22 (owner, 2026-12-02).
   `RONNE_SEARCH_HTTP_HOSTS` for a cluster on a private network, `NODE_EXTRA_CA_CERTS`, and the
   memory the built-in fallback takes.
 - **Running Ronne › Monitoring** (`operations#monitoring`), the *Services* part: the search engine's
-  row, what it asks and why a secured cluster's 401 shows as up.
+  row, what it asks and why a secured cluster's 401 shows as up, Built-in's card, and the index's
+  items, size (the text indexed, for Built-in) and last update.
 - Helpers: on the Search tab, "What changes with another engine?" → `admin#search`.
 
 ## Acceptance criteria
@@ -168,7 +178,8 @@ three engines are released together, with M22 (owner, 2026-12-02).
 - [ ] With the external engine down or slow, searches are answered by the built-in engine or
   `LIKE`, root sees the warning, and nothing is shown that the database wouldn't.
 - [ ] With an external engine chosen, Admin › System's Services panel shows it up, slow or down, from
-  a request with no credentials to an address checked again (probe tests).
+  a request with no credentials to an address checked again (probe tests); every card for search
+  shows the index's items, size and last update, Built-in's card included (reader and page tests).
 - [ ] The conformance suite passes on the built-in adapter (and, in 206 and 207, on theirs).
 - [ ] Every word is a message in the three languages; the Documentation and the helper say what the
   feature does.

@@ -109,3 +109,8 @@ be skipped; Delete the external index is a box on the Save back to Built-in. Tes
 the engine saved, not the form. The e2e test can't switch to a fake engine until a connector
 exists (206); a test-only connector in the server was ruled out.
 
+
+**After task 7 (owner, 2026-12-04).** The System page's Services panel shows the index on the
+search card (items, size, last update, building), and a Built-in card when Built-in is chosen. The
+index port gained `stats()` (in the contract suite), replacing the external port's `count()`; the
+Search tab's Status shows the size too.

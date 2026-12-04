@@ -200,6 +200,60 @@ describe("the Services reader (203)", () => {
   });
 });
 
+describe("the search index on the Services panel (205)", () => {
+  const details = {
+    answering: "builtin",
+    building: false,
+    documents: 3,
+    bytes: 120,
+    updatedAt: "2026-12-02T11:00:00.000Z",
+  };
+
+  it("adds Built-in as its own row, up, with no latency", async () => {
+    const read = reader([], {
+      search: async () => ({ chosen: "builtin", details }),
+      now: () => new Date("2026-12-02T12:00:00.000Z"),
+    });
+    expect((await read()).rows).toEqual([
+      {
+        kind: "search",
+        id: "builtin",
+        state: "up",
+        latencyMs: null,
+        checkedAt: "2026-12-02T12:00:00.000Z",
+        code: null,
+        search: details,
+      },
+    ]);
+  });
+
+  it("puts an external engine's index on its probed row, and adds no Built-in row", async () => {
+    const read = reader(
+      [source("search", async () => ({ ok: false, code: "refused" }), "opensearch")],
+      {
+        search: async () => ({ chosen: "opensearch", details: { ...details, building: true } }),
+      },
+    );
+    const { rows } = await read();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ id: "opensearch", state: "down", search: { building: true } });
+  });
+
+  it("shows no index when it can't be read, and asks again only after 30 seconds", async () => {
+    let at = Date.parse("2026-12-02T12:00:00.000Z");
+    const search = vi.fn(async () => {
+      throw new Error("index unreadable");
+    });
+    const read = reader([], { search, now: () => new Date(at) });
+    expect((await read()).rows).toEqual([]);
+    await read();
+    expect(search).toHaveBeenCalledTimes(1);
+    at += 30_000;
+    await read();
+    expect(search).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("buildProbeConfig (203)", () => {
   const inputs = (over: Partial<ProbeConfigInputs> = {}): ProbeConfigInputs => ({
     scanner: null,

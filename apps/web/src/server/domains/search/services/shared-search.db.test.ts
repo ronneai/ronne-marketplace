@@ -101,7 +101,7 @@ const externalEngine = () => {
       supported: true,
       index: ctl.owner === null ? "missing" : ctl.owner === instanceId ? "ours" : "foreign",
     }),
-    count: async () => inner.documents.size,
+    stats: () => inner.stats(),
     fingerprints: () => inner.fingerprints(),
     put: async (documents) => {
       ctl.onPut?.();
@@ -539,7 +539,7 @@ describe("the Search tab's status and actions (205)", () => {
       chosen: "builtin",
       answering: "builtin",
       building: false,
-      items: 2,
+      documents: 2,
       lastError: null,
       builtinFallback: true,
     });
@@ -561,7 +561,8 @@ describe("the Search tab's status and actions (205)", () => {
     await settle(deps);
     const built = await searchEngineStatus(deps, deps.external);
     expect(built).toMatchObject({ chosen: "opensearch", answering: "opensearch", building: false });
-    expect(built.items).toBe(2);
+    expect(built.documents).toBe(2);
+    expect(built.bytes).toBeGreaterThan(0);
     expect(built.revision).toBe((await stateNow()).revision);
     expect(s.shared).toBeTruthy();
   });

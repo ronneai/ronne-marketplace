@@ -152,7 +152,7 @@
       "mail_api": "Caixa de saída de e-mail",
       "collector": "Coletor OpenTelemetry",
       "database": "Banco de dados",
-      "search": "Mecanismo de pesquisa ({engine, select, opensearch {OpenSearch} elasticsearch {Elasticsearch} solr {Solr} other {{engine}}})"
+      "search": "Mecanismo de pesquisa ({engine, select, builtin {Integrado} opensearch {OpenSearch} elasticsearch {Elasticsearch} solr {Solr} other {{engine}}})"
     },
     "code": {
       "timeout": "A resposta demorou demais.",
@@ -171,6 +171,15 @@
         "working": "Último resultado: funcionando",
         "failing": "Último resultado: falhando"
       }
+    },
+    "search": {
+      "building": "Criando o índice: o integrado responde enquanto isso.",
+      "items": "{count, plural, one {# item} other {# itens}}",
+      "noCount": "Itens não contados",
+      "textIndexed": "{size} de texto",
+      "size": "{size}",
+      "updated": "Atualizado <date></date>",
+      "notBuilt": "Ainda não criado"
     }
   }
 }

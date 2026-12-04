@@ -1568,7 +1568,11 @@
         "revision": "Catalogue revision",
         "updated": "Last change",
         "lastErrorLabel": "Last error",
-        "none": "None"
+        "none": "None",
+        "textIndexed": "Text indexed",
+        "size": "Size",
+        "noSize": "Not reported",
+        "notBuilt": "Not built yet"
       },
       "failures": {
         "unreachable": "the engine couldn't be reached",

@@ -1,5 +1,6 @@
 import {
   foldTerm,
+  indexedBytes,
   MATCH_FIELDS,
   type MatchField,
   type SearchDocument,
@@ -82,6 +83,10 @@ export const fakeSearchIndex = (
     },
     fingerprints: async () =>
       new Map([...documents.values()].map((document) => [document.id, document.fingerprint])),
+    stats: async () => ({
+      documents: documents.size,
+      bytes: [...documents.values()].reduce((sum, document) => sum + indexedBytes(document), 0),
+    }),
     search: async ({ text, workspaceIds, types, limit }) => {
       const query = words(text);
       if (query.length === 0 || workspaceIds.length === 0 || limit <= 0) return [];

@@ -35,6 +35,8 @@ export type SearchState = {
   running: Promise<void> | null;
   /** When the last build or update failed, for the retry. */
   failedAt: number | null;
+  /** When the index last caught up with the database (Admin › System, the Search tab). */
+  updatedAt: number | null;
 };
 
 export const newSearchState = (): SearchState => ({
@@ -42,6 +44,7 @@ export const newSearchState = (): SearchState => ({
   revision: null,
   running: null,
   failedAt: null,
+  updatedAt: null,
 });
 
 export type SearchDeps = {
@@ -87,6 +90,7 @@ const bringUpToDate = async (deps: SearchDeps): Promise<void> => {
       });
     }
     state.failedAt = null;
+    state.updatedAt = deps.now();
     // A change that landed meanwhile raised the revision again: one more round.
     if (sameRevision(await source.revision(), state.revision)) return;
   }

@@ -216,3 +216,23 @@ export const dropSearchIndexFor = async (headers: Headers, app: AppAuth = getApp
 export const forgetChosenEngine = (app: AppAuth = getAppAuth()): void => {
   store.__ronneSearchChosen?.delete(app.db);
 };
+
+/**
+ * The search index's state for Admin › System's Services panel (205), whose page checks root:
+ * the same as the Search tab's Status, an external engine given 3 seconds to count.
+ */
+export const searchSummaryNow = async (app: AppAuth = getAppAuth()) => {
+  const d = deps(app);
+  if (!d.external) return null;
+  const status = await statusOf(d, d.external, 3000);
+  return {
+    chosen: status.chosen,
+    details: {
+      answering: status.answering,
+      building: status.building,
+      documents: status.documents,
+      bytes: status.bytes,
+      updatedAt: status.updatedAt,
+    },
+  };
+};

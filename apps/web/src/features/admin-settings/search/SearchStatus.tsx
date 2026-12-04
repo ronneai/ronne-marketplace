@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { LocalTime } from "@/components/ui/LocalTime";
 import { Notice } from "@/components/ui/Notice";
+import { useSystemFormat } from "@/features/admin-system/useSystemFormat";
 import type { SearchEngineStatus } from "@/server/domains/search/services/shared-search";
 import { engineKey, failureKey } from "./failures";
 
@@ -16,6 +17,7 @@ const RECENT_MS = 60 * 60_000;
  */
 export const SearchStatus = ({ status, now }: { status: SearchEngineStatus; now: number }) => {
   const t = useTranslations("admin.settings.search");
+  const { bytes } = useSystemFormat();
   const engine = (name: string) => t(`engines.${engineKey(name)}`);
   const error = status.lastError;
   const recent = error !== null && now - Date.parse(error.at) < RECENT_MS;
@@ -54,13 +56,21 @@ export const SearchStatus = ({ status, now }: { status: SearchEngineStatus; now:
       <dl className="grid gap-1 text-sm sm:grid-cols-[max-content_1fr] sm:gap-x-6">
         <dt className="text-muted">{t("status.items")}</dt>
         <dd className="text-fg">
-          {status.items === null ? t("status.noCount") : t("status.count", { count: status.items })}
+          {status.documents === null
+            ? t("status.noCount")
+            : t("status.count", { count: status.documents })}
+        </dd>
+        <dt className="text-muted">
+          {status.answering === "builtin" ? t("status.textIndexed") : t("status.size")}
+        </dt>
+        <dd className="text-fg">
+          {status.bytes === null ? t("status.noSize") : bytes(status.bytes)}
         </dd>
         <dt className="text-muted">{t("status.revision")}</dt>
         <dd className="font-mono text-fg">{status.revision ?? "—"}</dd>
         <dt className="text-muted">{t("status.updated")}</dt>
         <dd className="text-fg">
-          <LocalTime value={status.updatedAt} />
+          {status.updatedAt ? <LocalTime value={status.updatedAt} /> : t("status.notBuilt")}
         </dd>
         <dt className="text-muted">{t("status.lastErrorLabel")}</dt>
         <dd className="text-fg">

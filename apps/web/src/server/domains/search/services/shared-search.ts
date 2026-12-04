@@ -6,7 +6,7 @@ import {
   type SearchEngineInspection,
   type SearchFailureKind,
 } from "../models/external-search";
-import type { SearchHit, SearchIndex, SearchQuery } from "../models/search";
+import type { SearchHit, SearchIndex, SearchIndexStats, SearchQuery } from "../models/search";
 import { SEARCH_LEASE_MS, type SearchEngine, type SharedIndexState } from "../models/search-state";
 import type { SearchStateRepository } from "../repositories/search-state-repository";
 import type { SearchDeps } from "./search";
@@ -177,6 +177,7 @@ export const guardedExternal = (
     put: unused,
     remove: unused,
     fingerprints: unused,
+    stats: unused,
     fellBack: () => fellBack,
     search: async (query) => {
       if (failed || recentlyDown(deps, ext)) return fallback(query);
@@ -227,6 +228,7 @@ const leased = (
   supports: index.supports,
   fingerprints: () => index.fingerprints(),
   search: (query) => index.search(query),
+  stats: () => index.stats(),
   put: async (documents) => {
     await check();
     await index.put(documents);
@@ -374,9 +376,12 @@ export type SearchEngineStatus = {
   /** Items this process has written so far, when it's the one building. */
   progress: number | null;
   revision: number | null;
-  /** Items in the index answering, null when it couldn't be counted. */
-  items: number | null;
-  updatedAt: string;
+  /** Items in the index answering, null when it couldn't be counted (or isn't built yet). */
+  documents: number | null;
+  /** Its size: the text indexed for Built-in, the engine's store for an external one. */
+  bytes: number | null;
+  /** When the index answering last caught up with the catalogue; null before its first build. */
+  updatedAt: string | null;
   lastError: { kind: string; at: string } | null;
   /** Searches the fallback answered in this process since it started. */
   fallbacks: number;
@@ -387,24 +392,32 @@ export type SearchEngineStatus = {
 export const searchEngineStatus = async (
   deps: SearchDeps,
   ext: SharedSearchDeps,
+  /** How long an external engine may take to give its counts (Admin › System waits less). */
+  timeoutMs = SEARCH_ADMIN_TIMEOUT_MS,
 ): Promise<SearchEngineStatus> => {
   const [chosen, state] = await Promise.all([ext.chosen(), ext.stateRepo.read()]);
   const external = answersFromExternal(chosen, state);
-  let items: number | null = null;
+  let stats: SearchIndexStats | null = null;
   if (external && chosen.engine !== "builtin")
-    items = await within(
-      connected(deps, ext, chosen).then((index) => index.count()),
-      SEARCH_ADMIN_TIMEOUT_MS,
+    stats = await within(
+      connected(deps, ext, chosen).then((index) => index.stats()),
+      timeoutMs,
     ).catch(() => null);
-  else if (deps.state.index) items = (await deps.state.index.fingerprints()).size;
+  else if (deps.state.index) stats = await deps.state.index.stats();
+  const builtinAt = deps.state.updatedAt;
   return {
     chosen: chosen.engine,
     answering: external ? state.engine : "builtin",
     building: chosen.engine !== "builtin" && !external,
     progress: ext.shared.progress,
     revision: external ? state.revision : (deps.state.revision?.revision ?? null),
-    items,
-    updatedAt: state.updatedAt.toISOString(),
+    documents: stats?.documents ?? null,
+    bytes: stats?.bytes ?? null,
+    updatedAt: external
+      ? state.updatedAt.toISOString()
+      : builtinAt === null
+        ? null
+        : new Date(builtinAt).toISOString(),
     lastError:
       state.lastErrorKind && state.lastErrorAt
         ? { kind: state.lastErrorKind, at: state.lastErrorAt.toISOString() }

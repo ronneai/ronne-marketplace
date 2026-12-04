@@ -17,7 +17,8 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 - [ ] **2. The adapter: index, mapping and marker.**
   Creating the index, `_meta`, refusing one that isn't Ronne's, a new index for a new mapping
   version, the flavour check; 205's port: `ensure`, `drop`, `inspect` (Test connection: the
-  version, whether it's supported, whose index) and `count`, registered in `SEARCH_CONNECTORS`.
+  version, whether it's supported, whose index), and the index port's `stats` (the items, and the index's store size from
+  `_stats`), registered in `SEARCH_CONNECTORS`.
   *Done when:* unit tests with recorded answers cover both flavours, and the index is created on a
   real OpenSearch.
 

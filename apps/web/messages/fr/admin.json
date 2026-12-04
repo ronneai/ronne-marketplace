@@ -1568,7 +1568,11 @@
         "revision": "Révision du catalogue",
         "updated": "Dernier changement",
         "lastErrorLabel": "Dernière erreur",
-        "none": "Aucune"
+        "none": "Aucune",
+        "textIndexed": "Texte indexé",
+        "size": "Taille",
+        "noSize": "Non indiqué",
+        "notBuilt": "Pas encore construit"
       },
       "failures": {
         "unreachable": "le moteur n’a pas pu être joint",
