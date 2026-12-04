@@ -45,6 +45,8 @@ const FIELDS: readonly { field: string; boost: number; match: MatchField }[] = [
  * witness, task 3), up to the engines' default window.
  */
 const MIN_HITS = 1000;
+/** The write alias's suffix: an index name is at most 100 characters (205), so it always fits. */
+export const WRITE_ALIAS_SUFFIX = ".ronne-write";
 const MAX_HITS = 10_000;
 /** A batch's writes may take longer than a read. */
 const WRITE_TIMEOUT_MS = 60_000;
@@ -253,16 +255,19 @@ const expectOk = (answer: { status: number; body: unknown }) => {
 };
 
 /**
- * A `_bulk` answer with an item that failed: refused, never half taken silently. Only a delete's
- * 404 is no failure (the item was gone already); an index's 404 is a missing index (witness, task 3).
+ * A `_bulk` answer with an item that failed: refused, never half taken silently. Only a delete of
+ * a document that was gone already (`not_found`) is no failure; any other 404 is a missing index or
+ * alias (witness, task 3).
  */
 const bulkFailed = (body: unknown): boolean =>
   (body as { errors?: unknown } | null)?.errors === true &&
-  ((body as { items?: Record<string, { status?: number }>[] }).items ?? []).some((item) =>
-    Object.entries(item).some(
-      ([kind, action]) =>
-        (action.status ?? 500) >= 300 && !(kind === "delete" && action.status === 404),
-    ),
+  ((body as { items?: Record<string, { status?: number; result?: string }>[] }).items ?? []).some(
+    (item) =>
+      Object.entries(item).some(
+        ([kind, action]) =>
+          (action.status ?? 500) >= 300 &&
+          !(kind === "delete" && action.status === 404 && action.result === "not_found"),
+      ),
   );
 
 export const openSearchIndex = (
@@ -271,6 +276,13 @@ export const openSearchIndex = (
   indexName: string,
 ): ExternalSearchIndex => {
   const index = `/${encodeURIComponent(indexName)}`;
+  /**
+   * Writes go through this alias, with `require_alias` (witness, task 3's re-check): deleting the
+   * index deletes it too, so a write that comes after, even between the check and the `_bulk`, is
+   * refused instead of making the engine create an index of its own with no marker.
+   */
+  const aliasName = `${indexName}${WRITE_ALIAS_SUFFIX}`;
+  const alias = `/${encodeURIComponent(aliasName)}`;
 
   const version = async (): Promise<Version> => {
     const found = versionOf(expectOk(await send({ method: "GET", path: "/" })));
@@ -306,6 +318,18 @@ export const openSearchIndex = (
   /** The instance `ensure` made or found the index for: writes check it's still that one. */
   let owner: string | null = null;
 
+  /** Ronne's index found or made: its write alias put on it (again: idempotent), then owned. */
+  const own = async (instanceId: string) => {
+    const answer = await send({
+      method: "PUT",
+      path: `${index}/_alias/${encodeURIComponent(aliasName)}`,
+      timeoutMs: WRITE_TIMEOUT_MS,
+    });
+    if (answer.status === 404) throw new SearchEngineFailure("failed");
+    expectOk(answer);
+    owner = instanceId;
+  };
+
   /**
    * Before each write (witness, task 3): the index must still be Ronne's, with this mapping. One
    * deleted meanwhile would be created again by the engine's next write, with its own mapping, no
@@ -329,7 +353,7 @@ export const openSearchIndex = (
     const body = expectOk(
       await send({
         method: "POST",
-        path: `${index}/_bulk?refresh=wait_for`,
+        path: `${alias}/_bulk?refresh=wait_for&require_alias=true`,
         ndjson: lines,
         timeoutMs: WRITE_TIMEOUT_MS,
       }),
@@ -348,14 +372,14 @@ export const openSearchIndex = (
         const found = await marker();
         if (found === null) {
           if (await create(instanceId)) {
-            owner = instanceId;
+            await own(instanceId);
             return;
           }
           continue;
         }
         if (found.instance !== instanceId) throw new SearchEngineFailure("foreign_index");
         if (found.mapping === OPENSEARCH_MAPPING_VERSION) {
-          owner = instanceId;
+          await own(instanceId);
           return;
         }
         // An older mapping of this instance's: 205's key changed with the version, so Built-in
@@ -363,7 +387,7 @@ export const openSearchIndex = (
         if (typeof found.mapping === "number" && found.mapping < OPENSEARCH_MAPPING_VERSION) {
           await drop();
           if (await create(instanceId)) {
-            owner = instanceId;
+            await own(instanceId);
             return;
           }
           continue;

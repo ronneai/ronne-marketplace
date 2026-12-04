@@ -51,7 +51,11 @@ engine's (142, 144).
   matched, then the engine's score, then the name.
 - **Updating:** the `_bulk` API for 205's batches (index and delete by item id), each with
   `refresh=wait_for`, so a search after a write finds it (205's contract); an item that fails
-  fails the batch, a delete of a missing one doesn't.
+  fails the batch, a delete of a missing one doesn't. Writes never land in an index that isn't
+  this Ronne's (witness, task 3): before each batch the marker is checked, and the batch goes
+  through the index's write alias (`<index>.ronne-write`, put on it by every `ensure`) with
+  `require_alias=true`, so an index deleted at any moment is never created again by a write; a
+  shared build is recorded only if the index is still this instance's at its end.
 - **Authentication:** a username and password (basic) on both; an API key (`Authorization: ApiKey`)
   on Elasticsearch, and on OpenSearch where its security plugin accepts one.
 - **Errors mapped** to 205's kinds: unreachable, timeout, refused credentials, unsupported version,

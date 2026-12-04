@@ -36,12 +36,18 @@ const mappingWith = (instance: string, mapping = OPENSEARCH_MAPPING_VERSION) => 
   body: { "ronne-x": { mappings: { _meta: { ronne: { instance, mapping } }, properties: {} } } },
 });
 
+const ALIAS_PUT = "PUT /ronne-x/_alias/ronne-x.ronne-write";
+const ACKNOWLEDGED: EngineAnswer = { status: 200, body: { acknowledged: true } };
+
 /** A scripted engine: each request answered by the first route whose method and path match. */
 const engine = (routes: [string, EngineAnswer | ((r: EngineRequest) => EngineAnswer)][]) => {
   const sent: EngineRequest[] = [];
   const send: EngineSend = async (request) => {
     sent.push(request);
-    const route = routes.find(([key]) => key === `${request.method} ${request.path}`);
+    const route =
+      routes.find(([key]) => key === `${request.method} ${request.path}`) ??
+      // The write alias `ensure` puts on the index, unless a test scripts it.
+      (`${request.method} ${request.path}` === ALIAS_PUT ? [ALIAS_PUT, ACKNOWLEDGED] : undefined);
     if (!route) throw new Error(`unexpected ${request.method} ${request.path}`);
     return typeof route[1] === "function" ? route[1](request) : route[1];
   };
@@ -121,7 +127,19 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
     ]);
     await openSearchIndex(e.send, "opensearch", "ronne-x").ensure("inst-1");
-    expect(e.paths()).toEqual(["GET /", "GET /ronne-x/_mapping"]);
+    // Only its write alias put on it again.
+    expect(e.paths()).toEqual(["GET /", "GET /ronne-x/_mapping", ALIAS_PUT]);
+  });
+
+  it("fails when the write alias can't be put on it (deleted meanwhile)", async () => {
+    const e = engine([
+      ["GET /", { status: 200, body: ROOT.opensearch("3.10.1") }],
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
+      [ALIAS_PUT, NOT_FOUND],
+    ]);
+    expect(await failure(openSearchIndex(e.send, "opensearch", "ronne-x").ensure("inst-1"))).toBe(
+      "failed",
+    );
   });
 
   it.each([
@@ -159,6 +177,7 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       "GET /ronne-x/_mapping",
       "DELETE /ronne-x",
       "PUT /ronne-x",
+      ALIAS_PUT,
     ]);
   });
 
@@ -251,7 +270,7 @@ describe("failures by kind, never a body (206)", () => {
     const failed = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
-        "POST /ronne-x/_bulk?refresh=wait_for",
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
         { status: 200, body: { errors: true, items: [{ index: { status: 400 } }] } },
       ],
     ]);
@@ -261,16 +280,36 @@ describe("failures by kind, never a body (206)", () => {
     const missing = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
-        "POST /ronne-x/_bulk?refresh=wait_for",
-        { status: 200, body: { errors: true, items: [{ delete: { status: 404 } }] } },
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        {
+          status: 200,
+          body: { errors: true, items: [{ delete: { status: 404, result: "not_found" } }] },
+        },
       ],
     ]);
     await openSearchIndex(missing.send, "opensearch", "ronne-x").remove(["gone"]);
+    // A delete's 404 with no `not_found`: the alias is gone, not the document.
+    const noAlias = engine([
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
+      [
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        {
+          status: 200,
+          body: {
+            errors: true,
+            items: [{ delete: { status: 404, error: { type: "index_not_found_exception" } } }],
+          },
+        },
+      ],
+    ]);
+    expect(
+      await failure(openSearchIndex(noAlias.send, "opensearch", "ronne-x").remove(["a"])),
+    ).toBe("failed");
     // A 404 on a write is a missing index, never a success (witness, task 3).
     const gone = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
-        "POST /ronne-x/_bulk?refresh=wait_for",
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
         { status: 200, body: { errors: true, items: [{ index: { status: 404 } }] } },
       ],
     ]);
@@ -295,7 +334,10 @@ describe("writing and reading (206)", () => {
     const e = engine([
       ["GET /", { status: 200, body: ROOT.opensearch("3.10.1") }],
       ["GET /ronne-x/_mapping", () => (created ? answer : mappingWith("inst-1"))],
-      ["POST /ronne-x/_bulk?refresh=wait_for", { status: 200, body: { errors: false, items: [] } }],
+      [
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        { status: 200, body: { errors: false, items: [] } },
+      ],
     ]);
     const index = openSearchIndex(e.send, "opensearch", "ronne-x");
     await index.ensure("inst-1");
@@ -308,7 +350,10 @@ describe("writing and reading (206)", () => {
   it("writes each document by its id, its files' text kept out of the source", async () => {
     const e = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
-      ["POST /ronne-x/_bulk?refresh=wait_for", { status: 200, body: { errors: false, items: [] } }],
+      [
+        "POST /ronne-x.ronne-write/_bulk?refresh=wait_for&require_alias=true",
+        { status: 200, body: { errors: false, items: [] } },
+      ],
     ]);
     await openSearchIndex(e.send, "opensearch", "ronne-x").put([
       doc("a", { contents: "kubectl", workspaceId: "w9" }),
@@ -341,6 +386,13 @@ describe("writing and reading (206)", () => {
     expect((e.sent[1]?.body as { search_after?: unknown } | undefined)?.search_after).toEqual([
       "d999",
     ]);
+  });
+
+  it("reads as many hits as asked, at least a thousand and at most ten thousand (witness, task 3)", () => {
+    const size = (limit: number) => searchBody({ text: "x", workspaceIds: ["w1"], limit }).size;
+    expect(size(10)).toBe(1000);
+    expect(size(1001)).toBe(1001);
+    expect(size(50_000)).toBe(10_000);
   });
 
   it("always sends the workspace filter, and the types when asked", () => {

@@ -24,7 +24,8 @@ type Doc = {
 
 /** Enough of OpenSearch's REST API for Ronne's connector (206): one index, in memory. */
 const fakeOpenSearch = () => {
-  let index: { name: string; meta: unknown; docs: Map<string, Doc> } | null = null;
+  let index: { name: string; alias: string | null; meta: unknown; docs: Map<string, Doc> } | null =
+    null;
   const searches: { workspaces: string[] }[] = [];
   let writes = 0;
   const server = createServer((request, response) => {
@@ -33,7 +34,9 @@ const fakeOpenSearch = () => {
     request.on("end", () => {
       const text = Buffer.concat(chunks).toString("utf8");
       const url = new URL(request.url ?? "/", "http://fake");
-      const [, name, action] = url.pathname.split("/");
+      const [, path, action, target] = url.pathname.split("/");
+      // Writes come through the index's write alias, which only an existing index has.
+      const name = index && path === index.alias ? index.name : path;
       const reply = (status: number, body: unknown) => {
         response.writeHead(status, { "content-type": "application/json" });
         response.end(JSON.stringify(body));
@@ -44,12 +47,21 @@ const fakeOpenSearch = () => {
         return reply(200, { version: { distribution: "opensearch", number: "3.10.1" } });
       if (request.method === "PUT" && !action) {
         if (index) return reply(400, { error: { type: "resource_already_exists_exception" } });
-        index = { name: name ?? "", meta: JSON.parse(text).mappings._meta, docs: new Map() };
+        index = {
+          name: name ?? "",
+          alias: null,
+          meta: JSON.parse(text).mappings._meta,
+          docs: new Map(),
+        };
         return reply(200, { acknowledged: true });
       }
       if (!index || index.name !== name) return missing();
       if (request.method === "DELETE" && !action) {
         index = null;
+        return reply(200, { acknowledged: true });
+      }
+      if (request.method === "PUT" && action === "_alias") {
+        index.alias = target ?? null;
         return reply(200, { acknowledged: true });
       }
       if (action === "_mapping")
