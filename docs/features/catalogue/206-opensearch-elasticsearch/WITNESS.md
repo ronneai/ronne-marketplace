@@ -75,3 +75,25 @@ Witnessed: 2026-12-04 01:38 EST, by a fresh agent (adversarial). Commit: 664440c
 **Overall:** not met: the write alias was trusted without checking where it points (A, B, C).
 
 The fixes, in the commit after 664440cc: `ensure` reads where the alias points and refuses one on any other index (`foreign_index`), never joining it; before each `_bulk` the alias must be on this index alone; `inspect` (and so the build's end check) says `foreign` when it isn't; unit tests for a pre-made and a moved alias. `probe-9e.mts` on it: A and B → `put fail foreign_index`, foreign 1, A's `remove` refused, B's `ensure` `foreign_index`; D–G unchanged; C still `put ok`, now stated in SPEC as what remains (it needs the right to manage the cluster's aliases and indexes, which already reaches every index; the next write and the build's end check fail on it). `probe-recheck2.mts` unchanged; the search tests (209) and the e2e test pass.
+
+## Task 3 — re-check of the write alias
+
+Witnessed: 2026-12-04 01:46 EST, by a fresh agent (adversarial). Commit: 6ba1e17e. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | A search answers up to the limit asked | no | confirmed | `probe-recheck.mts` → limits 1 … 20,000 as asked, at most 1,100; 1,001 unique ids |
+| 9a | `_bulk`: a failed item fails the batch, a delete of a missing document doesn't | no | confirmed | `probe-bulk.mts` → long-id batch `failed`; a missing id's delete ok |
+| 9b | Nothing written into an index with no marker, another instance's, an older or newer mapping, or a malformed marker | no | confirmed | `probe-recheck2.mts` → 5 swaps `foreign_index`, 0 documents |
+| 9c | An index deleted before a write isn't created again by the write | no | confirmed | 300 puts under a delete loop → 299 `failed`, index 404; 15 random mid-build deletions → `failed / index gone` |
+| 9d | A shared build whose index stopped being Ronne's is never recorded | no | confirmed | 209 passed; the end check needs `inspect` `ours` |
+| 9e-1 | Deleted between the check and the `_bulk`: nothing created again, the write fails | no | confirmed | `probe-9e.mts` D, E → `failed`, 0 documents |
+| 9e-2 | A write or delete never follows the alias once moved | no | confirmed | A → put and remove `foreign_index`; `probe-alias2.mts` J likewise. Mutation removing the alias check from `stillOurs` → 2 unit tests fail |
+| 9e-3 | `ensure` refuses an alias already on another index and never joins it | no | confirmed | B, B2, K → `foreign_index`; a race inside `ensure` (I) leaves two holders, but the next put is `foreign_index`, 0 written. Mutation → 3 unit tests fail |
+| 9e-4 | `inspect`, and so the build's end check, says `foreign` when the alias is elsewhere | no | confirmed | A, H, I, J → `foreign`; L (no alias anywhere) → `ours`, writes `failed` until `ensure` puts it back. Mutation → 1 unit test fails |
+| 9e-5 | SPEC: only a deletion plus re-aliasing in the window remains, reaching one batch | no | partly | The bound holds (C′: one batch, then `failed`, `inspect` `missing`), but no deletion is needed: H (alias moved, index kept) and `probe-alias3.mts` M (the alias only *added* to another index as its write index) → `put ok` into the other index, contents included; the next put `foreign_index` |
+| 9e-6 | A write that can't land fails rather than reporting success | no | confirmed | D, E, F, G, L → `failed` |
+
+**Overall:** not met: SPEC's account of the window is wrong (9e-5): adding the alias to another index as its write index is enough, without touching Ronne's index.
+
+The fixes, in the commit after 6ba1e17e: `ensure` puts the alias as this index's write index (`is_write_index: true`), so the engine refuses a second write index on another (the witness saw `illegal_state_exception … more than one write index`), with a unit test on the alias request's body; SPEC's "Updating" now names what remains, moving the alias off Ronne's index or deleting it and re-aliasing, both needing rights on Ronne's own index. Probe re-run on it: `probe-alias3.mts` M → the add refused (500), `put ok` with ours 1, other 0, the other index without the contents; `probe-alias2.mts` H and C′ → one batch, then `foreign_index` / `failed`, as SPEC says; I, J, K, L and `probe-9e.mts` A–G unchanged; the search tests on OpenSearch 3.10.1 → 209 passed.

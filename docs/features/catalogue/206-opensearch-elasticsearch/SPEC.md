@@ -56,12 +56,13 @@ engine's (142, 144).
   through the index's write alias (`<index>.ronne-write`, put on it by every `ensure`) with
   `require_alias=true`, so an index deleted at any moment is never created again by a write; a
   shared build is recorded only if the index is still this instance's at its end. The alias must
-  be on this index alone: one already on another index is refused by `ensure`, and each write and
-  `inspect` checks it again, so a moved alias is never followed. What remains: someone who deletes
-  the index and puts the alias on another one in the milliseconds between that check and the
-  `_bulk` gets that one batch; the next write and the build's end check fail on it. Doing so takes
-  the right to manage the cluster's aliases and indexes, which already reads and writes every
-  index, so Ronne doesn't defend against it.
+  be on this index alone, as its write index (`is_write_index`, so the engine refuses a second
+  write index added on another): one already on another index is refused by `ensure`, and each
+  write and `inspect` checks it again, so a moved alias is never followed. What remains: someone
+  who, in the milliseconds between that check and the `_bulk`, moves the alias off this index or
+  deletes the index and puts the alias on another gets that one batch; the next write and the
+  build's end check fail on it. Either needs alias or delete rights on Ronne's own index, which
+  already reach its documents, so Ronne doesn't defend against it.
 - **Authentication:** a username and password (basic) on both; an API key (`Authorization: ApiKey`)
   on Elasticsearch, and on OpenSearch where its security plugin accepts one.
 - **Errors mapped** to 205's kinds: unreachable, timeout, refused credentials, unsupported version,

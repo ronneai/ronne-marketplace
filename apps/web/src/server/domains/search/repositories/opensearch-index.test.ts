@@ -142,6 +142,10 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
     await openSearchIndex(e.send, "opensearch", "ronne-x").ensure("inst-1");
     // Only its write alias put on it again.
     expect(e.paths()).toEqual(["GET /", "GET /ronne-x/_mapping", ALIAS_GET, ALIAS_PUT]);
+    // As its write index, so the engine refuses a second one added on another index.
+    expect(e.sent.find((r) => `${r.method} ${r.path}` === ALIAS_PUT)?.body).toEqual({
+      is_write_index: true,
+    });
   });
 
   it("refuses a write alias someone put on another index, and writes nothing (witness, task 3)", async () => {

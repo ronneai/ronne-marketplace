@@ -339,6 +339,8 @@ export const openSearchIndex = (
     const answer = await send({
       method: "PUT",
       path: `${index}/_alias/${encodeURIComponent(aliasName)}`,
+      // Its write index: the engine then refuses another one on the alias (witness, task 3).
+      body: { is_write_index: true },
       timeoutMs: WRITE_TIMEOUT_MS,
     });
     if (answer.status === 404) throw new SearchEngineFailure("failed");
