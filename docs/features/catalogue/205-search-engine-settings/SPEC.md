@@ -19,13 +19,22 @@ three engines are released together, with M22 (owner, 2026-12-02).
   - for an external engine: the address, the index (or Solr collection) name, prefilled
     `ronne-<instance id>` so two instances can share a cluster, and the credentials: a username and
     password, or an API key (OpenSearch and Elasticsearch), each write-only;
-  - **Test connection**: reaches the engine, reads its version, and says whether it's supported and
-    whether the index exists and is Ronne's (a marker in its settings or schema);
-  - **Rebuild the index**: builds it again from the database, with its progress;
-  - **Status**: the engine answering searches now, the revision indexed, the item count, the last
-    update and the last error (its kind and time, never a response body).
-- **Write-only credentials, encrypted at rest**, exactly as 136's key: AES-256-GCM under a key
-  derived from `AUTH_SECRET` with this feature's own `info` string, re-encrypted by `rotate-secret`
+  - **Test connection**, on the engine saved: reaches the engine, reads its version, and says
+    whether it's supported and whether the index exists and is Ronne's (a marker in its settings or
+    schema);
+  - **Rebuild the index**, once the external engine answers: deletes it and builds it again from
+    the database, Built-in answering meanwhile, with its progress (the items copied so far, as the
+    process building counts them). Built-in has no Rebuild: every process builds its own at start;
+  - **Status**: the engine answering searches now, the revision indexed, the item count, the
+    index's size, the last update and the last error (its kind and time, never a response body).
+    The size is the engine's own store size for an external engine ("not reported" when it doesn't
+    say), and for Built-in the text indexed: MiniSearch can't say what memory it takes, so the label
+    says "Text indexed", not "Size".
+- **Write-only credentials, encrypted at rest**, exactly as 136's key, sealed with the engine and
+  the address's origin they were typed for and kept only while they open for the ones chosen
+  (Built-in keeps them, for switching back), the username write-only too: AES-256-GCM under a key
+  derived from `AUTH_SECRET` with 136's `info` string for secret settings, the setting's key
+  (`search_credentials_enc`) bound in as associated data so the value opens nowhere else, re-encrypted by `rotate-secret`
   (098), "No credentials" with a notice when they no longer decrypt; never sent to the browser,
   written to the audit log or logged.
 - **Address checks**, exactly as 136's endpoint: `https://` only, and `http://`, private, loopback,
@@ -33,6 +42,9 @@ three engines are released together, with M22 (owner, 2026-12-02).
   (a cluster on the same private network is the usual case, so the install guide says how);
   checked on save and before each connection, stored normalised, no redirects followed, the same
   limit on DNS rebinding written down.
+  An address set in `RONNE_SEARCH_URL` is the operator's, so its host passes as if listed (Claude,
+  2026-12-04: asking the operator to list the host they just wrote would add nothing). An address
+  root types has no query or fragment, and is at most 2,048 characters.
 - **Environment variables, which win** (136's rule): `RONNE_SEARCH_ENGINE` (`builtin`,
   `opensearch`, `elasticsearch`, `solr`), `RONNE_SEARCH_URL`, `RONNE_SEARCH_INDEX`,
   `RONNE_SEARCH_USERNAME`, `RONNE_SEARCH_PASSWORD`, `RONNE_SEARCH_API_KEY`; the tab shows them as
@@ -42,13 +54,19 @@ three engines are released together, with M22 (owner, 2026-12-02).
     file contents (144), private workspaces' included, are copied to that engine, and whoever runs
     it can read them; root confirms;
   - the new engine's index is built in the background, and the current engine keeps answering
-    until it's complete; then the switch happens, in one step;
+    until it's complete; then the switch happens, in one step. From one external engine or address
+    to another, the built-in engine answers meanwhile: the old one's address and credentials were
+    replaced on Save, so Ronne can no longer reach it (Claude, 2026-12-04). An index is known by its
+    name and a digest of the engine and address, so an index at a new address is built from
+    nothing, never trusted;
   - `settings.search` in the audit log: the engine, the address's host, the index name and
     `credentialsChange` (`set`, `replaced`, `removed`), never the credentials or the full address.
 - **One shared index, one writer.** An external index is shared by every process, so only one
   updates it: a lease in a new `search_state` row (engine, index, revision indexed, holder,
-  `lease_until`), taken and renewed in the database (`writeTransaction`, 060's pattern), with a
-  holder that stops updating as soon as it loses it. The update is 142's: fingerprints compared,
+  `lease_expires_at`), taken and renewed in the database (109's `writeTransaction`, the row locked), with a
+  holder that stops updating as soon as it loses it: it renews before each batch, and records the
+  revision only while it still holds the lease, checked in the same transaction. The processes'
+  clocks are compared, so they must agree to well within the lease's 30 s. The update is 142's: fingerprints compared,
   changed items sent, in batches (the connector's bulk call), the revision recorded after the last
   batch. The built-in engine keeps one index per process, as 142.
 - **The port, as 142 defines it, with a shared conformance suite**: `searchIndexContract(adapter)`
@@ -62,6 +80,20 @@ three engines are released together, with M22 (owner, 2026-12-02).
   root sees a warning notice on the Search tab. The built-in index is kept current in every process
   while an external engine is chosen, for this (`RONNE_SEARCH_BUILTIN_FALLBACK=off` drops it, for
   large instances short on memory, falling back straight to `LIKE`).
+- **The engine on the System page** (owner, 2026-12-04): with an external engine chosen, 203's
+  Services panel on Admin › System gets a row for it ("Search engine (OpenSearch)"), probed as 203
+  probes the others: one bare GET with no credentials, `checkSearchAddress` run again first and the
+  request sent to the checked addresses only, no redirect followed. OpenSearch and Elasticsearch
+  are asked at the address's root and are up with a JSON `version`; Solr at `admin/info/system`
+  (the address being Solr's base, `…/solr/`), up with a JSON `lucene`; a 401 or 403 is a secured
+  cluster answering, so up too (the Search tab's Status says whether Ronne's credentials work).
+  The card also shows the index (owner, 2026-12-04): its items, its size, when it last caught up,
+  and "building" while an external index is built, Built-in answering. With Built-in chosen, the
+  panel shows a "Search engine (Built-in)" card, always up (it runs inside Ronne: nothing to probe)
+  with its index's items, text indexed and last update. The index's state is read at most twice a
+  minute, as the probes are, an external engine given 3 seconds to count; when it can't be read,
+  the card shows no index details (Built-in's card is left out).
+  Built-in runs inside Ronne: no row.
 - **Every result is checked again in the database** (142's Decision 4), whatever answers: an
   external index that is stale, misconfigured or written by someone else can't show an item the
   reader can't open.
@@ -78,25 +110,34 @@ three engines are released together, with M22 (owner, 2026-12-02).
 
 ## Behaviour
 
-- **Saving an external engine** checks the address, tests the connection, creates the index if
-  it doesn't exist (the connector's mapping or schema), refuses an index that exists and isn't
-  Ronne's ("This index holds something else; choose another name"), then starts the build.
-- **While the build runs** the tab shows its progress and the engine still answering; Cancel stops
-  it and keeps the current engine. A build that fails keeps the current engine and shows why.
+- **Saving an external engine** checks the address (before asking to confirm the copy, and again
+  on Save) and saves; the build starts at the next search or process start, in whichever process
+  takes the lease (Claude, 2026-12-04: Save doesn't connect, so a slow engine never holds up the
+  request, and the build has one place to start). The build creates the index if it doesn't exist
+  (the connector's mapping or schema) and stops at an index that exists and isn't Ronne's, the
+  Status saying "the index holds something else, or another Ronne's: choose another name"; Test
+  connection says the same beforehand.
+- **While the build runs** the tab shows its progress and Built-in still answering. There is no
+  Cancel button: choosing another engine, or Built-in, stops it at its next batch
+  (`search.build_cancelled`). A build that fails keeps Built-in answering, shows why, and is tried
+  again after a minute.
 - **Switching back to Built-in** takes effect at once (every process has its built-in index, unless
   `RONNE_SEARCH_BUILTIN_FALLBACK=off`, when it is built first, `LIKE` answering meanwhile). The
-  external index is left as it is, and the tab offers **Delete the external index**, which asks
-  first.
-- **A process that starts** reads the engine from the settings (or the environment), and while the
-  external engine has never answered it, searches go to the fallback.
+  external index is left as it is unless root ticks **Also delete the index** on the same Save: it
+  is deleted first, and if it can't be, nothing is saved.
+- **A process that starts** reads the engine from the settings (or the environment), at most every
+  5 seconds after that, and asks the external engine once its index is built, falling back as any
+  search does.
 
 ## Edge cases
 
 - **Two instances pointed at the same index name:** the marker holds the instance id; the second is
   refused ("This index belongs to another Ronne").
-- **The external index deleted or emptied from outside:** the next update finds it missing,
-  recreates it and rebuilds it; searches fall back meanwhile.
-- **The lease holder dies:** another process takes the lease once `lease_until` passes (30 s) and
+- **The external index deleted or emptied from outside:** the lease holder compares every
+  fingerprint after it starts and every 10 minutes, besides each catalogue change, and creates the
+  index again if it's missing, so it refills it; meanwhile searches find less, or fall back while a
+  deleted index answers with an error.
+- **The lease holder dies:** another process takes the lease once `lease_expires_at` passes (30 s) and
   goes on from the revision recorded.
 - **An engine version the connector doesn't support:** Test connection and Save say which versions
   are; nothing is written.
@@ -112,18 +153,22 @@ three engines are released together, with M22 (owner, 2026-12-02).
 ## Data
 
 - **Migration:** `search_state` (`id` = 1, `engine`, `index_name`, `revision`, `holder`,
-  `lease_until`, `last_error_kind`, `last_error_at`, `updated_at`); the engine settings and the
+  `lease_expires_at`, `last_error_kind`, `last_error_at`, `updated_at`); the engine settings and the
   encrypted credentials in `instance_settings`, as 136's.
 
 ## Documentation
 
-- **Admin**, a new section `admin#search` ("Search engine"): Built-in and the external engines,
+- **Settings**, a new section `settings#search` ("Search engine"; Settings has been its own topic
+  since the Administration topic was split, so not `admin#search`): Built-in and the external engines,
   what switching copies where, Test connection, Rebuild, Status, falling back, what each engine
   does differently (from 206 and 207).
 - **Install guide** and the **Settings** runbook: the `RONNE_SEARCH_*` variables,
   `RONNE_SEARCH_HTTP_HOSTS` for a cluster on a private network, `NODE_EXTRA_CA_CERTS`, and the
   memory the built-in fallback takes.
-- Helpers: on the Search tab, "What changes with another engine?" → `admin#search`.
+- **Running Ronne › Monitoring** (`operations#monitoring`), the *Services* part: the search engine's
+  row, what it asks and why a secured cluster's 401 shows as up, Built-in's card, and the index's
+  items, size (the text indexed, for Built-in) and last update.
+- Helpers: on the Search tab, "What changes with another engine?" → `settings#search`.
 
 ## Acceptance criteria
 
@@ -139,6 +184,9 @@ three engines are released together, with M22 (owner, 2026-12-02).
   over when it stops (db tests with two holders).
 - [ ] With the external engine down or slow, searches are answered by the built-in engine or
   `LIKE`, root sees the warning, and nothing is shown that the database wouldn't.
+- [ ] With an external engine chosen, Admin › System's Services panel shows it up, slow or down, from
+  a request with no credentials to an address checked again (probe tests); every card for search
+  shows the index's items, size and last update, Built-in's card included (reader and page tests).
 - [ ] The conformance suite passes on the built-in adapter (and, in 206 and 207, on theirs).
 - [ ] Every word is a message in the three languages; the Documentation and the helper say what the
   feature does.

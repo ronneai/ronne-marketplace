@@ -95,6 +95,41 @@ describe("the email setup's sentence (189)", () => {
     );
   });
 
+  it("says what changed of the search engine, never the credentials (205)", () => {
+    const metadata = {
+      setup: {
+        from: { engine: "builtin", host: null, index: null },
+        to: { engine: "opensearch", host: "search.acme.example", index: null },
+      },
+      credentialsChange: "set",
+    };
+    expect(line("en", "settings.search", metadata)).toBe(
+      "Changed the search engine: the engine to OpenSearch, the address to search.acme.example, credentials set",
+    );
+    expect(line("pt", "settings.search", metadata)).toContain("o mecanismo para OpenSearch");
+    expect(line("fr", "settings.search", metadata)).toContain("le moteur à OpenSearch");
+    const index = { setup: { from: { index: "ronne-a" }, to: { index: null } } };
+    expect(line("en", "settings.search", index)).toBe(
+      "Changed the search engine: the index to the default",
+    );
+    // An index root names `default` is that name (witness, task 4).
+    const named = { setup: { from: { index: null }, to: { index: "default" } } };
+    expect(line("en", "settings.search", named)).toBe(
+      "Changed the search engine: the index to default",
+    );
+    // Only the path changed: said, without the path (witness, task 4).
+    const path = {
+      setup: {
+        from: { engine: "opensearch", host: "search.acme.example", index: null },
+        to: { engine: "opensearch", host: "search.acme.example", index: null },
+        pathChanged: true,
+      },
+    };
+    expect(line("en", "settings.search", path)).toBe(
+      "Changed the search engine: the address's path",
+    );
+  });
+
   it("says reset by email was turned on or off, and why when the contact was cleared (194)", () => {
     expect(line("en", "settings.password_reset_changed", { from: false, to: true })).toBe(
       "Turned on password reset by email",

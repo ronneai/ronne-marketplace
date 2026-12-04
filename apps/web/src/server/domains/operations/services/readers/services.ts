@@ -21,6 +21,11 @@ export type ServicesReaderDeps = {
   config: () => Promise<ProbeConfig>;
   /** The API mail providers' outbox, or null when the setup isn't one of them. */
   mailApi: () => Promise<MailApiState | null>;
+  /**
+   * The search index's state (205): shown on the external engine's row, or as Built-in's own row
+   * when Built-in is chosen. Null (or a rejection) shows none.
+   */
+  search?: () => Promise<{ chosen: string; details: NonNullable<ServiceRow["search"]> } | null>;
   /** One timed round trip to the database, in milliseconds; it rejects when it doesn't answer. */
   database?: () => Promise<number>;
   now?: () => Date;
@@ -54,6 +59,20 @@ type Cached = { at: number; outcome: ProbeOutcome };
  */
 export const createServicesReader = (deps: ServicesReaderDeps) => {
   const cache = new Map<string, Cached>();
+  // The index's state is reused as the probes' results are: an external engine is asked for its
+  // counts at most twice a minute, however often the page is read.
+  let searchCache: {
+    at: number;
+    value: Awaited<ReturnType<NonNullable<ServicesReaderDeps["search"]>>>;
+  } | null = null;
+  const searchNow = async () => {
+    if (!deps.search) return null;
+    if (searchCache && now() - searchCache.at < (deps.reuseMs ?? PROBE_REUSE_MS))
+      return searchCache.value;
+    const value = await deps.search().catch(() => null);
+    searchCache = { at: now(), value };
+    return value;
+  };
   const now = () => (deps.now?.() ?? new Date()).getTime();
 
   const outcomeOf = async (
@@ -80,7 +99,7 @@ export const createServicesReader = (deps: ServicesReaderDeps) => {
     const probes = deps.sources.flatMap((source) => source.configured(config));
     const live = new Set(probes.map((p) => `${p.kind}:${p.id}`));
     for (const key of cache.keys()) if (!live.has(key)) cache.delete(key);
-    const [rows, mail, database] = await Promise.all([
+    const [rows, mail, database, search] = await Promise.all([
       Promise.all(
         probes.map(async (probe): Promise<ServiceRow> => {
           const { at, outcome } = await outcomeOf(probe, `${probe.kind}:${probe.id}`);
@@ -97,7 +116,23 @@ export const createServicesReader = (deps: ServicesReaderDeps) => {
       ),
       deps.mailApi(),
       deps.database ? databaseRow(deps.database, now()) : null,
+      searchNow(),
     ]);
+    if (search) {
+      const probed = rows.find((row) => row.kind === "search");
+      if (probed) probed.search = search.details;
+      else if (search.chosen === "builtin")
+        // Built-in runs inside Ronne: nothing to probe, its index's state only.
+        rows.push({
+          kind: "search",
+          id: "builtin",
+          state: "up",
+          latencyMs: null,
+          checkedAt: new Date(now()).toISOString(),
+          code: null,
+          search: search.details,
+        });
+    }
     if (mail)
       rows.push({
         kind: "mail_api",

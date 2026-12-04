@@ -59,7 +59,7 @@ results that behave like the built-in engine's (142, 144).
 
 ## Documentation
 
-- **Admin › Search engine** (`admin#search`): connecting Solr, creating the collection, the
+- **Settings › Search engine** (`settings#search`): connecting Solr, creating the collection, the
   versions, credentials, and the differences above.
 - **Install guide:** the `solr create` command and the fields for a classic schema.
 - Helpers: none new (205's).

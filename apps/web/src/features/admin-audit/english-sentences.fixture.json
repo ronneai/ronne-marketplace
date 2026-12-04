@@ -415,6 +415,10 @@
     "empty": "Changed the security scan: nothing",
     "rich": "Changed the security scan: nothing"
   },
+  "settings.search": {
+    "empty": "Changed the search engine: nothing",
+    "rich": "Changed the search engine: nothing"
+  },
   "settings.mail": {
     "empty": "Changed outgoing email: nothing",
     "rich": "Changed outgoing email: nothing"

@@ -102,7 +102,29 @@ export type SearchIndex = {
   fingerprints(): Promise<ReadonlyMap<string, string>>;
   /** Ranked best first, at most `limit`. */
   search(query: SearchQuery): Promise<SearchHit[]>;
+  /** What it holds, for Admin › System and the Search tab (205). */
+  stats(): Promise<SearchIndexStats>;
 };
+
+/**
+ * What an index holds (205): its items, and its size in bytes: the text indexed for the built-in
+ * engine (MiniSearch can't say what memory it takes), the engine's own store size for an external
+ * one; null when the engine doesn't say.
+ */
+export type SearchIndexStats = { documents: number; bytes: number | null };
+
+/** The bytes of a document's text an index holds: its name, old names, keywords, description, files. */
+export const indexedBytes = (document: SearchDocument): number =>
+  Buffer.byteLength(
+    [
+      document.name,
+      ...document.aliases,
+      ...document.keywords,
+      document.description,
+      document.contents ?? "",
+    ].join(" "),
+    "utf8",
+  );
 
 /**
  * The fingerprint of a document's fields and its listed version, and of whether that version's

@@ -122,6 +122,16 @@ services:
       # each version's KiB of text indexed (8 by default, 8 to 512). Empty keeps the defaults.
       RONNE_SEARCH_CONTENTS: ${RONNE_SEARCH_CONTENTS:-}
       RONNE_SEARCH_CONTENTS_MAX_KIB: ${RONNE_SEARCH_CONTENTS_MAX_KIB:-}
+      # The search engine (feature 205), empty unless .env sets them: each one set wins over
+      # Admin › Settings › Search and shows read-only there. Empty leaves the tab's choice.
+      RONNE_SEARCH_ENGINE: ${RONNE_SEARCH_ENGINE:-}
+      RONNE_SEARCH_URL: ${RONNE_SEARCH_URL:-}
+      RONNE_SEARCH_INDEX: ${RONNE_SEARCH_INDEX:-}
+      RONNE_SEARCH_USERNAME: ${RONNE_SEARCH_USERNAME:-}
+      RONNE_SEARCH_PASSWORD: ${RONNE_SEARCH_PASSWORD:-}
+      RONNE_SEARCH_API_KEY: ${RONNE_SEARCH_API_KEY:-}
+      RONNE_SEARCH_HTTP_HOSTS: ${RONNE_SEARCH_HTTP_HOSTS:-}
+      RONNE_SEARCH_BUILTIN_FALLBACK: ${RONNE_SEARCH_BUILTIN_FALLBACK:-}
       LOG_FORMAT: ${LOG_FORMAT:-}
       # Metrics and traces (feature 101), off unless an OTLP endpoint is set; empty keeps them off.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

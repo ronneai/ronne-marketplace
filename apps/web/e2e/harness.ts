@@ -70,6 +70,15 @@ export const prepareInstance = (): Instance => {
       RONNE_SCAN_KEY: "",
       // 136: the tests' fake LLM provider listens here, over http.
       RONNE_SKILL_SCANNER_HTTP_HOSTS: "127.0.0.1",
+      // 205: the search engine a developer's `.env` could choose, set to empty (unset), so root's
+      // choice on the Search tab counts; and 127.0.0.1 allowed over http, for an address there.
+      RONNE_SEARCH_ENGINE: "",
+      RONNE_SEARCH_URL: "",
+      RONNE_SEARCH_INDEX: "",
+      RONNE_SEARCH_USERNAME: "",
+      RONNE_SEARCH_PASSWORD: "",
+      RONNE_SEARCH_API_KEY: "",
+      RONNE_SEARCH_HTTP_HOSTS: "127.0.0.1",
       // 190: the tests' fake SMTP server (189's, smtp-fake.ts) listens on this port, a relay the
       // operator allows, so email can be sent without leaving the machine.
       RONNE_MAIL_HOSTS: "127.0.0.1",

@@ -65,7 +65,7 @@ engine's (142, 144).
 
 ## Documentation
 
-- **Admin › Search engine** (`admin#search`): connecting OpenSearch and Elasticsearch, the versions,
+- **Settings › Search engine** (`settings#search`): connecting OpenSearch and Elasticsearch, the versions,
   the credentials each takes, and the differences above.
 - **Install guide:** pointing Ronne at an existing cluster, and a cluster on a private network.
 - Helpers: none new (205's).

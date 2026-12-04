@@ -151,7 +151,8 @@
       "mail_smtp": "Mail server (SMTP)",
       "mail_api": "Email outbox",
       "collector": "OpenTelemetry collector",
-      "database": "Database"
+      "database": "Database",
+      "search": "Search engine ({engine, select, builtin {Built-in} opensearch {OpenSearch} elasticsearch {Elasticsearch} solr {Solr} other {{engine}}})"
     },
     "code": {
       "timeout": "It took too long to answer.",
@@ -170,6 +171,15 @@
         "working": "Last result: working",
         "failing": "Last result: failing"
       }
+    },
+    "search": {
+      "building": "Building the index: Built-in answers meanwhile.",
+      "items": "{count, plural, one {# item} other {# items}}",
+      "noCount": "Items not counted",
+      "textIndexed": "{size} of text",
+      "size": "{size}",
+      "updated": "Updated <date></date>",
+      "notBuilt": "Not built yet"
     }
   }
 }

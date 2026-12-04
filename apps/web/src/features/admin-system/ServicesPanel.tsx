@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Help } from "@/components/help/Help";
 import { Badge } from "@/components/ui/Badge";
+import { LocalTime } from "@/components/ui/LocalTime";
 import { Panel } from "@/components/ui/Panel";
 import {
   type ServiceRow,
@@ -16,14 +17,51 @@ import { useSystemFormat } from "./useSystemFormat";
  */
 export const ServicesStrip = ({ result }: { result: SystemStatus["services"] }) => {
   const t = useTranslations("adminSystem");
-  const { number } = useSystemFormat();
+  const { number, bytes } = useSystemFormat();
 
   const nameOf = (row: ServiceRow) =>
     row.kind === "oidc"
       ? t("services.name.oidc", { provider: row.id })
-      : t(`services.name.${row.kind}`);
+      : row.kind === "search"
+        ? t("services.name.search", { engine: row.id })
+        : t(`services.name.${row.kind}`);
+
+  /** The search index's state (205): a build, or its items, size and last update. */
+  const indexOf = (index: NonNullable<ServiceRow["search"]>) => (
+    <>
+      {index.building ? <span className="block">{t("services.search.building")}</span> : null}
+      <span className="block">
+        {[
+          index.documents === null
+            ? t("services.search.noCount")
+            : t("services.search.items", { count: index.documents }),
+          index.bytes === null
+            ? null
+            : index.answering === "builtin"
+              ? t("services.search.textIndexed", { size: bytes(index.bytes) })
+              : t("services.search.size", { size: bytes(index.bytes) }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
+      <span className="block">
+        {index.updatedAt
+          ? t.rich("services.search.updated", {
+              date: () => <LocalTime value={index.updatedAt ?? ""} />,
+            })
+          : t("services.search.notBuilt")}
+      </span>
+    </>
+  );
 
   const detailOf = (row: ServiceRow) => {
+    if (row.search)
+      return (
+        <>
+          {row.code ? <span className="block">{t(`services.code.${row.code}`)}</span> : null}
+          {indexOf(row.search)}
+        </>
+      );
     if (row.code) return t(`services.code.${row.code}`);
     if (row.mail)
       return [

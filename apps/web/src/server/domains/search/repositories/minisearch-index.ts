@@ -1,6 +1,7 @@
 import MiniSearch, { type SearchResult } from "minisearch";
 import {
   foldTerm,
+  indexedBytes,
   MATCH_FIELDS,
   type MatchField,
   type SearchDocument,
@@ -33,6 +34,7 @@ type Stored = { workspaceId: string; type: string; name: string };
  */
 export const miniSearchIndex = (): SearchIndex => {
   const fingerprints = new Map<string, string>();
+  const sizes = new Map<string, number>();
   const engine = new MiniSearch<SearchDocument>({
     fields: ["name", "aliases", "keywords", "description", "contents"],
     storeFields: ["workspaceId", "type", "name"],
@@ -54,6 +56,7 @@ export const miniSearchIndex = (): SearchIndex => {
         if (engine.has(document.id)) engine.replace(document);
         else engine.add(document);
         fingerprints.set(document.id, document.fingerprint);
+        sizes.set(document.id, indexedBytes(document));
       }
     },
 
@@ -61,10 +64,17 @@ export const miniSearchIndex = (): SearchIndex => {
       for (const id of ids) {
         if (engine.has(id)) engine.discard(id);
         fingerprints.delete(id);
+        sizes.delete(id);
       }
     },
 
     fingerprints: async () => new Map(fingerprints),
+
+    stats: async () => {
+      let bytes = 0;
+      for (const size of sizes.values()) bytes += size;
+      return { documents: fingerprints.size, bytes };
+    },
 
     search: async ({ text, workspaceIds, types, limit }: SearchQuery): Promise<SearchHit[]> => {
       if (workspaceIds.length === 0 || limit <= 0) return [];

@@ -346,6 +346,10 @@ export const HELP = {
   "catalogue-search": {
     href: docsHref("items", "search"),
   },
+  // Admin › Settings › Search (205).
+  "search-engine": {
+    href: docsHref("settings", "search"),
+  },
   // Admin › System (202).
   "system-page": {
     href: docsHref("monitoring", "system-page"),

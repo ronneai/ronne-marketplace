@@ -446,5 +446,9 @@
   "catalogue-search": {
     "question": "Onde a pesquisa procura?",
     "answer": "No nome e nos nomes antigos de um item, nas palavras-chave e na descrição, na versão lançada, entre os itens que você pode abrir. As palavras correspondem inteiras ou pelo início, e um erro de digitação é perdoado em palavras de cinco letras ou mais."
+  },
+  "search-engine": {
+    "question": "O que muda com outro mecanismo?",
+    "answer": "Só onde as pesquisas são respondidas: os resultados são sempre conferidos de novo com o que cada pessoa pode ver, então ninguém encontra mais. Um mecanismo externo é compartilhado por todos os processos do Ronne, criado em segundo plano enquanto o integrado responde, e se ficar fora do ar o integrado volta a responder."
   }
 }

@@ -141,6 +141,31 @@ export const EVENTS = {
     msg: "Search index couldn't be built or updated: searches use the index as it is, or the simple search",
     fields: ["err", "built"],
   },
+  "search.shared_updated": {
+    level: "info",
+    msg: "External search index updated",
+    fields: ["engine", "revision", "changed", "removed", "ms"],
+  },
+  "search.shared_failed": {
+    level: "error",
+    msg: "External search index couldn't be updated: the engine answering stays as it is",
+    fields: ["engine", "kind"],
+  },
+  "search.build_cancelled": {
+    level: "info",
+    msg: "External search index build stopped: another engine was chosen",
+    fields: ["engine"],
+  },
+  "search.switched": {
+    level: "info",
+    msg: "Search engine switched",
+    fields: ["engine"],
+  },
+  "search.fallback": {
+    level: "warn",
+    msg: "External search engine didn't answer: the built-in index or the simple search answered",
+    fields: ["engine", "reason", "to"],
+  },
   "search.backfill_started": {
     level: "info",
     msg: "Keeping older versions' file text for search",

@@ -379,3 +379,70 @@ export class PasswordResetUnavailableError extends SettingsError {
     );
   }
 }
+
+/** The search engine settings (205). */
+export class InvalidSearchEngineError extends SettingsError {
+  override readonly name: string = "InvalidSearchEngineError";
+  constructor() {
+    super("Choose Built-in, OpenSearch, Elasticsearch or Solr.");
+  }
+}
+
+export class InvalidSearchUrlError extends SettingsError {
+  override readonly name: string = "InvalidSearchUrlError";
+  constructor() {
+    super(
+      "Enter the engine's address as a URL, such as https://search.example.com:9200, with no spaces.",
+    );
+  }
+}
+
+export class SearchUrlNotHttpsError extends SettingsError {
+  override readonly name: string = "SearchUrlNotHttpsError";
+  constructor() {
+    super(
+      "The address must start with https://. The server's operator can allow http:// for a host in RONNE_SEARCH_HTTP_HOSTS.",
+    );
+  }
+}
+
+export class SearchUrlCredentialsError extends SettingsError {
+  override readonly name: string = "SearchUrlCredentialsError";
+  constructor() {
+    super("Leave the username and password out of the address: enter them in their own fields.");
+  }
+}
+
+export class SearchUrlInternalError extends SettingsError {
+  override readonly name: string = "SearchUrlInternalError";
+  constructor() {
+    super(
+      "That address is on a private, loopback or link-local network, which isn't allowed. The server's operator can allow its host in RONNE_SEARCH_HTTP_HOSTS.",
+    );
+  }
+}
+
+export class SearchUrlUnresolvedError extends SettingsError {
+  override readonly name: string = "SearchUrlUnresolvedError";
+  constructor() {
+    super("That address's host can't be found. Check its name.");
+  }
+}
+
+export class InvalidSearchIndexError extends SettingsError {
+  override readonly name: string = "InvalidSearchIndexError";
+  constructor() {
+    super(
+      "The index name is 1 to 100 lower-case letters, digits, dots, underscores or hyphens, starting with a letter or digit.",
+    );
+  }
+}
+
+export class InvalidSearchCredentialsError extends SettingsError {
+  override readonly name: string = "InvalidSearchCredentialsError";
+  constructor() {
+    super(
+      "Enter a username and a password, or an API key for OpenSearch or Elasticsearch, each on one line.",
+    );
+  }
+}

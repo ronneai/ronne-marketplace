@@ -16,6 +16,7 @@ import { LanguagesTab } from "@/features/admin-settings/languages/LanguagesTab";
 import { NoticeTab } from "@/features/admin-settings/notice/NoticeTab";
 import { PrivacyTab } from "@/features/admin-settings/privacy/PrivacyTab";
 import { ScanTab } from "@/features/admin-settings/scan/ScanTab";
+import { SearchTab } from "@/features/admin-settings/search/SearchTab";
 import { SETTINGS_TABS, settingsTab } from "@/features/admin-settings/tabs";
 import { UpdatesTab } from "@/features/admin-settings/updates/UpdatesTab";
 import { UsageMinimumForm } from "@/features/admin-settings/usage/UsageMinimumForm";
@@ -35,7 +36,8 @@ export const generateMetadata = settingsTitle;
  * policy and 047's minimum, the default), Plugin feeds (079's last builds) and Authentication,
  * whose identity providers each have a page (`&provider=`, 106), Email (189), Git repositories (152), Privacy (102's retention) and
 
- * Notice (124's message for every signed-in page), Security scan (135), Updates (140) and Languages (141).
+ * Notice (124's message for every signed-in page), Security scan (135), Search (205), Updates (140)
+ * and Languages (141).
  * Only the tab shown reads its data.
  */
 const AdminSettings = async ({ searchParams }: { searchParams: Promise<SearchParams> }) => {
@@ -69,6 +71,7 @@ const AdminSettings = async ({ searchParams }: { searchParams: Promise<SearchPar
     if (tab === "privacy") return await PrivacyTab();
     if (tab === "notice") return await NoticeTab();
     if (tab === "scan") return await ScanTab();
+    if (tab === "search") return await SearchTab();
     if (tab === "updates") return await UpdatesTab();
     if (tab === "languages") return await LanguagesTab();
     const settings = await instanceSettings(request);

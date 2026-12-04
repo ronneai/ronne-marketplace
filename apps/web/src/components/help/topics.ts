@@ -207,10 +207,11 @@ export const TOPICS = [
     slug: "settings",
     title: "Settings",
     summary:
-      "Root's settings for the instance, in eleven tabs: usage reporting, the plugin feeds, how people sign in, how email leaves the server, git repositories, imports, how long personal data is kept, the notice, the security scan, updates, and languages.",
+      "Root's settings for the instance, in twelve tabs: usage reporting, the plugin feeds, how people sign in, how email leaves the server, git repositories, imports, how long personal data is kept, the notice, the security scan, the search engine, updates, and languages.",
     sections: [
       { id: "settings", title: "Settings" },
       { id: "imports", title: "Imports" },
+      { id: "search", title: "Search engine" },
       { id: "languages", title: "Languages" },
     ],
   },

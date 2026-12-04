@@ -50,6 +50,15 @@ const SAME: Record<string, readonly string[]> = {
   "settings.scan.provider.names.ollama": ["pt", "fr"],
   "settings.scan.provider.endpoint": ["pt"],
   // 189: the email transports' own names.
+  // Product names (205).
+  "audit.sentences.parts.searchEngines.opensearch": ["pt", "fr"],
+  "audit.sentences.parts.searchEngines.elasticsearch": ["pt", "fr"],
+  "audit.sentences.parts.searchEngines.solr": ["pt", "fr"],
+  // Product names (205), and a sentence that is only its placeholders.
+  "settings.search.engines.opensearch": ["pt", "fr"],
+  "settings.search.engines.elasticsearch": ["pt", "fr"],
+  "settings.search.engines.solr": ["pt", "fr"],
+  "settings.search.status.lastError": ["pt", "fr"],
   "audit.sentences.parts.mailTransports.smtp": ["pt", "fr"],
   "audit.sentences.parts.mailTransports.ses": ["pt", "fr"],
   "audit.sentences.parts.mailTransports.mailgun": ["pt", "fr"],

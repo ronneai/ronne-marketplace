@@ -111,6 +111,7 @@ export const AUDIT_ACTIONS = [
   "settings.update_check",
   "settings.languages",
   "settings.skill_scan",
+  "settings.search",
   "settings.mail",
   "settings.sign_up_changed",
   "settings.account_rules_changed",

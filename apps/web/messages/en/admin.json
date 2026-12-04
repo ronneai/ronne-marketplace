@@ -845,6 +845,24 @@
           "none": "no code was sent",
           "exists": "an account was made for the address meanwhile",
           "unknown": "not recorded"
+        },
+        "search": {
+          "engine": "the engine to {to}",
+          "host": "the address to {to}",
+          "path": "the address's path",
+          "index": "the index to {which, select, default {the default} other {{to}}}",
+          "nothing": "nothing"
+        },
+        "searchEngines": {
+          "builtin": "Built-in",
+          "opensearch": "OpenSearch",
+          "elasticsearch": "Elasticsearch",
+          "solr": "Solr"
+        },
+        "searchSecrets": {
+          "set": "credentials set",
+          "replaced": "the credentials replaced",
+          "removed": "the credentials removed"
         }
       },
       "actions": {
@@ -1001,7 +1019,8 @@
           "sign_up_changed": "Changed self-registration: {changes}",
           "account_rules_changed": "Changed who may create accounts: {changes}",
           "password_reset_changed": "{state, select, on {Turned on password reset by email} off {Turned off password reset by email} other {Changed password reset by email}}{reason, select, contact_cleared {, as the instance contact was cleared} other {}}",
-          "imports_changed": "Changed imports: {changes}"
+          "imports_changed": "Changed imports: {changes}",
+          "search": "Changed the search engine: {changes}"
         },
         "mail": {
           "test_sent": "Sent a test email{result, select, sent {, which the provider took} retry {, which didn't go yet ({reason})} failed {, which failed ({reason})} other {}}"
@@ -1034,6 +1053,7 @@
       "privacy": "Privacy",
       "notice": "Notice",
       "scan": "Security scan",
+      "search": "Search",
       "updates": "Updates",
       "languages": "Languages"
     },
@@ -1478,6 +1498,122 @@
         "label": "Score that blocks approval",
         "hint": "A submission whose scan scores at or above it, or that has no finished scan, can't be approved; only root can override. Leave it empty to only advise.",
         "range": "Enter a whole number from 1 to 100, or leave it empty."
+      }
+    },
+    "search": {
+      "setup": {
+        "title": "Search engine",
+        "intro": "Ronne searches with its built-in engine, which needs nothing more. An organization with an OpenSearch, Elasticsearch or Solr cluster can use it instead: Ronne copies what it searches there and still checks every result against what each person may open."
+      },
+      "engine": {
+        "label": "Engine",
+        "hint": "Built-in keeps an index in each Ronne process. Another engine is a cluster your organization runs."
+      },
+      "fromEnvironment": "Set by {variable} on the server: change it there.",
+      "invalidEnvironmentEngine": "RONNE_SEARCH_ENGINE names no engine Ronne knows, so the built-in engine is used.",
+      "invalidEnvironmentIndex": "RONNE_SEARCH_INDEX isn't a name every engine accepts, so the default name is used.",
+      "url": {
+        "label": "Address",
+        "hint": "The cluster's https:// address, such as https://search.example.com:9200. For Solr, its base, ending in /solr/."
+      },
+      "index": {
+        "label": "Index name",
+        "labelSolr": "Collection name",
+        "hint": "Lowercase letters, digits, dots, dashes and underscores. Left empty, it's {name}: this instance's own, so two instances can share a cluster."
+      },
+      "credentials": {
+        "title": "Credentials",
+        "saved": {
+          "none": "None saved: Ronne asks the engine without signing in.",
+          "basic": "A username and password are saved.",
+          "apiKey": "An API key is saved.",
+          "unreadable": "Saved, but unreadable."
+        },
+        "unreadable": "The saved credentials were saved for another engine or address, or with another AUTH_SECRET: Ronne doesn't send them. Enter them again.",
+        "username": "Username",
+        "password": "Password",
+        "apiKey": "API key (instead of a username and password)",
+        "hint": "Write-only: Ronne never shows them again. Leave them empty to keep the ones saved.",
+        "remove": "Remove the saved credentials"
+      },
+      "deleteIndex": {
+        "label": "Also delete the {engine} index",
+        "hint": "Its copy of the catalogue. Left, it stays in the cluster until someone deletes it."
+      },
+      "deleteFailed": "The external index couldn't be deleted ({reason}), so nothing was saved.",
+      "confirm": {
+        "title": "Copy the catalogue to {engine} at {host}?",
+        "body": "Every listed item's details and file contents, private workspaces' included, are copied to that engine, and whoever runs it can read them. The current engine keeps answering until the copy is complete.",
+        "button": "Copy and switch",
+        "cancel": "Cancel"
+      },
+      "save": "Save",
+      "done": {
+        "saved": "Search engine saved.",
+        "unchanged": "Nothing changed."
+      },
+      "status": {
+        "title": "Status",
+        "answering": "Searches are answered by: {engine}.",
+        "building": "Building the {engine} index: the built-in engine answers meanwhile.",
+        "progress": "{count, plural, one {# item} other {# items}} copied so far.",
+        "buildFailed": "The index couldn't be built",
+        "fellBack": "The external engine didn't answer every search",
+        "lastError": "{reason}, <date></date>",
+        "fallbackBuiltin": "Those searches were answered by the built-in engine.",
+        "fallbackLike": "Those searches were answered by the simple search: RONNE_SEARCH_BUILTIN_FALLBACK is off.",
+        "items": "Items in the index",
+        "count": "{count, plural, one {# item} other {# items}}",
+        "noCount": "Couldn't be counted",
+        "revision": "Catalogue revision",
+        "updated": "Last change",
+        "lastErrorLabel": "Last error",
+        "none": "None",
+        "textIndexed": "Text indexed",
+        "size": "Size",
+        "noSize": "Not reported",
+        "notBuilt": "Not built yet"
+      },
+      "failures": {
+        "unreachable": "the engine couldn't be reached",
+        "timeout": "the engine took too long to answer",
+        "unauthorized": "the engine refused the credentials",
+        "bad_answer": "the engine's answer couldn't be read",
+        "unsupported_version": "this version of the engine isn't supported",
+        "foreign_index": "the index holds something else, or another Ronne's: choose another name",
+        "not_allowed": "the address no longer passes the address checks",
+        "no_connector": "Ronne has no connector for this engine yet",
+        "lease_lost": "another Ronne process took over the update",
+        "failed": "the engine failed"
+      },
+      "test": {
+        "title": "Test connection",
+        "intro": "Asks {engine}, at the address saved, for its version and whether the index is this instance's.",
+        "button": "Test connection",
+        "answered": "{engine} {version} answered.",
+        "unsupported": "{engine} {version} answered, but Ronne doesn't support this version.",
+        "index": {
+          "missing": "The index doesn't exist yet: Ronne creates it when it copies the catalogue.",
+          "ours": "The index is this instance's.",
+          "foreign": "This index holds something else, or another Ronne's: choose another name."
+        },
+        "failed": "The test didn't reach the engine: {reason}.",
+        "builtin": "the built-in engine is saved"
+      },
+      "rebuild": {
+        "title": "Rebuild the index",
+        "intro": "Deletes the {engine} index and copies the catalogue again from the database. The built-in engine answers meanwhile.",
+        "button": "Rebuild",
+        "done": {
+          "rebuilding": "Rebuilding: the built-in engine answers until it's complete.",
+          "nothing": "Nothing to rebuild: the built-in engine answers."
+        }
+      },
+      "engines": {
+        "builtin": "Built-in",
+        "opensearch": "OpenSearch",
+        "elasticsearch": "Elasticsearch",
+        "solr": "Solr"
       }
     },
     "email": {

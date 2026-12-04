@@ -43,6 +43,22 @@ export type AppConfig = {
   searchContents?: string;
   searchContentsMaxKib?: string;
   /**
+   * The search engine (205): RONNE_SEARCH_ENGINE, _URL, _INDEX, _USERNAME, _PASSWORD and _API_KEY as
+   * given, each fixing its part over root's settings; RONNE_SEARCH_HTTP_HOSTS, the hosts an address
+   * may use despite the checks; RONNE_SEARCH_BUILTIN_FALLBACK, `off` to keep no built-in index
+   * beside an external engine. domains/settings and domains/search read them.
+   */
+  search?: {
+    engine?: string;
+    url?: string;
+    index?: string;
+    username?: string;
+    password?: string;
+    apiKey?: string;
+    httpHosts?: string;
+    builtinFallback?: string;
+  };
+  /**
    * The security scan (135): RONNE_SKILL_SCANNER and RONNE_SKILL_SCANNER_TIMEOUT as given, and every
    * RONNE_SKILL_SCANNER_ENV_* setting (the environment's over the file's). domains/scans reads them.
    */
@@ -101,6 +117,16 @@ export const loadConfig = (options: { appDir?: string; env?: Env } = {}): AppCon
     mailHosts: value("RONNE_MAIL_HOSTS"),
     searchContents: value("RONNE_SEARCH_CONTENTS"),
     searchContentsMaxKib: value("RONNE_SEARCH_CONTENTS_MAX_KIB"),
+    search: {
+      engine: value("RONNE_SEARCH_ENGINE"),
+      url: value("RONNE_SEARCH_URL"),
+      index: value("RONNE_SEARCH_INDEX"),
+      username: value("RONNE_SEARCH_USERNAME"),
+      password: value("RONNE_SEARCH_PASSWORD"),
+      apiKey: value("RONNE_SEARCH_API_KEY"),
+      httpHosts: value("RONNE_SEARCH_HTTP_HOSTS"),
+      builtinFallback: value("RONNE_SEARCH_BUILTIN_FALLBACK"),
+    },
     otel: withPrefix("OTEL_"),
     skillScanner: {
       command: value("RONNE_SKILL_SCANNER"),

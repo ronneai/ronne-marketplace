@@ -43,6 +43,7 @@ A row appears only when the service is configured. Nothing configured, no row.
 | Mail (API providers) | Kind `ses`, `mailgun`, `postmark` or `resend` | No network probe: their APIs need the key. The row shows the outbox instead: queued, failed in the last hour, and the last delivery's result | No failures in the last hour |
 | OpenTelemetry collector | 101's endpoint is set and telemetry started | Whether the last export succeeded, read from 101's `failures.ts` state, without a new request | The last export succeeded, or none has been due yet |
 | Company sign-in providers | Each enabled OIDC provider (106) | `GET` its discovery document (`/.well-known/openid-configuration`) | 200 with JSON whose `issuer` matches |
+| Search engine (205) | An external engine chosen in Admin › Settings › Search or `RONNE_SEARCH_ENGINE` | `GET` the address's root (OpenSearch, Elasticsearch) or `admin/info/system` (Solr), no credentials, after 205's address check | A JSON `version` (or `lucene` for Solr), or a 401 or 403: the cluster answering |
 
 **Timeouts and levels:**
 - Each probe has 3 seconds, and they all run at once.
