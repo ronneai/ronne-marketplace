@@ -896,6 +896,7 @@
           "two_factor_reset": "A désactivé la double authentification de <name>{who}</name>{ended}{via}",
           "password_changed": "{required, select, true {A choisi son propre mot de passe, comme root l’a demandé} other {A changé son mot de passe}}{ended}",
           "password_set": "A défini un mot de passe pour son compte, qui n’en avait pas, sur sa page Compte",
+          "password_found_breached": "A dû choisir un nouveau mot de passe à la connexion, car son mot de passe {source, select, list {figure dans la liste des mots de passe courants et divulgués} context {est fait de mots sur la personne ou cette instance} pattern {est une répétition, une suite ou un parcours du clavier} hibp {figure dans les fuites de Have I Been Pwned} other {est trop courant}}",
           "created": "A créé <name>{email}</name> comme {role}{change, select, true {, en demandant un nouveau mot de passe à sa première connexion} other {}}{sso, select, true { à sa première connexion avec <code>{provider}</code>} other {}}",
           "sso_linked": "A lié <name>{email}</name> au fournisseur d’identité <code>{provider}</code> (par courriel vérifié)",
           "role_changed": "A fait passer <name>{who}</name> du rôle {from} au rôle {to}",
@@ -1019,6 +1020,7 @@
           "sign_up_changed": "A modifié l’inscription : {changes}",
           "account_rules_changed": "A modifié qui peut créer des comptes : {changes}",
           "password_reset_changed": "{state, select, on {A activé la réinitialisation du mot de passe par courriel} off {A désactivé la réinitialisation du mot de passe par courriel} other {A modifié la réinitialisation du mot de passe par courriel}}{reason, select, contact_cleared {, car le contact de l’instance a été effacé} other {}}",
+          "breach_check_changed": "{state, select, on {A activé la vérification des nouveaux mots de passe auprès de Have I Been Pwned} off {A désactivé la vérification des nouveaux mots de passe auprès de Have I Been Pwned} other {A modifié la vérification des nouveaux mots de passe auprès de Have I Been Pwned}}",
           "imports_changed": "A modifié les importations : {changes}",
           "search": "A modifié le moteur de recherche : {changes}"
         },
@@ -1864,6 +1866,21 @@
         "unchanged": "Rien n’a changé."
       }
     },
+    "breachCheck": {
+      "title": "Mots de passe divulgués",
+      "intro": "Chaque nouveau mot de passe est comparé à une liste de mots de passe courants et divulgués fournie avec Ronne, à des mots sur la personne et cette instance, et à des motifs comme les répétitions et les rangées du clavier. Un mot de passe trouvé à la connexion doit être remplacé avant toute autre chose. Rien ne quitte le serveur pour cela.",
+      "enabled": "Vérifier aussi les nouveaux mots de passe auprès de Have I Been Pwned",
+      "enabledHint": "Repère les mots de passe de fuites plus récentes que la liste fournie. Vérifié quand un mot de passe est choisi, et à la connexion au plus une fois par jour par compte.",
+      "privacyTitle": "Ce qui quitte le serveur",
+      "privacy": "Seuls les 5 premiers caractères du hachage SHA-1 du mot de passe vont à api.pwnedpasswords.com, avec des réponses de remplissage, pour que le service ne sache pas de quel mot de passe il s’agit. Aucun compte, adresse courriel ou nom n’est envoyé.",
+      "failOpen": "Si le service ne répond pas en 3 secondes, la liste fournie décide seule.",
+      "lastFailed": "Dernière vérification qui a échoué : <when></when>",
+      "save": "Enregistrer",
+      "done": {
+        "saved": "Mots de passe divulgués enregistrés.",
+        "unchanged": "Rien n’a changé."
+      }
+    },
     "authSections": {
       "label": "Authentification",
       "overview": "Aperçu",
@@ -2122,7 +2139,7 @@
       "email": "Courriel",
       "name": "Nom affiché",
       "password": "Mot de passe",
-      "passwordHint": "De 12 à 128 caractères. Rien d’autre n’est exigé : c’est la longueur qui compte.",
+      "passwordHint": "De 12 à 128 caractères, et pas un mot de passe courant ou divulgué, ni construit à partir de l’adresse de l’instance, de votre nom ou de votre courriel.",
       "again": "Confirmer le mot de passe"
     },
     "errors": {
@@ -2136,6 +2153,7 @@
       "database_required": "Saisissez le nom de la base de données.",
       "user_required": "Saisissez l’utilisateur.",
       "passwords_mismatch": "Les deux mots de passe ne correspondent pas.",
+      "password_common": "Ce mot de passe est trop courant ou figure dans des fuites de données connues. Choisissez-en un autre.",
       "settings_unwritable": "Le fichier de réglages {path} ne peut pas être écrit : {reason}.{docker, select, true { Dans Docker, le volume de données appartient à root : exécutez `docker compose run --rm --user root web chown -R 1000:1000 /app/data` une fois.} other {}}",
       "migration_failed": "Une migration a échoué sur {database} : {reason}",
       "weak_secret": "L’AUTH_SECRET déjà dans les réglages compte moins de 32 caractères. Il est conservé, mais envisagez de le remplacer.",

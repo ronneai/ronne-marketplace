@@ -58,3 +58,27 @@ export const checkPack = (folder, pack) => {
   }
   return problems;
 };
+
+/**
+ * The data the server must carry (196): every `BUNDLED_DATA` entry named in its notices, and the
+ * common-passwords list compiled into the web app's server code, found by `sentinels` (entries of
+ * the list) in `chunks` (the text of each server file). A build that dropped the list would leave
+ * the password check with nothing to compare against.
+ * @param {{ notices: string, names: string[], chunks: Iterable<string>, sentinels: string[] }} input
+ * @returns {string[]} problems, empty when it's all there
+ */
+export const bundledDataProblems = ({ notices, names, chunks, sentinels }) => {
+  const problems = names
+    .filter((name) => !notices.includes(`\n${name} `) && !notices.startsWith(`${name} `))
+    .map((name) => `THIRD_PARTY_NOTICES doesn't credit ${name}`);
+  const missing = new Set(sentinels);
+  for (const chunk of chunks) {
+    for (const sentinel of missing) if (chunk.includes(sentinel)) missing.delete(sentinel);
+    if (missing.size === 0) break;
+  }
+  if (missing.size > 0)
+    problems.push(
+      `the web app's server code doesn't carry the common-passwords list (no ${[...missing].join(", ")})`,
+    );
+  return problems;
+};

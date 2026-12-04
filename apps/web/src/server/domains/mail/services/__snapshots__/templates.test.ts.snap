@@ -186,6 +186,99 @@ O Ronne envia um sempre que muda a forma de entrar na sua conta. Esses e-mails n
 "
 `;
 
+exports[`renderMail (189) > writes password_found_breached in en, as text and HTML > html 1`] = `
+"<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="color-scheme" content="light">
+<title>Your password is on a list of breached passwords</title></head>
+<body style="margin:0;padding:24px;background:#ffffff;color:#1f2933;font-family:Inter,Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5"><div style="max-width:560px;margin:0 auto">
+<p style="margin:0 0 16px">When you signed in to marketplace.acme.example, your password was found on a list of common or breached passwords. Choose a new one to continue, and change it anywhere else you used it.</p>
+<p style="margin:0 0 16px">When: 2026-11-21 16:32 UTC</p>
+<p style="margin:0 0 16px;font-weight:600">If you didn&#39;t sign in just now, someone else knows your password: change it at once, and contact your administrator.</p>
+<p style="margin:0 0 16px">To reach your administrator, reply to this email.</p>
+<hr style="border:0;border-top:1px solid #d9dee3;margin:24px 0">
+<p style="margin:0 0 8px;font-size:13px;color:#52606d">This email was sent by Ronne at marketplace.acme.example.</p>
+<p style="margin:0 0 8px;font-size:13px;color:#52606d">Ronne sends one whenever the way you sign in to your account changes. These emails can&#39;t be turned off.</p>
+</div></body></html>
+"
+`;
+
+exports[`renderMail (189) > writes password_found_breached in en, as text and HTML > text 1`] = `
+"When you signed in to marketplace.acme.example, your password was found on a list of common or breached passwords. Choose a new one to continue, and change it anywhere else you used it.
+
+When: 2026-11-21 16:32 UTC
+
+If you didn't sign in just now, someone else knows your password: change it at once, and contact your administrator.
+To reach your administrator, reply to this email.
+
+-- 
+This email was sent by Ronne at marketplace.acme.example.
+Ronne sends one whenever the way you sign in to your account changes. These emails can't be turned off.
+"
+`;
+
+exports[`renderMail (189) > writes password_found_breached in fr, as text and HTML > html 1`] = `
+"<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="color-scheme" content="light">
+<title>Votre mot de passe figure dans une liste de mots de passe divulgués</title></head>
+<body style="margin:0;padding:24px;background:#ffffff;color:#1f2933;font-family:Inter,Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5"><div style="max-width:560px;margin:0 auto">
+<p style="margin:0 0 16px">Lors de votre connexion à marketplace.acme.example, votre mot de passe a été trouvé dans une liste de mots de passe courants ou divulgués. Choisissez-en un nouveau pour continuer, et changez-le partout où vous l’avez utilisé.</p>
+<p style="margin:0 0 16px">Quand : 2026-11-21 16:32 UTC</p>
+<p style="margin:0 0 16px;font-weight:600">Si ce n’était pas vous, quelqu’un d’autre connaît votre mot de passe : changez-le sans tarder et communiquez avec votre administrateur.</p>
+<p style="margin:0 0 16px">Pour joindre votre administrateur, répondez à ce courriel.</p>
+<hr style="border:0;border-top:1px solid #d9dee3;margin:24px 0">
+<p style="margin:0 0 8px;font-size:13px;color:#52606d">Ce courriel a été envoyé par Ronne sur marketplace.acme.example.</p>
+<p style="margin:0 0 8px;font-size:13px;color:#52606d">Ronne en envoie un chaque fois que la façon de vous connecter à votre compte change. Ces courriels ne peuvent pas être désactivés.</p>
+</div></body></html>
+"
+`;
+
+exports[`renderMail (189) > writes password_found_breached in fr, as text and HTML > text 1`] = `
+"Lors de votre connexion à marketplace.acme.example, votre mot de passe a été trouvé dans une liste de mots de passe courants ou divulgués. Choisissez-en un nouveau pour continuer, et changez-le partout où vous l’avez utilisé.
+
+Quand : 2026-11-21 16:32 UTC
+
+Si ce n’était pas vous, quelqu’un d’autre connaît votre mot de passe : changez-le sans tarder et communiquez avec votre administrateur.
+Pour joindre votre administrateur, répondez à ce courriel.
+
+-- 
+Ce courriel a été envoyé par Ronne sur marketplace.acme.example.
+Ronne en envoie un chaque fois que la façon de vous connecter à votre compte change. Ces courriels ne peuvent pas être désactivés.
+"
+`;
+
+exports[`renderMail (189) > writes password_found_breached in pt, as text and HTML > html 1`] = `
+"<!doctype html>
+<html lang="pt">
+<head><meta charset="utf-8"><meta name="color-scheme" content="light">
+<title>A sua senha está numa lista de senhas vazadas</title></head>
+<body style="margin:0;padding:24px;background:#ffffff;color:#1f2933;font-family:Inter,Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5"><div style="max-width:560px;margin:0 auto">
+<p style="margin:0 0 16px">Quando você entrou em marketplace.acme.example, a sua senha foi encontrada numa lista de senhas comuns ou vazadas. Escolha uma nova para continuar, e troque-a em todos os lugares onde a usou.</p>
+<p style="margin:0 0 16px">Quando: 2026-11-21 16:32 UTC</p>
+<p style="margin:0 0 16px;font-weight:600">Se não foi você que entrou agora, outra pessoa sabe a sua senha: troque-a imediatamente e fale com o seu administrador.</p>
+<p style="margin:0 0 16px">Para falar com o seu administrador, responda a este e-mail.</p>
+<hr style="border:0;border-top:1px solid #d9dee3;margin:24px 0">
+<p style="margin:0 0 8px;font-size:13px;color:#52606d">Este e-mail foi enviado pelo Ronne em marketplace.acme.example.</p>
+<p style="margin:0 0 8px;font-size:13px;color:#52606d">O Ronne envia um sempre que muda a forma de entrar na sua conta. Esses e-mails não podem ser desativados.</p>
+</div></body></html>
+"
+`;
+
+exports[`renderMail (189) > writes password_found_breached in pt, as text and HTML > text 1`] = `
+"Quando você entrou em marketplace.acme.example, a sua senha foi encontrada numa lista de senhas comuns ou vazadas. Escolha uma nova para continuar, e troque-a em todos os lugares onde a usou.
+
+Quando: 2026-11-21 16:32 UTC
+
+Se não foi você que entrou agora, outra pessoa sabe a sua senha: troque-a imediatamente e fale com o seu administrador.
+Para falar com o seu administrador, responda a este e-mail.
+
+-- 
+Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
+O Ronne envia um sempre que muda a forma de entrar na sua conta. Esses e-mails não podem ser desativados.
+"
+`;
+
 exports[`renderMail (189) > writes password_reset in en, as text and HTML > html 1`] = `
 "<!doctype html>
 <html lang="en">

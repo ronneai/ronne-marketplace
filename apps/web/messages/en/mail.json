@@ -27,6 +27,11 @@
       "body": "The password of your account on {host} was reset with a code sent to this address. Every session was signed out: sign in again with the new password.",
       "notYou": "If this wasn't you, reset your password again at once and contact your administrator."
     },
+    "password_found_breached": {
+      "subject": "Your password is on a list of breached passwords",
+      "body": "When you signed in to {host}, your password was found on a list of common or breached passwords. Choose a new one to continue, and change it anywhere else you used it.",
+      "notYou": "If you didn't sign in just now, someone else knows your password: change it at once, and contact your administrator."
+    },
     "two_factor_enabled": {
       "subject": "Two-factor sign-in was turned on",
       "body": "Two-factor sign-in was turned on for your account on {host}. Signing in now also asks for a code from an authenticator app.",

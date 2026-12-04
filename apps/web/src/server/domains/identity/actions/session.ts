@@ -8,6 +8,7 @@ import { betterAuthSessionStore } from "../repositories/better-auth-session-stor
 import { kyselyIdentityRepository } from "../repositories/kysely-identity-repository";
 import * as localeService from "../services/locale";
 import * as service from "../services/session";
+import { passwordChecker } from "./password-check";
 import { effectivePasswordPolicy } from "./password-policy";
 
 export { PATH_HEADER } from "../models/route-guard";
@@ -25,6 +26,7 @@ const deps = (app: AppAuth): service.SessionDeps => {
     repo: kyselyIdentityRepository(db, dialect),
     limiter,
     passwordPolicy: () => effectivePasswordPolicy(app),
+    checkPassword: passwordChecker(app),
   };
 };
 

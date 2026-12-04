@@ -23,6 +23,8 @@ sign-in must be replaced, with 128's hold.
   - Change password (`services/session.ts` `changePassword`);
   - forgot password (194);
   - root's typed password in Create user and Reset password (`services/user-admin.ts`);
+  - a first password for an account that signs in through a provider (192's Account › Sign-in
+    methods, `services/sign-in-methods.ts`);
   - the root account at setup (`services/root-account.ts`, `setup/run-setup.ts`);
   - `reset-root-password` (`setup/reset-root.ts`).
 
@@ -32,27 +34,36 @@ sign-in must be replaced, with 128's hold.
     the length is 12 to 128 characters. Shorter ones are refused by the length rule already, which
     keeps the file small.
   - **Context words** (NIST: "the name of the service, the username, and derivatives"):
-    - the instance's name (setup's `server-name`);
-    - `ronne`, `rmk`, `marketplace`;
-    - the email's local part, and its domain without the top-level part;
-    - each part of the person's name of 3 letters or more.
+    - the instance's host name, from its public address (`PUBLIC_URL`; Ronne has no instance name
+      of its own), without its port and top-level part: `acme.ronne.dev` gives `acmeronne`,
+      `acme` and `ronne`;
+    - `ronne`, `ronneai`, `rmk`, `marketplace`;
+    - the email's local part, and its domain without the top-level part (joined, and each label);
+    - the person's whole name joined, and each part of it.
 
-    A password matches when, lowercased and with digits and punctuation removed from both ends, it
-    is one of these words or one repeated.
-  - **Repeats and runs**: one character repeated (`aaaaaaaaaaaa`); a straight run up or down
-    (`123456789012`, `abcdefghijkl`); a row of a US keyboard (`qwertyuiopas`).
+    Only words of 3 letters or digits or more count. A password matches when, lowercased, with
+    digits and punctuation removed from both ends and separators inside ignored, it is one of
+    these words or one repeated.
+  - **Repeats and runs**: one character, or a unit of up to 4, repeated (`aaaaaaaaaaaa`,
+    `abababababab`); a straight run up or down, wrapping at the end (`123456789012`,
+    `abcdefghijkl`); a walk along a US keyboard's letter rows or shifted digits (`qwertyuiopas`).
   - Matching ignores letter case and compares after Unicode NFKC, as the length rule counts
     characters.
 - **The list file**:
-  - `apps/web/src/server/domains/identity/lists/common-passwords.txt` (not `data/`, which `.gitignore` ignores everywhere, as 190's throwaway list found): one entry per line,
-    lowercased, NFKC, deduplicated, sorted;
-  - a header line naming the source, its commit and its licence;
-  - made by a script from a pinned commit, never fetched at run time;
+  - `apps/web/src/server/domains/identity/lists/common-passwords.ts` (not `data/`, which `.gitignore` ignores everywhere, as 190's throwaway list found), a module holding one
+    string with one entry per line, lowercased, NFKC, deduplicated, sorted. A module, as 190's
+    throwaway domains, so the server's bundles always carry it: a `.txt` read at run time is a file
+    Next.js's tracing can leave out;
+  - a header comment naming the source and its licence, and `common-passwords.source.json` beside
+    it with the repository, file, commit and count;
+  - made by a script (`pnpm data:common-passwords`) from a pinned commit, never fetched at run time;
   - loaded into a `Set` the first time it's needed;
   - credited in the `THIRD_PARTY_NOTICES` the packages ship (084's `notices.js` lists only pnpm
     dependencies today, so it learns to add vendored data files).
   - The source is SecLists (`danielmiessler/SecLists`, MIT): its
-    `Passwords/Common-Credentials/10-million-password-list-top-1000000.txt`, or the largest file in
+    `Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt` (the file the spec first
+    named, `10-million-password-list-top-1000000.txt`, under its name since SecLists renamed it;
+    46,146 entries of 12 to 128 characters, 675 KB, at commit `98f565d4`), or the largest file in
     that folder the plan's licence check clears. SecLists is MIT as a repository, but its lists
     come from public breach compilations, so the plan checks that nothing in the file's folder says
     otherwise. If something does, another list with a clear permissive licence takes its place
@@ -98,7 +109,7 @@ sign-in must be replaced, with 128's hold.
 
 ## Behaviour
 
-**Eve signs up with `Summer2024!!!`.** It is 13 characters, but it's on the list. The form says it's
+**Eve signs up with `Password1234`.** It is 12 characters, but it's on the list. The form says it's
 too common. She chooses a passphrase and goes on.
 
 **Root at `acme.ronne.dev` sets a password of `acmeronne2026`.** That is a context word with digits
@@ -111,14 +122,16 @@ breach and that he should change it anywhere else he used it.
 
 ## Edge cases
 
-- **The list file is missing or damaged** (a broken build): the server refuses to start and names
-  the file. A password check must not be skipped silently.
+- **The list file is missing or damaged** (a broken build): a missing module fails the build; a
+  list with too few entries to be the real one makes the server refuse to start, naming the file. A
+  password check must not be skipped silently.
 - **Have I Been Pwned is slow or blocked by a firewall**: each check waits at most 3 seconds, then
   the offline check alone decides; the status line shows it.
 - **An instance with no internet access**: leave the setting off; the offline check works.
 - **A password with non-Latin characters**: compared after NFKC, as the length rule counts.
-- **Root's terminal commands** (`reset-root-password`, the terminal setup) use only the offline
-  check: settings may not be readable yet, and the terminal has no setting of its own.
+- **Root's terminal commands** (`reset-root-password`, the terminal setup) and the web setup's
+  root account use only the offline check: settings may not be readable yet (no root has turned
+  anything on before the first root exists), and the terminal has no setting of its own.
 - **A held person who then signs in with SSO**: the hold is on the account, so it applies to every
   sign-in, as 128's does. Someone with no password left can't be held for one: SSO-only accounts are
   never checked.
@@ -131,7 +144,8 @@ breach and that he should change it anywhere else he used it.
 - **Audit events**:
   - `user.password_found_breached` (source: `list`, `context`, `pattern` or `hibp`; never the
     password);
-  - `settings.updated` for the setting.
+  - `settings.breach_check_changed` for the setting (from and to), as 194's
+    `settings.password_reset_changed`: Ronne has no generic `settings.updated`.
 - **Nothing about the password leaves the server**, except the 5-character prefix when root turned
   the setting on.
 
@@ -150,7 +164,8 @@ breach and that he should change it anywhere else he used it.
 - [ ] Every place listed in Scope refuses a listed password, a context word and a repeat or run, with
   the message in all three languages; generated passwords are not checked.
 - [ ] The list file is built by a script from a pinned SecLists commit, filtered to 12–128 characters,
-  under 2 MB, credited in the shipped `THIRD_PARTY_NOTICES`, and the server refuses to start without it.
+  under 2 MB, credited in the shipped `THIRD_PARTY_NOTICES`, and the server doesn't build or start
+  without it.
 - [ ] With the setting on, a known breached password is refused through the range API with
   `Add-Padding: true` and only the prefix sent (tested against a stub); a timeout falls back to the
   offline check and shows on the tab.

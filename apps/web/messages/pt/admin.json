@@ -896,6 +896,7 @@
           "two_factor_reset": "Desligou a autenticação de dois fatores de <name>{who}</name>{ended}{via}",
           "password_changed": "{required, select, true {Escolheu a própria senha, como o root pediu} other {Alterou a própria senha}}{ended}",
           "password_set": "Definiu uma senha para a própria conta, que não tinha nenhuma, na página Conta",
+          "password_found_breached": "Teve de escolher uma nova senha ao entrar, porque a senha {source, select, list {está na lista de senhas comuns e vazadas} context {é feita de palavras sobre a pessoa ou esta instância} pattern {é uma repetição, uma sequência ou um caminho no teclado} hibp {aparece nos vazamentos do Have I Been Pwned} other {é comum demais}}",
           "created": "Criou <name>{email}</name> como {role}{change, select, true {, pedindo uma nova senha no primeiro acesso} other {}}{sso, select, true { no primeiro acesso com <code>{provider}</code>} other {}}",
           "sso_linked": "Vinculou <name>{email}</name> ao provedor de identidade <code>{provider}</code> (por e-mail verificado)",
           "role_changed": "Alterou <name>{who}</name> de {from} para {to}",
@@ -1019,6 +1020,7 @@
           "sign_up_changed": "Alterou o cadastro de contas: {changes}",
           "account_rules_changed": "Alterou quem pode criar contas: {changes}",
           "password_reset_changed": "{state, select, on {Ativou a redefinição de senha por e-mail} off {Desativou a redefinição de senha por e-mail} other {Alterou a redefinição de senha por e-mail}}{reason, select, contact_cleared {, porque o contato da instância foi apagado} other {}}",
+          "breach_check_changed": "{state, select, on {Ativou a verificação de novas senhas no Have I Been Pwned} off {Desativou a verificação de novas senhas no Have I Been Pwned} other {Alterou a verificação de novas senhas no Have I Been Pwned}}",
           "imports_changed": "Alterou as importações: {changes}",
           "search": "Alterou o mecanismo de pesquisa: {changes}"
         },
@@ -1864,6 +1866,21 @@
         "unchanged": "Nada mudou."
       }
     },
+    "breachCheck": {
+      "title": "Senhas vazadas",
+      "intro": "Toda nova senha é comparada com uma lista de senhas comuns e vazadas que vem com o Ronne, com palavras sobre a pessoa e esta instância, e com padrões como repetições e linhas do teclado. Uma senha encontrada ao entrar precisa ser trocada antes de qualquer outra coisa. Nada sai do servidor para isso.",
+      "enabled": "Também comparar novas senhas com o Have I Been Pwned",
+      "enabledHint": "Pega senhas de vazamentos mais recentes que a lista que vem com o Ronne. Verificado quando uma senha é escolhida, e ao entrar no máximo uma vez por dia por conta.",
+      "privacyTitle": "O que sai do servidor",
+      "privacy": "Só os 5 primeiros caracteres do hash SHA-1 da senha vão para api.pwnedpasswords.com, com respostas de preenchimento, para que o serviço não saiba qual senha era. Nenhuma conta, endereço de e-mail ou nome é enviado.",
+      "failOpen": "Se o serviço não responder em 3 segundos, a lista que vem com o Ronne decide sozinha.",
+      "lastFailed": "Última verificação que falhou: <when></when>",
+      "save": "Salvar",
+      "done": {
+        "saved": "Senhas vazadas salvas.",
+        "unchanged": "Nada mudou."
+      }
+    },
     "authSections": {
       "label": "Autenticação",
       "overview": "Visão geral",
@@ -2122,7 +2139,7 @@
       "email": "E-mail",
       "name": "Nome exibido",
       "password": "Senha",
-      "passwordHint": "De 12 a 128 caracteres. Mais nada é exigido: o que importa é o tamanho.",
+      "passwordHint": "De 12 a 128 caracteres, e não uma senha comum ou vazada, nem feita do endereço da instância, do seu nome ou do seu e-mail.",
       "again": "Senha de novo"
     },
     "errors": {
@@ -2136,6 +2153,7 @@
       "database_required": "Informe o nome do banco de dados.",
       "user_required": "Informe o usuário.",
       "passwords_mismatch": "As duas senhas não coincidem.",
+      "password_common": "Esta senha é comum demais ou aparece em vazamentos de dados conhecidos. Escolha outra.",
       "settings_unwritable": "Não é possível gravar o arquivo de configurações {path}: {reason}.{docker, select, true { No Docker, o volume de dados pertence ao root: rode `docker compose run --rm --user root web chown -R 1000:1000 /app/data` uma vez.} other {}}",
       "migration_failed": "Uma migração falhou em {database}: {reason}",
       "weak_secret": "O AUTH_SECRET que já está nas configurações tem menos de 32 caracteres. Ele foi mantido, mas considere trocá-lo.",

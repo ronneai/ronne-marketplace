@@ -293,6 +293,17 @@ describe("the reset (194)", () => {
       ok: false,
       refusal: "password_long",
     });
+    // The blocklist (196).
+    expect(await complete(grant.token, { password: "password1234" })).toEqual({
+      ok: false,
+      refusal: "password_common",
+    });
+    // The account's own name (Ana) and address (ana@acme.com) are context words.
+    for (const word of ["AnaAnaAnaAna2026", "acmeacme2026!"])
+      expect(await complete(grant.token, { password: word }), word).toEqual({
+        ok: false,
+        refusal: "password_common",
+      });
     expect(await complete(grant.token, { password: NEW, confirm: "something else" })).toEqual({
       ok: false,
       refusal: "mismatch",

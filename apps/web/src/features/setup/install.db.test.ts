@@ -214,6 +214,21 @@ describe("the web setup's steps", () => {
       ok: false,
       error: { code: "invalid", field: "root.password" },
     });
+    // The blocklist's refusal carries its words for the reader's language (196).
+    for (const listed of ["Password1234", "localhostlocalhost"])
+      expect(
+        await installRootWith(
+          context,
+          form({ ...root, "root.password": listed, "root.password_again": listed }),
+        ),
+      ).toMatchObject({
+        ok: false,
+        error: {
+          code: "invalid",
+          field: "root.password",
+          say: { key: "errors.password_common" },
+        },
+      });
     expect(
       await installRootWith(context, form({ ...root, "root.email": "not an email" })),
     ).toMatchObject({

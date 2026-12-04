@@ -227,6 +227,7 @@ here.
 |---|---|
 | `pnpm witness:check` | Checks every `WITNESS.md`, and that each ticked `[risky]` task has an adversarial pass that met it |
 | `pnpm docs:check` | Checks that every root script has a row in this table and that the [knowledge index](docs/knowledge/README.md) lists every note |
+| `pnpm data:common-passwords` | Rebuilds the bundled common and breached passwords (196) from SecLists (MIT) at the commit pinned in `packages/repo-tools/src/common-passwords.js`, keeping the entries of 12 to 128 characters; `-- --check` only validates the copy in the repository |
 | `pnpm data:disposable-domains` | Refreshes the bundled throwaway email domains (190) from the CC0 `disposable-email-domains` list at its newest commit, checked before it's written; `-- --check` only validates the copy in the repository |
 | `pnpm data:licence-texts` | Refreshes the licence texts imports match LICENSE files against (154), each from its steward (apache.org, gnu.org, creativecommons.org, mozilla.org, unlicense.org, boost.org), checked before it's written; `-- --check` only validates the copy in the repository |
 | `pnpm licenses:check` | Checks every installed package's license against `license-policy.json` |

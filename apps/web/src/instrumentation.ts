@@ -1,7 +1,7 @@
 import type { Instrumentation } from "next";
 
 /**
- * At start: the refusal of BETTER_AUTH_SECRETS (105), the event-loop monitor (202), then telemetry (101), only when an OTLP
+ * At start: the refusal of BETTER_AUTH_SECRETS (105), the password list's check (196), the event-loop monitor (202), then telemetry (101), only when an OTLP
  * endpoint is set (without one this imports nothing from OpenTelemetry, and Next.js emits no
  * spans), then the scheduled jobs (102), unless RONNE_JOBS turns them off, and the outbox's
  * send-at-once (189). Before setup, the setup code (161), when the start script hasn't shown it
@@ -13,6 +13,10 @@ export const register = async () => {
   // Refuses to start with BETTER_AUTH_SECRETS set (105), however it's started (pnpm dev too).
   const { refuseConflictingSecrets } = await import("./server/refuse-conflicts");
   refuseConflictingSecrets();
+  // The password blocklist (196): a broken build without the list refuses to start, naming the
+  // file, instead of letting every password through.
+  const { commonPasswords } = await import("./server/domains/identity/models/password-blocklist");
+  commonPasswords();
   // Admin › System's event-loop delay (202): measured from start, so the first read has samples.
   const { startEventLoopMonitor } = await import("./server/domains/operations/services/event-loop");
   startEventLoopMonitor();

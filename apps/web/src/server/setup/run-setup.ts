@@ -2,8 +2,9 @@ import { resolve } from "node:path";
 import { DatabaseAheadOfAppError } from "../db/migrate";
 import { redactDatabaseUrl } from "../db/url";
 import { IdentityError } from "../domains/identity/exceptions/errors";
-import { validatePassword } from "../domains/identity/models/password";
 import { normalizeEmail, normalizeName } from "../domains/identity/models/user";
+import { checkNewPasswordOffline } from "../domains/identity/services/password-check";
+import { instanceHost } from "../domains/mail/services/mail-admin";
 import { defaultDataPath, defaultPublicUrl, scriptCommand } from "../runtime";
 import { buildDatabaseUrl, type DatabaseAnswers, DEFAULT_PORTS } from "./database-url";
 import { EnvMergeError, readEnvFile } from "./env-file";
@@ -195,7 +196,10 @@ export const runSetup = async (options: SetupOptions): Promise<SetupResult> => {
     password = await prompts.password({
       id: "root.password",
       message: "Password (12 to 128 characters)",
-      validate: wrap(validatePassword),
+      // The length rule and the offline blocklist (196): settings can't be read yet.
+      validate: wrap((value) =>
+        checkNewPasswordOffline(value, { email, name, host: instanceHost(publicUrl) }),
+      ),
     });
     const again = await prompts.password({
       id: "root.password_again",
@@ -211,9 +215,7 @@ export const runSetup = async (options: SetupOptions): Promise<SetupResult> => {
       databaseUrl,
       { appDir },
       { email, name, password },
-      {
-        via: "cli",
-      },
+      { via: "cli", host: instanceHost(publicUrl) },
     );
     prompts.log.success(`Created the root account ${root.email}.`);
     removeCode(options);

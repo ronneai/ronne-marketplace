@@ -74,6 +74,8 @@ export const kyselyEraseRepository = (
     async deleteCredentials(userId, email) {
       await db.deleteFrom("account").where("user_id", "=", userId).execute();
       await db.deleteFrom("two_factor").where("user_id", "=", userId).execute();
+      // When Have I Been Pwned last cleared the password (196): it goes with the password.
+      await db.deleteFrom("password_checks").where("user_id", "=", userId).execute();
       await db
         .deleteFrom("verification")
         .where("identifier", "in", [`two-factor-setup:${userId}`, email])

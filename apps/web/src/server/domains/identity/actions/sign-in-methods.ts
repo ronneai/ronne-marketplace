@@ -13,6 +13,7 @@ import {
   type UnlinkResult,
   unlinkProvider,
 } from "../services/sign-in-methods";
+import { passwordChecker } from "./password-check";
 import { effectivePasswordPolicy } from "./password-policy";
 import { type StartResult, startSsoSignIn } from "./sso";
 import { SIGN_IN_METHODS_PATH } from "./sso-link";
@@ -37,6 +38,7 @@ export const setPasswordFromAccount = async (
       hash: (password) => argon2PasswordHasher.hash(password),
       ip: clientIp(headers, app.trustProxy),
       now: new Date(),
+      checkPassword: passwordChecker(app),
     },
   );
 };

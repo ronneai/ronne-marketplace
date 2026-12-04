@@ -54,6 +54,7 @@ const SAYS: Say[] = [
   { key: "errors.database_required" },
   { key: "errors.user_required" },
   { key: "errors.passwords_mismatch" },
+  { key: "errors.password_common" },
   { key: "errors.weak_secret" },
   { key: "errors.restart_needed" },
   {

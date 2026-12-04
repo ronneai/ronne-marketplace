@@ -112,7 +112,7 @@
   "VersionDependsOnPrivateError": "A {version} depende de {dependency}, que agora está em um espaço de trabalho privado, então continua retirada.",
   "InvalidEmailError": "\"{email}\" não é um endereço de e-mail válido.",
   "InvalidNameError": "O nome de exibição não pode ficar vazio e tem no máximo 255 caracteres.",
-  "InvalidPasswordError": "{reason, select, too_short {A senha precisa ter pelo menos {limit} caracteres.} other {A senha pode ter no máximo {limit} caracteres.}}",
+  "InvalidPasswordError": "{reason, select, too_short {A senha precisa ter pelo menos {limit} caracteres.} common {Esta senha é comum demais ou aparece em vazamentos de dados conhecidos. Escolha outra.} other {A senha pode ter no máximo {limit} caracteres.}}",
   "UserErasedError": "Essa conta foi apagada. Ela não pode ser alterada, usada para entrar nem provisionada de novo.",
   "EraseConfirmationError": "Digite o e-mail da conta exatamente como aparece para apagá-la.",
   "EmailTakenError": "Já existe um usuário com o e-mail {email}.",

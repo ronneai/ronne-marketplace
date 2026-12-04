@@ -12,6 +12,9 @@ import type {
   WorkspaceRole,
 } from "../models/user";
 
+/** Why 128's hold asks for a new password (196). */
+export type PasswordChangeReason = "root" | "breached";
+
 export type NewUserWithPassword = {
   email: string;
   name: string;
@@ -128,10 +131,28 @@ export interface IdentityRepository {
    * provider's sign-in, 106, or by SCIM, 108). Locks the user first: two at once add one row.
    */
   setPassword(userId: string, passwordHash: string, now: Date): Promise<void>;
-  /** Asks (or stops asking) for the user's password to be replaced at their next sign-in (128). */
+  /**
+   * Asks (or stops asking) for the user's password to be replaced at their next sign-in (128),
+   * root's request: the hold's reason is `root`, or none once it's cleared.
+   */
   setPasswordChangeRequired(userId: string, required: boolean, now: Date): Promise<void>;
   /** Whether the user must replace the password root chose before using the app (128). */
   passwordChangeRequired(userId: string): Promise<boolean>;
+  /**
+   * Why the hold asks for a new password (196): `root`, `breached`, or null when nothing is asked.
+   * A hold made before 196 has no reason stored, and reads as `root`.
+   */
+  passwordChangeReason(userId: string): Promise<PasswordChangeReason | null>;
+  /**
+   * Holds the account because the blocklist found its password at sign-in (196): the hold with
+   * reason `breached`. False when it was held already (by root or an earlier sign-in): nothing
+   * changes then.
+   */
+  holdForBreach(userId: string, now: Date): Promise<boolean>;
+  /** When Have I Been Pwned last cleared the user's password (196), or null. */
+  passwordCheckedAt(userId: string): Promise<Date | null>;
+  /** Records that Have I Been Pwned cleared the user's password now (196). */
+  recordPasswordCheck(userId: string, now: Date): Promise<void>;
   enableUser(userId: string, now: Date): Promise<void>;
   /** Whether an email belongs to an active or a disabled user, or to nobody. For audit reasons only. */
   userStatusByEmail(email: string): Promise<"active" | "disabled" | null>;

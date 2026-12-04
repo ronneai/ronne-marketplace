@@ -3,11 +3,12 @@ import type { RateLimiter } from "../../../rate-limit/rate-limiter";
 import type { AuditMetadata } from "../../audit/models/audit-event";
 import { InvalidEmailError, InvalidPasswordError } from "../exceptions/errors";
 import { loginRateLimitKeys } from "../models/login-rate-limiter";
-import { PASSWORD_MAX_LENGTH, validatePassword } from "../models/password";
+import { PASSWORD_MAX_LENGTH } from "../models/password";
 import { requirePermission } from "../models/permissions";
 import { type CurrentUser, normalizeEmail } from "../models/user";
 import type { IdentityRepository } from "../repositories/identity-repository";
 import type { SessionStore } from "../repositories/session-store";
+import { offlinePasswordChecker, type PasswordChecker } from "./password-check";
 
 export type SessionDeps = {
   sessions: SessionStore;
@@ -15,6 +16,8 @@ export type SessionDeps = {
   limiter: RateLimiter;
   /** Who may sign in with a password now (106); everyone when left out. */
   passwordPolicy?: () => Promise<"everyone" | "root_only">;
+  /** The rule for a new password (196): the offline blocklist when left out. */
+  checkPassword?: PasswordChecker;
   now?: () => Date;
 };
 
@@ -187,7 +190,13 @@ export type ChangePasswordResult =
   | { ok: true; required: boolean; signedOut?: true }
   | {
       ok: false;
-      error: "not_signed_in" | "wrong_password" | "too_short" | "too_long" | "same_password";
+      error:
+        | "not_signed_in"
+        | "wrong_password"
+        | "too_short"
+        | "too_long"
+        | "common"
+        | "same_password";
     }
   | { ok: false; error: "rate_limited"; retryAfterSeconds: number };
 
@@ -208,7 +217,10 @@ export const changePassword = async (
   if (!user) return { ok: false, error: "not_signed_in" };
   requirePermission(user, "account.manage_own");
   try {
-    validatePassword(input.next);
+    await (deps.checkPassword ?? offlinePasswordChecker)(input.next, {
+      email: user.email,
+      name: user.name,
+    });
   } catch (error) {
     if (error instanceof InvalidPasswordError) return { ok: false, error: error.reason };
     throw error;

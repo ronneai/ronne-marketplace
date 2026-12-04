@@ -7,6 +7,7 @@ import { type AppAuth, getAppAuth } from "../repositories/auth-instance";
 import type { UserPageQuery } from "../repositories/identity-repository";
 import { kyselyIdentityRepository } from "../repositories/kysely-identity-repository";
 import * as service from "../services/user-admin";
+import { passwordChecker } from "./password-check";
 import { scimAccountStates } from "./scim-settings";
 import { getCurrentUser } from "./session";
 
@@ -16,11 +17,13 @@ export type { NewUserInput, UserDetail, UsersPage } from "../services/user-admin
  * Entry points for /admin/users (feature 008). Thin: they find who's asking from the request, and
  * wire the dependencies. The services check the permission. `app` defaults to the running server.
  */
-const deps = ({ db, dialect }: AppAuth): service.UserAdminDeps => {
+const deps = (app: AppAuth): service.UserAdminDeps => {
+  const { db, dialect } = app;
   return {
     repo: kyselyIdentityRepository(db, dialect),
     hasher: argon2PasswordHasher,
     accountRules: () => readAccountRules(kyselySettingsRepository(db, dialect)),
+    checkPassword: passwordChecker(app),
   };
 };
 

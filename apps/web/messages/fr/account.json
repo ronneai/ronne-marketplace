@@ -29,10 +29,15 @@
       "title": "Choisissez votre propre mot de passe pour continuer",
       "body": "Un administrateur a défini le mot de passe utilisé pour cette connexion. Remplacez-le par un mot de passe connu de vous seulement; le reste de Ronne s’ouvre ensuite. Comme mot de passe actuel, utilisez celui qui vous a servi à vous connecter."
     },
+    "requiredBreached": {
+      "title": "Choisissez un nouveau mot de passe pour continuer",
+      "body": "Votre mot de passe figure dans une liste de mots de passe divulgués ou courants. Choisissez-en un nouveau pour continuer : le reste de Ronne s’ouvre une fois que c’est fait. Utilisez le mot de passe avec lequel vous vous êtes connecté comme mot de passe actuel, et changez-le partout où vous l’utilisez."
+    },
     "errors": {
       "wrong_password": "Le mot de passe actuel est incorrect",
       "too_short": "Le nouveau mot de passe doit contenir au moins 12 caractères",
       "too_long": "Le nouveau mot de passe peut contenir au plus 128 caractères",
+      "common": "Ce mot de passe est trop courant ou figure dans des fuites de données connues. Choisissez-en un autre.",
       "mismatch": "Les nouveaux mots de passe ne correspondent pas",
       "same_password": "Le nouveau mot de passe doit être différent de celui qui vous a servi à vous connecter",
       "rate_limited": "Trop de tentatives, attendez une minute"
@@ -176,6 +181,7 @@
       "has_password": "Votre compte a déjà un mot de passe.",
       "too_short": "Le mot de passe est trop court.",
       "too_long": "Le mot de passe est trop long.",
+      "common": "Ce mot de passe est trop courant ou figure dans des fuites de données connues. Choisissez-en un autre.",
       "mismatch": "Les deux mots de passe ne correspondent pas.",
       "company": "Ce compte se connecte par votre organisation : il ne définit donc pas de mot de passe ici."
     },
@@ -196,6 +202,7 @@
       "has_password": "Votre compte a déjà un mot de passe.",
       "too_short": "Le mot de passe est trop court.",
       "too_long": "Le mot de passe est trop long.",
+      "common": "Ce mot de passe est trop courant ou figure dans des fuites de données connues. Choisissez-en un autre.",
       "mismatch": "Les deux mots de passe ne correspondent pas.",
       "company": "Ce compte se connecte par votre organisation : il ne définit donc pas de mot de passe ici."
     },

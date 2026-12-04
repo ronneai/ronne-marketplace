@@ -112,7 +112,7 @@
   "VersionDependsOnPrivateError": "{version} depends on {dependency}, which is in a private workspace now, so it stays yanked.",
   "InvalidEmailError": "\"{email}\" isn't a valid email address.",
   "InvalidNameError": "The display name can't be empty, and has at most 255 characters.",
-  "InvalidPasswordError": "{reason, select, too_short {The password needs at least {limit} characters.} other {The password can have at most {limit} characters.}}",
+  "InvalidPasswordError": "{reason, select, too_short {The password needs at least {limit} characters.} common {This password is too common or appears in known data breaches. Choose another.} other {The password can have at most {limit} characters.}}",
   "UserErasedError": "That account was erased. It can't be changed, signed in to or provisioned again.",
   "EraseConfirmationError": "Type the account's email exactly as shown to erase it.",
   "EmailTakenError": "A user with the email {email} already exists.",

@@ -215,6 +215,20 @@ describe("runSetup on SQLite", () => {
     expect(logs.some((l) => l.message.includes("don't match"))).toBe(true);
   });
 
+  it("refuses a password the offline blocklist finds at the prompt (196)", async () => {
+    const { prompts, rejected } = scriptedPrompts({
+      ...sqliteAnswers,
+      "root.email": "root@example.com",
+      "root.name": "Root",
+      // The list, the root's own address, then one that passes.
+      "root.password": ["Password1234", "rootroot2026", "correct horse battery"],
+      "root.password_again": "correct horse battery",
+    });
+    expect((await runSetup({ appDir, envPath, prompts })).rootCreated).toBe(true);
+    expect(rejected.map((r) => r.id)).toEqual(["root.password", "root.password"]);
+    expect(rejected[0]?.reason).toContain("too common");
+  });
+
   it("leaves no partial root when cancelled at the root prompts; running again finishes the job", async () => {
     const cancelled = scriptedPrompts({ ...sqliteAnswers, "root.email": CANCEL });
     await expect(runSetup({ appDir, envPath, prompts: cancelled.prompts })).rejects.toThrowError(

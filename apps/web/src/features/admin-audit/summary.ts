@@ -249,6 +249,12 @@ export const SUMMARIES: Record<AuditAction, Build> = {
   "auth.sso_signed_in": (m) => ({ provider: text(m.provider) }),
   "auth.provider_linked": (m) => ({ provider: text(m.provider) }),
   "user.password_set": () => ({}),
+  "user.password_found_breached": (m) => ({
+    // `{ source }` (196): where the blocklist found the password at sign-in, never the password.
+    source: ["list", "context", "pattern", "hibp"].includes(text(m.source))
+      ? text(m.source)
+      : "other",
+  }),
   "auth.provider_unlinked": (m) => ({ provider: text(m.provider) }),
   "auth.sso_failed": (m, _e, h) => ({
     provider: text(m.provider),
@@ -796,6 +802,10 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     ].filter((c) => c !== null);
     return { changes: changes.join(", ") || h.part("accountRules.nothing") };
   },
+  "settings.breach_check_changed": (m) => ({
+    // `{ from, to }` (196): Have I Been Pwned's range check for new passwords, on or off.
+    state: m.to === true ? "on" : m.to === false ? "off" : "changed",
+  }),
   "settings.password_reset_changed": (m) => ({
     // `{ from, to, reason? }` (194): on or off, and why when the contact was cleared.
     state: m.to === true ? "on" : m.to === false ? "off" : "changed",

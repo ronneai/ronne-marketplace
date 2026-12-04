@@ -27,6 +27,11 @@
       "body": "A senha da sua conta em {host} foi redefinida com um código enviado para este endereço. Todas as sessões foram encerradas: entre de novo com a nova senha.",
       "notYou": "Se não foi você, redefina a sua senha de novo imediatamente e fale com o seu administrador."
     },
+    "password_found_breached": {
+      "subject": "A sua senha está numa lista de senhas vazadas",
+      "body": "Quando você entrou em {host}, a sua senha foi encontrada numa lista de senhas comuns ou vazadas. Escolha uma nova para continuar, e troque-a em todos os lugares onde a usou.",
+      "notYou": "Se não foi você que entrou agora, outra pessoa sabe a sua senha: troque-a imediatamente e fale com o seu administrador."
+    },
     "two_factor_enabled": {
       "subject": "A autenticação de dois fatores foi ativada",
       "body": "A autenticação de dois fatores foi ativada para a sua conta em {host}. Ao entrar, agora também é pedido um código de um aplicativo autenticador.",

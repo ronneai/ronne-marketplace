@@ -28,6 +28,23 @@ install process runs.
   distribution's licensing. They aren't linked into our code, and their sources are published by
   the distribution. The rules above apply to everything we add on top.
 - **The check runs on every install tree, not just direct dependencies.** A permissive package that pulls in a GPL one fails.
+- **Data copied into the repository** (not an npm package, so `pnpm licenses:check` can't see it)
+  follows the same licence rules. Each list is made by a script that checks the licence before it
+  writes, records its source and commit next to the copy, and is credited in `THIRD_PARTY_NOTICES`
+  (`BUNDLED_DATA` in `packages/repo-tools/src/notices.js`):
+
+  | Data | Licence | Source | Copied as |
+  |---|---|---|---|
+  | Throwaway email domains (190) | CC0-1.0 | `disposable-email-domains/disposable-email-domains`, `disposable_email_blocklist.conf`, the latest commit at each release | `identity/lists/disposable-domains.ts`, by `pnpm data:disposable-domains` |
+  | Common and breached passwords (196) | MIT | `danielmiessler/SecLists`, `Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt` (Mark Burnett's 2015 ten-million-passwords compilation, most common first), at a pinned commit | `identity/lists/common-passwords.ts`, by `pnpm data:common-passwords`; only the entries of 12 to 128 characters |
+
+  The passwords list was checked on 2026-12-04 (196): SecLists is MIT as a repository, and nothing
+  in `Passwords/Common-Credentials` (its README included) or in `Passwords/README.md` puts other
+  terms on the file. The list is words people used, with no names or addresses, and Ronne only
+  compares against it. Burnett's original 2015 post couldn't be fetched to read its own terms
+  (Medium refused automated reads, and the Wayback Machine wasn't reachable); if it turns out to
+  restrict reuse, the spec's fallback (the NCSC's 100,000 most used passwords, in the same folder)
+  takes its place.
 
 ## 2. Versions
 

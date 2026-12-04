@@ -24,7 +24,10 @@
     "help:scope.answer": "Uses an example scope name (code-reviewer) as written.",
     "help:submit-many.answer": "Quotes the command rmk submit --all, which is written in English.",
     "help:update-checking.answer": "Quotes the RONNE_UPDATE_CHECK environment variable.",
-    "admin:settings.git.tokenHelp.azure-devops": "Names Azure DevOps' own permission, Project and Team, as its screens show it."
+    "admin:settings.git.tokenHelp.azure-devops": "Names Azure DevOps' own permission, Project and Team, as its screens show it.",
+    "admin:audit.sentences.actions.user.password_found_breached": "Names the Have I Been Pwned service, a product.",
+    "admin:audit.sentences.actions.settings.breach_check_changed": "Names the Have I Been Pwned service, a product.",
+    "admin:settings.breachCheck.enabled": "Names the Have I Been Pwned service, a product."
   },
   "fr": {
     "account:security.setup.step1": "Names the 1Password app.",
@@ -50,6 +53,9 @@
     "help:scope.answer": "Uses an example scope name (code-reviewer) as written.",
     "help:submit-many.answer": "Quotes the command rmk submit --all, which is written in English.",
     "help:update-checking.answer": "Quotes the RONNE_UPDATE_CHECK environment variable.",
-    "admin:settings.git.tokenHelp.azure-devops": "Names Azure DevOps' own permission, Project and Team, as its screens show it."
+    "admin:settings.git.tokenHelp.azure-devops": "Names Azure DevOps' own permission, Project and Team, as its screens show it.",
+    "admin:audit.sentences.actions.user.password_found_breached": "Names the Have I Been Pwned service, a product.",
+    "admin:audit.sentences.actions.settings.breach_check_changed": "Names the Have I Been Pwned service, a product.",
+    "admin:settings.breachCheck.enabled": "Names the Have I Been Pwned service, a product."
   }
 }

@@ -407,6 +407,10 @@
     "question": "De quoi la réinitialisation par courriel a-t-elle besoin d’abord?",
     "answer": "Le courriel configuré, un courriel de test de la configuration actuelle qui a fonctionné, et le contact de l’instance. Un code ne connecte jamais personne, et les comptes root se réinitialisent toujours sur le serveur."
   },
+  "breached-passwords": {
+    "question": "Qu’est-ce que cette vérification envoie?",
+    "answer": "Seuls les 5 premiers caractères du hachage SHA-1 du mot de passe, avec remplissage, à api.pwnedpasswords.com. La comparaison se fait sur ce serveur, et aucun compte, adresse ou nom n’est envoyé. Si le service ne répond pas en 3 secondes, la liste fournie avec Ronne décide seule."
+  },
   "git-repositories": {
     "question": "À quoi servent-ils ?",
     "answer": "Des dépôts git chez votre hébergeur, pour que Ronne y pousse les marketplaces de plugins, ou en importe : des outils comme Codex et Cursor n’acceptent un marketplace que d’un dépôt git. Ronne garde le jeton de chacun chiffré et demande à l’hébergeur si le dépôt est privé."

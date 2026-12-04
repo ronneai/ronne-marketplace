@@ -10,7 +10,7 @@ import { newPasswordFromForm } from "./actions";
 import type { NewPasswordState } from "./types";
 
 /** Refusals about what was typed: shown at the box, the rest as a notice. */
-const TYPED = ["password_short", "password_long", "mismatch"] as const;
+const TYPED = ["password_short", "password_long", "password_common", "mismatch"] as const;
 
 /**
  * The new-password page's form (194): the new password twice, with the password rules, and

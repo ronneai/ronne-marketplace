@@ -639,6 +639,8 @@ export const kyselyIdentityRepository = (
         .where("user_id", "=", userId)
         .where("provider_id", "=", CREDENTIAL_PROVIDER)
         .executeTakeFirst();
+      // A new password hasn't been checked against Have I Been Pwned yet (196).
+      await db.deleteFrom("password_checks").where("user_id", "=", userId).execute();
       if (Number(updated.numUpdatedRows) > 0) return;
       // No password yet: the row Better Auth writes for email and password accounts.
       await db
@@ -675,10 +677,62 @@ export const kyselyIdentityRepository = (
         .updateTable("user")
         .set({
           password_change_required_at: required ? at(now) : null,
+          password_change_reason: required ? "root" : null,
           updated_at: at(now),
         })
         .where("id", "=", userId)
         .execute();
+    },
+
+    async passwordChangeReason(userId) {
+      const row = await db
+        .selectFrom("user")
+        .select(["password_change_required_at", "password_change_reason"])
+        .where("id", "=", userId)
+        .executeTakeFirst();
+      if (!row?.password_change_required_at) return null;
+      return row.password_change_reason === "breached" ? "breached" : "root";
+    },
+
+    async holdForBreach(userId, now) {
+      // Only an account not held yet: root's request keeps its own reason.
+      const held = await db
+        .updateTable("user")
+        .set({
+          password_change_required_at: at(now),
+          password_change_reason: "breached",
+          updated_at: at(now),
+        })
+        .where("id", "=", userId)
+        .where("password_change_required_at", "is", null)
+        .executeTakeFirst();
+      return Number(held.numUpdatedRows) === 1;
+    },
+
+    async passwordCheckedAt(userId) {
+      const row = await db
+        .selectFrom("password_checks")
+        .select("checked_at")
+        .where("user_id", "=", userId)
+        .executeTakeFirst();
+      return row ? (fromDbDate(row.checked_at) ?? null) : null;
+    },
+
+    async recordPasswordCheck(userId, now) {
+      const updated = await db
+        .updateTable("password_checks")
+        .set({ checked_at: at(now) })
+        .where("user_id", "=", userId)
+        .executeTakeFirst();
+      if (Number(updated.numUpdatedRows) > 0) return;
+      try {
+        await db
+          .insertInto("password_checks")
+          .values({ user_id: userId, checked_at: at(now) })
+          .execute();
+      } catch {
+        // Another sign-in recorded it at the same moment: one row is all it needs.
+      }
     },
 
     async enableUser(userId, now) {

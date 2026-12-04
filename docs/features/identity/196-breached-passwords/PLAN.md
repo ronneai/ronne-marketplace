@@ -16,7 +16,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     `docs/features/README.md` lists 196 in M32.
   - *Done when:* both say what this spec says, and `pnpm witness:check` passes.
 
-- [ ] **2. The list's licence and the dependency policy.**
+- [x] **2. The list's licence and the dependency policy.**
   - Pin a SecLists commit; confirm the MIT licence covers the chosen file and that nothing in its
     folder says otherwise; record it in `docs/policies/dependencies.md` (data, §1), and teach
     `packages/repo-tools/src/notices.js` to add vendored data files with their licence to the
@@ -27,7 +27,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* the policy's checklist is filled in the change; `notices.test.js` covers a vendored
     data file; `pnpm licenses:check` and `pnpm docs:check` pass.
 
-- [ ] **3. The list file and its script.**
+- [x] **3. The list file and its script.**
   - A script in `packages/repo-tools` that reads the pinned file, keeps 12–128 characters, applies
     NFKC and lowercase, deduplicates, sorts, writes the header, and fails if the result is over
     2 MB. Its row in the CONTRIBUTING commands table if it's a root script.
@@ -35,7 +35,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* the script's unit test runs on a small fixture; `pnpm build`, `pnpm build:server`
     and `pnpm packages:check` pass with the file present, and the bundle check fails without it.
 
-- [ ] **4. `checkNewPassword`.** [risky]
+- [x] **4. `checkNewPassword`.** [risky]
   - The offline check (list, context words, repeats, runs, keyboard rows) in the identity domain,
     loaded once, failing the server's start when the file is missing.
   - The Have I Been Pwned check behind the setting: `fetch`, the prefix only, `Add-Padding: true`,
@@ -44,7 +44,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     range response with padding entries (count 0), a hit, a timeout and an error, and that nothing
     but the 5-character prefix is in the request.
 
-- [ ] **5. Every place a password is set.** [risky]
+- [x] **5. Every place a password is set.** [risky]
   - Call it from sign-up (190), Change password, the forgot-password reset (194), Create user and
     Reset password with a typed password, the web setup's root, the terminal setup and
     `reset-root-password` (offline only). Not for generated passwords.
@@ -76,3 +76,10 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 Things learned while building that the next person should know. Anything that changes behaviour
 goes into `SPEC.md` instead.
+
+- **Task 2 (2026-12-04):** SecLists renamed the spec's file to
+  `xato-net-10-million-passwords-1000000.txt`; pinned at `98f565d43852b119cb3fbbb51c12906251bb634c`.
+  The folder's README and `Passwords/README.md` say nothing against MIT. Mark Burnett's 2015 post,
+  where the data first came out, couldn't be read from here (Medium 403, the Wayback Machine
+  unreachable): the owner may want to read it before the release. `notices.js` already had
+  `BUNDLED_DATA` (190), so the list is one more entry there.

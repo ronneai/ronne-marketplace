@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -83,6 +83,29 @@ describe("runResetRootPassword with several roots (059)", () => {
     });
     expect(await run(scripted.prompts)).toEqual({ email: "second@example.com" });
     expect(scripted.asked[0]).toBe("root.which");
+  });
+
+  it("refuses a password the offline blocklist finds, the root's address included (196)", async () => {
+    await twoRoots();
+    const scripted = scriptedPrompts({
+      "root.password": ["1qaz2wsx3edc", "SecondSecond12", password],
+      "root.password_again": password,
+    });
+    expect(await run(scripted.prompts, "second@example.com")).toEqual({
+      email: "second@example.com",
+    });
+    expect(scripted.rejected.map((r) => r.id)).toEqual(["root.password", "root.password"]);
+  });
+
+  it("takes the instance's host from the env file as a context word (196)", async () => {
+    await twoRoots();
+    writeFileSync(join(appDir, ".env"), "PUBLIC_URL=https://acme.ronne.dev\n");
+    const scripted = scriptedPrompts({
+      "root.password": ["acmeronne2026", password],
+      "root.password_again": password,
+    });
+    expect(await run(scripted.prompts, "root@example.com")).toEqual({ email: "root@example.com" });
+    expect(scripted.rejected.map((r) => r.id)).toEqual(["root.password"]);
   });
 
   it("uses --email without asking", async () => {

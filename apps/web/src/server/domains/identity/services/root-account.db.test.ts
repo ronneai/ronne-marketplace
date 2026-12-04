@@ -110,6 +110,21 @@ describe("createRoot", () => {
     await expect(createRoot(t.db, t.dialect, { ...root, password: "short" })).rejects.toThrowError(
       InvalidPasswordError,
     );
+    // The offline blocklist (196): the list, and the instance's host as a context word.
+    await expect(
+      createRoot(t.db, t.dialect, { ...root, password: "Password1234" }),
+    ).rejects.toMatchObject({ reason: "common" });
+    await expect(
+      createRoot(
+        t.db,
+        t.dialect,
+        { ...root, password: "acmeronne2026" },
+        {
+          via: "web",
+          host: "acme.ronne.dev",
+        },
+      ),
+    ).rejects.toMatchObject({ reason: "common" });
     await expect(
       createRoot(t.db, t.dialect, { ...root, email: "not-an-email" }),
     ).rejects.toThrowError(InvalidEmailError);
@@ -223,6 +238,13 @@ describe("resetRootPassword", () => {
     await expect(resetRootPassword(t.db, t.dialect, "short")).rejects.toThrowError(
       InvalidPasswordError,
     );
+    await expect(
+      resetRootPassword(t.db, t.dialect, "1qaz2wsx3edc", "root@example.com"),
+    ).rejects.toMatchObject({ reason: "common" });
+    // The instance's host, when the terminal knows it.
+    await expect(
+      resetRootPassword(t.db, t.dialect, "acmeronne2026", "root@example.com", "acme.ronne.dev"),
+    ).rejects.toMatchObject({ reason: "common" });
     expect((await signIn(root.password)).user.email).toBe("root@example.com");
   });
 });

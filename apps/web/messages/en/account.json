@@ -29,10 +29,15 @@
       "title": "Choose your own password to continue",
       "body": "An administrator set the password you signed in with. Replace it with one only you know; the rest of Ronne opens once you have. Use the password you signed in with as the current one."
     },
+    "requiredBreached": {
+      "title": "Choose a new password to continue",
+      "body": "Your password appears in a list of breached or common passwords. Choose a new one to continue: the rest of Ronne opens once you have. Use the password you signed in with as the current one, and change it anywhere else you use it."
+    },
     "errors": {
       "wrong_password": "The current password is wrong",
       "too_short": "The new password needs at least 12 characters",
       "too_long": "The new password can have at most 128 characters",
+      "common": "This password is too common or appears in known data breaches. Choose another.",
       "mismatch": "The new passwords don't match",
       "same_password": "The new password must be different from the one you signed in with",
       "rate_limited": "Too many attempts, wait a minute"
@@ -176,6 +181,7 @@
       "has_password": "Your account has a password already.",
       "too_short": "The password is too short.",
       "too_long": "The password is too long.",
+      "common": "This password is too common or appears in known data breaches. Choose another.",
       "mismatch": "The two passwords don't match.",
       "company": "This account signs in through your organization, so it sets no password here."
     },
@@ -196,6 +202,7 @@
       "has_password": "Your account has a password already.",
       "too_short": "The password is too short.",
       "too_long": "The password is too long.",
+      "common": "This password is too common or appears in known data breaches. Choose another.",
       "mismatch": "The two passwords don't match.",
       "company": "This account signs in through your organization, so it sets no password here."
     },
