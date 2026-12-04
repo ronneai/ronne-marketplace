@@ -24,8 +24,13 @@ type Doc = {
 
 /** Enough of OpenSearch's REST API for Ronne's connector (206): one index, in memory. */
 const fakeOpenSearch = () => {
-  let index: { name: string; alias: string | null; meta: unknown; docs: Map<string, Doc> } | null =
-    null;
+  let index: {
+    name: string;
+    alias: string | null;
+    settings: unknown;
+    mappings: unknown;
+    docs: Map<string, Doc>;
+  } | null = null;
   const searches: { workspaces: string[] }[] = [];
   let writes = 0;
   const server = createServer((request, response) => {
@@ -55,7 +60,9 @@ const fakeOpenSearch = () => {
         index = {
           name: name ?? "",
           alias: null,
-          meta: JSON.parse(text).mappings._meta,
+          // Kept as created, as a real engine answers them.
+          settings: JSON.parse(text).settings,
+          mappings: JSON.parse(text).mappings,
           docs: new Map(),
         };
         return reply(200, { acknowledged: true });
@@ -73,9 +80,11 @@ const fakeOpenSearch = () => {
         index.alias = target ?? null;
         return reply(200, { acknowledged: true });
       }
-      if (action === "_mapping")
-        return reply(200, { [index.name]: { mappings: { _meta: index.meta } } });
-      if (action === "_settings") return reply(200, { [index.name]: { settings: { index: {} } } });
+      if (action === "_mapping") return reply(200, { [index.name]: { mappings: index.mappings } });
+      if (action === "_settings") {
+        const { index: own, ...rest } = index.settings as { index: object };
+        return reply(200, { [index.name]: { settings: { index: { ...own, ...rest } } } });
+      }
       if (action === "_count") return reply(200, { count: index.docs.size });
       if (action === "_stats")
         return reply(200, { _all: { primaries: { store: { size_in_bytes: 4096 } } } });

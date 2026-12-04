@@ -150,3 +150,25 @@ Witnessed: 2026-12-04 02:05 EST, by a fresh agent (adversarial). Commit: 4acd2d4
 **Overall:** not met: a template can put a search pipeline (T1) or a reader alias (T2) on Ronne's index.
 
 The fixes, in the commit after 4acd2d45: on OpenSearch the index is created with `index.search.default_pipeline` `_none` and each `_search` (searches and fingerprints) sends `search_pipeline=_none` (Elasticsearch has no search pipelines, and refuses the setting); `ensure`, each write and `inspect` refuse an index with a search pipeline set, or with any alias but its write alias (`foreign_index`); unit tests for each, and for both flavours' create body and search path. Probe re-run on it: `probe-tpl.mts` T1 → `search 'zeta'` finds `z`, `search.default_pipeline` `_none`; T2 → `ensure` `foreign_index`, put `failed`, nothing read through the alias; `probe-after.mts`, `probe-pipe.mts`, `probe-wi.mts`, `probe-9e.mts` unchanged; the search tests on OpenSearch 3.10.1 (214 passed) and 2.19.8 (`pnpm test:search`) pass.
+
+## Task 3 — re-check of the templates
+
+Witnessed: 2026-12-04 02:14 EST, by a fresh agent (adversarial). Commit: 46928424. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | A search answers up to the limit asked | no | confirmed | `probe-recheck.mts` → as asked, at most 1,100 |
+| 9a | `_bulk`: a failed item fails the batch, a delete of a missing document doesn't | no | confirmed | `probe-bulk.mts` |
+| 9b | Nothing written into an index with no marker, another instance's, an older or newer mapping, or a malformed marker | no | confirmed | `probe-recheck2.mts` |
+| 9c | An index deleted before a write isn't created again by the write | no | confirmed | `probe-recheck.mts`, `probe-recheck2.mts` |
+| 9d | A shared build whose index stopped being Ronne's is never recorded | no | confirmed | 214 passed |
+| 9e-1 to 9e-6 | The write alias, the write index, ingest pipelines, redirected items, `inspect`, failures | no | confirmed | `probe-9e.mts`, `probe-wi.mts`, `probe-pipe.mts`, `probe-after.mts` as in the previous pass |
+| 9e-7a | A template's search pipeline doesn't change answers (T1) | no | confirmed | `probe-tpl.mts` T1 → finds z; mutations fail 1–2 tests each |
+| 9e-7b | An alias a template adds is refused: composable, legacy, hidden (T2) | no | confirmed | T2, `probe-analysis.mts` A9, A12 → `foreign_index`, nothing read through it |
+| 9e-7c | No other template setting, with no rights on Ronne's index, changes its answers | no | not met | `probe-analysis.mts` A2 (`analysis.analyzer.default_search`), A2b (the same through a legacy `_template`), A1b (`group: 0` merged into `ronne_words`) → every search `[]`, `inspect` `ours`. A11 (`similarity.default`) → found, ranking not checked |
+| 9e-7d | No template setting makes Ronne's searches fail silently | no | confirmed | A5 (`max_result_window: 5`), A6 (`highlight.max_analyzed_offset: 3`) → searches `failed`, reported; T4 → put `failed`; T5 → `ensure` `failed` |
+| 9e-7e | SPEC's "Updating" is accurate and complete | no | partly | Says nothing changes the answers; A2, A2b, A1b contradict it; nothing on templates merging into the analysis and mapping (T3), or on A5 and A6 |
+
+**Overall:** not met: a template's analysis settings merge into Ronne's index and empty every answer while `inspect` says `ours` (9e-7c); SPEC is wrong on it (9e-7e).
+
+The fixes, in the commit after 46928424: `ensure`, each write and `inspect` compare the index's analysis settings and mapping (but its marker) exactly with what Ronne sent (`sameShape`: key order ignored, values as text, anything added, missing or changed a difference), and refuse a similarity, so any template merge refuses the index (`foreign_index`); unit tests for the comparison and for a default search analyzer, a key on the tokenizer, a similarity and a mapping field; SPEC's "Updating" names the merge, what is refused, and the limits that make requests fail (A5, A6, a write block). The e2e test's fake keeps its settings and mapping as created. Probe re-run on it: `probe-analysis.mts` A2, A2b, A1b, A4b, A4c, A11, A12 → `ensure fail foreign_index`, `inspect foreign`, A0 (no template) `z | z | z`, A10 (the create request wins) `ours` and found; `probe-tpl.mts` T1 finds z, T2 and T3 `foreign_index`, T4 put `failed`, T5 `failed`; `probe-after.mts`, `probe-pipe.mts`, `probe-9e.mts` unchanged; the search tests on OpenSearch 3.10.1 (219 passed) and 2.19.8 (`pnpm test:search`), and the e2e test, pass.

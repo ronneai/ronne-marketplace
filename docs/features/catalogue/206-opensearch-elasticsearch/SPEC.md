@@ -63,10 +63,15 @@ engine's (142, 144).
   index template's can't override them), each `_bulk` sends `pipeline=_none`, and an index with a
   pipeline set afterwards is refused like another's. On OpenSearch no search pipeline runs either
   (`index.search.default_pipeline` `_none` at creation, `search_pipeline=_none` on each `_search`,
-  one set afterwards refused), so nothing changes its answers. The index carries no alias but its
-  write alias: one an index template adds is refused (`foreign_index`) until the operator removes
-  it, as it would read Ronne's documents, file text included. A batch any item of which the engine
-  reports in another index fails. What remains: someone who, in the milliseconds between the check and the
+  one set afterwards refused). An index template's settings and mappings merge into the index
+  Ronne creates, so `ensure`, each write and `inspect` compare the index with what Ronne sent: its
+  analysis settings and mapping exactly (a default search analyzer, a key added to its tokenizer,
+  a field added to its mapping), no similarity, and no alias but its write alias (one would read
+  Ronne's documents, file text included). Any difference refuses the index (`foreign_index`) until
+  the operator removes the template and Ronne builds the index again. A template's limits that
+  Ronne's requests exceed (`index.max_result_window`, `index.highlight.max_analyzed_offset`, a
+  write block) make searches or writes fail, reported, never answer differently. A batch any item
+  of which the engine reports in another index fails. What remains: someone who, in the milliseconds between the check and the
   `_bulk`, takes the write index away from this one (moving the alias, rolling it over, or deleting
   the index and re-aliasing) gets that one batch written elsewhere; the batch is reported failed,
   and the next write and the build's end check fail too. Each needs alias or delete rights on

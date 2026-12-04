@@ -5,8 +5,11 @@ import {
   hitsOf,
   isSupported,
   OPENSEARCH_MAPPING_VERSION,
+  OPENSEARCH_SETTINGS,
   type OpenSearchFlavour,
   openSearchIndex,
+  openSearchMapping,
+  sameShape,
   searchBody,
   versionOf,
 } from "./opensearch-index";
@@ -33,7 +36,11 @@ const NOT_FOUND = {
 };
 const mappingWith = (instance: string, mapping = OPENSEARCH_MAPPING_VERSION) => ({
   status: 200,
-  body: { "ronne-x": { mappings: { _meta: { ronne: { instance, mapping } }, properties: {} } } },
+  body: {
+    "ronne-x": {
+      mappings: { ...openSearchMapping(instance), _meta: { ronne: { instance, mapping } } },
+    },
+  },
 });
 
 const ALIAS_PUT = "PUT /ronne-x/_alias/ronne-x.ronne-write";
@@ -47,7 +54,15 @@ const ONLY_WRITE_ALIAS: EngineAnswer = {
 const PLAIN_SETTINGS: EngineAnswer = {
   status: 200,
   body: {
-    "ronne-x": { settings: { index: { default_pipeline: "_none", final_pipeline: "_none" } } },
+    "ronne-x": {
+      settings: {
+        index: {
+          default_pipeline: "_none",
+          final_pipeline: "_none",
+          analysis: OPENSEARCH_SETTINGS.analysis,
+        },
+      },
+    },
   },
 };
 const PIPELINE_SETTINGS: EngineAnswer = {
@@ -171,6 +186,7 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       "GET /ronne-x/_mapping",
       ALIAS_GET,
       SETTINGS_GET,
+      "GET /ronne-x/_mapping",
       ALIASES_GET,
       ALIAS_PUT,
     ]);
@@ -272,6 +288,97 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
     }
   });
 
+  it("compares settings and mappings as the engine answers them, any difference counting", () => {
+    const sent = OPENSEARCH_SETTINGS.analysis;
+    // As the engine answers: values as text.
+    const answered = JSON.parse(JSON.stringify(sent));
+    expect(sameShape(answered, sent)).toBe(true);
+    expect(sameShape({ a: "1", b: ["x"] }, { b: ["x"], a: 1 })).toBe(true);
+    for (const changed of [
+      { ...answered, analyzer: { ...answered.analyzer, default_search: { type: "custom" } } },
+      {
+        ...answered,
+        tokenizer: { ronne_words: { ...answered.tokenizer.ronne_words, group: "0" } },
+      },
+      { ...answered, filter: {} },
+      { tokenizer: answered.tokenizer },
+    ])
+      expect(sameShape(changed, sent)).toBe(false);
+    expect(sameShape({ a: ["x", "y"] }, { a: ["x"] })).toBe(false);
+    expect(sameShape({ a: { b: "1" } }, { a: "1" })).toBe(false);
+  });
+
+  const analysisWith = (analysis: unknown): EngineAnswer => ({
+    status: 200,
+    body: { "ronne-x": { settings: { index: { analysis } } } },
+  });
+  it.each([
+    [
+      "a default search analyzer from a template",
+      SETTINGS_GET,
+      analysisWith({
+        ...OPENSEARCH_SETTINGS.analysis,
+        analyzer: {
+          ...OPENSEARCH_SETTINGS.analysis.analyzer,
+          default_search: { type: "custom", tokenizer: "standard" },
+        },
+      }),
+    ],
+    [
+      "a key a template added to its tokenizer",
+      SETTINGS_GET,
+      analysisWith({
+        ...OPENSEARCH_SETTINGS.analysis,
+        tokenizer: {
+          ronne_words: { ...OPENSEARCH_SETTINGS.analysis.tokenizer.ronne_words, group: "0" },
+        },
+      }),
+    ],
+    [
+      "a similarity from a template",
+      SETTINGS_GET,
+      {
+        status: 200,
+        body: {
+          "ronne-x": {
+            settings: {
+              index: {
+                analysis: OPENSEARCH_SETTINGS.analysis,
+                similarity: { default: { type: "boolean" } },
+              },
+            },
+          },
+        },
+      },
+    ],
+    [
+      "a field a template added to its mapping",
+      "GET /ronne-x/_mapping",
+      {
+        status: 200,
+        body: {
+          "ronne-x": {
+            mappings: {
+              ...openSearchMapping("inst-1"),
+              properties: { ...openSearchMapping("inst-1").properties, extra: { type: "keyword" } },
+            },
+          },
+        },
+      },
+    ],
+  ] as const)("refuses an index with %s (witness, task 3)", async (_, path, answer) => {
+    const e = engine([
+      ["GET /", { status: 200, body: ROOT.opensearch("3.10.1") }],
+      [path, answer],
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
+    ]);
+    const index = openSearchIndex(e.send, "opensearch", "ronne-x");
+    expect(await failure(index.ensure("inst-1"))).toBe("foreign_index");
+    expect(await failure(index.put([doc("a")]))).toBe("foreign_index");
+    expect((await index.inspect("inst-1")).index).toBe("foreign");
+    expect(e.paths().filter((p) => p.includes("_bulk"))).toEqual([]);
+  });
+
   it("fails a batch any item of which landed in another index (witness, task 3)", async () => {
     const e = engine([
       ["GET /ronne-x/_mapping", mappingWith("inst-1")],
@@ -351,6 +458,7 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       "PUT /ronne-x",
       ALIAS_GET,
       SETTINGS_GET,
+      "GET /ronne-x/_mapping",
       ALIASES_GET,
       ALIAS_PUT,
     ]);
@@ -367,7 +475,8 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
       ],
     ]);
     await openSearchIndex(e.send, "opensearch", "ronne-x").ensure("inst-1");
-    expect(calls).toBe(2);
+    // Its marker twice, then its mapping compared with Ronne's.
+    expect(calls).toBe(3);
   });
 
   it.each([

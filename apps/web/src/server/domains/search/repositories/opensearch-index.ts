@@ -63,7 +63,7 @@ const MARK_END = "\uE001";
  * and case: the Java pattern is the same classes, white space and Unicode separators and
  * punctuation.
  */
-const SETTINGS = {
+export const OPENSEARCH_SETTINGS = {
   // No ingest pipeline, whatever an index template says: the create request's settings win, and
   // a pipeline could send the documents elsewhere (witness, task 3).
   index: { default_pipeline: "_none", final_pipeline: "_none" },
@@ -105,6 +105,36 @@ export const openSearchMapping = (instanceId: string) => ({
   },
 });
 
+/**
+ * The same settings or mapping, as the engine answers them: key order ignored, and values compared
+ * as text (settings come back as strings). Anything added, missing or changed is a difference.
+ */
+export const sameShape = (found: unknown, sent: unknown): boolean => {
+  if (Array.isArray(sent))
+    return (
+      Array.isArray(found) &&
+      found.length === sent.length &&
+      sent.every((value, i) => sameShape(found[i], value))
+    );
+  if (sent !== null && typeof sent === "object") {
+    if (found === null || typeof found !== "object" || Array.isArray(found)) return false;
+    const keys = Object.keys(sent);
+    const foundKeys = Object.keys(found);
+    return (
+      foundKeys.length === keys.length &&
+      keys.every(
+        (key) =>
+          Object.hasOwn(found, key) &&
+          sameShape(
+            (found as Record<string, unknown>)[key],
+            (sent as Record<string, unknown>)[key],
+          ),
+      )
+    );
+  }
+  return found !== null && typeof found !== "object" && String(found) === String(sent);
+};
+
 type Version = { flavour: OpenSearchFlavour; number: string; major: number; minor: number };
 
 /** The flavour and version `GET /` reports, or null for an answer neither engine gives. */
@@ -130,13 +160,16 @@ export const isSupported = (version: Version, flavour: OpenSearchFlavour): boole
 };
 
 /**
- * The index's settings: SETTINGS, and on OpenSearch no search pipeline either (Elasticsearch has
+ * The index's settings: OPENSEARCH_SETTINGS, and on OpenSearch no search pipeline either (Elasticsearch has
  * none, and refuses the setting), whatever an index template says.
  */
 const settingsOf = (flavour: OpenSearchFlavour) =>
   flavour === "opensearch"
-    ? { ...SETTINGS, index: { ...SETTINGS.index, search: { default_pipeline: "_none" } } }
-    : SETTINGS;
+    ? {
+        ...OPENSEARCH_SETTINGS,
+        index: { ...OPENSEARCH_SETTINGS.index, search: { default_pipeline: "_none" } },
+      }
+    : OPENSEARCH_SETTINGS;
 
 type Marker = { instance?: unknown; mapping?: unknown };
 
@@ -366,6 +399,26 @@ export const openSearchIndex = (
     ];
     if (!pipelines.every((pipeline) => pipeline === undefined || pipeline === "_none"))
       return false;
+    // Its analysis and mapping exactly as Ronne sent them (witness, task 3): an index template's
+    // settings merge into the index Ronne creates, and a default search analyzer, a key added to
+    // its tokenizer or a field added to its mapping could change every answer.
+    if (
+      !sameShape(
+        (settings as { analysis?: unknown } | undefined)?.analysis,
+        OPENSEARCH_SETTINGS.analysis,
+      )
+    )
+      return false;
+    // Its scoring as Ronne made it: a template's similarity would rank the hits another way.
+    if ((settings as { similarity?: unknown } | undefined)?.similarity !== undefined) return false;
+    const mapping = await send({ method: "GET", path: `${index}/_mapping` });
+    if (mapping.status === 404) return true;
+    const { _meta: _, ...found } =
+      (expectOk(mapping) as Record<string, { mappings?: Record<string, unknown> }> | null)?.[
+        indexName
+      ]?.mappings ?? {};
+    const { _meta: __, ...sent } = openSearchMapping("");
+    if (!sameShape(found, sent)) return false;
     // No alias but its write alias (witness, task 3): one an index template added would read its
     // documents, file text included, under a name Ronne doesn't know.
     const aliases = await send({ method: "GET", path: `${index}/_alias` });
