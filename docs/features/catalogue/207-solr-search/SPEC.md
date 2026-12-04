@@ -11,8 +11,17 @@ results that behave like the built-in engine's (142, 144).
 
 **In:**
 - **An adapter behind 142's port**, on Solr's JSON APIs with `fetch` (no client library).
-- **Versions:** Solr 9, and 10 if released when task 1 checks; SolrCloud and a standalone core alike
-  (the collection or core name is 205's index name).
+- **Versions** (task 1, checked 2026-12-04): the current major and the one before it, as 206.
+  | Engine | Supported | Latest seen | Why the older one |
+  |---|---|---|---|
+  | Solr | 10.x, and 9.10+ | 10.1.0 (2026-10-27) | Solr gives the previous major occasional critical fixes; 9.10 (9.10.1) and 9.11 (2026-10-04) are the 9.x minors still released, 9.11 a month before 10.1 |
+
+  SolrCloud and a standalone core alike (the collection or core name is 205's index name).
+  Test connection reads the version from `GET <address>/admin/info/system` (`lucene.solr-spec-version`),
+  and so does every build before it writes: any 10.x or 9.10+ is supported; anything else stops the
+  build as `unsupported_version`, Built-in answering, and Test connection says so. CI runs the
+  oldest and newest (9.10.1 and 10.1.0, the official `solr` image), pinned in task 4. A new major
+  gets a row here, and the older of the two then leaves.
 - **The collection is the operator's, the fields are Ronne's:** the operator creates the collection
   or core (with the `_default` configset, the install guide shows the command); when 205 saves,
   Ronne adds its field type and fields through the Schema API, if missing, and a marker document

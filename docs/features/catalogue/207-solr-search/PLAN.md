@@ -10,7 +10,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 ## Tasks
 
-- [ ] **1. Versions.** Check Solr's current releases and record the supported majors in SPEC.md.
+- [x] **1. Versions.** Check Solr's current releases and record the supported majors in SPEC.md.
   *Done when:* SPEC.md lists them.
 
 - [ ] **2. The adapter: fields and marker.**
