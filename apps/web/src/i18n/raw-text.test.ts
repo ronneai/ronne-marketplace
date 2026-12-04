@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -120,15 +121,25 @@ describe("biome.json (129)", () => {
     ]);
   });
 
-  /** Biome's diagnostics for `source` written as the file `path` (removed again), with the repo's own config. */
+  /**
+   * Biome's diagnostics for `source` as the file `path`, with the repo's own config. The file is
+   * written under a temporary copy of the repo's root (its `biome.json` and `.gitignore`, with
+   * `node_modules` and `packages` linked in), never in the repo: other tests walk `src/` at the same
+   * time, and a probe that appears and vanishes there fails them (docs/knowledge/test-files.md).
+   */
+  const probeRoot = mkdtempSync(join(tmpdir(), "raw-text-root-"));
+  afterAll(() => rmSync(probeRoot, { recursive: true, force: true }));
+  for (const name of ["biome.json", ".gitignore"]) copyFileSync(repo(name), join(probeRoot, name));
+  // A junction on Windows: a folder link that needs no administrator.
+  for (const name of ["node_modules", "packages"])
+    symlinkSync(repo(name), join(probeRoot, name), "junction");
   const lintAs = (path: string, source: string) => {
-    const file = repo(path);
-    const created = !existsSync(dirname(file));
+    const file = join(probeRoot, path);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, source);
     try {
       execFileSync(repo("node_modules/.bin/biome"), ["lint", "--colors=off", path], {
-        cwd: repo(""),
+        cwd: probeRoot,
         encoding: "utf8",
         stdio: "pipe",
       });
@@ -136,9 +147,6 @@ describe("biome.json (129)", () => {
     } catch (error) {
       const failed = error as { stdout?: string; stderr?: string };
       return `${failed.stdout ?? ""}${failed.stderr ?? ""}`;
-    } finally {
-      rmSync(file, { force: true });
-      if (created) rmSync(dirname(file), { recursive: true, force: true });
     }
   };
   const RAW = "const Probe = () => <p>Hello there</p>;\nexport default Probe;\n";

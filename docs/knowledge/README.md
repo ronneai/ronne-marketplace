@@ -66,6 +66,8 @@ from this list.
   file, which CI doesn't have.
 - [better-auth-in-tests.md](better-auth-in-tests.md): Better Auth's schema check in tests that make
   many instances.
+- [test-files.md](test-files.md): a test writes files only in a temporary folder, never in the
+  repository, where other tests walking `src/` trip over them.
 - [fake-timers.md](fake-timers.md): don't fake timers in a database test while it talks to the
   database, and inject the clock a wait is measured with instead of asserting on real milliseconds.
 - [unhandled-rejections.md](unhandled-rejections.md): expect a rejection before awaiting anything
