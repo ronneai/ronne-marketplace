@@ -22,7 +22,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* unit tests with recorded answers cover both flavours, and the index is created on a
   real OpenSearch.
 
-- [ ] **3. Searching, updating, snippets and errors.** [risky]
+- [x] **3. Searching, updating, snippets and errors.** [risky]
   The query with the workspace filter, `_bulk`, highlights to 144's snippets, the error kinds,
   basic credentials and API keys.
   *Done when:* the conformance suite passes against a real OpenSearch, and tests show the workspace
@@ -30,7 +30,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   OpenSearch server (as `fake-skillspector.mjs` stands in for the scanner) and back (205's task 7
   left this here: it needs a connector).
 
-- [ ] **4. CI.** The search job (when the search code changes, and nightly), the images pinned by
+- [x] **4. CI.** The search job (when the search code changes, and nightly), the images pinned by
   tag and digest in the dependency policy's table, Docker Hub pulls counted (docker-hub-pulls.md);
   Elasticsearch from `docker.elastic.co` under E-17, used by this job only.
   *Done when:* the job passes on a branch, and `docs/knowledge/test-runs.md` lists it.

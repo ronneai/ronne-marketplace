@@ -227,3 +227,14 @@ Witnessed: 2026-12-04 09:05 EST, by a fresh agent (adversarial). Commit: a715d14
 
 **Overall:** not met: only 9i-t (a test finding) is open; 9k and 15 can't be checked here.
 
+### Probe re-run after the final re-check
+
+Witnessed: 2026-12-04 09:40 EST, by a probe re-run. Commit: 026ee6cd. Machine: macOS 27.2.1, Node 26.13.1; GitHub Actions (ubuntu-latest).
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 9i-t | A unit test fails without the pins | no | confirmed | The create-body test now asserts every indexing and search slow-log threshold `-1` and `source: false`. With the search thresholds taken out of `opensearch-index.ts` → 3 failed; restored → 56 passed. `probe-final.mts` on 3.10.1 → composable, component and legacy templates: `shards 1`, every threshold `-1`, `source=false`; `docker logs --since 10m ronne-206-opensearch \| grep -c qx584fb221` → 0 |
+| 9k | The create settings work on every supported version | no | confirmed | The search job on pull request #359, run 47352452453 (026ee6cd): the conformance suite, with the index created by these settings, passed on OpenSearch 2.19.8 and 3.10.1 and Elasticsearch 8.19.22 and 9.5.7, 19 passed each. The first run of 355bff54 timed out once on Elasticsearch 8.19's first index (5 s, a cold engine); the engine tests now allow 30 s |
+| 15 | Searches, updates, snippets and errors work with credentials on a real secured cluster | no | confirmed | Basic: an OpenSearch 3.10.1 with its security plugin on, over https with its demo certificates (`NODE_EXTRA_CA_CERTS`), `RONNE_TEST_OPENSEARCH_USERNAME`/`_PASSWORD` sent through the registered connector → 19 passed; a wrong password → every test `unauthorized`; no test index left. API key: the search job's secured Elasticsearch 9.5.7 (security on, a key made by the superuser, `RONNE_TEST_ELASTICSEARCH_API_KEY`) → 19 passed in run 47352452453 |
+
+**Overall:** met.
