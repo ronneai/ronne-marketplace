@@ -110,11 +110,17 @@ three engines are released together, with M22 (owner, 2026-12-02).
 
 ## Behaviour
 
-- **Saving an external engine** checks the address, tests the connection, creates the index if
-  it doesn't exist (the connector's mapping or schema), refuses an index that exists and isn't
-  Ronne's ("This index holds something else; choose another name"), then starts the build.
-- **While the build runs** the tab shows its progress and the engine still answering; Cancel stops
-  it and keeps the current engine. A build that fails keeps the current engine and shows why.
+- **Saving an external engine** checks the address (before asking to confirm the copy, and again
+  on Save) and saves; the build starts at the next search or process start, in whichever process
+  takes the lease (Claude, 2026-12-04: Save doesn't connect, so a slow engine never holds up the
+  request, and the build has one place to start). The build creates the index if it doesn't exist
+  (the connector's mapping or schema) and stops at an index that exists and isn't Ronne's, the
+  Status saying "the index holds something else, or another Ronne's: choose another name"; Test
+  connection says the same beforehand.
+- **While the build runs** the tab shows its progress and Built-in still answering. There is no
+  Cancel button: choosing another engine, or Built-in, stops it at its next batch
+  (`search.build_cancelled`). A build that fails keeps Built-in answering, shows why, and is tried
+  again after a minute.
 - **Switching back to Built-in** takes effect at once (every process has its built-in index, unless
   `RONNE_SEARCH_BUILTIN_FALLBACK=off`, when it is built first, `LIKE` answering meanwhile). The
   external index is left as it is unless root ticks **Also delete the index** on the same Save: it
@@ -152,7 +158,8 @@ three engines are released together, with M22 (owner, 2026-12-02).
 
 ## Documentation
 
-- **Admin**, a new section `admin#search` ("Search engine"): Built-in and the external engines,
+- **Settings**, a new section `settings#search` ("Search engine"; Settings has been its own topic
+  since the Administration topic was split, so not `admin#search`): Built-in and the external engines,
   what switching copies where, Test connection, Rebuild, Status, falling back, what each engine
   does differently (from 206 and 207).
 - **Install guide** and the **Settings** runbook: the `RONNE_SEARCH_*` variables,
@@ -161,7 +168,7 @@ three engines are released together, with M22 (owner, 2026-12-02).
 - **Running Ronne › Monitoring** (`operations#monitoring`), the *Services* part: the search engine's
   row, what it asks and why a secured cluster's 401 shows as up, Built-in's card, and the index's
   items, size (the text indexed, for Built-in) and last update.
-- Helpers: on the Search tab, "What changes with another engine?" → `admin#search`.
+- Helpers: on the Search tab, "What changes with another engine?" → `settings#search`.
 
 ## Acceptance criteria
 

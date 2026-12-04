@@ -35,7 +35,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   Elasticsearch from `docker.elastic.co` under E-17, used by this job only.
   *Done when:* the job passes on a branch, and `docs/knowledge/test-runs.md` lists it.
 
-- [ ] **5. Documentation.** `admin#search` (connecting, versions, differences), the install guide.
+- [ ] **5. Documentation.** `settings#search` (connecting, versions, differences), the install guide.
   *Done when:* the docs render tests pass.
 
 ## Notes

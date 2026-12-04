@@ -29,7 +29,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   policy's table.
   *Done when:* the job passes on a branch.
 
-- [ ] **5. Documentation.** `admin#search` (connecting, the collection, versions, differences), the
+- [ ] **5. Documentation.** `settings#search` (connecting, the collection, versions, differences), the
   install guide.
   *Done when:* the docs render tests pass.
 

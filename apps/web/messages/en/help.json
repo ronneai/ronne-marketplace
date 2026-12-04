@@ -446,5 +446,9 @@
   "catalogue-search": {
     "question": "What does search look in?",
     "answer": "An item’s name and old names, its keywords and its description, in the released version, among the items you can open. Words match whole or by their start, and one typo is forgiven in words of five letters or more."
+  },
+  "search-engine": {
+    "question": "What changes with another engine?",
+    "answer": "Only where searches are answered: results are always checked again against what each person may see, so nobody finds more. An external engine is shared by every Ronne process, built in the background while Built-in answers, and if it's down Built-in answers again."
   }
 }

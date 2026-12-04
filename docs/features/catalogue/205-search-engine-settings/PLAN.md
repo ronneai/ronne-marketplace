@@ -56,7 +56,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   test chooses an external engine, confirms, tests it and goes back to Built-in (switching to a
   fake engine needs a connector: 206's e2e does it, against a fake OpenSearch server).
 
-- [ ] **8. Documentation.** `settings#search`, the install guide and the Settings runbook, the helper.
+- [x] **8. Documentation.** `settings#search`, the install guide and the Settings runbook, the helper.
   *Done when:* the docs render tests pass, and the helper's link lands on a real section.
 
 ## Notes

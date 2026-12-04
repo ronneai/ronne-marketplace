@@ -446,5 +446,9 @@
   "catalogue-search": {
     "question": "Où la recherche cherche-t-elle?",
     "answer": "Dans le nom et les anciens noms d’un élément, ses mots-clés et sa description, dans la version publiée, parmi les éléments que vous pouvez ouvrir. Les mots correspondent en entier ou par leur début, et une faute de frappe est pardonnée dans les mots de cinq lettres ou plus."
+  },
+  "search-engine": {
+    "question": "Qu’est-ce qui change avec un autre moteur?",
+    "answer": "Seulement l’endroit où les recherches sont traitées : les résultats sont toujours vérifiés de nouveau selon ce que chaque personne peut voir, donc personne n’en trouve davantage. Un moteur externe est partagé par tous les processus de Ronne, construit en arrière-plan pendant que le moteur intégré répond, et s’il est hors service, le moteur intégré répond de nouveau."
   }
 }

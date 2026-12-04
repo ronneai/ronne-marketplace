@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
+import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
 import { inputClasses, Label, selectClasses } from "@/components/ui/Field";
 import { useKeptActionState } from "@/components/ui/kept-form";
@@ -107,7 +108,9 @@ export const SearchForm = ({
       noValidate
     >
       <div className="grid gap-1">
-        <h2 className="text-base font-semibold text-fg">{t("setup.title")}</h2>
+        <h2 className="flex items-center gap-1 text-base font-semibold text-fg">
+          {t("setup.title")} <Help id="search-engine" />
+        </h2>
         <p className="text-sm text-muted">{t("setup.intro")}</p>
       </div>
       {shown.invalidEnvironmentEngine ? (
