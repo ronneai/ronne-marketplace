@@ -194,3 +194,36 @@ Witnessed: 2026-12-04 02:28 EST, by a fresh agent (adversarial). Commit: a5aedc6
 **Overall:** not met: a template's shard count reorders answers (9e-7c), its slow log copies file text into the engine's log (9e-7f), and SPEC says neither can happen (9e-7e).
 
 The fixes, in the commit after a5aedc63: the create request pins one shard and turns the slow logs off (`indexing.slowlog.source: false`, every indexing and search threshold `-1`), which a template's settings can't override; a unit test on the create body; SPEC's "Updating" says so, lists the limits that make requests fail, and names what stays the operator's: plugin and policy settings (OpenSearch pull-based ingestion and ISM, Elasticsearch index lifecycle and `index.mapping.ignore_above`) and rights over the whole cluster; "Out" now says one shard. Probe re-run on it: `probe-shards.mts` C1 (template, 4 shards) → `a, b` like C0; `probe-shape.mts` B6 → `ensure ok`, found, and `docker logs --since 3m ronne-206-opensearch | grep -c topsecret` → 0; the search tests on OpenSearch 3.10.1 (219 passed) and 2.19.8 (`pnpm test:search`) pass. 9e-7h for 2.19 is now run: the suite passes there.
+
+## Task 3 — final re-check
+
+Witnessed: 2026-12-04 09:05 EST, by a fresh agent (adversarial). Commit: a715d149. Machine: macOS 27.2.1, Node 26.13.1. Scope, set by the owner: what SPEC's "Updating" names as the operator's (rights on Ronne's own index or write alias, plugin and policy settings, rights over the whole cluster) is out of scope.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The conformance suite and the search tests pass against a real OpenSearch | no | confirmed | `vitest run src/server/domains/search` on 3.10.1 → 219 passed; the engine test on the witness's own 2.19.8 → 19 passed |
+| 8 | A search answers up to the limit asked | no | confirmed | `probe-recheck.mts`, `probe-cap.mts` → OpenSearch 1001, built-in 1001 |
+| 2 | The workspace filter is always sent | no | confirmed | `probe-filter.mts` → 168 requests, 0 without it |
+| 4 | No hit outside the reader's workspaces | no | confirmed | `probe-engine.mts` → 0 hits from another workspace |
+| 5 | Query or document text can't change a request's structure | no | confirmed | `probe-engine.mts`, `probe-bulk.mts` |
+| 6 | Highlights become `contentsTerms` | no | confirmed | `probe-engine.mts` |
+| 9a | `_bulk` failures | no | confirmed | `probe-bulk.mts` |
+| 10 | Fingerprints are paged | no | confirmed | 2,500 of 2,500 |
+| 11 | Errors map to kinds, never the body | no | confirmed | `probe-http.mts` → `timeout` 803 ms, `bad_answer` 26 ms; a CRLF key → `failed` |
+| 12 | Only the checked addresses, no redirects | no | confirmed | `probe-http.mts` |
+| 13 | Size and time limits hold | no | confirmed | Row 11; B2 → `timeout`, reported |
+| 16 | Credentials only in the `Authorization` header, never logged | no | confirmed | `search-connectors.test.ts`; `engine-request.ts` |
+| 9b–9d | Nothing written into, or read from, an index that isn't this Ronne's | no | confirmed | `probe-recheck.mts`, `probe-recheck2.mts` |
+| 9e | The write alias, the write index, deleting in the window, rollover | no | confirmed | `probe-9e.mts`, `probe-alias2.mts`, `probe-alias3.mts`, `probe-wi.mts`: only SPEC's window cases send one batch elsewhere, reported `failed` |
+| 9f | No ingest or search pipeline changes answers or redirects writes | no | confirmed | `probe-pipe.mts`, `probe-after.mts`, `probe-tpl.mts` T1, T7 |
+| 9g | Template aliases, analysis, similarity and mappings get the index refused | no | confirmed | `probe-tpl.mts` T2, T3; `probe-analysis.mts` |
+| 9h | One shard whatever a template says | no | confirmed | `probe-shards.mts`; `probe-final.mts` composable, component, legacy → 1 shard on 3.10.1 and 2.19.8 |
+| 9i | Slow logs off whatever a template says | no | confirmed | `probe-final.mts` → every threshold `-1`, `source=false`; the run's marker in `docker logs` → 0 on both versions |
+| 9i-t | A unit test fails without the pins | no | partly | Only `number_of_shards` and `indexing.slowlog.source` asserted; dropping the thresholds fails no test |
+| 9j | Settings not refused make requests fail, reported, or leave answers unchanged | no | confirmed | `probe-shape.mts` B2–B12, T4, T6, T7 |
+| 9k | The create settings work on every supported version | no | can't check here | OpenSearch 3.10.1 and 2.19.8 confirmed; Elasticsearch can't run here (E-17) |
+| 17 | SPEC's "Updating" is accurate | no | confirmed | Every statement matched 9a–9j |
+| 15 | Works with credentials on a real secured cluster | no | can't check here | Security off here; no Elasticsearch |
+
+**Overall:** not met: only 9i-t (a test finding) is open; 9k and 15 can't be checked here.
+

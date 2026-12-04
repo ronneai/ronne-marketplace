@@ -43,6 +43,9 @@ const mappingWith = (instance: string, mapping = OPENSEARCH_MAPPING_VERSION) => 
   },
 });
 
+/** A slow log turned off at every level. */
+const OFF = { warn: "-1", info: "-1", debug: "-1", trace: "-1" };
+
 const ALIAS_PUT = "PUT /ronne-x/_alias/ronne-x.ronne-write";
 const ALIAS_GET = "GET /_alias/ronne-x.ronne-write";
 const SETTINGS_GET = "GET /ronne-x/_settings";
@@ -171,7 +174,9 @@ describe("ensure: Ronne's index, created or checked (206)", () => {
         (created.settings as unknown as { index: Record<string, unknown> }).index,
       ).toMatchObject({
         number_of_shards: 1,
-        indexing: { slowlog: { source: false } },
+        indexing: { slowlog: { source: false, threshold: { index: OFF } } },
+        // Readers' words never logged either.
+        search: { slowlog: { threshold: { query: OFF, fetch: OFF } } },
       });
       // No ingest pipeline, whatever a template says (witness, task 3).
       expect((created.settings as { index?: unknown }).index).toMatchObject({
