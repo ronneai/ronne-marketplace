@@ -82,9 +82,18 @@ export interface EraseRepository {
   deleteEmptyWorkspace(workspaceId: string): Promise<void>;
   /** Clears the IP address of every event the person acted in or was the target of. */
   clearAuditIps(userId: string): Promise<number>;
+  /**
+   * The addresses the account had before (197), from its `user.email_changed` events' `from`:
+   * each with when it last left the account (the event's `created_at`, as stored), oldest first.
+   * The current address and the pseudonym's are never among them.
+   */
+  earlierEmails(
+    userId: string,
+    current: string,
+  ): Promise<{ email: string; leftAt: Date | string }[]>;
   /** The email in every event's metadata becomes the pseudonym's; see kysely-audit-rewrite.ts. */
   rewriteEmail(
-    job: { userId: string; email: string; replacement: string },
+    job: { userId: string; email: string; replacement: string; until?: Date | string },
     options: { batch?: number; onBatch?: RewriteProgress },
   ): Promise<number>;
   insertErasure(row: PendingErasure): Promise<void>;

@@ -21,6 +21,11 @@ export type EmailRewrite = {
   email: string;
   /** The pseudonym's address that takes its place. */
   replacement: string;
+  /**
+   * An earlier address (197): only events up to the moment it left the account (that
+   * `user.email_changed` event's `created_at`, as stored), so a later owner keeps it in theirs.
+   */
+  until?: Date | string;
 };
 
 export type RewriteOptions = {
@@ -117,6 +122,9 @@ export const rewriteErasedEmail = async (
           eb.and([eb("target_type", "=", "user"), eb("target_id", "=", job.userId)]),
         ]),
       );
+    // The event that moved it off the account is the last one read: once it's rewritten, nothing
+    // names the address as this account's earlier one, and a resumed erasure has it done.
+    if (job.until !== undefined) query = query.where("created_at", "<=", job.until);
     if (after)
       query = query.where((eb) =>
         eb.or([

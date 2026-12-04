@@ -13,6 +13,7 @@ import {
 } from "../../audit/repositories/kysely-audit-rewrite";
 import { kyselyWorkspaceRepository } from "../../workspaces/repositories/kysely-workspace-repository";
 import { emailHmac } from "../models/email-code";
+import { erasedEmail } from "../models/user";
 import type { EraseRepository } from "./erase-repository";
 import { kyselyIdentityRepository } from "./kysely-identity-repository";
 
@@ -264,6 +265,30 @@ export const kyselyEraseRepository = (
     },
 
     clearAuditIps: (userId) => clearAuditIpsOf(db, userId),
+
+    async earlierEmails(userId, current) {
+      const rows = await db
+        .selectFrom("audit_log")
+        .select(["metadata", "created_at"])
+        .where("action", "=", "user.email_changed")
+        .where("target_type", "=", "user")
+        .where("target_id", "=", userId)
+        .orderBy("created_at")
+        .orderBy("id")
+        .execute();
+      const left = new Map<string, Date | string>();
+      const skip = new Set([current.toLowerCase(), erasedEmail(userId)]);
+      for (const row of rows) {
+        const from = decodeJson<Record<string, unknown>>(row.metadata)?.from;
+        if (typeof from !== "string") continue;
+        const email = from.toLowerCase();
+        if (skip.has(email)) continue;
+        // Delete first: the map keeps the order of each address's last departure.
+        left.delete(email);
+        left.set(email, row.created_at);
+      }
+      return [...left].map(([email, leftAt]) => ({ email, leftAt }));
+    },
 
     rewriteEmail: (job, options) =>
       rewriteErasedEmail(job, {

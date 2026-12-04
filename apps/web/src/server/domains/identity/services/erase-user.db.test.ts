@@ -27,7 +27,12 @@ import { createMyToken } from "../actions/access-tokens";
 import { adminEraseUser, adminPendingErasures, adminRetryErasures } from "../actions/erase-user";
 import { createRoot } from "../actions/root-account";
 import { getCurrentUser, signIn } from "../actions/session";
-import { adminCreateUser, adminDisableUser, adminListUsers } from "../actions/user-admin";
+import {
+  adminChangeUserEmail,
+  adminCreateUser,
+  adminDisableUser,
+  adminListUsers,
+} from "../actions/user-admin";
 import {
   CannotModifySelfError,
   EraseConfirmationError,
@@ -1103,5 +1108,93 @@ describe("an erasure whose rewrite is interrupted after the commit (103, MySQL)"
       ),
     ).rejects.toThrow(ForbiddenError);
     expect(await adminPendingErasures(asRoot, app)).toHaveLength(1);
+  });
+});
+
+describe("an account that changed its email (197)", () => {
+  const failSignIn = (email: string) =>
+    signIn(new Headers(), { email, password: "wrong password here", rememberMe: false }, app);
+  const change = (id: string, email: string) =>
+    adminChangeUserEmail(asRoot, id, { email, reason: "Moved; ticket 4411" }, app);
+  /** Ana, from ana@old.com to ana@mid.com to ana@new.com, then Bob with ana@old.com. */
+  const moved = async () => {
+    vi.stubEnv("AUTH_SECRET", TEST_SECRET);
+    const ana = await adminCreateUser(
+      asRoot,
+      { email: "ana@old.com", name: "Ana", role: "user", password },
+      app,
+    );
+    await failSignIn("ana@old.com");
+    await change(ana.id, "ana@mid.com");
+    await failSignIn("ana@mid.com");
+    await change(ana.id, "ana@new.com");
+    await failSignIn("ana@new.com");
+    // The old address is free again: Bob takes it, and his events name it after Ana left it.
+    await new Promise((done) => setTimeout(done, 20));
+    const bob = await adminCreateUser(
+      asRoot,
+      { email: "ana@old.com", name: "Bob", role: "user", password },
+      app,
+    );
+    await failSignIn("ana@old.com");
+    return { ana: ana.id, bob: bob.id };
+  };
+  afterEach(() => vi.unstubAllEnvs());
+
+  /** Ana's addresses are gone from her events; Bob's later events keep his. */
+  const checked = async (ana: string, bob: string) => {
+    const after = await events();
+    const text = JSON.stringify(after.map((e) => e.metadata));
+    expect(text).not.toContain("ana@mid.com");
+    expect(text).not.toContain("ana@new.com");
+    const pseudonym = erasedEmail(ana);
+    const created = after.filter((e) => e.action === "user.created");
+    expect(created.find((e) => e.targetId === ana)?.metadata.email).toBe(pseudonym);
+    expect(created.find((e) => e.targetId === bob)?.metadata.email).toBe("ana@old.com");
+    const changed = after.filter((e) => e.action === "user.email_changed");
+    expect(changed.map((e) => [e.metadata.from, e.metadata.to])).toEqual([
+      [pseudonym, pseudonym],
+      [pseudonym, pseudonym],
+    ]);
+    // Oldest first: Ana's three, then the one at Bob's address after he took it.
+    const failed = after
+      .filter((e) => e.action === "auth.sign_in_failed")
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map((e) => e.metadata.email);
+    expect(failed).toEqual([pseudonym, pseudonym, pseudonym, "ana@old.com"]);
+  };
+
+  it("rewrites every address it had, each up to when it left; a later owner keeps theirs", async () => {
+    const { ana, bob } = await moved();
+    await adminEraseUser(asRoot, ana, "ana@new.com", app);
+    await checked(ana, bob);
+  });
+
+  it("resumes a rewrite stopped in an earlier address", async () => {
+    const { ana, bob } = await moved();
+    const real = kyselyEraseRepository(t.db, t.dialect);
+    let failed = false;
+    const failing: EraseRepository = {
+      ...real,
+      rewriteEmail: (job, options) =>
+        real.rewriteEmail(job, {
+          ...options,
+          onBatch: async (done) => {
+            await options.onBatch?.(done);
+            // Stops after the first page of an earlier address.
+            if (!failed && job.until !== undefined) {
+              failed = true;
+              throw new Error("the connection dropped");
+            }
+          },
+        }),
+    };
+    const actor = { user: await getCurrentUser(asRoot, app), ip: IP };
+    await expect(
+      eraseUser({ repo: failing, rewriteBatch: 1, rewriteAfterCommit: true }, actor, ana),
+    ).rejects.toThrow("the connection dropped");
+    expect(failed).toBe(true);
+    expect(await adminRetryErasures(asRoot, app)).toBe(1);
+    await checked(ana, bob);
   });
 });
