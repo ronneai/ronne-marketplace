@@ -5,7 +5,7 @@ name: Nightly
 # both architectures with its scans, the server package on every system with its bundles and
 # Linux packages, and the install scripts. Also the license and vulnerability checks, so a new
 # advisory or a new CVE in the image shows up within a day without holding up unrelated pull
-# requests. About 18 Docker Hub pulls a run (docs/knowledge/docker-hub-pulls.md). The release
+# requests. About 20 Docker Hub pulls a run (docs/knowledge/docker-hub-pulls.md). The release
 # checklist asks for last night's run to be green (docs/runbooks/release.md). The weekly run of
 # the latest database versions stays in database.yml.
 on:
@@ -53,6 +53,12 @@ jobs:
     uses: ./.github/workflows/database.yml
     with:
       versions: minimum
+    secrets:
+      DOCKERHUB_READ_TOKEN: ${{ secrets.DOCKERHUB_READ_TOKEN }}
+
+  # The search connectors against real engines (206).
+  search:
+    uses: ./.github/workflows/search.yml
     secrets:
       DOCKERHUB_READ_TOKEN: ${{ secrets.DOCKERHUB_READ_TOKEN }}
 

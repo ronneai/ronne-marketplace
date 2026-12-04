@@ -25,6 +25,7 @@
     "setup-code": "pnpm --filter @ronneai/core --silent build && tsx scripts/setup-code.ts",
     "test:db": "pnpm --filter @ronneai/core --silent build && vitest run --project db",
     "test:git": "pnpm --filter @ronneai/core --silent build && vitest run --project git",
+    "test:search": "pnpm --filter @ronneai/core --silent build && vitest run --project unit src/server/domains/search/repositories/opensearch-index.engine.test.ts",
     "bench:feeds": "pnpm --filter @ronneai/core --silent build && tsx scripts/feed-benchmark.ts",
     "bench:backup": "pnpm --filter @ronneai/core --silent build && tsx --expose-gc scripts/backup-benchmark.ts",
     "bench:search": "pnpm --filter @ronneai/core --silent build && tsx --expose-gc scripts/search-benchmark.ts",
