@@ -128,6 +128,7 @@ const wholeField = (field: string) => ({
 export const solrSearchParams = (query: SearchQuery) => {
   const words = wordsOf(query.text);
   const workspaces = termsOf(query.workspaceIds);
+  // Asked for, the filter is always sent: a list left empty matches nothing (witness, task 3).
   const types = query.types?.length ? termsOf(query.types) : null;
   return {
     q: words.map((word, i) => clauseOf(word, i === words.length - 1)).join(" "),
@@ -140,7 +141,10 @@ export const solrSearchParams = (query: SearchQuery) => {
     uf: "-*",
     lowercaseOperators: false,
     // Always sent (206's rule): an engine never answers for a workspace the reader can't see.
-    fq: [`{!terms f=workspace}${workspaces}`, ...(types ? [`{!terms f=type}${types}`] : [])],
+    fq: [
+      `{!terms f=workspace}${workspaces}`,
+      ...(types !== null ? [`{!terms f=type}${types}`] : []),
+    ],
     fl: "id,name,score",
     rows: Math.min(Math.max(query.limit, MIN_HITS), MAX_HITS),
     hl: true,
@@ -373,10 +377,19 @@ export const solrIndex = (send: EngineSend, collection: string): ExternalSearchI
       throw new SearchEngineFailure("foreign_index");
   };
 
-  const drop = async () => {
-    // The collection is the operator's: Ronne deletes what it wrote (its documents and marker),
-    // and its fields stay, unused.
-    await update({ delete: { query: "*:*" } });
+  /**
+   * Ronne's documents and marker deleted, never the collection (the operator's), and only in a
+   * collection this instance marked (witness, task 3): one with another's marker, or documents and
+   * none, is refused, untouched. Its fields stay, unused.
+   */
+  const drop = async (instanceId: string) => {
+    const found = await marker();
+    if (found === null) {
+      if ((await count(null)) === 0) return;
+      throw new SearchEngineFailure("foreign_index");
+    }
+    if (found.instance !== instanceId) throw new SearchEngineFailure("foreign_index");
+    await update({ delete: { query: `${ITEMS} OR id:${escapeSolr(SOLR_MARKER_ID)}` } });
     owner = null;
   };
 
@@ -475,7 +488,8 @@ export const solrIndex = (send: EngineSend, collection: string): ExternalSearchI
       const words = wordsOf(query.text);
       if (words.length === 0) return [];
       const params = solrSearchParams(query);
-      if (params.fq[0] === "{!terms f=workspace}") return [];
+      // A filter left with nothing to match: nothing to ask.
+      if (params.fq.some((filter) => filter.endsWith("}"))) return [];
       const body = (await read(`${base}/select`, { params: { ...params, wt: "json" } })) as {
         response?: { docs?: { id?: unknown; name?: unknown; score?: unknown }[] };
         highlighting?: Record<string, Record<string, string[]>>;

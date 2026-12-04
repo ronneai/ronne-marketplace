@@ -13,7 +13,7 @@ export type ExternalSearchIndex = SearchIndex & {
    */
   ensure(instanceId: string): Promise<void>;
   /** Deletes the index (the Search tab's Delete the external index, 205). */
-  drop(): Promise<void>;
+  drop(instanceId: string): Promise<void>;
   /** Test connection (205): the engine's version, whether the connector supports it, whose index. */
   inspect(instanceId: string): Promise<SearchEngineInspection>;
 };

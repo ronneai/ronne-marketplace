@@ -48,7 +48,8 @@ results that behave like the built-in engine's (142, 144).
   every character Solr's syntax reads is escaped; `uf=-*` (no field names) and
   `lowercaseOperators=false` are sent too, and a query never starts with `{!`. A workspace or type
   value holding the `terms` list's comma is left out (it matches nothing), so the list can't be
-  widened; with no workspace left nothing is sent. `rows` is 1,000, more when 205 asks (one over
+  widened; a filter asked for is always sent, and with no workspace or type left nothing is sent
+  (witness, task 3). `rows` is 1,000, more when 205 asks (one over
   its limit), up to 10,000, as 206. The highlighter (unified, marks from Unicode's private use area)
   runs on every field, so the hits are ranked as the built-in engine ranks them (best field matched,
   Solr's score, then the name), and reads up to 144's largest stored text.
@@ -58,8 +59,10 @@ results that behave like the built-in engine's (142, 144).
 - **Updating:** `/update` with JSON for 205's batches (add, and delete by id), each with
   `softCommit=true` (Claude, task 2: 205's contract needs a write searchable when it returns, which
   `commitWithin` doesn't give; Solr's own hard commits keep it on disk). Delete the external index
-  (205) deletes Ronne's documents and its marker; the collection and its fields stay, the
-  operator's.
+  (205) and a rebuild delete Ronne's documents and its marker (`workspace:[* TO *]` and the marker's
+  id), only when the marker is this instance's (witness, task 3: 205's `drop` takes the instance);
+  another's collection, or one holding documents without a marker, is refused (`foreign_index`)
+  and left as it is. The collection and its fields stay, the operator's.
 - **Authentication:** basic (Solr's Basic Authentication plugin); no credentials when the
   operator's Solr has none and the address is one they allowed.
 - **Errors mapped** to 205's kinds.

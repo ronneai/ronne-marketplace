@@ -69,6 +69,8 @@ const solr = (state: Collection) => {
     }
     if (path.startsWith("/c/update")) {
       const body = request.body;
+      if ((body as { delete?: { query?: string } }).delete?.query?.includes("id:ronne\\-marker"))
+        marker = null;
       if (Array.isArray(body))
         for (const document of body as { id: string }[])
           if (document.id === SOLR_MARKER_ID)
@@ -228,6 +230,29 @@ describe("the Solr connector's fields and marker (207)", () => {
     }
   });
 
+  it("deletes only its own documents and marker, and only in its own collection", async () => {
+    const mine = solr({ marker: { ronne_instance: "inst", ronne_schema: SOLR_SCHEMA_VERSION } });
+    await solrIndex(mine.send, "c").drop("inst");
+    const deleted = mine.sent.filter((r) => r.path.startsWith("/c/update"));
+    expect(deleted.map((r) => r.body)).toEqual([
+      { delete: { query: `workspace:[* TO *] OR id:ronne\\-marker` } },
+    ]);
+    expect(mine.marker()).toBeNull();
+    // Another's collection, or one holding documents without a marker: refused, nothing deleted.
+    for (const state of [
+      { marker: { ronne_instance: "other", ronne_schema: SOLR_SCHEMA_VERSION } },
+      { documents: 2 },
+    ]) {
+      const engine = solr(state);
+      expect(await kindOf(solrIndex(engine.send, "c").drop("inst"))).toBe("foreign_index");
+      expect(engine.sent.some((r) => r.path.includes("/update"))).toBe(false);
+    }
+    // An empty collection without a marker: nothing to delete, nothing sent.
+    const empty = solr({});
+    await solrIndex(empty.send, "c").drop("inst");
+    expect(empty.sent.some((r) => r.path.includes("/update"))).toBe(false);
+  });
+
   it("never removes the marker as an item", async () => {
     const engine = solr({ marker: { ronne_instance: "inst", ronne_schema: SOLR_SCHEMA_VERSION } });
     await solrIndex(engine.send, "c").remove([SOLR_MARKER_ID]);
@@ -280,7 +305,10 @@ describe("the Solr connector's searches (207)", () => {
     expect(
       solrSearchParams({ text: "x", workspaceIds: ["w1"], types: ["agent"], limit: 5 }).fq,
     ).toEqual(["{!terms f=workspace}w1", "{!terms f=type}agent"]);
-    // A value holding the list's separator can't widen the list.
+    // A value holding the list's separator can't widen the list, nor drop the filter.
+    expect(
+      solrSearchParams({ text: "x", workspaceIds: ["w1"], types: ["a,b" as never], limit: 5 }).fq,
+    ).toEqual(["{!terms f=workspace}w1", "{!terms f=type}"]);
     expect(solrSearchParams({ text: "x", workspaceIds: ["w1,w2"], limit: 5 }).fq).toEqual([
       "{!terms f=workspace}",
     ]);
@@ -291,6 +319,9 @@ describe("the Solr connector's searches (207)", () => {
     const index = solrIndex(engine.send, "c");
     expect(await index.search({ text: "x", workspaceIds: [], limit: 5 })).toEqual([]);
     expect(await index.search({ text: "x", workspaceIds: ["a,b"], limit: 5 })).toEqual([]);
+    expect(
+      await index.search({ text: "x", workspaceIds: ["w1"], types: ["a,b" as never], limit: 5 }),
+    ).toEqual([]);
     expect(await index.search({ text: " -- ", workspaceIds: ["w1"], limit: 5 })).toEqual([]);
     expect(engine.sent).toEqual([]);
   });

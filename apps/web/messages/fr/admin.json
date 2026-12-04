@@ -1581,8 +1581,8 @@
         "bad_answer": "la réponse du moteur n’a pas pu être lue",
         "unsupported_version": "cette version du moteur n’est pas prise en charge",
         "foreign_index": "l’index contient autre chose, ou celui d’un autre Ronne : choisissez un autre nom",
-        "no_collection": "la collection n'existe pas : créez-la d'abord dans Solr, comme le montre le guide d'installation",
-        "schema_not_managed": "le schéma de la collection n'est pas géré : rendez-le géré, ou ajoutez à la main les champs de Ronne listés dans le guide d'installation",
+        "no_collection": "la collection n’existe pas : créez-la d’abord dans Solr, comme le montre le guide d’installation",
+        "schema_not_managed": "le schéma de la collection n’est pas géré : rendez-le géré, ou ajoutez à la main les champs de Ronne listés dans le guide d’installation",
         "not_allowed": "l’adresse ne passe plus les vérifications d’adresse",
         "no_connector": "Ronne n’a pas encore de connecteur pour ce moteur",
         "lease_lost": "un autre processus de Ronne a pris la mise à jour",
@@ -1596,7 +1596,7 @@
         "unsupported": "{engine} {version} a répondu, mais Ronne ne prend pas en charge cette version.",
         "index": {
           "missing": "L’index n’existe pas encore : Ronne le crée en copiant le catalogue.",
-          "missingSolr": "La collection n'a pas encore les champs de Ronne : Ronne les ajoute quand il copie le catalogue.",
+          "missingSolr": "La collection n’a pas encore les champs de Ronne : Ronne les ajoute quand il copie le catalogue.",
           "ours": "L’index est celui de cette instance.",
           "foreign": "Cet index contient autre chose, ou celui d’un autre Ronne : choisissez un autre nom."
         },

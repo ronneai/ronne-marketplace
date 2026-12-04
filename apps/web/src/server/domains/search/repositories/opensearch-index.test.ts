@@ -526,7 +526,7 @@ describe("inspect, drop and stats (206)", () => {
   it("drops the index, and a missing one is no failure", async () => {
     for (const status of [200, 404]) {
       const e = engine([["DELETE /ronne-x", { status, body: null }]]);
-      await openSearchIndex(e.send, "opensearch", "ronne-x").drop();
+      await openSearchIndex(e.send, "opensearch", "ronne-x").drop("inst");
     }
   });
 

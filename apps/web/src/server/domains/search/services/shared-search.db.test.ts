@@ -633,10 +633,10 @@ describe("the Search tab's status and actions (205)", () => {
 
   it("deletes the chosen engine's index, and does nothing for Built-in", async () => {
     const { engine, deps } = await switched();
-    await dropChosenIndex(deps.external);
+    await dropChosenIndex(deps, deps.external);
     expect(engine.documents.size).toBe(0);
     chosen = { engine: "builtin" };
-    await dropChosenIndex(deps.external);
+    await dropChosenIndex(deps, deps.external);
     expect(engine.ctl.dropped).toBe(1);
   });
 

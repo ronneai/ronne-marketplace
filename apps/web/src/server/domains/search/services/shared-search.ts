@@ -279,7 +279,7 @@ const syncShared = async (
     const rebuilding =
       state.engine === chosen.engine && state.indexName === chosen.key && state.revision === null;
     ext.shared.progress = 0;
-    if (rebuilding) await index.drop();
+    if (rebuilding) await index.drop(current.instance);
     await index.ensure(current.instance);
     const check = async () => {
       if (!(await repo.takeLease(holder, at()))) throw new SearchEngineFailure("lease_lost");
@@ -472,11 +472,14 @@ export const rebuildSearchIndex = async (
  * Delete the external index (205), as root switches back to Built-in: the chosen engine's index,
  * connected as it is now. Throws `SearchEngineFailure` by kind.
  */
-export const dropChosenIndex = async (ext: SharedSearchDeps): Promise<void> => {
+export const dropChosenIndex = async (deps: SearchDeps, ext: SharedSearchDeps): Promise<void> => {
   const chosen = await ext.chosen();
   if (chosen.engine === "builtin") return;
   await within(
-    chosen.connect().then((index) => index.drop()),
+    // This instance's: a connector whose index or collection may hold another's refuses (207).
+    deps.source
+      .revision()
+      .then(({ instance }) => chosen.connect().then((index) => index.drop(instance))),
     SEARCH_ADMIN_TIMEOUT_MS,
   );
 };

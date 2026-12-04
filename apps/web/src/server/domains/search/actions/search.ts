@@ -177,7 +177,7 @@ export const rebuildSearchIndexFor = async (headers: Headers, app: AppAuth = get
 /** Delete the external index saved, as root switches back to Built-in (205). */
 export const dropSearchIndexFor = async (headers: Headers, app: AppAuth = getAppAuth()) => {
   const d = await rootDeps(headers, app);
-  await dropChosenIndex(d.external);
+  await dropChosenIndex(d, d.external);
 };
 
 /** After root saves: the next search reads the engine chosen at once, not 5 s later. */

@@ -46,10 +46,10 @@ moved on.
 | `image.yml` | the node base, Trivy, Caddy (scan and compose probe), Python (the scanner's base, 156) | 4–5 per architecture | pull requests that change the image (amd64), `main`, nightly, releases (both) |
 | `packages.yml` | Ubuntu, Debian, Fedora | 3 per architecture, more on retries | pull requests that change the server, nightly, releases |
 | `install-scripts.yml` | shfmt | 1 | pull requests that change the scripts, nightly, releases |
-| `search.yml` | OpenSearch 2.19 and 3.10 (Elasticsearch comes from `docker.elastic.co`, not counted) | 2 | pull requests that change the search code, `main`, nightly, releases |
+| `search.yml` | OpenSearch 2.19 and 3.10, Solr 9.10 and 10.1 (twice: with and without basic authentication) (Elasticsearch comes from `docker.elastic.co`, not counted) | 5 | pull requests that change the search code, `main`, nightly, releases |
 
 So an ordinary pull request push (app code, not a draft) pulls **3**, and a draft none. Nightly
-pulls about 20 once a day. Which suite runs when: [test-runs.md](test-runs.md).
+pulls about 23 once a day. Which suite runs when: [test-runs.md](test-runs.md).
 
 **A new job that pulls from Docker Hub** runs where it's needed, not on every push: scoped through
 `changes.yml` (`ci-scope.js`), skipped on drafts, and run nightly and in releases. Add its pulls to
