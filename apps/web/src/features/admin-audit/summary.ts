@@ -43,6 +43,22 @@ const num = (value: AuditMetadataValue | undefined): number =>
 /** A flag for an ICU `select`: the message tells `true` from anything else. */
 const flag = (value: boolean): string => String(value);
 
+/** The steps that can refuse an email change (197), each with its own words. */
+const EMAIL_CHANGE_FAILURES = [
+  "wrong_password",
+  "wrong_code",
+  "used",
+  "locked",
+  "domain_blocked",
+  "domain_not_allowed",
+  "code_wrong",
+  "code_expired",
+  "code_used",
+  "code_spent",
+  "code_none",
+  "taken",
+];
+
 /** The words the builders put into the values, in the person's language. */
 const helpersOf = (say: Say) => {
   const part = (key: string, values?: Record<string, unknown>): string =>
@@ -254,6 +270,22 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     source: ["list", "context", "pattern", "hibp"].includes(text(m.source))
       ? text(m.source)
       : "other",
+  }),
+  "user.email_change_requested": () => ({}),
+  "user.email_change_failed": (m) => ({
+    // `{ reason }` (197): which step refused it.
+    reason: EMAIL_CHANGE_FAILURES.includes(text(m.reason)) ? text(m.reason) : "other",
+  }),
+  "user.email_changed": (m, e, h) => ({
+    // `{ by, from, to, reason?, notices, otherSessionsEnded? }` (197): the person, or root with a reason.
+    by: text(m.by) === "root" ? "root" : "self",
+    who: h.who(m, e),
+    from: text(m.from) || h.part("fallback.address"),
+    to: text(m.to) || h.part("fallback.address"),
+    reasonGiven: flag(text(m.reason) !== ""),
+    reason: text(m.reason),
+    unsent: flag(text(m.notices) === "not_sent"),
+    others: num(m.otherSessionsEnded),
   }),
   "auth.provider_unlinked": (m) => ({ provider: text(m.provider) }),
   "auth.sso_failed": (m, _e, h) => ({

@@ -647,7 +647,8 @@
           "workspace": "un espace de travail",
           "scope": "une portée",
           "anotherName": "un autre nom",
-          "unknownEmail": "un courriel inconnu"
+          "unknownEmail": "un courriel inconnu",
+          "address": "une adresse"
         },
         "signInReasons": {
           "invalid": "courriel ou mot de passe incorrect",
@@ -907,7 +908,10 @@
           "signed_up": "<name>{who}</name> a créé son propre compte{waiting, select, true {, en attente de l’approbation d’un root} other {}}",
           "terms_accepted": "A accepté les conditions, version <code>{version}</code>",
           "approved": "A approuvé le compte de <name>{email}</name>",
-          "declined": "{job, select, true {A refusé le compte de <name>{email}</name>, qui attendait depuis 30 jours, et l’a supprimé} other {A refusé le compte de <name>{email}</name> et l’a supprimé}}"
+          "declined": "{job, select, true {A refusé le compte de <name>{email}</name>, qui attendait depuis 30 jours, et l’a supprimé} other {A refusé le compte de <name>{email}</name> et l’a supprimé}}",
+          "email_change_requested": "A demandé à changer de courriel sur sa page Compte ; un code est allé à la nouvelle adresse, sauf si un autre compte l’a",
+          "email_change_failed": "S’est vu refuser un changement de courriel : {reason, select, wrong_password {un mauvais mot de passe} wrong_code {un mauvais code à deux facteurs} used {un code à deux facteurs déjà utilisé} locked {trop de mauvais codes à deux facteurs} domain_blocked {le domaine de la nouvelle adresse est bloqué} domain_not_allowed {le domaine de la nouvelle adresse n’est pas permis pour ce compte} code_wrong {un mauvais code de la nouvelle adresse} code_expired {le code de la nouvelle adresse avait expiré} code_used {le code de la nouvelle adresse était déjà utilisé} code_spent {trop de mauvais codes de la nouvelle adresse} code_none {aucun code n’avait été envoyé} taken {la nouvelle adresse est maintenant utilisée} other {un refus}}",
+          "email_changed": "{by, select, root {A changé le courriel de <name>{who}</name> de {from} à {to}} other {A changé son courriel de {from} à {to}}}{reasonGiven, select, true { : {reason}} other {}}{unsent, select, true { (les courriels aux deux adresses n’ont pas pu être envoyés)} other {}}{others, plural, =0 {} one { (# autre session terminée)} other { (# autres sessions terminées)}}"
         },
         "auth": {
           "signed_in": "{sso, select, true {Connexion avec <code>{provider}</code>} other {{remember, select, true {Connexion (mémorisée pendant 30 jours)} other {Connexion}}}}",

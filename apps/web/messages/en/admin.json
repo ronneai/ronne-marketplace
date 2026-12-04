@@ -647,7 +647,8 @@
           "workspace": "a workspace",
           "scope": "a scope",
           "anotherName": "another name",
-          "unknownEmail": "an unknown email"
+          "unknownEmail": "an unknown email",
+          "address": "an address"
         },
         "signInReasons": {
           "invalid": "wrong email or password",
@@ -907,7 +908,10 @@
           "signed_up": "<name>{who}</name> created their own account{waiting, select, true {, waiting for a root's approval} other {}}",
           "terms_accepted": "Accepted the terms, version <code>{version}</code>",
           "approved": "Approved the account of <name>{email}</name>",
-          "declined": "{job, select, true {Declined the account of <name>{email}</name>, which waited 30 days, and deleted it} other {Declined the account of <name>{email}</name>, and deleted it}}"
+          "declined": "{job, select, true {Declined the account of <name>{email}</name>, which waited 30 days, and deleted it} other {Declined the account of <name>{email}</name>, and deleted it}}",
+          "email_change_requested": "Asked to change their email on their Account page; a code went to the new address unless another account has it",
+          "email_change_failed": "Was refused an email change: {reason, select, wrong_password {a wrong password} wrong_code {a wrong two-factor code} used {a two-factor code used already} locked {too many wrong two-factor codes} domain_blocked {the new address’s domain is blocked} domain_not_allowed {the new address’s domain isn’t allowed for this account} code_wrong {a wrong code from the new address} code_expired {the code from the new address had expired} code_used {the code from the new address was used already} code_spent {too many wrong codes from the new address} code_none {no code had been sent} taken {the new address is now in use} other {a refusal}}",
+          "email_changed": "{by, select, root {Changed the email of <name>{who}</name> from {from} to {to}} other {Changed their email from {from} to {to}}}{reasonGiven, select, true {: {reason}} other {}}{unsent, select, true { (the emails to both addresses couldn’t be sent)} other {}}{others, plural, =0 {} one { (# other session ended)} other { (# other sessions ended)}}"
         },
         "auth": {
           "signed_in": "{sso, select, true {Signed in with <code>{provider}</code>} other {{remember, select, true {Signed in (remembered for 30 days)} other {Signed in}}}}",

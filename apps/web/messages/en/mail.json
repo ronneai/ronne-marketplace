@@ -111,5 +111,27 @@
       "body": "Someone asked to reset the password of your account on {host}, but your account doesn't sign in with a password. You sign in with {providers}: use it on the sign-in page.",
       "notYou": "If you didn't ask for this, ignore this email: nothing about your account changed."
     }
+  },
+  "emailChange": {
+    "email_change_code": {
+      "subject": "Your code to change your email on {host}: {code}",
+      "body": "Your code to make this the email of your account on {host} is {code}. It works for {minutes} minutes. Type it on the page where you asked for it.",
+      "notYou": "If you didn't ask for this, ignore this email: nothing changes until the code is typed."
+    },
+    "email_change_taken": {
+      "subject": "Your email on {host}",
+      "body": "Someone signed in to another account on {host} asked to use this address for it. This address already has an account there, so nothing changed and no code was sent.",
+      "notYou": "If it was you, sign in with this address instead. Nothing else is needed."
+    },
+    "email_changed": {
+      "subject": "The email of your account on {host} was changed",
+      "body": "{by, select, root {A root changed the email of your account on {host} to {address}.} other {The email of your account on {host} was changed to {address}.}} This is the last email this address gets about the account.",
+      "notYou": "{by, select, root {If you didn't ask for this, tell another root now.} other {If this wasn't you, tell a root now: they can change it back and reset your password.}}"
+    },
+    "email_change_confirmed": {
+      "subject": "This is now the email of your account on {host}",
+      "body": "{by, select, root {A root made this address the email of your account on {host}.} other {This address is now the email of your account on {host}.}} Sign in with it from now on.",
+      "notYou": "If this wasn't you, tell a root now."
+    }
   }
 }

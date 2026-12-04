@@ -45,6 +45,10 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
     kinds: ["selectFrom", "selectFrom", "insertInto"],
     what: "two reads; linkAccount's insert (a provider's account, password always null)",
   },
+  "src/server/domains/identity/repositories/kysely-email-change-repository.ts": {
+    kinds: ["selectFrom", "selectFrom"],
+    what: "two reads: hasPassword (whether the credential row has one), emailOwner's links (197)",
+  },
   "src/server/domains/identity/repositories/kysely-approval-repository.ts": {
     kinds: ["deleteFrom"],
     what: "deletes a refused account's rows (190)",

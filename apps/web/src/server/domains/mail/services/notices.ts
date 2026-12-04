@@ -7,7 +7,13 @@ import { isMailTransportKind } from "../models/mail-settings";
 import { instanceHost } from "./mail-admin";
 import { storedMailSetup } from "./mail-setup";
 import { type QueueResult, queueMail } from "./outbox";
-import { type MailNotice, mailLocale, renderMail } from "./templates";
+import {
+  type EmailChangeMail,
+  type MailNotice,
+  type MailValues,
+  mailLocale,
+  renderMail,
+} from "./templates";
 
 /** What the notices need from the server: the secret that seals bodies, and the public address. */
 export type NoticeConfig = { authSecret: string | undefined; publicUrl: string | undefined };
@@ -64,6 +70,59 @@ export const queueSecurityNotice = async (
     dialect,
     config.authSecret,
     { template: notice.kind, locale, to: account.email, userId: notice.userId, ...mail },
+    at,
+  );
+};
+
+/**
+ * Queues one of the email change's emails (197), in the caller's transaction, written in the
+ * language of the account `userId`: the code to the new address, "already has an account" to a
+ * taken one, the notice to the old address and the confirmation to the new one. Unlike a notice,
+ * the address is the caller's, as these go to addresses the account doesn't have (yet, or any
+ * more). The outbox row belongs to `userId`, so erasure and the data download find it.
+ */
+export const queueAccountMail = async (
+  db: Db,
+  dialect: DatabaseDialect,
+  mail: {
+    userId: string;
+    to: string;
+    template: EmailChangeMail;
+    values: Omit<MailValues, "host" | "contact" | "at">;
+    expiresAt?: Date;
+  },
+  at: Date,
+  config: NoticeConfig = serverConfig(),
+): Promise<QueueResult | { queued: false; reason: "no_account" | "no_secret" }> => {
+  const settings = kyselySettingsRepository(db, dialect);
+  const setup = await storedMailSetup(settings);
+  if (!isMailTransportKind(setup.transport)) return { queued: false, reason: "not_set_up" };
+  if (!config.authSecret) return { queued: false, reason: "no_secret" };
+  const account = await db
+    .selectFrom("user")
+    .select("locale")
+    .where("id", "=", mail.userId)
+    .executeTakeFirst();
+  if (!account) return { queued: false, reason: "no_account" };
+  const locale = mailLocale(account.locale, await languagePolicy({ repo: settings }));
+  const words = await renderMail(mail.template, locale, {
+    ...mail.values,
+    host: instanceHost(config.publicUrl),
+    contact: setup.contact,
+    at,
+  });
+  return queueMail(
+    db,
+    dialect,
+    config.authSecret,
+    {
+      template: mail.template,
+      locale,
+      to: mail.to,
+      userId: mail.userId,
+      ...(mail.expiresAt ? { expiresAt: mail.expiresAt } : {}),
+      ...words,
+    },
     at,
   );
 };

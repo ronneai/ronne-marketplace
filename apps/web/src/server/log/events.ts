@@ -93,6 +93,18 @@ export const EVENTS = {
   },
   "auth.two_factor_enabled": { level: "info", msg: "Two-factor turned on", fields: ["userId"] },
   "auth.two_factor_disabled": { level: "info", msg: "Two-factor turned off", fields: ["userId"] },
+  // 197: an account's email change, asked for, refused at a step, and made (by the person or root).
+  "user.email_change_requested": {
+    level: "info",
+    msg: "Email change asked for",
+    fields: ["userId"],
+  },
+  "user.email_change_failed": {
+    level: "info",
+    msg: "Email change refused",
+    fields: ["userId", "reason"],
+  },
+  "user.email_changed": { level: "info", msg: "Email changed", fields: ["userId", "by"] },
   "auth.two_factor_failed": {
     level: "warn",
     msg: "Two-factor code refused",
