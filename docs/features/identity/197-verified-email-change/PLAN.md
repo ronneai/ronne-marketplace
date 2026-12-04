@@ -9,7 +9,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 ## Tasks
 
-- [ ] **1. Decision.**
+- [x] **1. Decision.**
   - MVP.md §15 gains an "Email changes" row: a person changes their own email with their password,
     two-factor and a code to the new address; the old address is told; root's change takes a reason
     and notifies both; provider-owned emails are refused. `docs/features/README.md` lists 197 in M32.
