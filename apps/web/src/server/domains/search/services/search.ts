@@ -142,7 +142,12 @@ const keepBuiltin = async (deps: SearchDeps): Promise<void> => {
   }
 };
 
-type Answering = { index: SearchIndex; revision: CatalogueRevision };
+type Answering = {
+  index: SearchIndex;
+  revision: CatalogueRevision;
+  /** The revision once searched: the built-in index's when it answered instead (205). */
+  revisionAfter?: () => CatalogueRevision | null;
+};
 
 const builtinAnswering = (deps: SearchDeps): Answering | null => {
   const { index, revision } = deps.state;
@@ -176,11 +181,19 @@ const answeringIndex = async (deps: SearchDeps): Promise<Answering | null> => {
     deps.state.revision = null;
   }
   keepSharedCurrent(deps, ext, chosen, state, current);
-  if (external && chosen.engine !== "builtin")
+  if (external && chosen.engine !== "builtin") {
+    const index = guardedExternal(deps, ext, chosen);
     return {
-      index: guardedExternal(deps, ext, chosen),
-      revision: { instance: current.instance, revision: state.revision ?? current.revision },
+      index,
+      // Its own instance tag: a page cursor made on one engine's ranking is never taken by the
+      // other's (witness, task 6).
+      revision: {
+        instance: `${current.instance}~${chosen.key.slice(-12)}`,
+        revision: state.revision ?? current.revision,
+      },
+      revisionAfter: () => (index.fellBack() ? deps.state.revision : null),
     };
+  }
   return builtinAnswering(deps);
 };
 
@@ -191,6 +204,16 @@ const readShared = async (deps: SearchDeps, ext: SharedSearchDeps) => {
     deps.source.revision(),
   ]);
   return { chosen, state, current };
+};
+
+/**
+ * Brings what answers searches up to date and waits for it (the start, and tests): the built-in
+ * index unless an external one answers with no fallback kept, and the shared index's turn.
+ */
+export const keepEverythingCurrent = async (deps: SearchDeps): Promise<void> => {
+  await answeringIndex(deps);
+  await deps.state.running;
+  await deps.external?.shared.running;
 };
 
 /** Hits, best first, that the viewer may see now; `building` until the first build ends. */
@@ -218,7 +241,8 @@ export const searchItems = async (
   if (text.length > SEARCH_QUERY_MAX) throw new InvalidSearchError(SEARCH_QUERY_MAX);
   const answering = await answeringIndex(deps);
   if (!answering) return { status: "building" };
-  const { index, revision } = answering;
+  const { index } = answering;
+  let revision = answering.revision;
   const workspaceIds = await view.allowedWorkspaceIds(query.workspace ?? null);
   if (workspaceIds.length === 0 || text === "")
     return { status: "ready", revision, hits: [], capped: false };
@@ -235,6 +259,7 @@ export const searchItems = async (
     if (error instanceof SearchFallsBackToLike) return { status: "building" };
     throw error;
   }
+  revision = answering.revisionAfter?.() ?? revision;
   const capped = found.length > SEARCH_LIMIT;
   const hits = found.slice(0, SEARCH_LIMIT);
   if (hits.length === 0) return { status: "ready", revision, hits, capped };

@@ -41,7 +41,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   address that no longer passes (`not_allowed`, never connected to) and no credentials on the
   request; Built-in has no row; the row's name is in the three languages.
 
-- [ ] **6. The switch, the shared update and the fallback.** [risky]
+- [x] **6. The switch, the shared update and the fallback.** [risky]
   The background build and the switch in one step; the shared update under the lease; the
   2-second fallback to the built-in index or `LIKE`; `RONNE_SEARCH_BUILTIN_FALLBACK`; the database
   check on every result.
@@ -82,4 +82,21 @@ and releasing check the holder on the locked row, in code, since MySQL's collati
 The witness (WITNESS.md) found the column `lease_until` broke restore's `_at` rule, `releaseLease`
 compared in SQL, and 0054's insert had no guard: fixed and re-checked. Lesson: a migration's
 change runs `src/server/backup/` on the servers too, as `timestamp-names.md` says.
+
+**Task 5 (2026-12-04).** Added at the owner's request: the external engine as a row in 203's
+Services panel. The probe reuses task 4's `checkSearchAddress` before connecting and 203's
+`healthRequest` (no credentials, pinned addresses, no redirect). The witness found a Solr base with
+an empty `?` or `#` was asked outside its base: `targetOf` builds from the origin and path, and task
+4's check now refuses such an address anyway.
+
+**Task 6 (2026-12-04).** `services/shared-search.ts`: the choice (`ChosenEngine`, read from the
+settings every 5 s), the holder's turn under the lease (renewed and the choice checked before each
+batch, so Cancel is root choosing again), and `guardedExternal` (2 s, connecting included; after a
+failure the engine is skipped for 5 s; the fallback's revision on its answers). An index is known by
+its name and a digest of the engine and address, so a moved cluster is built from nothing; from one
+external engine to another, Built-in answers meanwhile (SPEC, Claude). No connector yet:
+`SEARCH_CONNECTORS` is empty until 206 and 207, so an external engine records `no_connector`. The
+witness found five gaps (the connect outside the limit, two waits per page, a start build with the
+fallback off, no test needing the renewal, the external revision on a fallback answer): fixed, each
+with a test that fails without its fix.
 

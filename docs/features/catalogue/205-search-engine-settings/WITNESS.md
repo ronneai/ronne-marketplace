@@ -146,3 +146,50 @@ The fix: `targetOf` builds the path from the origin and path alone; and since 84
 
 **Overall:** met.
 
+## Task 6 — The switch, the shared update and the fallback
+
+Witnessed: 2026-12-03 22:47 EST, by a fresh agent (adversarial). Commit: d1fcddb3. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's db tests pass on the four databases | no | confirmed | `shared-search.db.test.ts` → 14 passed on SQLite, PostgreSQL 15, MySQL 8.4, MariaDB 10.11 |
+| 2 | A switch is built in the background while the current engine answers, then recorded in one step | no | confirmed | The test: Built-in answers (engine asked 0 times), then `search_state` opensearch with a revision and no holder; mutation removing the choice check fails the cancel test |
+| 3 | A failed build keeps the current engine, records only the kind, retries after a minute | no | confirmed | The test: `lastErrorKind` `unauthorized`, one try within the minute; the log has `{engine, kind}` only |
+| 4 | A cancelled build records nothing | no | confirmed | The choice is checked before each batch and before recording; the mutation fails the test |
+| 5 | Switching back to Built-in is at once and leaves the external index | no | confirmed | The test; P9 with the fallback off: `building` (LIKE), then `ready` |
+| 6 | A new address is built from nothing | no | confirmed | The key is the index name and a sha256 of engine and address (≤ 113 characters, the column 255); the old index asked 0 times |
+| 7 | An erroring engine falls back, warns once a minute, never logs the query | no | confirmed | P7: a connect throwing an address with a password and a query → `search.fallback {reason: "failed"}` only |
+| 8 | A slow engine falls back within the time allowed | no | partly | The search is bounded, but connecting (`checkSearchAddress`'s DNS lookup) isn't: P2, a 400 ms connect with a 50 ms limit → 401 ms, no fallback |
+| 9 | One fallback per request, the type counts included | no | partly | P8: the catalogue's hits then its type counts → the slow engine asked 2 times (each call builds its own guard) |
+| 10 | No unhandled rejection or leaked timer | no | confirmed | P7 with an `unhandledRejection` listener → 0 |
+| 11 | `RONNE_SEARCH_BUILTIN_FALLBACK=off` keeps no built-in index | no | partly | Searches drop it (test, P9), but `searchIndexReady` at the start always builds it, dropped at the first search |
+| 12 | One writer at a time under the lease | no | confirmed | P4: two processes on one database and one engine → 1 put, no overlap, on the four databases |
+| 13 | A lease lost mid-build stops the holder before it records | no | partly | P5 steals it inside `put` → nothing recorded, `lease_lost`, on the four databases; but removing the renewal before each batch leaves every test green |
+| 14 | A revision bump during a build records the earlier revision and updates again | no | confirmed | P3: the external revision stayed 4 with the database at 6, then updated |
+| 15 | An emptied index refills (every 10 minutes, and first after a start) | no | confirmed | The tests; mutations removing either fail them |
+| 16 | A stale or forged index shows nothing the database wouldn't (`searchItems`) | no | confirmed | The test; removing the database filter fails it |
+| 17 | The same for the type counts | no | confirmed | P1: a forged id comes back from `matchedIdsByType`, but the catalogue's count query applies the viewer: listed 1, counted 1, on the four databases |
+| 18 | An answer's revision matches the index that answered (cursors) | no | partly | P3: the engine failing, the built-in index answers with the external index's revision 4; a cursor then crosses the two rankings |
+| 19 | The holder fits `search_state.holder` (64) | no | confirmed | `randomUUID()`, 36 characters |
+| 20 | The choice changing between the last check and the record | no | confirmed | A stale record isn't asked (`answersFromExternal` needs the current choice) and the next turn corrects it; remark: the choice is cached 5 s |
+
+**Overall:** not met: the connect isn't under the 2 s (8), a catalogue page waits twice (9), the fallback `off` still builds at the start (11), no test needs the renewal (13), a fallback answer carries the external revision (18). Remarks: the fallback's message named only the built-in search; the 10-minute comparison runs only on instances being searched.
+
+### Re-check after the fixes
+
+Witnessed: 2026-12-03 22:52 EST, by a probe re-run. Commit: d1fcddb3, with the fixes below (committed with this record). Machine: macOS 27.2.1, Node 26.13.1.
+
+The fixes: connecting is inside the time allowed; after a failure, searches skip the engine for 5 s (`SEARCH_SKIP_AFTER_FAILURE_MS`), so a page's hits and type counts wait once; the start runs `keepEverythingCurrent`, which builds the built-in index only when a search would; an answer the fallback gave carries the built-in index's revision, and an external answer its own instance tag, so a cursor never crosses rankings; a test runs a build past 30 s across two batches with another process trying the lease between them; the fallback's message names both fallbacks.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | A slow connect falls back within the limit | yes | confirmed | `witness-probe.db.test.ts` P2 → 51 ms with a 50 ms limit, 1 fallback event; the new test "falls back when connecting … is slow too" |
+| 9 | One wait per catalogue page | yes | confirmed | P8 → "engine asked 1 times; took 52 ms"; the new test fails with the skip removed |
+| 11 | The fallback `off` builds nothing at the start | yes | confirmed | The test: a process started with an external engine answering keeps no built-in index and runs no build |
+| 13 | The renewal is needed | yes | confirmed | The new test "renews the lease before each batch" fails with the renewal removed (1 of 18) |
+| 18 | The revision is the answering index's | yes | confirmed | P3 → "answer rev 6" (the built-in's) with the engine failing; the new test: the external answer's instance differs |
+
+P1, P4, P5 and P7 still pass. `shared-search.db.test.ts` and `actions/search.db.test.ts` → 19 passed on PostgreSQL, MySQL and MariaDB; the search and log tests → 229 passed on SQLite.
+
+**Overall:** met.
+

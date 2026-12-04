@@ -133,7 +133,9 @@ const deps = (app: AppAuth): service.SearchDeps => ({
 
 /** Brings `app`'s index up to date and waits for it: the start, and tests. */
 export const searchIndexReady = async (app: AppAuth): Promise<void> => {
-  await (await service.keepSearchCurrent(deps(app))).running;
+  // As a search would: no built-in index with RONNE_SEARCH_BUILTIN_FALLBACK=off and an external
+  // engine answering (witness, task 6).
+  await service.keepEverythingCurrent(deps(app));
 };
 
 /** At the server's start (instrumentation.ts): builds the index in the background, once set up. */

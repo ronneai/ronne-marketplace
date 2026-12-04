@@ -163,7 +163,7 @@ export const EVENTS = {
   },
   "search.fallback": {
     level: "warn",
-    msg: "External search engine didn't answer: the built-in search answered",
+    msg: "External search engine didn't answer: the built-in index or the simple search answered",
     fields: ["engine", "reason", "to"],
   },
   "search.backfill_started": {

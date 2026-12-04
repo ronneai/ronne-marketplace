@@ -21,6 +21,11 @@ export const SEARCH_WARN_EVERY_MS = 60_000;
 export const SHARED_RETRY_MS = 60_000;
 /** A process that found the lease held tries again after this long, not on every search. */
 export const SHARED_BUSY_MS = SEARCH_LEASE_MS / 6;
+/**
+ * After the external engine fails, searches skip it for this long: a catalogue page asks for its
+ * hits and then its type counts, and neither should wait the timeout again (witness, task 6).
+ */
+export const SEARCH_SKIP_AFTER_FAILURE_MS = 5000;
 /** A connection is made again after this long, its address checked again (203's rule). */
 export const SEARCH_RECONNECT_MS = 60_000;
 
@@ -51,6 +56,8 @@ export type SharedSearchState = {
   warnedAt: number | null;
   /** Searches the fallback answered since the process started (for Status). */
   fallbacks: number;
+  /** When the external engine last failed a search: searches skip it for a moment after. */
+  downAt: number | null;
   connected: { key: string; index: ExternalSearchIndex; at: number } | null;
 };
 
@@ -61,6 +68,7 @@ export const newSharedSearchState = (): SharedSearchState => ({
   checkedAt: null,
   warnedAt: null,
   fallbacks: 0,
+  downAt: null,
   connected: null,
 });
 
@@ -113,7 +121,7 @@ const within = <T>(work: Promise<T>, ms: number): Promise<T> => {
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 };
 
-/** Counts a fallback, and warns and records its kind at most once a minute (never the query). */
+/** Warns and records a failure's kind at most once a minute (never the query). */
 const noteFallback = (
   deps: SearchDeps,
   ext: SharedSearchDeps,
@@ -121,8 +129,8 @@ const noteFallback = (
   kind: SearchFailureKind,
   to: "builtin" | "like",
 ) => {
-  ext.shared.fallbacks += 1;
   const now = deps.now();
+  ext.shared.downAt = now;
   const last = ext.shared.warnedAt;
   if (last !== null && now - last >= 0 && now - last < SEARCH_WARN_EVERY_MS) return;
   ext.shared.warnedAt = now;
@@ -130,18 +138,30 @@ const noteFallback = (
   ext.stateRepo.recordError(kind, new Date(now)).catch(() => {});
 };
 
+/** Whether the engine failed a moment ago, so searches go straight to the fallback. */
+const recentlyDown = (deps: SearchDeps, ext: SharedSearchDeps): boolean => {
+  const at = ext.shared.downAt;
+  if (at === null) return false;
+  const since = deps.now() - at;
+  return since >= 0 && since < SEARCH_SKIP_AFTER_FAILURE_MS;
+};
+
 /**
- * The external index as searches ask it (205): within the time allowed, else the built-in index
- * (if this process keeps one) or `SearchFallsBackToLike`. Once it fails, the rest of the request
- * goes straight to the fallback, so the type counts' searches don't each wait.
+ * The external index as searches ask it (205): connecting and searching within the time allowed,
+ * else the built-in index (if this process keeps one) or `SearchFallsBackToLike`. Once it fails,
+ * searches skip it for a few seconds, so a page's hits and type counts don't each wait.
+ * `fellBack` says whether the fallback answered, so the answer carries its revision.
  */
 export const guardedExternal = (
   deps: SearchDeps,
   ext: SharedSearchDeps,
   chosen: Extract<ChosenEngine, { key: string }>,
-): SearchIndex => {
+): SearchIndex & { fellBack: () => boolean } => {
   let failed = false;
+  let fellBack = false;
   const fallback = (query: SearchQuery): Promise<SearchHit[]> => {
+    fellBack = true;
+    ext.shared.fallbacks += 1;
     const index = ext.builtinFallback ? deps.state.index : null;
     if (!index) throw new SearchFallsBackToLike();
     return index.search(query);
@@ -153,11 +173,15 @@ export const guardedExternal = (
     put: unused,
     remove: unused,
     fingerprints: unused,
+    fellBack: () => fellBack,
     search: async (query) => {
-      if (failed) return fallback(query);
+      if (failed || recentlyDown(deps, ext)) return fallback(query);
       try {
-        const index = await connected(deps, ext, chosen);
-        return await within(index.search(query), ext.timeoutMs ?? SEARCH_TIMEOUT_MS);
+        // Connecting (the address checked again, a DNS lookup) is within the time allowed too.
+        return await within(
+          connected(deps, ext, chosen).then((index) => index.search(query)),
+          ext.timeoutMs ?? SEARCH_TIMEOUT_MS,
+        );
       } catch (error) {
         failed = true;
         const to = ext.builtinFallback && deps.state.index ? "builtin" : "like";

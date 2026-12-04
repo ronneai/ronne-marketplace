@@ -18,7 +18,13 @@ import { kyselySearchStateRepository } from "../repositories/kysely-search-state
 import { kyselySearchViewRepository } from "../repositories/kysely-search-view-repository";
 import { miniSearchIndex } from "../repositories/minisearch-index";
 import { doc } from "../repositories/search-index-contract";
-import { matchedIdsByType, newSearchState, type SearchDeps, searchItems } from "./search";
+import {
+  keepEverythingCurrent,
+  matchedIdsByType,
+  newSearchState,
+  type SearchDeps,
+  searchItems,
+} from "./search";
 import {
   type ChosenEngine,
   newSharedSearchState,
@@ -69,6 +75,8 @@ const externalEngine = () => {
     failSearch: null as SearchFailureKind | null,
     slowMs: 0,
     onPut: null as (() => void) | null,
+    onRemove: null as (() => Promise<void>) | null,
+    connectMs: 0,
   };
   const index: ExternalSearchIndex = {
     kind: "shared",
@@ -86,7 +94,10 @@ const externalEngine = () => {
       if (ctl.failPut) throw new SearchEngineFailure(ctl.failPut);
       await inner.put(documents);
     },
-    remove: (ids) => inner.remove(ids),
+    remove: async (ids) => {
+      await ctl.onRemove?.();
+      await inner.remove(ids);
+    },
     search: async (query) => {
       ctl.searches += 1;
       if (ctl.slowMs) await new Promise((resolve) => setTimeout(resolve, ctl.slowMs));
@@ -97,10 +108,18 @@ const externalEngine = () => {
   return { index, ctl, documents: inner.documents };
 };
 
-const opensearch = (index: ExternalSearchIndex, key = "ronne-test@abc"): ChosenEngine => ({
+const opensearch = (
+  index: ExternalSearchIndex,
+  key = "ronne-test@abc",
+  connectMs = () => 0,
+): ChosenEngine => ({
   engine: "opensearch",
   key,
-  connect: async () => index,
+  connect: async () => {
+    const ms = connectMs();
+    if (ms) await new Promise((resolve) => setTimeout(resolve, ms));
+    return index;
+  },
 });
 
 const depsWith = (
@@ -340,6 +359,49 @@ describe("falling back (205)", () => {
     expect(events("search.fallback")[0]?.fields.reason).toBe("timeout");
   });
 
+  it("falls back when connecting (the address's DNS lookup) is slow too", async () => {
+    await seed();
+    const engine = externalEngine();
+    const deps = depsWith();
+    await search(deps);
+    await settle(deps);
+    chosen = opensearch(engine.index, "ronne-test@abc", () => engine.ctl.connectMs);
+    await search(deps);
+    await settle(deps);
+    engine.ctl.connectMs = 400;
+    clock += 60_000;
+    const started = Date.now();
+    expect((await search(deps)).status).toBe("ready");
+    expect(Date.now() - started).toBeLessThan(300);
+    expect(events("search.fallback")[0]?.fields.reason).toBe("timeout");
+  });
+
+  it("carries the built-in index's revision when it answered, so cursors don't cross engines", async () => {
+    const { engine, deps } = await switched();
+    const viaExternal = await search(deps);
+    engine.ctl.failSearch = "unreachable";
+    const viaBuiltin = await search(deps);
+    if (viaExternal.status !== "ready" || viaBuiltin.status !== "ready")
+      throw new Error("not ready");
+    expect(viaBuiltin.revision).toEqual(deps.state.revision);
+    expect(viaExternal.revision.instance).not.toBe(viaBuiltin.revision.instance);
+  });
+
+  it("asks a failing engine once per catalogue page: its hits, then its type counts", async () => {
+    const { s, engine, deps } = await switched();
+    engine.ctl.slowMs = 300;
+    const viewer = await viewerOf({ id: root, role: "root" });
+    expect(await ids(deps, "deploy", viewer)).toEqual([s.shared, s.labItem].sort());
+    const counts = await matchedIdsByType(
+      deps,
+      kyselySearchViewRepository(t.db, t.dialect, viewer),
+      { q: "deploy" },
+      ["skill", "agent", "rule"],
+    );
+    expect(counts).toEqual({ status: "ready", ids: expect.arrayContaining([s.shared]) });
+    expect(engine.ctl.searches).toBe(1);
+  });
+
   it("asks a failing engine once per request, the type counts included", async () => {
     const { s, engine, deps } = await switched();
     engine.ctl.failSearch = "unreachable";
@@ -368,6 +430,12 @@ describe("falling back (205)", () => {
     engine.ctl.failSearch = "unreachable";
     expect(await search(deps)).toEqual({ status: "building" });
     expect(events("search.fallback")[0]?.fields.to).toBe("like");
+    // A process starting then builds no built-in index (witness, task 6).
+    engine.ctl.failSearch = null;
+    const restarted = depsWith({ builtinFallback: false, holder: "process-2" });
+    await keepEverythingCurrent(restarted);
+    expect(restarted.state.index).toBeNull();
+    expect(restarted.state.running).toBeNull();
   });
 });
 
@@ -387,6 +455,29 @@ describe("keeping the shared index current (205)", () => {
     await settle(deps);
     expect(engine.documents.has(added)).toBe(true);
     expect(await ids(deps, "deploy-ops")).toEqual([added]);
+  });
+
+  it("renews the lease before each batch, so a long build keeps it", async () => {
+    await seed();
+    const engine = externalEngine();
+    // Something to remove: a second write after the put, in the same build.
+    engine.documents.set("ghost", doc("ghost"));
+    const deps = depsWith();
+    const repo = kyselySearchStateRepository(t.db, t.dialect);
+    let taken: boolean | null = null;
+    engine.ctl.onPut = () => {
+      clock += 20_000;
+    };
+    engine.ctl.onRemove = async () => {
+      clock += 20_000;
+      // 40 s after the build took the lease: renewed before this batch, so still held.
+      taken = await repo.takeLease("process-2", new Date(clock));
+    };
+    chosen = opensearch(engine.index);
+    await search(deps);
+    await settle(deps);
+    expect(taken).toBe(false);
+    expect((await stateNow()).engine).toBe("opensearch");
   });
 
   it("refills an index emptied from outside at the next full comparison", async () => {
