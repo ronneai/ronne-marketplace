@@ -849,6 +849,7 @@
         "search": {
           "engine": "o mecanismo para {to}",
           "host": "o endereço para {to}",
+          "path": "o caminho do endereço",
           "index": "o índice para {which, select, default {o padrão} other {{to}}}",
           "nothing": "nada"
         },

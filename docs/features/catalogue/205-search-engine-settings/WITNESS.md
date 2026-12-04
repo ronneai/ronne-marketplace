@@ -65,6 +65,32 @@ Witnessed: 2026-12-03 22:18 EST, by a fresh agent (adversarial). Commit: 77516fb
 
 The fixes, in the commit after 77516fb4: the shown address loses any username and password (null when it isn't a URL); `checkSearchAddress` refuses `?` and `#` in the text before parsing; a test captures stdout, stderr and `console` through saves, a refusal, an open and a rotation; SPEC says 136's `info` with the setting's key as associated data; the audit's index part tells the default apart by its own value. A security finding: a fresh adversarial pass re-checks them.
 
+### Fresh pass after the fixes
+
+Witnessed: 2026-12-03 22:27 EST, by a fresh agent (adversarial). Commit: 84005ae9. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Stored credentials never reach the page, the answer, the audit or the rows; refusals don't echo them | no | confirmed | `search-engine-setup.db.test.ts` → 18 passed; P5: root's key for an environment address → `shown` says `apiKey`, no key |
+| 2 | Nothing the tab gets from the environment leaks a secret | no | not met | P1: `RONNE_SEARCH_URL=admin:ENVPW@search.example.com:9200` (no scheme) → shown whole (`admin:` parses as a scheme); `opensearch:ENVPW@…`, `?api_key=ENVPW` and `#ENVPW` shown too; `user:pw@` with a scheme is removed |
+| 3 | Credentials absent from the logs, tested | no | confirmed | Mutation logging the credentials in `setSearchEngine` → the logs test fails |
+| 4 | Encrypted at rest, opening only for the engine and origin typed for | no | confirmed | P5: a key typed for the environment's address opens there; moved to `search2.example.com` → null, shown `unreadable` |
+| 5 | SPEC's encryption wording matches the code | no | confirmed | SPEC: 136's `info`, the key bound as associated data; `instance-secrets.ts` does so |
+| 6 | Every refused address kind refused on save, nothing written | no | confirmed | 20 refusals pass; P3 refused a name answering a public and `::ffff:169.254.169.254`, `::127.0.0.1` from DNS, NAT64, `[::127.0.0.1]`, `127。0。0。1`, `https://0`, `0x7f000001`, `[::ffff:0:a9fe:a9fe]`, Teredo, `100.64.0.1`, `[::]`, `255.255.255.255`, a NUL, a tab before `@10.0.0.1` |
+| 7 | An address saved passes again before connecting unless DNS or the list changed | no | partly | P2: 1,027 characters typed (`é` × 1,000) saved as a 6,027-character `href`, which `checkSearchAddress` then refuses (2,048) before every connection |
+| 8 | An empty or present `?` or `#` is refused | no | confirmed | Mutation dropping the text test → 2 fail; `%3F`, `%23` stay in the path |
+| 9 | Stored normalised | no | confirmed | Case and punycode normalised; a trailing dot kept, as 136's endpoint |
+| 10 | The operator's hosts pass, others don't, a dropped host is refused before connecting | no | confirmed | The tests pass |
+| 11 | The environment wins part by part and shows as such | no | confirmed | 4 tests pass; P5 `urlFrom: environment`, `credentialsFrom: settings` |
+| 12 | Root's only | no | confirmed | The test passes |
+| 13 | `rotate-secret` re-encrypts | no | confirmed | Mutation skipping the key → the test fails |
+| 14 | The audit records what changed, never credentials or the full address, in three languages | no | partly | 55 audit tests pass, the index wording fixed; P4: a change of path only records `from` equal to `to`, read as "nothing" |
+| 15 | PostgreSQL, MySQL, MariaDB | no | confirmed | 23 passed on each, and on SQLite |
+
+**Overall:** not met: a scheme-less `RONNE_SEARCH_URL` holding a password, or one with a query or fragment, reaches the tab (2, security); a non-ASCII path stored past the limit can never be connected to (7); a path-only change is audited as nothing (14).
+
+The fixes, in the commit after 84005ae9: the tab shows only an `http://` or `https://` address with no `?` or `#` and no username or password, nothing otherwise; `checkSearchAddress` holds the normalised address to 2,048 characters too, so it is refused on save; a path-only change is audited with `pathChanged` and reads "the address's path". A security finding again: another fresh adversarial pass.
+
 ## Task 5 — The search engine on the System page
 
 Witnessed: 2026-12-03 22:25 EST, by a fresh agent (adversarial). Commit: f7dba346. Machine: macOS 27.2.1, Node 26.13.1.

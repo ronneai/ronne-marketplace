@@ -608,6 +608,7 @@ export const SUMMARIES: Record<AuditAction, Build> = {
       text(from.host) !== text(to.host) && text(to.host)
         ? h.part("search.host", { to: text(to.host) })
         : null,
+      setup.pathChanged === true ? h.part("search.path") : null,
       text(from.index) !== text(to.index)
         ? h.part("search.index", {
             to: text(to.index),

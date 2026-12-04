@@ -117,6 +117,17 @@ describe("the email setup's sentence (189)", () => {
     expect(line("en", "settings.search", named)).toBe(
       "Changed the search engine: the index to default",
     );
+    // Only the path changed: said, without the path (witness, task 4).
+    const path = {
+      setup: {
+        from: { engine: "opensearch", host: "search.acme.example", index: null },
+        to: { engine: "opensearch", host: "search.acme.example", index: null },
+        pathChanged: true,
+      },
+    };
+    expect(line("en", "settings.search", path)).toBe(
+      "Changed the search engine: the address's path",
+    );
   });
 
   it("says reset by email was turned on or off, and why when the contact was cleared (194)", () => {

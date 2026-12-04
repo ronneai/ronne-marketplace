@@ -79,14 +79,16 @@ export type SearchEngineSetup = {
 const trimmed = (value: string | undefined): string => value?.trim() ?? "";
 
 /**
- * An address as the tab may show it: without a username or password, which only the environment's
- * could hold (root's are refused on save), and which is refused before connecting anyway
- * (witness, task 4). Null when it isn't a URL: its text could be anything, a secret included.
+ * An address as the tab may show it (witness, task 4): only an `http://` or `https://` one with no
+ * query or fragment, and without a username or password. Only the environment's could hold any of
+ * these (root's are refused on save), and each is refused before connecting anyway; anything else
+ * is shown as nothing, since its text could hold a secret (`admin:pw@host` parses as a scheme).
  */
-const shownAddress = (url: string | null): string | null => {
-  if (!url) return null;
+export const shownAddress = (url: string | null): string | null => {
+  if (!url || /[?#]/.test(url)) return null;
   try {
     const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
     parsed.username = "";
     parsed.password = "";
     return parsed.href;
@@ -222,6 +224,9 @@ export const checkSearchAddress = async (
   const checked = await checkEndpoint(value, options);
   if (!checked.ok) throw new ADDRESS_ERRORS[checked.problem]();
   if (checked.url.search !== "" || checked.url.hash !== "") throw new InvalidSearchUrlError();
+  // What is stored and checked again is the normalised address, which percent-encoding or punycode
+  // can make longer than what was typed (witness, task 4): held to the same limit.
+  if (checked.url.href.length > MAX_URL) throw new InvalidSearchUrlError();
   return { url: checked.url, addresses: checked.addresses };
 };
 
@@ -386,7 +391,16 @@ export const setSearchEngine = async (
         action: "settings.search",
         target: { type: "instance" },
         metadata: {
-          setup: { from: summary(from), to: summary(to) },
+          setup: {
+            from: summary(from),
+            to: summary(to),
+            // The address changed on the same host (its path): said, never the path itself.
+            ...((from.url ?? "") !== (to.url ?? "") &&
+            hostWithPort(from.url) === hostWithPort(to.url) &&
+            to.url
+              ? { pathChanged: true }
+              : {}),
+          },
           ...(credentialsChange ? { credentialsChange } : {}),
         },
         ipAddress: actor.ip,

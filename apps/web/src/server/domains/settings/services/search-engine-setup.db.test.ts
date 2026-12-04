@@ -425,6 +425,45 @@ describe("the environment's search settings (205)", () => {
     ).rejects.toBeInstanceOf(SearchUrlCredentialsError);
     // Not a URL: nothing of its text is shown.
     expect((await setupNow({ engine: "solr", url: "admin ENVPW search" })).shown.url).toBeNull();
+    // With no scheme `admin:` parses as one; a query or a fragment may hold a key: none shown.
+    for (const url of [
+      "admin:ENVPW@search.example.com:9200",
+      "opensearch:ENVPW@search.example.com",
+      "https://search.example.com/?api_key=ENVPW",
+      "https://search.example.com/#ENVPW",
+      "https://search.example.com/?",
+      "ftp://search.example.com/",
+    ])
+      expect((await setupNow({ engine: "opensearch", url })).shown.url, url).toBeNull();
+  });
+
+  it("refuses an address that grows past the limit once normalised (witness, task 4)", async () => {
+    // 1,027 characters typed, over 6,000 once percent-encoded: refused on save, nothing written.
+    await expect(
+      save({ engine: "opensearch", url: `https://search.example.com/${"é".repeat(1000)}` }),
+    ).rejects.toBeInstanceOf(InvalidSearchUrlError);
+    expect((await setupNow()).engine).toBe("builtin");
+    // Just under it once encoded: saved, and passes again before connecting.
+    await save({ engine: "opensearch", url: `https://search.example.com/${"é".repeat(330)}` });
+    const setup = await setupNow();
+    expect(
+      (await checkSearchAddress(setup.url ?? "", { allowedHosts: setup.allowedHosts, resolve })).url
+        .href,
+    ).toBe(setup.url);
+  });
+
+  it("audits a change of path alone as the address's path, never the path", async () => {
+    await save({ engine: "opensearch", url: "https://search.example.com/" });
+    await save({ engine: "opensearch", url: "https://search.example.com/proxy/" });
+    // Newest first.
+    const [latest] = await audits();
+    expect(latest?.metadata).toEqual({
+      setup: {
+        from: { engine: "opensearch", host: "search.example.com", index: null },
+        to: { engine: "opensearch", host: "search.example.com", index: null },
+        pathChanged: true,
+      },
+    });
   });
 
   it("names an engine it doesn't know, and the built-in engine answers", async () => {

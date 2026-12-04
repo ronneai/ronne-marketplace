@@ -849,6 +849,7 @@
         "search": {
           "engine": "the engine to {to}",
           "host": "the address to {to}",
+          "path": "the address's path",
           "index": "the index to {which, select, default {the default} other {{to}}}",
           "nothing": "nothing"
         },
