@@ -24,7 +24,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* db tests on the four databases cover one holder, two at once (one wins), a holder
   that stops (another takes over after `lease_expires_at`) and a holder that lost it stopping.
 
-- [ ] **4. The settings, the credentials and the address checks.** [risky]
+- [x] **4. The settings, the credentials and the address checks.** [risky]
   The engine settings in `instance_settings`, the write-only credentials (136's encryption and
   `rotate-secret`), the address rules and `RONNE_SEARCH_HTTP_HOSTS`, the environment variables
   winning, `settings.search` in the audit log.
@@ -56,7 +56,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   test chooses an external engine, confirms, tests it and goes back to Built-in (switching to a
   fake engine needs a connector: 206's e2e does it, against a fake OpenSearch server).
 
-- [ ] **8. Documentation.** `admin#search`, the install guide and the Settings runbook, the helper.
+- [ ] **8. Documentation.** `settings#search`, the install guide and the Settings runbook, the helper.
   *Done when:* the docs render tests pass, and the helper's link lands on a real section.
 
 ## Notes

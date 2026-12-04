@@ -137,6 +137,16 @@ Witnessed: 2026-12-04 00:32 EST, by a fresh agent (adversarial). Commit: 6380210
 
 The fixes, in the commit after 63802105: the connect path is `chosenEngine` in `search/services/chosen-engine.ts`, its connectors and resolver given, and `chosen-engine.test.ts` connects through a fake connector: only the checked addresses reach it, and a name now answering inside, a metadata or a mixed answer, one that no longer resolves, a host dropped from the list, a stored address the save would refuse and no address are each refused as `not_allowed` with the connector never called. The first remark too: the save checks root's typed address before asking to confirm. A test finding: a probe re-run closes it.
 
+### Probe re-run after the fixes
+
+Witnessed: 2026-12-04 00:38 EST, by a probe re-run. Commit: 8e270485. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 6 | Each refused kind is refused again before connecting, tested | no | confirmed | The witness's mutation (the re-check in `chosenEngine().connect` replaced by `{ url: new URL(setup.url), addresses: null }`), then `vitest run` over the search, settings, admin-settings and operations folders → 7 failed, 837 passed (`chosen-engine.test.ts`); restored → 844 passed |
+
+**Overall:** met.
+
 ## Task 5 — The search engine on the System page
 
 Witnessed: 2026-12-03 22:25 EST, by a fresh agent (adversarial). Commit: f7dba346. Machine: macOS 27.2.1, Node 26.13.1.
