@@ -51,6 +51,7 @@ import { itemImports } from "./0050_item_imports";
 import { importSourceListings } from "./0051_import_source_listings";
 import { itemImportFingerprints } from "./0052_item_import_fingerprints";
 import { searchTexts } from "./0053_search_texts";
+import { searchState } from "./0054_search_state";
 import type { AppMigration } from "./types";
 
 /**
@@ -111,4 +112,5 @@ export const migrations: Record<string, AppMigration> = {
   "0051_import_source_listings": importSourceListings,
   "0052_item_import_fingerprints": itemImportFingerprints,
   "0053_search_texts": searchTexts,
+  "0054_search_state": searchState,
 };

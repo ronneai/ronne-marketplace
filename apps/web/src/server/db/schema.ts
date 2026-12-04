@@ -898,6 +898,26 @@ export interface SearchTextTable {
   created_at: Timestamp;
 }
 
+/**
+ * The shared search index's state (migration 0054_search_state, feature 205): one row, `id` = 1;
+ * who updates an external index now (`holder`, until `lease_until`) and what it holds.
+ */
+export interface SearchStateTable {
+  id: number;
+  /** `builtin`, `opensearch`, `elasticsearch` or `solr`: the engine `revision` was indexed into. */
+  engine: string;
+  index_name: string | null;
+  /** The catalogue revision the external index holds; null before its first build. */
+  revision: number | null;
+  /** The process updating the external index, while `lease_until` hasn't passed. */
+  holder: string | null;
+  lease_until: Timestamp | null;
+  /** The last failure's kind (never a response body) and when. */
+  last_error_kind: string | null;
+  last_error_at: Timestamp | null;
+  updated_at: Timestamp;
+}
+
 export interface Database {
   user: UserTable;
   user_erasures: UserErasureTable;
@@ -918,6 +938,7 @@ export interface Database {
   item_imports: ItemImportTable;
   import_source_listings: ImportSourceListingTable;
   search_texts: SearchTextTable;
+  search_state: SearchStateTable;
   challenges_used: ChallengeUsedTable;
   terms_acceptances: TermsAcceptanceTable;
   workspaces: WorkspaceTable;

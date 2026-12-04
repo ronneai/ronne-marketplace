@@ -47,8 +47,10 @@ three engines are released together, with M22 (owner, 2026-12-02).
     `credentialsChange` (`set`, `replaced`, `removed`), never the credentials or the full address.
 - **One shared index, one writer.** An external index is shared by every process, so only one
   updates it: a lease in a new `search_state` row (engine, index, revision indexed, holder,
-  `lease_until`), taken and renewed in the database (`writeTransaction`, 060's pattern), with a
-  holder that stops updating as soon as it loses it. The update is 142's: fingerprints compared,
+  `lease_until`), taken and renewed in the database (109's `writeTransaction`, the row locked), with a
+  holder that stops updating as soon as it loses it: it renews before each batch, and records the
+  revision only while it still holds the lease, checked in the same transaction. The processes'
+  clocks are compared, so they must agree to well within the lease's 30 s. The update is 142's: fingerprints compared,
   changed items sent, in batches (the connector's bulk call), the revision recorded after the last
   batch. The built-in engine keeps one index per process, as 142.
 - **The port, as 142 defines it, with a shared conformance suite**: `searchIndexContract(adapter)`
