@@ -168,6 +168,8 @@ export const requestEmailChange = async (
     return result;
   };
   const password = typeof input.password === "string" ? input.password : "";
+  // The password as stored now: the change is proven with this one, and with no other (200).
+  const proven = await deps.repo.passwordHash(user.id);
   if (
     password.length === 0 ||
     [...password].length > PASSWORD_MAX_LENGTH ||
@@ -206,8 +208,11 @@ export const requestEmailChange = async (
       ? { ok: false, error: "wait", retryAfterSeconds: send.seconds }
       : { ok: false, error: "hourly" };
 
-  const outcome = await deps.repo.transaction(async (repo) => {
+  const outcome = await deps.repo.transaction(async (repo): Promise<RequestEmailChangeResult> => {
     await repo.lockUser(user.id);
+    // Changed since it was checked (a reset, another tab): the change isn't proven any more.
+    if ((await repo.passwordHash(user.id)) !== proven)
+      return { ok: false, error: "wrong_password" } as const;
     const existing = await repo.findAccount(email);
     const id = newId();
     // Every change gets a code and a row, emailed only to a free address, so the code page
@@ -230,6 +235,9 @@ export const requestEmailChange = async (
       await repo.queueMail(
         {
           userId: user.id,
+          // Nobody's row: a taken address leaves the requester no row either, so their data
+          // download can't tell the two apart. It goes within the code's lifetime, then is purged.
+          owner: null,
           to: email,
           template: "email_change_code",
           values: { code: issued.code, minutes },
@@ -377,4 +385,54 @@ export const confirmEmailChange = async (
     return { ok: false, error: "taken" };
   }
   return outcome;
+};
+
+/** What Account › Email shows (197): the address, what stands in the way, and an open change. */
+export type EmailChangeStatus = {
+  email: string;
+  /** An identity provider owns the email: change it there. */
+  owner: EmailOwner | null;
+  /** 189's email works: else, ask a root. */
+  mailWorking: boolean;
+  /** The account has a password to prove the change with (192: set one first). */
+  hasPassword: boolean;
+  /** Two-factor is on: the form asks its code too. */
+  twoFactor: boolean;
+  /** The code page's change, while its code still works. */
+  open: { newEmail: string; expiresAt: Date } | null;
+};
+
+/** Where the signed-in person's email change stands, or null when nobody is signed in. */
+export const emailChangeStatus = async (
+  deps: EmailChangeDeps,
+  context: RequestContext,
+): Promise<EmailChangeStatus | null> => {
+  const me = await signedIn(deps, context);
+  if (!me) return null;
+  const { user } = me;
+  const settings = await deps.settings();
+  const change = await deps.repo.openChange(user.id);
+  const at = clock(deps);
+  return {
+    email: user.email,
+    owner: await deps.repo.emailOwner(user.id),
+    mailWorking: settings.mailWorking,
+    hasPassword: await deps.repo.hasPassword(user.id),
+    twoFactor: await deps.twoFactor.enabled(user.id),
+    open:
+      change && change.expiresAt.getTime() > at.getTime()
+        ? { newEmail: change.newEmail, expiresAt: change.expiresAt }
+        : null,
+  };
+};
+
+/** *Start again* on the code page: the open change and its code end (197). */
+export const cancelEmailChange = async (
+  deps: EmailChangeDeps,
+  context: RequestContext,
+): Promise<{ ok: true } | { ok: false; error: "not_signed_in" }> => {
+  const me = await signedIn(deps, context);
+  if (!me) return { ok: false, error: "not_signed_in" };
+  await deps.repo.endChange(me.user.id, clock(deps));
+  return { ok: true };
 };

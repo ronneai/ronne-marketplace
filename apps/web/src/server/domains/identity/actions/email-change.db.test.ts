@@ -16,11 +16,12 @@ import type { AppAuth } from "../repositories/auth-instance";
 import { betterAuthSessionStore } from "../repositories/better-auth-session-store";
 import { kyselyEmailCodeRepository } from "../repositories/kysely-email-code-repository";
 import { kyselyIdentityRepository } from "../repositories/kysely-identity-repository";
+import { kyselyUserDataRepository } from "../repositories/kysely-user-data-repository";
 import * as service from "../services/email-change";
 import { cookieHeaders, createTestUser, TEST_SECRET, testAppAuth } from "../testing/test-auth";
 import { totpCode } from "../testing/totp";
 import { emailChangeDeps } from "./email-change";
-import { signIn } from "./session";
+import { changePassword, signIn } from "./session";
 import { confirmTwoFactor, startTwoFactor } from "./two-factor";
 
 // Feature 197, task 3: a person changes their own email.
@@ -146,7 +147,8 @@ describe("a full change (197)", () => {
     expect(sent).toMatchObject({
       template: "email_change_code",
       to: "gina@newco.com",
-      userId: gina,
+      // Nobody's row: a taken address leaves the requester none either (the witness's P1).
+      userId: null,
     });
     // Nothing has moved yet.
     expect(await emailOf(gina)).toBe("gina@oldco.com");
@@ -601,5 +603,129 @@ describe("emails that belong to a provider (197)", () => {
     await addProvider("google-account", "google-account", "Google");
     const laptop = await signedIn();
     expect((await request(laptop, { email: "gina@newco.com" })).ok).toBe(true);
+  });
+});
+
+describe("what the witness tried (197)", () => {
+  it("leaves the requester the same data download for a free address and a taken one", async () => {
+    await createTestUser(app, { email: "hal@newco.com", password: PASSWORD, name: "Hal" });
+    const ivan = await createTestUser(app, {
+      email: "ivan@oldco.com",
+      password: PASSWORD,
+      name: "Ivan",
+    });
+    const free = await request(await signedIn(), { email: "gina@newco.com" });
+    const taken = await request(await signedIn("ivan@oldco.com"), { email: "hal@newco.com" });
+    expect(free.ok && taken.ok).toBe(true);
+    const data = kyselyUserDataRepository(t.db, t.dialect);
+    expect(await data.emails(gina, 100)).toEqual(await data.emails(ivan, 100));
+    // The code still goes, owned by nobody.
+    expect((await mails()).find((m) => m.template === "email_change_code")?.userId).toBeNull();
+  });
+
+  it("lets one of two accounts confirming one address at once have it", async () => {
+    const ivan = await createTestUser(app, {
+      email: "ivan@oldco.com",
+      password: PASSWORD,
+      name: "Ivan",
+    });
+    const ginaLaptop = await signedIn();
+    const ivanLaptop = await signedIn("ivan@oldco.com");
+    await request(ginaLaptop, { email: "shared@newco.com" });
+    const ginaCode = await lastCode();
+    await request(ivanLaptop, { email: "shared@newco.com" });
+    const ivanCode = await lastCode();
+    const results = await Promise.all([
+      confirm(ginaLaptop, ginaCode),
+      confirm(ivanLaptop, ivanCode),
+    ]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => !r.ok && r.error === "taken")).toHaveLength(1);
+    expect(new Set([await emailOf(gina), await emailOf(ivan)]).size).toBe(2);
+    expect((await mails()).filter((m) => m.template === "email_changed")).toHaveLength(1);
+  });
+
+  it("stops the code of an account erased mid-change", async () => {
+    const laptop = await signedIn();
+    await request(laptop, { email: "gina@newco.com" });
+    await t.db
+      .updateTable("user")
+      .set({ erased_at: toDbDate(new Date(), t.dialect) })
+      .where("id", "=", gina)
+      .execute();
+    expect(await confirm(laptop, await lastCode())).toEqual({ ok: false, error: "not_signed_in" });
+    expect(await emailOf(gina)).toBe("gina@oldco.com");
+  });
+
+  it("ends the change when the password changes on Account › Password", async () => {
+    const laptop = await signedIn();
+    await request(laptop, { email: "gina@newco.com" });
+    const code = await lastCode();
+    const changed = await changePassword(
+      laptop,
+      { current: PASSWORD, next: "a brand new passphrase" },
+      app,
+    );
+    expect(changed.ok).toBe(true);
+    const again = await signIn(
+      new Headers(),
+      { email: "gina@oldco.com", password: "a brand new passphrase", rememberMe: false },
+      app,
+    );
+    if (!again.ok || again.twoFactor) throw new Error("not signed in");
+    const browser = cookieHeaders(again.headers.get("set-cookie"));
+    expect(await confirm(browser, code)).toEqual({ ok: false, error: "no_change" });
+    expect(await emailOf(gina)).toBe("gina@oldco.com");
+  });
+
+  it("isn't proven by a password that changed between its check and the change's transaction", async () => {
+    const laptop = await signedIn();
+    const base = deps();
+    const identity = kyselyIdentityRepository(t.db, t.dialect);
+    const racing: service.EmailChangeDeps = {
+      ...base,
+      repo: {
+        ...base.repo,
+        transaction: async (work) => {
+          await identity.setPassword(gina, "another-hash", new Date());
+          return base.repo.transaction(work);
+        },
+      },
+    };
+    expect(await request(laptop, { email: "gina@newco.com" }, racing)).toEqual({
+      ok: false,
+      error: "wrong_password",
+    });
+    expect(await openChanges()).toEqual([]);
+    expect(await mails()).toEqual([]);
+  });
+
+  it("refuses an address equal to another account's only loosely (MySQL and MariaDB), telling nobody", async () => {
+    // An address with an accent, from before 106's ASCII rule (or SCIM).
+    const hal = await createTestUser(app, {
+      email: "hal@newco.com",
+      password: PASSWORD,
+      name: "Hal",
+    });
+    await t.db.updateTable("user").set({ email: "gína@newco.com" }).where("id", "=", hal).execute();
+    const laptop = await signedIn();
+    expect(await request(laptop, { email: "gina@newco.com" })).toMatchObject({ ok: true });
+    const code = await lastCode();
+    if (t.dialect === "mysql") {
+      // The database calls them equal: the same answer, and no email to anyone.
+      expect(await mails()).toEqual([]);
+      expect(await confirm(laptop, "123456")).toMatchObject({ ok: false });
+    } else {
+      expect((await confirm(laptop, code)).ok).toBe(true);
+    }
+    // An accented account appearing after the code went: refused when the code is typed.
+    await createTestUser(app, { email: "ivan@oldco.com", password: PASSWORD, name: "Ivan" });
+    const ivanLaptop = await signedIn("ivan@oldco.com");
+    await request(ivanLaptop, { email: "ivan@newco.com" });
+    const ivanCode = await lastCode();
+    await t.db.updateTable("user").set({ email: "ívan@newco.com" }).where("id", "=", hal).execute();
+    const confirmed = await confirm(ivanLaptop, ivanCode);
+    if (t.dialect === "mysql") expect(confirmed).toEqual({ ok: false, error: "taken" });
+    else expect(confirmed.ok).toBe(true);
   });
 });

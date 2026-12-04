@@ -13,6 +13,7 @@ import * as service from "../services/email-change";
 
 export type {
   ConfirmEmailChangeResult,
+  EmailChangeStatus,
   RequestEmailChangeResult,
 } from "../services/email-change";
 
@@ -72,3 +73,11 @@ export const confirmEmailChange = (
   input: { code: unknown },
   app: AppAuth = getAppAuth(),
 ) => service.confirmEmailChange(emailChangeDeps(app), context(headers, app), input);
+
+/** What Account › Email shows; null when nobody is signed in. */
+export const emailChangeStatus = (headers: Headers, app: AppAuth = getAppAuth()) =>
+  service.emailChangeStatus(emailChangeDeps(app), context(headers, app));
+
+/** Ends the open change: the code page's *Start again*. */
+export const cancelEmailChange = (headers: Headers, app: AppAuth = getAppAuth()) =>
+  service.cancelEmailChange(emailChangeDeps(app), context(headers, app));

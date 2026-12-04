@@ -61,6 +61,16 @@ export const kyselyEmailChangeRepository = (
       return Boolean(row?.stored);
     },
 
+    async passwordHash(userId) {
+      const row = await db
+        .selectFrom("account")
+        .select("password as stored")
+        .where("user_id", "=", userId)
+        .where("provider_id", "=", CREDENTIAL_PROVIDER)
+        .executeTakeFirst();
+      return row?.stored ?? null;
+    },
+
     async emailOwner(userId) {
       // SCIM while it manages the account (108): a live row of a provider with SCIM on.
       const scim = await db

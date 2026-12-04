@@ -20,6 +20,8 @@ export interface EmailChangeRepository {
   createdVia(userId: string): Promise<CreatedVia>;
   /** Whether the account has a password (its credential row has one). */
   hasPassword(userId: string): Promise<boolean>;
+  /** The stored password hash, or null: a request is proven with the one it checked (200). */
+  passwordHash(userId: string): Promise<string | null>;
   /**
    * The provider that owns the account's email, or null: SCIM (108) while it manages the account,
    * or a company identity provider linked to it (106). A social link (192) owns nothing.

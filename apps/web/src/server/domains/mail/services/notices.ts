@@ -79,13 +79,16 @@ export const queueSecurityNotice = async (
  * language of the account `userId`: the code to the new address, "already has an account" to a
  * taken one, the notice to the old address and the confirmation to the new one. Unlike a notice,
  * the address is the caller's, as these go to addresses the account doesn't have (yet, or any
- * more). The outbox row belongs to `userId`, so erasure and the data download find it.
+ * more). The outbox row belongs to `owner` (`userId` when left out), so erasure and the data
+ * download find it; null for an email whose row must not show in anyone's data download.
  */
 export const queueAccountMail = async (
   db: Db,
   dialect: DatabaseDialect,
   mail: {
     userId: string;
+    /** Whose outbox row it is: `userId` when left out. */
+    owner?: string | null;
     to: string;
     template: EmailChangeMail;
     values: Omit<MailValues, "host" | "contact" | "at">;
@@ -119,7 +122,7 @@ export const queueAccountMail = async (
       template: mail.template,
       locale,
       to: mail.to,
-      userId: mail.userId,
+      userId: mail.owner === undefined ? mail.userId : mail.owner,
       ...(mail.expiresAt ? { expiresAt: mail.expiresAt } : {}),
       ...words,
     },
