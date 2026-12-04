@@ -217,5 +217,9 @@
   "SearchUrlInternalError": "Esse endereço está em uma rede privada, de loopback ou link-local, o que não é permitido. Quem opera o servidor pode permitir o host em RONNE_SEARCH_HTTP_HOSTS.",
   "SearchUrlUnresolvedError": "O host desse endereço não foi encontrado. Confira o nome.",
   "InvalidSearchIndexError": "O nome do índice tem de 1 a 100 letras minúsculas, dígitos, pontos, sublinhados ou hífens, começando com uma letra ou um dígito.",
-  "InvalidSearchCredentialsError": "Digite um usuário e uma senha, ou uma chave de API para OpenSearch ou Elasticsearch, cada um em uma linha."
+  "InvalidSearchCredentialsError": "Digite um usuário e uma senha, ou uma chave de API para OpenSearch ou Elasticsearch, cada um em uma linha.",
+  "SameEmailError": "Este já é o e-mail desta conta.",
+  "EmailDomainBlockedError": "{domain} está na lista de bloqueio.",
+  "EmailManagedByProviderError": "O e-mail desta conta vem de {provider}. Altere-o lá.",
+  "EmailChangeReasonError": "Diga por que o e-mail muda, em até 500 caracteres."
 }

@@ -62,7 +62,8 @@ addresses are told.
   says to ask a root. Root's change works, and the audit row says the notices couldn't be sent.
 - **One open change per account**: a new request replaces the open one and ends its code.
 - **The change is exact**: under MySQL and MariaDB, which compare accents loosely, an address that
-  matches another account's only loosely is refused, as 106 refuses it.
+  matches another account's only loosely is refused, as 106 refuses it. The person hears what a free
+  address gets, and no email goes to anyone: the database can't say which account it is.
 - **Screen text and emails** in all three languages (129).
 
 **Out:**
@@ -112,12 +113,14 @@ audit row has the reason.
 - **`email_changes`**: `id` (ULID), `user_id` (FK cascade), `new_email`, `created_at`, `expires_at`.
   At most one row per account. The code is in 190's `email_codes`, subject the change's id.
 - **Retention (102)** deletes rows a day after they expire. **Erasure (103)** deletes the account's
-  rows. **Your data (104)** lists an open change (new address and expiry).
+  rows. **Your data (104)** lists an open change (new address and expiry). The code's email belongs
+  to no account (its outbox row has no owner, and goes in the purge): a taken address leaves the
+  person no row either, so their data download can't tell the two apart.
 - **Audit events**:
   - `user.email_change_requested`;
   - `user.email_change_failed` (reason);
-  - `user.email_changed` (by self or root, old and new addresses, root's reason, which notices
-    were sent).
+  - `user.email_changed` (by self or root, old and new addresses, root's reason, and for each
+    address whether its email was sent: `oldNotice`, `newNotice`; not sent when email isn't working).
 - **Erasure and earlier addresses.** Erasure (103) already turns the account's *current* address
   into the pseudonym wherever an event's metadata holds it as a value
   (`audit/repositories/kysely-audit-rewrite.ts`). The events that carry an email today are:
@@ -154,8 +157,8 @@ audit row has the reason.
   working code.
 - [ ] After a change: the old address gets the `email_changed` notice with the new address masked,
   the new one a confirmation; other sessions end; reset flows and open codes end; audited.
-- [ ] SCIM-managed and company-provider accounts are refused with the reason, on Account and on
-  root's page.
+- [ ] SCIM-managed and company-provider accounts are refused with the reason on Account; on root's
+  page, SCIM-managed accounts (SCIM would undo it; a company provider's account is root's to fix).
 - [ ] Root's change asks a reason, notifies both addresses, and is audited; root's own row has no
   *Change email*.
 - [ ] The block list and, for sign-up accounts, the allowed domains are applied when asking and

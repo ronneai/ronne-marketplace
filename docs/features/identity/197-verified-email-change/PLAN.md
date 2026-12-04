@@ -19,7 +19,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - Migration: `email_changes` (spec's Data), on all three dialects.
   - *Done when:* the migration's db test passes on SQLite, PostgreSQL and MySQL.
 
-- [ ] **3. The person's change.** [risky]
+- [x] **3. The person's change.** [risky]
   - The identity service `requestEmailChange`: the password and two-factor check (as
     `turnOffTwoFactor` checks them), 109's limits, the address checks (106's ASCII rules, 191's block
     list and allowed domains), one open change per account, the code (190), the "taken" path with its
@@ -27,7 +27,8 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - `confirmEmailChange`: the code, the checks again, the change in one transaction (unique address,
     the exact-match rule for MySQL and MariaDB, other sessions ended, 194's flows and open codes
     ended, audited), then the `email_changed` notice to the old address and the confirmation to the
-    new one (189's `queueSecurityNotice`, a new kind).
+    new one (`queueAccountMail`, beside 189's `queueSecurityNotice`: the email change's own emails,
+    with their own values).
   - The refusals for SCIM-managed and company-provider accounts.
   - *Done when:* db tests cover a full change, each wrong step, the taken path (same result, no
     working code, its email queued), a race on the address, each mid-change edge case in the spec,

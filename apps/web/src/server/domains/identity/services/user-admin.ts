@@ -52,6 +52,8 @@ export type UserAdminDeps = {
   checkPassword?: PasswordChecker;
   /** Change email's storage (197): its transaction holds the identity repository too. */
   emailChanges?: EmailChangeRepository;
+  /** Whether email works (189: set up, and its last test or send worked); not when left out. */
+  mailWorking?: () => Promise<boolean>;
   now?: () => Date;
 };
 
@@ -490,28 +492,35 @@ export const changeUserEmail = async (
   deps: UserAdminDeps,
   actor: Actor,
   userId: string,
-  input: { email: string; reason: string },
+  input: { email: unknown; reason: unknown },
 ): Promise<{ email: string; previous: string; notified: boolean }> => {
   requirePermission(actor.user, "users.manage");
   const store = deps.emailChanges;
   if (!store) throw new Error("Change email needs its repository");
-  const reason = input.reason.trim();
-  if (reason === "" || [...reason].length > EMAIL_CHANGE_REASON_MAX)
+  const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+  // Invisible characters alone (a zero-width space) say nothing: no reason.
+  if (reason.replace(/[\p{Cf}\s]/gu, "") === "" || [...reason].length > EMAIL_CHANGE_REASON_MAX)
     throw new EmailChangeReasonError();
-  const email = signUpEmail(input.email.slice(0, 1024));
-  if (!email) throw new InvalidEmailError(input.email.slice(0, 254));
+  const typed = typeof input.email === "string" ? input.email : "";
+  const email = signUpEmail(typed.slice(0, 1024));
+  if (!email) throw new InvalidEmailError(typed.slice(0, 254));
   // The block list, read before the transaction (docs/knowledge/reads-inside-transactions.md).
   const rules = deps.accountRules ? await deps.accountRules() : null;
   if (rules && isDomainBlocked(rules, email)) throw new EmailDomainBlockedError(emailDomain(email));
+  // Email that isn't working (189): the change still happens, and the audit says nobody was told.
+  const mailWorking = deps.mailWorking ? await deps.mailWorking() : false;
   const at = now(deps);
   try {
     return await store.transaction(async (repo) => {
       await lockAndRecheckActor(repo.identity, actor);
-      const target = await loadTarget(repo.identity, actor, userId);
+      await loadTarget(repo.identity, actor, userId);
       await repo.lockUser(userId);
+      // The address as it is now the row is held: a change committed meanwhile (the person's own,
+      // SCIM's) is the one the notice must reach.
+      const previous = await repo.currentEmail(userId);
+      if (previous === null) throw new UserErasedError();
       const owner = await repo.emailOwner(userId);
       if (owner?.kind === "scim") throw new EmailManagedByProviderError(owner.provider);
-      const previous = target.email;
       if (previous.toLowerCase() === email) throw new SameEmailError();
       const existing = await repo.findAccount(email);
       if (existing && existing.id !== userId) throw new EmailTakenError(email);
@@ -531,19 +540,16 @@ export const changeUserEmail = async (
       );
       await repo.endChange(userId, at);
       await repo.endResetFlows(userId, previous, at);
-      const notified = told && confirmed;
+      // Each address on its own: the old one's notice is the one a takeover is found by.
+      const oldNotice = mailWorking && told ? "sent" : "not_sent";
+      const newNotice = mailWorking && confirmed ? "sent" : "not_sent";
+      const notified = oldNotice === "sent" && newNotice === "sent";
       await repo.identity.recordAudit(
         {
           actorId: actor.user?.id ?? null,
           action: "user.email_changed",
           target: { type: "user", id: userId },
-          metadata: {
-            by: "root",
-            from: previous,
-            to: email,
-            reason,
-            notices: notified ? "sent" : "not_sent",
-          },
+          metadata: { by: "root", from: previous, to: email, reason, oldNotice, newNotice },
           ipAddress: actor.ip,
         },
         at,

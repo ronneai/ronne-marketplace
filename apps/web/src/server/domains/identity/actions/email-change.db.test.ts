@@ -184,7 +184,8 @@ describe("a full change (197)", () => {
         by: "self",
         from: "gina@oldco.com",
         to: "gina@newco.com",
-        notices: "sent",
+        oldNotice: "sent",
+        newNotice: "sent",
         otherSessionsEnded: 1,
       },
     });

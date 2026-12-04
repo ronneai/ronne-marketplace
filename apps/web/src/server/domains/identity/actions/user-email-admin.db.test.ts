@@ -3,8 +3,11 @@ import { toDbBoolean, toDbDate } from "../../../db/dates";
 import { newId } from "../../../db/ids";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import { listAuditEvents } from "../../audit/actions/audit";
+import { MAIL_KEYS } from "../../mail/models/mail-settings";
 import { openBody } from "../../mail/models/outbox";
+import { mailReadiness } from "../../mail/services/mail-admin";
 import { saveMailSetup } from "../../mail/services/mail-setup";
+import { queueMail } from "../../mail/services/outbox";
 import { ACCOUNT_RULES_KEYS } from "../../settings/models/account-rules";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
 import { readAccountRules } from "../../settings/services/account-rules";
@@ -19,6 +22,9 @@ import {
   SameEmailError,
   UserErasedError,
 } from "../exceptions/errors";
+import { EMAIL_CHANGE_PURPOSE } from "../models/email-change";
+import { emailHmac } from "../models/email-code";
+import { RESET_PURPOSE } from "../models/password-reset";
 import type { CurrentUser } from "../models/user";
 import { argon2PasswordHasher } from "../repositories/argon2-password-hasher";
 import type { AppAuth } from "../repositories/auth-instance";
@@ -40,11 +46,14 @@ const PASSWORD = "correct horse battery";
 const REASON = "Ivan left the old domain; ticket 4411";
 const settings = () => kyselySettingsRepository(t.db, t.dialect);
 const actor = () => ({ user: root, ip: "203.0.113.7" });
+/** 189's readiness needs a send that worked; the tests decide it, but one reads the real one. */
+let mailWorking: () => Promise<boolean>;
 const deps = (emailChanges = kyselyEmailChangeRepository(t.db, t.dialect, TEST_SECRET)) => ({
   repo: kyselyIdentityRepository(t.db, t.dialect),
   hasher: argon2PasswordHasher,
   accountRules: () => readAccountRules(settings()),
   emailChanges,
+  mailWorking: () => mailWorking(),
 });
 const change = (input: { email: string; reason?: string }, userId = ivan, d = deps()) =>
   service.changeUserEmail(d, actor(), userId, {
@@ -103,6 +112,7 @@ beforeEach(async () => {
   });
   root = { id: rootId, email: "root@acme.com", name: "Root", role: "root", workspaces: {} };
   ivan = await createTestUser(app, { email: "ivan@oldco.com", password: PASSWORD, name: "Ivan" });
+  mailWorking = async () => false;
 });
 afterEach(async () => {
   vi.unstubAllEnvs();
@@ -112,6 +122,7 @@ afterEach(async () => {
 describe("root's Change email (197)", () => {
   it("changes it with a reason, tells both addresses that a root did, and keeps the sessions", async () => {
     await setUpMail();
+    mailWorking = async () => true;
     const signedIn = await signIn(
       new Headers(),
       { email: "ivan@oldco.com", password: PASSWORD, rememberMe: false },
@@ -168,7 +179,8 @@ describe("root's Change email (197)", () => {
         from: "ivan@oldco.com",
         to: "ivan@newco.com",
         reason: REASON,
-        notices: "sent",
+        oldNotice: "sent",
+        newNotice: "sent",
       },
     });
     expect(await betterAuthSessionStore(app.auth).currentSession(browser)).not.toBeNull();
@@ -180,7 +192,10 @@ describe("root's Change email (197)", () => {
     expect((await change({ email: "ivan@newco.com" })).notified).toBe(false);
     expect(await emailOf(ivan)).toBe("ivan@newco.com");
     expect(await mails()).toEqual([]);
-    expect((await changedEvents())[0]?.metadata.notices).toBe("not_sent");
+    expect((await changedEvents())[0]?.metadata).toMatchObject({
+      oldNotice: "not_sent",
+      newNotice: "not_sent",
+    });
   });
 
   it("needs a reason, of at most 500 characters", async () => {
@@ -300,5 +315,148 @@ describe("root's Change email (197)", () => {
       (await adminChangeUserEmail(headers, ivan, { email: "ivan@newco.com", reason: REASON }, app))
         .email,
     ).toBe("ivan@newco.com");
+  });
+
+  it("says nobody was told when email's last test failed", async () => {
+    await setUpMail();
+    await settings().set(
+      MAIL_KEYS.lastStatus,
+      JSON.stringify({ status: "failing", at: new Date().toISOString(), reason: "auth" }),
+      root.id,
+      new Date(),
+    );
+    mailWorking = async () => {
+      const mail = await mailReadiness(t.db, t.dialect);
+      return mail.sending && mail.working;
+    };
+    expect((await change({ email: "ivan@newco.com" })).notified).toBe(false);
+    expect((await changedEvents())[0]?.metadata).toMatchObject({
+      oldNotice: "not_sent",
+      newNotice: "not_sent",
+    });
+  });
+
+  it("records each address's email on its own: the old one told, the new one over its cap", async () => {
+    await setUpMail();
+    mailWorking = async () => true;
+    for (let i = 0; i < 10; i++)
+      await queueMail(
+        t.db,
+        t.dialect,
+        TEST_SECRET,
+        {
+          template: "email_change_confirmed",
+          locale: "en",
+          to: "ivan@newco.com",
+          userId: null,
+          subject: "s",
+          text: "t",
+          html: "h",
+        },
+        new Date(),
+      );
+    expect((await change({ email: "ivan@newco.com" })).notified).toBe(false);
+    expect((await changedEvents())[0]?.metadata).toMatchObject({
+      oldNotice: "sent",
+      newNotice: "not_sent",
+    });
+  });
+
+  it("refuses a root demoted or disabled meanwhile", async () => {
+    await t.db.updateTable("user").set({ role: "user" }).where("id", "=", root.id).execute();
+    await expect(change({ email: "ivan@newco.com" })).rejects.toThrow(ForbiddenError);
+    await t.db.updateTable("user").set({ role: "root" }).where("id", "=", root.id).execute();
+    await t.db
+      .updateTable("user")
+      .set({ disabled_at: toDbDate(new Date(), t.dialect) })
+      .where("id", "=", root.id)
+      .execute();
+    await expect(change({ email: "ivan@newco.com" })).rejects.toThrow(ForbiddenError);
+    expect(await emailOf(ivan)).toBe("ivan@oldco.com");
+  });
+
+  it("counts the reason in characters, and refuses one that's missing or invisible", async () => {
+    await expect(change({ email: "ivan@newco.com", reason: "😀".repeat(501) })).rejects.toThrow(
+      EmailChangeReasonError,
+    );
+    for (const reason of ["\u200b", " \r\n\t", undefined])
+      await expect(
+        service.changeUserEmail(deps(), actor(), ivan, { email: "ivan@newco.com", reason }),
+      ).rejects.toThrow(EmailChangeReasonError);
+    await change({ email: "ivan@newco.com", reason: "😀".repeat(500) });
+    expect((await changedEvents())[0]?.metadata.reason).toBe("😀".repeat(500));
+  });
+
+  it("ends the open change's code and the reset codes sent to the old address", async () => {
+    const at = toDbDate(new Date(), t.dialect);
+    const later = toDbDate(new Date(Date.now() + 600_000), t.dialect);
+    const changeId = newId();
+    await t.db
+      .insertInto("email_changes")
+      .values({
+        id: changeId,
+        user_id: ivan,
+        new_email: "ivan@elsewhere.com",
+        created_at: at,
+        expires_at: later,
+      })
+      .execute();
+    const code = (purpose: string, subject: string, email: string) => ({
+      id: newId(),
+      purpose,
+      subject_id: subject,
+      email_hmac: emailHmac(TEST_SECRET, email),
+      code_hmac: "x".repeat(64),
+      attempts: 0,
+      created_at: at,
+      expires_at: later,
+      consumed_at: null,
+    });
+    await t.db
+      .insertInto("email_codes")
+      .values([
+        code(RESET_PURPOSE, newId(), "ivan@oldco.com"),
+        code(EMAIL_CHANGE_PURPOSE, changeId, "ivan@elsewhere.com"),
+      ])
+      .execute();
+    await change({ email: "ivan@newco.com" });
+    const open = await t.db
+      .selectFrom("email_codes")
+      .select("purpose")
+      .where("consumed_at", "is", null)
+      .execute();
+    expect(open).toEqual([]);
+  });
+
+  it("tells the address the account has when the row is held, not the one read before", async () => {
+    // Another connection commits a change between the first read and the lock (the person's own
+    // confirm, SCIM). SQLite runs one writer at a time: there is no such moment there.
+    if (t.dialect === "sqlite") return;
+    await setUpMail();
+    mailWorking = async () => true;
+    const base = kyselyEmailChangeRepository(t.db, t.dialect, TEST_SECRET);
+    const racing = {
+      ...base,
+      transaction: <T>(work: Parameters<typeof base.transaction<T>>[0]) =>
+        base.transaction((repo) =>
+          work({
+            ...repo,
+            lockUser: async (id: string) => {
+              await t.db
+                .updateTable("user")
+                .set({ email: "ivan@middle.com" })
+                .where("id", "=", id)
+                .execute();
+              await repo.lockUser(id);
+            },
+          }),
+        ),
+    };
+    expect((await change({ email: "ivan@newco.com" }, ivan, deps(racing))).previous).toBe(
+      "ivan@middle.com",
+    );
+    const notice = (await mails()).find((m) => m.template === "email_changed");
+    expect(notice?.to).toBe("ivan@middle.com");
+    expect((await changedEvents())[0]?.metadata.from).toBe("ivan@middle.com");
   });
 });

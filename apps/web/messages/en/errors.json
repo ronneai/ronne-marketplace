@@ -217,5 +217,9 @@
   "SearchUrlInternalError": "That address is on a private, loopback or link-local network, which isn’t allowed. The server’s operator can allow its host in RONNE_SEARCH_HTTP_HOSTS.",
   "SearchUrlUnresolvedError": "That address’s host can’t be found. Check its name.",
   "InvalidSearchIndexError": "The index name is 1 to 100 lower-case letters, digits, dots, underscores or hyphens, starting with a letter or digit.",
-  "InvalidSearchCredentialsError": "Enter a username and a password, or an API key for OpenSearch or Elasticsearch, each on one line."
+  "InvalidSearchCredentialsError": "Enter a username and a password, or an API key for OpenSearch or Elasticsearch, each on one line.",
+  "SameEmailError": "That's already this account's email.",
+  "EmailDomainBlockedError": "{domain} is on the block list.",
+  "EmailManagedByProviderError": "This account's email comes from {provider}. Change it there.",
+  "EmailChangeReasonError": "Say why the email changes, in at most 500 characters."
 }

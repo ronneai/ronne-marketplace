@@ -49,4 +49,5 @@ export const RICH: AuditEvent["metadata"] = {
   relinked: true,
   direct: true,
   by: "root",
+  oldNotice: "not_sent",
 };

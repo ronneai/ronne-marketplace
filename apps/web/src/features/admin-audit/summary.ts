@@ -277,14 +277,15 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     reason: EMAIL_CHANGE_FAILURES.includes(text(m.reason)) ? text(m.reason) : "other",
   }),
   "user.email_changed": (m, e, h) => ({
-    // `{ by, from, to, reason?, notices, otherSessionsEnded? }` (197): the person, or root with a reason.
+    // `{ by, from, to, reason?, oldNotice, newNotice, otherSessionsEnded? }` (197): the person, or root with a reason.
     by: text(m.by) === "root" ? "root" : "self",
     who: h.who(m, e),
     from: text(m.from) || h.part("fallback.address"),
     to: text(m.to) || h.part("fallback.address"),
     reasonGiven: flag(text(m.reason) !== ""),
     reason: text(m.reason),
-    unsent: flag(text(m.notices) === "not_sent"),
+    oldUnsent: flag(text(m.oldNotice) === "not_sent"),
+    newUnsent: flag(text(m.newNotice) === "not_sent"),
     others: num(m.otherSessionsEnded),
   }),
   "auth.provider_unlinked": (m) => ({ provider: text(m.provider) }),

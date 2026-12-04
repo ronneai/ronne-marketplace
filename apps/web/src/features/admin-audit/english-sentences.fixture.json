@@ -537,6 +537,6 @@
   },
   "user.email_changed": {
     "empty": "Changed their email from an address to an address",
-    "rich": "Changed the email of sam@example.com from user to root: invalid (1 other session ended)"
+    "rich": "Changed the email of sam@example.com from user to root: invalid (the old address couldn’t be told) (1 other session ended)"
   }
 }

@@ -1,4 +1,5 @@
 import { loadConfig } from "../../../config";
+import { mailReadiness } from "../../mail/services/mail-admin";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
 import { readAccountRules } from "../../settings/services/account-rules";
 import { clientIp } from "../models/client-ip";
@@ -156,7 +157,14 @@ export const adminChangeUserEmail = async (
   const authSecret = loadConfig().authSecret;
   if (!authSecret) throw new Error("AUTH_SECRET isn't set");
   return service.changeUserEmail(
-    { ...deps(app), emailChanges: kyselyEmailChangeRepository(app.db, app.dialect, authSecret) },
+    {
+      ...deps(app),
+      emailChanges: kyselyEmailChangeRepository(app.db, app.dialect, authSecret),
+      mailWorking: async () => {
+        const mail = await mailReadiness(app.db, app.dialect);
+        return mail.sending && mail.working;
+      },
+    },
     await actor(headers, app),
     userId,
     input,

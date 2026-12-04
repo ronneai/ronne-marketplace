@@ -40,3 +40,142 @@ Witnessed: 2026-12-04 18:20 EST, by a probe re-run. Commit: 6a6aca7b + working t
 | 9 | The migration runs again after a full or a partial run | no | confirmed | The rerun test drops `email_changes_expires_idx` (`on email_changes` on MySQL and MariaDB), runs `up()` again and finds the index back, on all four databases (rows 2–3) |
 
 **Overall:** met: the rows the pass couldn't check hold on PostgreSQL, MySQL and MariaDB.
+
+## Task 3 — The person's change
+
+Witnessed: 2026-12-04 18:10 EST, by a fresh agent (adversarial). Commit: ca709960. Machine: macOS 27.2.1, Node 24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's db tests pass on SQLite, PostgreSQL, MySQL and MariaDB | no | confirmed | `vitest run --project db …/email-change.db.test.ts` from a scratch worktree: 21 passed on SQLite. With `TEST_DATABASE_URL` set to each server's URL: 21 passed each, and the probes report dialect `postgres` or `mysql` |
+| 2 | A full change: password, then a code to the new address; the account moves and the new address signs in | no | confirmed | `services/email-change.ts:141-261, 270-380`; the test "moves the account…" checks the code mail, the email unchanged before confirming, the change, and the web sign-in. Probe P5: `rmk login` (`exchangePassword`) works with the new address and fails with the old one; an existing `rmk_` token still authenticates |
+| 3 | Re-authentication: the password, plus two-factor when it's on, as `turnOffTwoFactor` checks them; wrong ones are audited and count in the sign-in's limit (109) | no | confirmed | `email-change.ts:161-186` checks `limiter.check` first, then `limiter.record` and a `user.email_change_failed` row on each wrong step. Tests: `code_required`, a wrong TOTP, the enrol code refused as `used`, a fresh code or backup code accepted; 5 wrong passwords → `rate_limited`, even for the right one |
+| 4 | Address checks: ASCII (106), the block list and allowed domains (191), the same address refused | no | confirmed | Tests refuse `gína@…`, `a@b@c.com` and spaces (`invalid_email`) and ` GINA@oldco.com ` (`same_email`). A blocked domain returns `domain_not_allowed` with the audit reason `domain_blocked`. A sign-up account is held to 190's domains; a root-made account gets only the block list |
+| 5 | One open change per account: a new request replaces the open one and ends its code | no | confirmed | `replaceChange` ends the old change's code and deletes its row (`kysely-email-change-repository.ts:130-148`). The test's first code then gets `wrong_code`. Probe P3: the same right code typed in two sessions at once → one `ok` and one `used`/`not_signed_in` on all 4 dialects, with one `email_changed` notice |
+| 6 | 190's code rules: 5 tries, the code's lifetime, 60 s between sends, 3 an hour | no | confirmed | Tests: 5 wrong codes, then the right one gets `spent`; +16 min gets `expired`; a second request at once gets `wait` |
+| 7 | A taken address: the same answer, no working code, its "already has an account" email queued | no | confirmed | `email-change.ts:229-247`: the code goes only when no account has the address. The test compares the answer's keys, finds `email_change_taken` queued to the other account with no 6-digit code in it, and the requester's first code dead. Mutation `if (!existing)`→`if (true)` makes the test fail. Reading the code, the work done in both paths is the same (one `queueAccountMail` each) |
+| 8 | A taken address can't be found out from anything the requester can see | no | not met | Probe P1: Gina asks for a free address and Ivan for a taken one. Then `kyselyUserDataRepository.emails(userId)`, which feeds Your data's `emails` (`user-data-export.ts:115`), returns `["email_change_code"]` for Gina and `[]` for Ivan, on SQLite, PostgreSQL, MySQL and MariaDB. The `user.email_change_requested` audit rows are both `{}`, so they don't give it away |
+| 9 | Confirming re-checks the block list and allowed domains when the code is typed | no | confirmed | `email-change.ts:303-310`. The test "checks the block list again…" gets `domain_not_allowed` and the change ends. Allowed domains go through the same `emailAllowedFor`; only the block list is tested mid-change |
+| 10 | The change happens in one transaction: account row held, address still free, email set, change ended, audited with from/to/notices | no | confirmed | `email-change.ts:314-363`. The test checks the `user.email_changed` metadata `{by:"self", from, to, notices:"sent", otherSessionsEnded:1}`. All reads inside use `repo` (the transaction), so SQLite doesn't time out (21 pass) |
+| 11 | A race on the address: of two accounts confirming one address at once, one gets it and the other hears `taken` | no | confirmed | Probe P2 with `Promise.all` on both confirms → one `ok` and one `{error:"taken"}`, distinct emails and one notice, on SQLite, PostgreSQL, MySQL and MariaDB. The task's test is sequential, plus a stub that forces the unique-index path |
+| 12 | The exact-match rule on MySQL and MariaDB: an address equal to another account's only loosely is refused | no | confirmed | Probe P6 (another account holds `gína@newco.com`). Asking for `gina@newco.com` on MySQL and MariaDB answers `ok` but queues no mail at all; on PostgreSQL and SQLite the code goes and the change works. P6b, the accented account appearing after the code went: MySQL and MariaDB confirm `{error:"taken"}`. No test in the task covers this |
+| 13 | Other sessions end and this one stays; 194's reset flows and the codes sent to the old address end | no | confirmed | Tests: the phone's session is gone and the laptop's kept; reset flows and unconsumed reset codes to the old address are gone. Mutations: no `endSessions` → 2 tests fail; no `endResetFlows` → 1 fails |
+| 14 | The old address gets `email_changed` with the new address masked; the new one gets a confirmation; both queued after the commit | no | confirmed | The test checks `g***@newco.com` and no full address, and `onMailQueued` announces both ids once, after commit. Mutation sending the full address → the test fails. Snapshot: the "When:" time line is there, in en/pt/fr. A refused race (P2, the stubbed test) queues nothing |
+| 15 | Mid-change: a password change ends the open change | no | partly | Works for both writers. `setPassword` is tested, and deleting its line fails the test. Account › Password goes through `better-auth-change-password.ts:135`, and deleting that line leaves all 21 tests passing. Probe P8 runs the real `changePassword`, then signs in again: `no_change`, and with that line deleted the change goes through. There's also a race (row 19) |
+| 16 | Mid-change: root's two-factor reset ends the open change | no | confirmed | `kysely-identity-repository.ts` `resetTwoFactor` deletes `email_changes`; the test inserts a change, resets, and finds none |
+| 17 | Mid-change: a disabled or erased account's code stops working | no | partly | Holds: `findActiveUser` excludes `disabled_at` and `erased_at`. The test covers disabled only. Probe P4 sets `erased_at` → `not_signed_in` and the email is unchanged; no test in the task covers erased |
+| 18 | SCIM-managed and company-provider accounts are refused with the provider's name; a social link isn't | no | confirmed | Tests: `{kind:"company", provider:"Oldco Okta"}`, `{kind:"scim", provider:"Oldco Entra"}` (confirm too), and Google allowed. `emailOwner` at `kysely-email-change-repository.ts:64-86` |
+| 19 | A change proven with the old password doesn't outlive a password change | no | partly | Probe P7: when the password changes after `checkPassword` but before the request's transaction, the request still commits its change (open change present after) on all 4 dialects. The transaction takes the user row but doesn't re-check that the password is the one checked. Narrow window: the attacker must already know the password at that moment |
+| 20 | No working email → "ask a root"; an account without a password is refused; no session is refused | no | confirmed | Tests: `no_email`, `no_password`, `not_signed_in` for both steps |
+
+**Overall:** not met: everything else holds on all four databases, but a person can still find out whether an address has an account from their own data download (row 8). The password-change race (row 19) and the test gaps (rows 12, 15, 17) are left too.
+
+### Bugs found
+
+1. **Enumeration through Your data (security).** In the free path the code mail's outbox row belongs to the requester (`userId: user.id`, `email-change.ts:230-238`). In the taken path the requester gets no row; the row goes to the other account (`:244-246`). Your data lists the requester's `mail_outbox` rows (`kysely-user-data-repository.ts:353-366`, `user-data-export.ts:115`). Input: ask for a free address and then a taken one, and download your data: `email_change_code` appears only for the free one. Possible fix: give the requester the same row either way (for example, give the code mail no `user_id` the requester can see), and add a test that compares `emails(requester)` for a free and a taken address.
+2. **A change survives a password change that lands mid-request (correctness, minor).** The password is checked before the transaction (`email-change.ts:171-176`), and the transaction (`:209`) doesn't re-check it while holding the user row, unlike 200's `lockPasswordStill` and `keepSession`. Input: probe P7, `setPassword` run just before `repo.transaction`, leaves an open change.
+
+### Notes for the implementer (tests a script would have caught)
+
+- `better-auth-change-password.ts:135` (deleting `email_changes`) has no test: deleting the line keeps 21/21 green. P8 is the missing test.
+- The "erased mid-change" edge case has no test (P4 is one).
+- The MySQL/MariaDB exact-match rule has no test: P6/P6b are, with their expectations only on `mysql`. On MySQL and MariaDB a loosely matching address gets "We sent a code" and nothing is sent; nobody is told. That matches the spec's "refused" without leaking, but say so in the spec if it's intended.
+- The race test (`a race on the address`) is sequential. P2 runs both confirms at once.
+- The PLAN says the notice goes through `queueSecurityNotice` (a new kind). The code uses a new `queueAccountMail` instead; the spec only asks for the notice, so this is just a note.
+
+### Probes
+
+The probes are in `/private/tmp/claude-501/s/179614107834/scratchpad/197-t3-adv/witness-probe-197t3.db.test.ts` (P1–P8). It's written against commit ca709960's test helpers. My scratch worktree is removed, so to rerun it:
+
+1. Make a worktree or copy at the commit to check.
+2. Copy the file into `apps/web/src/server/domains/identity/actions/`.
+3. From that copy's `apps/web`, run `node /Users/gustavopaixao/websites/vhosts/ronne-marketplace/node_modules/vitest/vitest.mjs run --project db src/server/domains/identity/actions/witness-probe-197t3.db.test.ts --silent=false`.
+4. For a server, add `TEST_DATABASE_URL=postgres://postgres:ronne-test@127.0.0.1:54315/postgres`, `mysql://root:ronne-test@127.0.0.1:53384/ronne` or `mysql://root:ronne-test@127.0.0.1:53311/ronne`. Set it inline: under zsh, `set -- $var` doesn't split words, and my first server runs silently stayed on SQLite because of that.
+
+What a fixed run shows:
+- P1 passes: the requester's data emails are the same for a free and a taken address.
+- P7 logs no open change, or the request is refused.
+- P2–P6 and P8 already pass. P6's `mysql` assertions show the exact-match rule.
+
+### Re-check of rows 8 and 19
+
+Witnessed: 2026-12-04 23:20 EST, by a fresh agent (adversarial). Commit: 5027dbc7. Machine: macOS (Darwin), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | A taken address can't be found out from anything the requester can see | no | confirmed | P1 (a free and a taken request, then `kyselyUserDataRepository.emails` for each requester) on SQLite, PostgreSQL, MySQL and MariaDB → both data downloads list `[]`; both audit rows are `user.email_change_requested` with the same `{}` metadata. The free address's code email is queued with `owner: null` (`services/email-change.ts`, via `queueAccountMail`); the taken one's `email_change_taken` goes to the account that holds the address. Mutation: removing `owner: null` → P1 shows `["email_change_code"]` for the free requester and `[]` for the taken one. An ownerless row is blanked on send and deleted by `retention-purge.ts` `deleteOldMail` (by `created_at`); erasure's `deleteMail` goes by `user_id` and skips it (read in code). `email-change.db.test.ts`: 27 passed |
+| 19 | A change proven with the old password doesn't outlive a password change | no | confirmed | P7 forces `setPassword` between `checkPassword` and the request's transaction → `{"ok":false,"error":"wrong_password"}`, no `email_changes` row, on all four databases. Mutation: disabling the in-transaction `passwordHash !== proven` check → `ok:true` and an open change. A password change after the request commits waits for the request's row lock: both writers (`better-auth-change-password.ts`, `setPassword`) lock the `user` row and delete `email_changes`. P8 (Account › Password mid-change) → `no_change`, `email_changes` empty |
+
+**Overall:** met: both earlier findings are closed; nothing new on the rows re-checked.
+
+Remark (not a bug): an erased requester's ownerless `email_change_code` row stays until the retention purge; its address and code are blanked once it's sent. Probes: the earlier probe file, P1 and P7.
+
+### Re-check of rows 12, 15 and 17 (tests)
+
+Witnessed: 2026-12-04 23:30 EST, by a probe re-run. Commit: 5027dbc7. Machine: macOS 27.2.1, Node 24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 12 | The exact-match rule on MySQL and MariaDB has a test | no | confirmed | `email-change.db.test.ts` "refuses an address equal to another account's only loosely" (P6 and P6b, the loose case asserted on `mysql`) → 27 passed on SQLite, PostgreSQL, MySQL and MariaDB |
+| 15 | A password change mid-change has a test for both writers | no | confirmed | "ends the change when the password changes on Account › Password" (P8, the Better Auth plugin) and "isn't proven by a password that changed between its check and the change's transaction" (P7) → passed on all four |
+| 17 | An erased account's code stops working, tested | no | confirmed | "stops the code of an account erased mid-change" (P4) → `not_signed_in`, the email unchanged, on all four. The race test now runs both confirms at once (P2) |
+
+**Overall:** met.
+
+## Task 4 — Root's change
+
+Witnessed: 2026-12-04 18:25 EST, by a fresh agent (adversarial). Commit: 315c4a4. Machine: macOS 27.2.1, Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The task's db tests pass on all four databases | no | confirmed | `vitest run --project db …/user-email-admin.db.test.ts` on SQLite, PostgreSQL, MySQL and MariaDB (`TEST_DATABASE_URL` from `scripts/test-db.mjs`) → 8 passed on each |
+| 2 | Only someone with `users.manage` can change an email: not a user, no actor, not a root demoted or disabled meanwhile | no | confirmed | Probes P1 (role set to `user` in the db, stale root actor), P2 (`disabled_at` set) and P3 (`user: null`) → `ForbiddenError` each time, email unchanged. Test gap: deleting `lockAndRecheckActor` (user-admin.ts:509) leaves the task's 8 tests green, while P1 and P2 then fail |
+| 3 | Root's own row and an erased account are refused | no | confirmed | `loadTarget` user-admin.ts:200,203 → `CannotModifySelfError` / `UserErasedError` (task test). Another root's row is allowed (P17 → `root2@newco.com`), as the spec allows |
+| 4 | A reason is required, at most 500 characters (not bytes) | no | confirmed | P4: `"😀".repeat(500)` (1000 UTF-16 units) accepted and audited whole; 501 → `EmailChangeReasonError`. Whitespace only (`" \r\n\t"`) → refused. Remarks: a missing reason at runtime (P6) still refuses, but as `TypeError: Cannot read properties of undefined (reading 'trim')` rather than the reason error. A reason of only `"​"` (zero-width space) is accepted (P5). Test gap: changing it to `Buffer.byteLength(reason)` leaves the tests green |
+| 5 | Address checks: 106's ASCII rules, invalid, overlong, CRLF | no | confirmed | `ívan@newco.com`, `not an address` → `InvalidEmailError` (task test). P18: a 250-character local part, `ivan@newco.com\r\nBcc: x@evil.com` and 100,000 characters → `InvalidEmailError`. Trailing `\r\n` is trimmed and the change is accepted |
+| 6 | The same address (after normalising) is refused | no | confirmed | `IVAN@oldco.com` → `SameEmailError` (task test). Compared against `previous.toLowerCase()`, user-admin.ts:515 |
+| 7 | A taken address is said plainly; loosely equal counts on MySQL and MariaDB | no | confirmed | `hal@newco.com` → `EmailTakenError` ("A user with the email … already exists."). P8: another account holds `ívan@newco.com`. Changing to `ivan@newco.com` gives `EmailTakenError` on MySQL and MariaDB, and is changed on SQLite and PostgreSQL (exact there, as 106 does) |
+| 8 | Block list: a listed domain is refused, and a damaged list refuses too | no | confirmed | Task test → `EmailDomainBlockedError`. P7: list `{not json` → `EmailDomainBlockedError "newco.com is on the block list."` (fails closed; the message is misleading for a damaged list). Read before the transaction (user-admin.ts:503) |
+| 9 | Refused for a SCIM-managed account, naming the provider | no | confirmed | Task test → `EmailManagedByProviderError {provider: "Oldco Entra"}`. Mutating the check to `if (false)` fails the test |
+| 10 | Races: two roots changing two accounts to one address; the index backstop | no | confirmed | P16 (`Promise.allSettled` with two roots) → `ok,EmailTakenError` on SQLite, PostgreSQL, MySQL and MariaDB. Task test: with `findAccount` stubbed to null, the unique violation becomes `EmailTakenError` |
+| 11 | The notice goes to the account's old address, masked, saying a root did it; the confirmation goes to the new address | no | partly | Without a race this holds. P12: `email_changed` goes to `ivan@oldco.com` and says "A root changed the email … to i***@newco.com"; subject, text and html never contain `ivan.secret`. `email_change_confirmed` goes to the new address. Unmasking fails the test (mutation M9). **Under a race it fails.** P14 (PostgreSQL, MySQL, MariaDB): another connection commits `ivan@middle.com` between `loadTarget` (:510) and `lockUser` (:511). Root's change then sends `email_changed` to `ivan@oldco.com`, and the audit says `from: ivan@oldco.com`. `ivan@middle.com`, the real old address, gets nothing, and `endResetFlows` ends the codes of the stale address |
+| 12 | Without working email, the change still works and the audit says the notices couldn't be sent | no | partly | With email not set up: `notified:false`, `notices:"not_sent"`, nothing queued (task test). **The spec's "its last test failed" case is missed.** P10: `mail_last_status` set to failing (`mailReadiness` → `{"sending":true,"working":false}`) gives `notified:true` and `notices:"sent"` on all four databases |
+| 13 | The audit row: actor, IP, by root, both addresses, the reason, and which notices were sent | no | partly | Actor, IP, `by`, `from`, `to`, `reason` and `notices` are present (task test; P4 has the full emoji reason). But `notices` is one flag (`told && confirmed`). P11: the new address had hit its 10-an-hour cap, so the old address was told (1 row queued) yet the audit says `"not_sent"`. The Data section asks for "which notices were sent" |
+| 14 | The account's open change and its code, 194's reset flows, and reset codes sent to the old address all end | no | confirmed | Task test: `email_changes` and `password_reset_flows` are empty after the change. P13: a reset code to the old address with no flow, and the open change's code, are both consumed after the change. Test gap: removing `endCodesFor` (kysely-email-change-repository.ts) leaves the tests green |
+| 15 | On SQLite, nothing reads outside the transaction | no | confirmed | Block list read before `transaction`. Inside it, `queueAccountMail` gets the transaction's `db`, and the rest goes through `repo`. All 8 task tests and 18 probes finish on SQLite in about 2 s with no timeout |
+| 16 | The action `adminChangeUserEmail` is wired, root only | no | confirmed | actions/user-admin.ts:150: `deps(app)` (with `accountRules`) plus the repository; the actor comes from the session. Task test: root's cookie → changed |
+
+**Overall:** not met: the permission, reason, address, SCIM and taken checks hold on all four databases. But a concurrent change can send the notice to an address the account no longer has (11). The audit says "sent" while email is failing (12), and it records one flag rather than which notices went (13).
+
+### Bugs found
+
+1. **The old address is read before the row is locked** (correctness and security: the notice goes to the wrong address). user-admin.ts:510–514 takes `previous` from `loadTarget` (read at :510, before `repo.lockUser` at :511). The person's own confirm (task 3) and SCIM's email update lock the user row but not the roots, so they can commit in between. Input: P14 (PostgreSQL, MySQL, MariaDB) commits `ivan@middle.com` just before `lockUser` → the notice goes to `ivan@oldco.com`, the audit says `from: ivan@oldco.com`, and `ivan@middle.com` is never told. Fix: after `lockUser`, re-read the address in the transaction (`repo.currentEmail(userId)`, as `confirmEmailChange` does at email-change.ts:315–316) and use it for `previous`, the same-email check, the notice and `endResetFlows`. Erasure between the two reads (P15) writes a real address onto an erased row in the probe, but in practice `eraseUser` takes `lockRoots`, which serialises it with this action, so that is not a live bug.
+2. **"Without working email" ignores a failed last test.** P10: when the setup is saved but its last test failed, the audit row says `notices:"sent"`. The spec (Scope, "Without working email": "189 not set up, or its last test failed … the audit row says the notices couldn't be sent") and task 3's `mailWorking` (`mail.sending && mail.working`) both count this as not working. Read `mailReadiness` before the transaction, as the block list is.
+3. **The audit loses which notice went.** P11: the old address is told, the confirmation is capped, and the audit says `"not_sent"`. Record each notice (for example `notices: { old: "sent", new: "not_sent" }`). The notice to the old address is the one that matters for a takeover.
+
+### Notes for the implementer
+
+- Test gaps. A mutation survives the task's tests in each case:
+  - removing `lockAndRecheckActor` (a demoted or disabled root);
+  - counting the reason in bytes;
+  - removing `endCodesFor`.
+
+  Probes P1, P2, P4 and P13 cover them and can move into the test file.
+- Small items:
+  - A missing reason throws `TypeError`, not `EmailChangeReasonError`. Server actions take any payload, so use `typeof input.reason === "string"`.
+  - A zero-width-only reason is accepted.
+  - A damaged block list says "newco.com is on the block list."
+- Spec ambiguity, not counted against the task: Scope says root's change refuses only SCIM-managed accounts, but acceptance criterion 4 says "SCIM-managed and company-provider accounts are refused … on Account and on root's page". The code refuses only SCIM (user-admin.ts:513). The owner may want the criterion reworded.
+- Observation: the change writes `setEmail(…, verified=false)`, which leaves `email_verified` as it was, so an unproven address keeps an earlier `true`. The spec doesn't say what it should be.
+- Could be a check: none of these is a lint or `docs:check` item. 2 and 3 would be caught by a db test with a failing `mail_last_status`, and by one with the cap reached on one address.
+
+### Probes
+
+`/private/tmp/claude-501/s/179614107834/scratchpad/197-t4-adv/witness-t4-probe.db.test.ts` (P1–P18). It imports relative paths, so copy it into a scratch copy at `apps/web/src/server/domains/identity/actions/` and run, from that copy's `apps/web`:
+
+`TEST_DATABASE_URL=<url from scripts/test-db.mjs, or unset for SQLite> node <repo>/node_modules/vitest/vitest.mjs run --project db src/server/domains/identity/actions/witness-t4-probe.db.test.ts --silent=false`
+
+A fixed run shows:
+- P14 on the servers: the notice to `ivan@middle.com` and `"from":"ivan@middle.com"`.
+- P10: `audit not_sent`.
+- P11: per-notice metadata with the old notice marked sent.

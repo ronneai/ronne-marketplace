@@ -360,7 +360,9 @@ export const confirmEmailChange = async (
             by: "self",
             from: old,
             to: change.newEmail,
-            notices: notified && confirmed ? "sent" : "not_sent",
+            // Each address on its own: the old one's notice is the one a takeover is found by.
+            oldNotice: settings.mailWorking && notified ? "sent" : "not_sent",
+            newNotice: settings.mailWorking && confirmed ? "sent" : "not_sent",
             otherSessionsEnded: sessionsEnded,
           },
           ipAddress: context.ip,
