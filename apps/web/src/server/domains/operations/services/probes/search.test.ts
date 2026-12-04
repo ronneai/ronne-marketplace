@@ -5,7 +5,7 @@ import type { Resolver } from "../../../../net/endpoint";
 import { buildProbeConfig } from "../readers/probe-config";
 import type { HealthRequest } from "./health-request";
 import { type ProbeConfig, SLOW_MS, stateOf } from "./probe";
-import { searchEngine } from "./search";
+import { searchEngine, targetOf } from "./search";
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void;
 
@@ -86,6 +86,27 @@ describe("the search engine on the System page (205)", () => {
     );
     for (const base of [new URL("/solr", url), new URL("/solr/", url)])
       expect(stateOf(await run({ engine: "solr", url: base, allowedHosts: LOCAL }))).toBe("up");
+    // An empty `?` or `#` in the address (witness, task 5): refused before any request, and the
+    // path is built from the origin and path alone, so it would be under the base anyway.
+    const asked: URL[] = [];
+    const request: HealthRequest = async (target) => {
+      asked.push(target);
+      return { ok: true, status: 200, body: SOLR, latencyMs: 1 };
+    };
+    for (const text of ["https://search.example.com/solr?", "https://search.example.com/solr#"]) {
+      const outcome = await probeOf(
+        { engine: "solr", url: new URL(text), allowedHosts: new Set(["search.example.com"]) },
+        { request },
+      ).run(signal());
+      expect(outcome, text).toEqual({ ok: false, code: "not_allowed" });
+      expect(targetOf("solr", new URL(text)).href).toBe(
+        "https://search.example.com/solr/admin/info/system?wt=json",
+      );
+    }
+    expect(asked).toEqual([]);
+    expect(targetOf("opensearch", new URL("https://search.example.com/es?")).href).toBe(
+      "https://search.example.com/es/",
+    );
   });
 
   it("is up when a secured cluster refuses a request without credentials", async () => {

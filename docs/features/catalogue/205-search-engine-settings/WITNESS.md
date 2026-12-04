@@ -65,3 +65,35 @@ Witnessed: 2026-12-03 22:18 EST, by a fresh agent (adversarial). Commit: 77516fb
 
 The fixes, in the commit after 77516fb4: the shown address loses any username and password (null when it isn't a URL); `checkSearchAddress` refuses `?` and `#` in the text before parsing; a test captures stdout, stderr and `console` through saves, a refusal, an open and a rotation; SPEC says 136's `info` with the setting's key as associated data; the audit's index part tells the default apart by its own value. A security finding: a fresh adversarial pass re-checks them.
 
+## Task 5 — The search engine on the System page
+
+Witnessed: 2026-12-03 22:25 EST, by a fresh agent (adversarial). Commit: f7dba346. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The probe sends no credentials, stored, from the environment or in the address | no | confirmed | `actions/system.ts` gives the probe only the engine, address and allowed hosts; probe P3 → the server saw `user-agent, accept, host, connection`; P1, `http://admin:pw@127.0.0.1:port/` with the host allowed → `not_allowed`, 0 requests; mutation adding `authorization` → the test fails |
+| 2 | `checkSearchAddress` runs again before connecting; a failing address is `not_allowed`, never connected to | no | confirmed | P7: `[::ffff:127.0.0.1]`, `[64:ff9b::a9fe:a9fe]`, `0x7f.1`, `2130706433`, a trailing-dot name resolving to 127.0.0.1 → `not_allowed`, 0 requests; mutation skipping the check → the test fails |
+| 3 | The request goes to the checked addresses only | no | confirmed | P3: a real request to `rebind.invalid` pinned to `127.0.0.1` → answered by the local server; mutation `addresses: null` → the test fails |
+| 4 | No redirect followed; a 3xx is down | no | confirmed | P6: 301 to `169.254.169.254` → `bad_status`, 1 request; removing the 3xx branch leaves the tests green (Node follows none anyway) |
+| 5 | OpenSearch and Elasticsearch asked at the root, up with the chosen engine's `version` | no | confirmed | The test saw `/`; mutation accepting any `version` → the test fails; `/es` → `/es/` |
+| 6 | Solr asked at `admin/info/system` under its base | no | partly | P2: `/solr`, `/solr/`, `/pre/fix/solr` keep the base; but `…/solr?` and `…/solr#` (which task 4's check let through) are asked at the host's root: `href` keeps the empty `?` or `#` |
+| 7 | A 401 or 403 is up | no | confirmed | The test covers both; mutation → it fails; P5: any 401, an nginx page too, as the spec says |
+| 8 | Up, slow, refused, a wrong answer; big or slow bodies can't hang it or pass | no | confirmed | `probes/` → 46 passed; P4: 70 kB of OpenSearch JSON → `unexpected_answer` (64 KiB cap); a dripping body → `timeout` at 3001 ms |
+| 9 | No body or exception message reaches the page or the log | no | confirmed | `readers/services.ts` logs kind and code; `ServicesPanel.tsx` shows the engine's name and the code's message |
+| 10 | Built-in has no row | no | confirmed | `searchOf` → null for `builtin`, no address, or one that isn't a URL; the test passes |
+| 11 | The row's name in three languages; 203's table lists it | no | confirmed | `services.name.search` in en, pt, fr with the same `select`; `src/i18n` and `admin-system` → 454 passed; 203's SPEC has the row |
+
+**Overall:** not met: credentials, the re-check, pinning, redirects, 401/403, Built-in and the translations hold; a Solr base with an empty `?` or `#` is asked outside its base (6).
+
+### Re-check after the fixes
+
+Witnessed: 2026-12-03 22:40 EST, by a probe re-run. Commit: 84005ae9, with the fix below (committed with this record). Machine: macOS 27.2.1, Node 26.13.1.
+
+The fix: `targetOf` builds the path from the origin and path alone; and since 84005ae9, `checkSearchAddress` refuses an empty `?` or `#` in the text, so such an address never reaches a request.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 6 | Solr asked at `admin/info/system` under its base | yes | confirmed | `witness205.test.ts` with the fixed `search.ts` and `search-engine-setup.ts` → 7 passed; P2: `…/solr?`, `…/solr#`, `…/solr/?` → `not_allowed`, `asked: []`; `/pre/fix/solr` → asked `/pre/fix/solr/admin/info/system?wt=json`; `search.test.ts` → `targetOf` gives `/solr/admin/info/system` for both, 46 passed |
+
+**Overall:** met.
+

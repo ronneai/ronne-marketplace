@@ -32,7 +32,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   logs; every refused address kind refused on save and before connecting; `rotate-secret`
   re-encrypts; the environment shown read-only.
 
-- [ ] **5. The search engine on the System page.** [risky]
+- [x] **5. The search engine on the System page.** [risky]
   A row in 203's Services panel for the external engine chosen (owner, 2026-12-04): one bare GET
   with no credentials, after `checkSearchAddress` again, to the checked addresses only, no redirect
   followed; OpenSearch and Elasticsearch at the address's root, Solr at `admin/info/system`; a 401
@@ -72,7 +72,7 @@ word; workspace and type filters; no words and the limit; put again, remove and 
 file words matched, only for a file match; tabs; a snippet marking them). 142's and 144's adapter
 tests moved into it from `minisearch-index.test.ts`. The fake, unused until now, was rewritten to
 meet it (it ranked in insertion order and had no typos), so it can stand in for an external engine
-in task 5. `skip` names a test an engine can't pass; its connector's spec says why. Checked by
+in task 6. `skip` names a test an engine can't pass; its connector's spec says why. Checked by
 breaking the fake four ways (typo from four letters, no tiers, every word by its start, file words
 from other fields): the first version missed three, so tests were added until each broke one.
 

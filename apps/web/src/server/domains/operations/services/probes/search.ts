@@ -25,8 +25,11 @@ const isEngine = (engine: ExternalEngine, body: unknown): boolean => {
 };
 
 /** Where the engine is asked: its root, or Solr's system info under its base (`…/solr/`). */
-const targetOf = (engine: ExternalEngine, url: URL): URL => {
-  const base = url.href.endsWith("/") ? url : new URL(`${url.href}/`);
+export const targetOf = (engine: ExternalEngine, url: URL): URL => {
+  // From the origin and path alone: `href` keeps an empty `?` or `#`, after which the path would
+  // land (witness, task 5).
+  const path = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
+  const base = new URL(path, url.origin);
   return engine === "solr" ? new URL("admin/info/system?wt=json", base) : base;
 };
 

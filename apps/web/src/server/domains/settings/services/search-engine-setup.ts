@@ -286,7 +286,7 @@ const typedCredentials = (value: SearchEngineInput, engine: SearchEngine) => {
  * `checkSearchAddress` says and stored as checked. Credentials kept while the engine or the
  * address's origin changes are removed, so they never go where they weren't typed for. Audited as
  * `settings.search` with the engine, the address's host, the index name and what happened to the
- * credentials, never the credentials or the whole address. Building and switching are 205's task 5.
+ * credentials, never the credentials or the whole address. Building and switching are 205's task 6.
  */
 export const setSearchEngine = async (
   deps: SettingsDeps,
