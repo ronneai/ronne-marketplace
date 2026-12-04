@@ -1,3 +1,4 @@
+import { loadConfig } from "../../../config";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
 import { readAccountRules } from "../../settings/services/account-rules";
 import { clientIp } from "../models/client-ip";
@@ -5,6 +6,7 @@ import { requirePermission } from "../models/permissions";
 import { argon2PasswordHasher } from "../repositories/argon2-password-hasher";
 import { type AppAuth, getAppAuth } from "../repositories/auth-instance";
 import type { UserPageQuery } from "../repositories/identity-repository";
+import { kyselyEmailChangeRepository } from "../repositories/kysely-email-change-repository";
 import { kyselyIdentityRepository } from "../repositories/kysely-identity-repository";
 import * as service from "../services/user-admin";
 import { passwordChecker } from "./password-check";
@@ -139,6 +141,26 @@ export const adminDisableImpact = async (
   app: AppAuth = getAppAuth(),
 ) => {
   return service.disableImpact(deps(app), await actor(headers, app), userId);
+};
+
+/**
+ * Root changes someone's email (197), with a reason. The emails it queues are sealed with
+ * AUTH_SECRET, so the repository is made here, only for this action.
+ */
+export const adminChangeUserEmail = async (
+  headers: Headers,
+  userId: string,
+  input: { email: string; reason: string },
+  app: AppAuth = getAppAuth(),
+) => {
+  const authSecret = loadConfig().authSecret;
+  if (!authSecret) throw new Error("AUTH_SECRET isn't set");
+  return service.changeUserEmail(
+    { ...deps(app), emailChanges: kyselyEmailChangeRepository(app.db, app.dialect, authSecret) },
+    await actor(headers, app),
+    userId,
+    input,
+  );
 };
 
 export const adminResetTwoFactor = async (
