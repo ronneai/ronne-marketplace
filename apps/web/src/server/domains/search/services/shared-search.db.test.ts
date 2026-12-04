@@ -74,6 +74,8 @@ const externalEngine = () => {
   const ctl = {
     ensured: 0,
     dropped: 0,
+    /** The instance each drop was for (207: a connector refuses another's collection). */
+    droppedFor: [] as string[],
     owner: null as string | null,
     searches: 0,
     failPut: null as SearchFailureKind | null,
@@ -92,8 +94,9 @@ const externalEngine = () => {
       ctl.owner = instanceId;
       ctl.ensured += 1;
     },
-    drop: async () => {
+    drop: async (instanceId) => {
       ctl.dropped += 1;
+      ctl.droppedFor.push(instanceId);
       inner.documents.clear();
     },
     inspect: async (instanceId) => ({
@@ -622,6 +625,8 @@ describe("the Search tab's status and actions (205)", () => {
     expect(engine.ctl.searches).toBe(0);
     await settle(deps);
     expect(engine.ctl.dropped).toBe(1);
+    // For this instance, the one the marker names (witness, 207 task 3).
+    expect(engine.ctl.droppedFor).toEqual([(await deps.source.revision()).instance]);
     expect([...engine.documents.keys()].sort()).toEqual([s.shared, s.labItem].sort());
     expect((await searchEngineStatus(deps, deps.external)).answering).toBe("opensearch");
     // Nothing to rebuild while Built-in answers.
@@ -635,6 +640,7 @@ describe("the Search tab's status and actions (205)", () => {
     const { engine, deps } = await switched();
     await dropChosenIndex(deps, deps.external);
     expect(engine.documents.size).toBe(0);
+    expect(engine.ctl.droppedFor).toEqual([(await deps.source.revision()).instance]);
     chosen = { engine: "builtin" };
     await dropChosenIndex(deps, deps.external);
     expect(engine.ctl.dropped).toBe(1);

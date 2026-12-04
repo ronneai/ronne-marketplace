@@ -18,7 +18,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   that holds something else, new fields for a new schema version, a classic schema reported.
   *Done when:* unit tests with recorded answers cover each, and the fields are added on a real Solr.
 
-- [ ] **3. Searching, updating, snippets and errors.** [risky]
+- [x] **3. Searching, updating, snippets and errors.** [risky]
   `edismax` with escaped words, fuzzy and prefix forms, the `terms` filter on workspaces, `/update`
   and commits, highlights to 144's snippets, the error kinds, basic credentials.
   *Done when:* the conformance suite passes against a real Solr, and tests show Solr syntax in a
@@ -29,7 +29,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   policy's table.
   *Done when:* the job passes on a branch.
 
-- [ ] **5. Documentation.** `settings#search` (connecting, the collection, versions, differences), the
+- [x] **5. Documentation.** `settings#search` (connecting, the collection, versions, differences), the
   install guide.
   *Done when:* the docs render tests pass.
 
