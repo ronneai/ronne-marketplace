@@ -13,7 +13,7 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
 # gets in, so the Trivy scan (docs/policies/dependencies.md §3) doesn't block every build meanwhile.
 # CI's build cache keeps this layer until the base digest or this line changes: move the date to
 # take in a fix while the newer digest is still in its cooldown (docs/knowledge/image-security-updates.md).
-ARG SECURITY_UPDATES=2026-12-01
+ARG SECURITY_UPDATES=2026-12-04
 RUN echo "Debian security updates as of ${SECURITY_UPDATES}" \
  && apt-get update \
  && apt-get upgrade -y --no-install-recommends \

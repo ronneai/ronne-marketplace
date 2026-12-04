@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ciScope } from "./ci-scope.js";
 
-const none = { image: false, server: false, install: false, clients: false };
-const all = { image: true, server: true, install: true, clients: true };
+const none = { image: false, server: false, install: false, clients: false, search: false };
+const all = { image: true, server: true, install: true, clients: true, search: true };
 
 describe("ciScope", () => {
   it("runs none of the slow suites for app and docs changes", () => {
@@ -96,6 +96,19 @@ describe("ciScope", () => {
       "packages/repo-tools/src/ci-scope.js",
     ])
       expect(ciScope([file]), file).toEqual(all);
+  });
+
+  it("runs the search engines for the search domain, the network code and its workflow (206)", () => {
+    for (const file of [
+      "apps/web/src/server/domains/search/repositories/opensearch-index.ts",
+      "apps/web/src/server/domains/search/services/shared-search.ts",
+      "apps/web/src/server/net/pinned-lookup.ts",
+      ".github/workflows/search.yml",
+    ])
+      expect(ciScope([file]), file).toEqual({ ...none, search: true });
+    expect(ciScope(["apps/web/src/features/admin-settings/search/SearchTab.tsx"]).search).toBe(
+      false,
+    );
   });
 
   it("runs everything when it can't tell (an empty list)", () => {

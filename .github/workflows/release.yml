@@ -373,6 +373,13 @@ jobs:
     secrets:
       DOCKERHUB_READ_TOKEN: ${{ secrets.DOCKERHUB_READ_TOKEN }}
 
+  # The search connectors against real engines (206).
+  search:
+    needs: release
+    uses: ./.github/workflows/search.yml
+    secrets:
+      DOCKERHUB_READ_TOKEN: ${{ secrets.DOCKERHUB_READ_TOKEN }}
+
   # The end-to-end tests (112).
   e2e:
     needs: release

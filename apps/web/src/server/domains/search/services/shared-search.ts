@@ -293,6 +293,10 @@ const syncShared = async (
       }),
     );
     await check();
+    // Still Ronne's index (witness, 206 task 3): one deleted during the build, which the engine may
+    // create again on the next write with its own mapping and no marker, is never recorded.
+    if ((await index.inspect(current.instance)).index !== "ours")
+      throw new SearchEngineFailure("foreign_index");
     const recorded = await repo.recordIndexed(holder, at(), {
       engine: chosen.engine,
       indexName: chosen.key,

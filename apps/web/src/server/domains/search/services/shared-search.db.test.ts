@@ -317,6 +317,24 @@ describe("switching to an external engine (205)", () => {
     expect(engine.documents.size).toBe(0);
   });
 
+  it("records no build whose index stopped being Ronne's during it (206, witness task 3)", async () => {
+    await seed();
+    const engine = externalEngine();
+    const deps = depsWith();
+    chosen = opensearch(engine.index);
+    // Deleted mid-build, and created again by the engine's next write, with no marker.
+    engine.ctl.onPut = () => {
+      engine.ctl.owner = "nobody";
+    };
+    await search(deps);
+    await settle(deps);
+    expect(await stateNow()).toMatchObject({
+      engine: "builtin",
+      revision: null,
+      lastErrorKind: "foreign_index",
+    });
+  });
+
   it("answers from Built-in at once when root switches back, leaving the external index", async () => {
     const { s, engine, deps } = await switched();
     chosen = { engine: "builtin" };

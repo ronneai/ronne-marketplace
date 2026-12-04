@@ -30,6 +30,9 @@ on:
       clients:
         description: '"false" when a pull request changes neither @ronneai/core, rmk nor rmk-mcp (ci-scope.js)'
         value: ${{ jobs.detect.outputs.clients }}
+      search:
+        description: '"false" when a pull request changes neither the search domain nor the network code under it (ci-scope.js)'
+        value: ${{ jobs.detect.outputs.search }}
       full:
         description: '"false" on a draft pull request: only the light checks run'
         value: ${{ jobs.detect.outputs.full }}
@@ -49,6 +52,7 @@ jobs:
       server: ${{ steps.detect.outputs.server }}
       install: ${{ steps.detect.outputs.install }}
       clients: ${{ steps.detect.outputs.clients }}
+      search: ${{ steps.detect.outputs.search }}
       full: ${{ steps.detect.outputs.full }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,6 +73,7 @@ jobs:
               echo "server=true"
               echo "install=true"
               echo "clients=true"
+              echo "search=true"
               echo "full=true"
             } >> "$GITHUB_OUTPUT"
             exit 0

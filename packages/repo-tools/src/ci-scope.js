@@ -55,6 +55,13 @@ export const SUITE_PATHS = {
     /^\.github\/workflows\/clients-windows\.yml$/,
     /^turbo\.json$/,
   ],
+  // The search connectors against real engines (206, search.yml): the search domain, and the
+  // network code its requests go through.
+  search: [
+    /^apps\/web\/src\/server\/domains\/search\//,
+    /^apps\/web\/src\/server\/net\//,
+    /^\.github\/workflows\/search\.yml$/,
+  ],
   // install.sh (081).
   install: [
     /^scripts\/install\//,
@@ -75,6 +82,7 @@ export const ciScope = (files) => {
     server: touches(SUITE_PATHS.server),
     install: touches(SUITE_PATHS.install),
     clients: touches(SUITE_PATHS.clients),
+    search: touches(SUITE_PATHS.search),
   };
 };
 

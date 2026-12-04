@@ -1,6 +1,12 @@
 import type { SearchCredentials } from "../../settings/models/search-engine";
 import type { ExternalSearchIndex } from "../models/external-search";
 import type { SearchEngine } from "../models/search-state";
+import { authorizationOf, engineSend } from "./engine-request";
+import {
+  OPENSEARCH_MAPPING_VERSION,
+  type OpenSearchFlavour,
+  openSearchIndex,
+} from "./opensearch-index";
 
 /** Where and how a connector reaches its engine (205): the address as checked just now. */
 export type SearchConnection = {
@@ -11,11 +17,33 @@ export type SearchConnection = {
   credentials: SearchCredentials | null;
 };
 
-export type SearchConnector = (connection: SearchConnection) => ExternalSearchIndex;
+/**
+ * A connector (205): opens the engine's index for a checked connection. `mappingVersion` is part
+ * of 205's index key, so a connector whose mapping changes gets its index built again, Built-in
+ * answering meanwhile, never one with the old mapping trusted.
+ */
+export type SearchConnector = {
+  mappingVersion: number;
+  open: (connection: SearchConnection) => ExternalSearchIndex;
+};
+
+/** OpenSearch's and Elasticsearch's (206), on their REST API at the checked addresses. */
+const openSearchConnector = (flavour: OpenSearchFlavour): SearchConnector => ({
+  mappingVersion: OPENSEARCH_MAPPING_VERSION,
+  open: ({ url, addresses, indexName, credentials }) =>
+    openSearchIndex(
+      engineSend({ url, addresses, authorization: authorizationOf(credentials) }),
+      flavour,
+      indexName,
+    ),
+});
 
 /**
- * The connectors (205): 206 adds OpenSearch's and Elasticsearch's, 207 Solr's. An engine without
+ * The connectors (205): OpenSearch's and Elasticsearch's (206); 207 adds Solr's. An engine without
  * one is chosen but never answers: its updates fail as `no_connector`, and Built-in answers.
  */
 export const SEARCH_CONNECTORS: Partial<Record<Exclude<SearchEngine, "builtin">, SearchConnector>> =
-  {};
+  {
+    opensearch: openSearchConnector("opensearch"),
+    elasticsearch: openSearchConnector("elasticsearch"),
+  };

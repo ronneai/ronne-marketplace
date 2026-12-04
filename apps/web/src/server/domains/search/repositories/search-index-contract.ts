@@ -71,10 +71,19 @@ export const searchIndexContract = (engine: string, options: ContractOptions): v
       await index.remove(["b"]);
       const one = await index.stats();
       expect(one.documents).toBe(1);
-      if (two.bytes !== null && one.bytes !== null && empty.bytes !== null) {
+      for (const { bytes } of [empty, two, one])
+        if (bytes !== null) expect(bytes).toBeGreaterThanOrEqual(0);
+      // The text this process holds moves with each write; an engine's store size (206, 207)
+      // changes only as it writes its segments, so it is only checked not to be negative.
+      if (
+        index.kind === "process" &&
+        two.bytes !== null &&
+        one.bytes !== null &&
+        empty.bytes !== null
+      ) {
         expect(two.bytes).toBeGreaterThan(empty.bytes);
-        expect(one.bytes).toBeLessThan(two.bytes + 100);
         expect(one.bytes).toBeGreaterThan(0);
+        expect(one.bytes).toBeLessThan(two.bytes + 100);
       }
     });
 
@@ -200,6 +209,15 @@ export const searchIndexContract = (engine: string, options: ContractOptions): v
       expect(await ids(index, "@ / -- !")).toEqual([]);
       expect(await ids(index, "")).toEqual([]);
       expect(await ids(index, "lint", { limit: 1 })).toHaveLength(1);
+    });
+
+    test("answers more than a thousand hits when asked, so a capped search can tell (205)", async () => {
+      const many = Array.from({ length: 1100 }, (_, i) =>
+        doc(`m${String(i).padStart(4, "0")}`, { description: "deploy" }),
+      );
+      const index = await indexOf();
+      for (let i = 0; i < many.length; i += 500) await index.put(many.slice(i, i + 500));
+      expect(await ids(index, "deploy", { limit: 1001 })).toHaveLength(1001);
     });
 
     test("replaces a document put again, removes one, and keeps their fingerprints", async () => {

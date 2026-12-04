@@ -1,0 +1,142 @@
+name: Search
+
+# The search connectors against real engines (206): the conformance suite (205) on the oldest and
+# newest supported version of each, OpenSearch from Docker Hub and Elasticsearch from Elastic's own
+# registry (docker.elastic.co, dependency exception E-17: a CI test service for this job only, never
+# shipped or linked). Pull requests run it when the search code changes (changes.yml's `search`);
+# main, nightly.yml and release.yml run it always. A draft or documentation-only pull request skips
+# it. The images are pinned by tag and digest (docs/policies/dependencies.md); the two OpenSearch
+# images are 2 Docker Hub pulls a run (docs/knowledge/docker-hub-pulls.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+  workflow_call:
+    # A called workflow gets no secrets unless its caller passes them (docs/knowledge/docker-hub-pulls.md).
+    secrets:
+      DOCKERHUB_READ_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: search-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  # The throwaway superuser of the secured engine on this runner, never a secret.
+  ELASTIC_PASSWORD: ronne-ci-only
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  test:
+    name: Search engine tests (${{ matrix.engine }})
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      HAS_DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_READ_TOKEN != '' }}
+      RUN: ${{ needs.changes.outputs.code != 'false' && needs.changes.outputs.full != 'false' && needs.changes.outputs.search != 'false' }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: opensearch 2.19
+            image: opensearchproject/opensearch:2.19.8@sha256:0171f36eee4c50f5251e858458216612c4b86bbf4cba4eb28e3b0708944266cf
+            variable: RONNE_TEST_OPENSEARCH_URL
+            hub: true
+          - engine: opensearch 3.10
+            image: opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464
+            variable: RONNE_TEST_OPENSEARCH_URL
+            hub: true
+          - engine: elasticsearch 8.19
+            image: docker.elastic.co/elasticsearch/elasticsearch:8.19.22@sha256:e98f9c3b09beb2fbb9eaf667d602df3f0e00bd3644138b8458dc17ba1a675595
+            variable: RONNE_TEST_ELASTICSEARCH_URL
+            hub: false
+          - engine: elasticsearch 9.5
+            image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7@sha256:8aa3b18f6a26880f4c2fa1ffb37a48213e201b0b6a1a47412c66b1f5d533de91
+            variable: RONNE_TEST_ELASTICSEARCH_URL
+            hub: false
+          # Security on, Ronne connecting with an API key it was given (206 task 3).
+          - engine: elasticsearch 9.5, API key
+            image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7@sha256:8aa3b18f6a26880f4c2fa1ffb37a48213e201b0b6a1a47412c66b1f5d533de91
+            variable: RONNE_TEST_ELASTICSEARCH_URL
+            hub: false
+            secured: true
+    steps:
+      - name: Nothing to check
+        if: env.RUN != 'true'
+        run: echo "This pull request changes no search code, is documentation only, or is a draft, so the engines aren't started."
+      - name: Sign in to Docker Hub (read-only)
+        if: env.RUN == 'true' && matrix.hub && env.HAS_DOCKERHUB_TOKEN == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_READ_TOKEN }}
+      # Single node, security off, on this runner only. Each image takes a variable with a dot as a
+      # setting and refuses one it doesn't know, so each gets only its own.
+      - name: Start ${{ matrix.engine }}
+        if: env.RUN == 'true'
+        env:
+          IMAGE: ${{ matrix.image }}
+          FLAVOUR: ${{ matrix.variable == 'RONNE_TEST_OPENSEARCH_URL' && 'opensearch' || 'elasticsearch' }}
+          SECURED: ${{ matrix.secured && 'true' || 'false' }}
+        run: |
+          if [ "$FLAVOUR" = opensearch ]; then
+            docker run -d --name engine -p 127.0.0.1:9200:9200 \
+              -e discovery.type=single-node \
+              -e DISABLE_SECURITY_PLUGIN=true -e DISABLE_INSTALL_DEMO_CONFIG=true \
+              -e OPENSEARCH_JAVA_OPTS="-Xms512m -Xmx512m" "$IMAGE"
+          elif [ "$SECURED" = true ]; then
+            # Security on, plain http on this runner only: the key is what's tested.
+            docker run -d --name engine -p 127.0.0.1:9200:9200 \
+              -e discovery.type=single-node -e xpack.security.enabled=true \
+              -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD="$ELASTIC_PASSWORD" \
+              -e ES_JAVA_OPTS="-Xms512m -Xmx512m" "$IMAGE"
+          else
+            docker run -d --name engine -p 127.0.0.1:9200:9200 \
+              -e discovery.type=single-node -e xpack.security.enabled=false \
+              -e ES_JAVA_OPTS="-Xms512m -Xmx512m" "$IMAGE"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.RUN == 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: env.RUN == 'true'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: env.RUN == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: env.RUN == 'true'
+      - name: Wait for ${{ matrix.engine }}
+        if: env.RUN == 'true'
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fs -u "elastic:$ELASTIC_PASSWORD" http://127.0.0.1:9200/ > /dev/null; then echo "The engine answers."; exit 0; fi
+            sleep 2
+          done
+          echo "The engine didn't answer."; docker logs engine; exit 1
+      # An API key made by the superuser, used by Ronne as an operator's would be.
+      - name: Make an API key
+        if: env.RUN == 'true' && matrix.secured
+        run: |
+          KEY=$(curl -fs -u "elastic:$ELASTIC_PASSWORD" -H 'content-type: application/json' \
+            -X POST http://127.0.0.1:9200/_security/api_key -d '{"name":"ronne-ci"}' | jq -r .encoded)
+          echo "::add-mask::$KEY"
+          echo "RONNE_TEST_ELASTICSEARCH_API_KEY=$KEY" >> "$GITHUB_ENV"
+      - name: Search engine tests
+        if: env.RUN == 'true'
+        env:
+          VARIABLE: ${{ matrix.variable }}
+        run: env "$VARIABLE=http://127.0.0.1:9200" pnpm test:search
