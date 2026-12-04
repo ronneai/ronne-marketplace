@@ -211,6 +211,15 @@ export const searchIndexContract = (engine: string, options: ContractOptions): v
       expect(await ids(index, "lint", { limit: 1 })).toHaveLength(1);
     });
 
+    test("answers more than a thousand hits when asked, so a capped search can tell (205)", async () => {
+      const many = Array.from({ length: 1100 }, (_, i) =>
+        doc(`m${String(i).padStart(4, "0")}`, { description: "deploy" }),
+      );
+      const index = await indexOf();
+      for (let i = 0; i < many.length; i += 500) await index.put(many.slice(i, i + 500));
+      expect(await ids(index, "deploy", { limit: 1001 })).toHaveLength(1001);
+    });
+
     test("replaces a document put again, removes one, and keeps their fingerprints", async () => {
       const before = doc("a", { description: "old words" });
       const index = await indexOf(before, doc("b", { description: "other" }));

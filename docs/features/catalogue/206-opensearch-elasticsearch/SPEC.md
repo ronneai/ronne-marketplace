@@ -72,6 +72,12 @@ engine's (142, 144).
   (BM25), so equal-looking results can order differently; `bool_prefix` reads every word's start
   as well, so a word typed in full is also found as the start of a longer one (as with the
   built-in engine's last word); highlights mark the engine's matches, which may include a fuzzy one.
+  Folding goes further (witness, task 3): `asciifolding` also maps letters that aren't a base
+  letter and an accent, such as ß to ss, æ to ae, ø to o, ł to l and the ligature ﬁ to fi, so
+  "strasse" finds "Straße" and "lodz" finds "Łódź", which the built-in engine (NFD, accents taken
+  off) doesn't; and an emoji stuck to a word counts as one typo, so "rocket" finds "🚀rocket".
+  Matching the built-in engine exactly would need the ICU plugin, which a cluster may not have; the
+  engine finding more is the safer side, every hit being checked again in the database.
 - **A mapping that changes in a later Ronne** gets a new version in `_meta` and in 205's index key
   (`mappingVersion`, Claude, task 2): the new key is a switch, so Built-in answers while `ensure`
   deletes this instance's index with the older mapping and builds it again from nothing; a mapping

@@ -90,6 +90,9 @@ export const engineSend =
             ...(target.authorization ? { authorization: target.authorization } : {}),
           },
           ...(target.addresses ? { lookup: pinnedLookup(target.addresses) } : {}),
+          // A connection of its own: never a socket kept from a request checked before (witness,
+          // 206 task 3), so each goes to the addresses checked for it.
+          agent: false,
         },
         (response) => {
           const status = response.statusCode ?? 0;

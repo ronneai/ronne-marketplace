@@ -39,8 +39,13 @@ const FIELDS: readonly { field: string; boost: number; match: MatchField }[] = [
   { field: "contents", boost: 0.5, match: "contents" },
 ];
 
-/** At most this many hits are read: ranked here by the best field matched, then the score. */
-const MAX_HITS = 1000;
+/**
+ * At least this many hits are read, ranked here by the best field matched, then the score; more
+ * when the caller asks for more (205 asks one over `SEARCH_LIMIT`, to know a search was capped:
+ * witness, task 3), up to the engines' default window.
+ */
+const MIN_HITS = 1000;
+const MAX_HITS = 10_000;
 /** A batch's writes may take longer than a read. */
 const WRITE_TIMEOUT_MS = 60_000;
 /**
@@ -158,10 +163,11 @@ const wordClause = (word: string, last: boolean) => ({
 });
 
 /** The query (206): every word in some field, the last also by its start, in the workspaces given. */
-export const searchBody = ({ text: words, workspaceIds, types }: SearchQuery) => {
+export const searchBody = (query: SearchQuery) => {
+  const { text: words, workspaceIds, types } = query;
   const list = words.split(WORD_SEPARATOR).filter((word) => word !== "");
   return {
-    size: MAX_HITS,
+    size: Math.min(Math.max(query.limit, MIN_HITS), MAX_HITS),
     track_total_hits: false,
     _source: ["name"],
     query: {
@@ -246,11 +252,17 @@ const expectOk = (answer: { status: number; body: unknown }) => {
   return answer.body;
 };
 
-/** A `_bulk` answer with an item that failed: refused, never half taken silently. */
+/**
+ * A `_bulk` answer with an item that failed: refused, never half taken silently. Only a delete's
+ * 404 is no failure (the item was gone already); an index's 404 is a missing index (witness, task 3).
+ */
 const bulkFailed = (body: unknown): boolean =>
   (body as { errors?: unknown } | null)?.errors === true &&
   ((body as { items?: Record<string, { status?: number }>[] }).items ?? []).some((item) =>
-    Object.values(item).some((action) => (action.status ?? 500) >= 300 && action.status !== 404),
+    Object.entries(item).some(
+      ([kind, action]) =>
+        (action.status ?? 500) >= 300 && !(kind === "delete" && action.status === 404),
+    ),
   );
 
 export const openSearchIndex = (
@@ -291,8 +303,28 @@ export const openSearchIndex = (
     if (answer.status !== 404) expectOk(answer);
   };
 
+  /** The instance `ensure` made or found the index for: writes check it's still that one. */
+  let owner: string | null = null;
+
+  /**
+   * Before each write (witness, task 3): the index must still be Ronne's, with this mapping. One
+   * deleted meanwhile would be created again by the engine's next write, with its own mapping, no
+   * marker and the files' text in its source, and then answer searches.
+   */
+  const stillOurs = async () => {
+    const found = await marker();
+    if (found === null) throw new SearchEngineFailure("failed");
+    if (
+      found.mapping !== OPENSEARCH_MAPPING_VERSION ||
+      (owner !== null && found.instance !== owner) ||
+      typeof found.instance !== "string"
+    )
+      throw new SearchEngineFailure("foreign_index");
+  };
+
   const bulk = async (lines: unknown[]) => {
     if (lines.length === 0) return;
+    await stillOurs();
     // Searchable when it returns (205's contract): the next search finds the change.
     const body = expectOk(
       await send({
@@ -315,16 +347,25 @@ export const openSearchIndex = (
       for (let attempt = 0; attempt < 2; attempt++) {
         const found = await marker();
         if (found === null) {
-          if (await create(instanceId)) return;
+          if (await create(instanceId)) {
+            owner = instanceId;
+            return;
+          }
           continue;
         }
         if (found.instance !== instanceId) throw new SearchEngineFailure("foreign_index");
-        if (found.mapping === OPENSEARCH_MAPPING_VERSION) return;
+        if (found.mapping === OPENSEARCH_MAPPING_VERSION) {
+          owner = instanceId;
+          return;
+        }
         // An older mapping of this instance's: 205's key changed with the version, so Built-in
         // answers while it's built again here, from nothing.
         if (typeof found.mapping === "number" && found.mapping < OPENSEARCH_MAPPING_VERSION) {
           await drop();
-          if (await create(instanceId)) return;
+          if (await create(instanceId)) {
+            owner = instanceId;
+            return;
+          }
           continue;
         }
         // A newer Ronne's mapping: not this version's to write.

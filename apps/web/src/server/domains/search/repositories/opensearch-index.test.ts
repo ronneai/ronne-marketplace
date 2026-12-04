@@ -249,6 +249,7 @@ describe("failures by kind, never a body (206)", () => {
 
   it("refuses a bulk write with an item that failed, and takes a missing delete as done", async () => {
     const failed = engine([
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
         "POST /ronne-x/_bulk?refresh=wait_for",
         { status: 200, body: { errors: true, items: [{ index: { status: 400 } }] } },
@@ -258,24 +259,61 @@ describe("failures by kind, never a body (206)", () => {
       await failure(openSearchIndex(failed.send, "opensearch", "ronne-x").put([doc("a")])),
     ).toBe("failed");
     const missing = engine([
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       [
         "POST /ronne-x/_bulk?refresh=wait_for",
         { status: 200, body: { errors: true, items: [{ delete: { status: 404 } }] } },
       ],
     ]);
     await openSearchIndex(missing.send, "opensearch", "ronne-x").remove(["gone"]);
+    // A 404 on a write is a missing index, never a success (witness, task 3).
+    const gone = engine([
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
+      [
+        "POST /ronne-x/_bulk?refresh=wait_for",
+        { status: 200, body: { errors: true, items: [{ index: { status: 404 } }] } },
+      ],
+    ]);
+    expect(await failure(openSearchIndex(gone.send, "opensearch", "ronne-x").put([doc("a")]))).toBe(
+      "failed",
+    );
   });
 });
 
 describe("writing and reading (206)", () => {
+  it.each([
+    ["a missing index (deleted, and created again by the write)", NOT_FOUND, "failed"],
+    ["another Ronne's", mappingWith("inst-2"), "foreign_index"],
+    [
+      "an index with no marker",
+      { status: 200, body: { "ronne-x": { mappings: {} } } },
+      "foreign_index",
+    ],
+    ["an older mapping", mappingWith("inst-1", 0), "foreign_index"],
+  ])("writes nothing into %s (witness, task 3)", async (_, answer, kind) => {
+    let created = false;
+    const e = engine([
+      ["GET /", { status: 200, body: ROOT.opensearch("3.10.1") }],
+      ["GET /ronne-x/_mapping", () => (created ? answer : mappingWith("inst-1"))],
+      ["POST /ronne-x/_bulk?refresh=wait_for", { status: 200, body: { errors: false, items: [] } }],
+    ]);
+    const index = openSearchIndex(e.send, "opensearch", "ronne-x");
+    await index.ensure("inst-1");
+    created = true;
+    expect(await failure(index.put([doc("a")]))).toBe(kind);
+    expect(await failure(index.remove(["a"]))).toBe(kind);
+    expect(e.paths().filter((path) => path.includes("_bulk"))).toEqual([]);
+  });
+
   it("writes each document by its id, its files' text kept out of the source", async () => {
     const e = engine([
+      ["GET /ronne-x/_mapping", mappingWith("inst-1")],
       ["POST /ronne-x/_bulk?refresh=wait_for", { status: 200, body: { errors: false, items: [] } }],
     ]);
     await openSearchIndex(e.send, "opensearch", "ronne-x").put([
       doc("a", { contents: "kubectl", workspaceId: "w9" }),
     ]);
-    const [action, body] = e.sent[0]?.ndjson ?? ([] as unknown[]);
+    const [action, body] = e.sent.find((r) => r.ndjson)?.ndjson ?? ([] as unknown[]);
     expect(action).toEqual({ index: { _id: "a" } });
     expect(body).toMatchObject({ id: "a", workspace: "w9", type: "skill", contents: "kubectl" });
   });
