@@ -62,16 +62,17 @@ engine's (142, 144).
 
 **Out** (and where it goes instead):
 - **AWS SigV4, Elastic Cloud's own sign-in flows, client certificates:** 205's Out.
-- **Index aliases, shards and replicas tuning:** the cluster's defaults; the operator can change
-  them on the index Ronne created.
+- **Index aliases, shards and replicas tuning:** the cluster's defaults (an index template the
+  operator sets applies when Ronne creates the index); replicas can change afterwards, shards
+  can't.
 - **Elasticsearch's and OpenSearch's semantic and vector search:** later, as 142.
 
 ## Behaviour
 
 - **Differences from the built-in engine,** for the Documentation: scores are the engine's own
-  (BM25), so equal-looking results can order differently; `bool_prefix` reads every word's start
-  as well, so a word typed in full is also found as the start of a longer one (as with the
-  built-in engine's last word); highlights mark the engine's matches, which may include a fuzzy one.
+  (BM25), so equal-looking results can order differently; the last word is also read as a start,
+  as the built-in engine does, so matching is the same there; highlights mark the engine's
+  matches, which may include a fuzzy one.
   Folding goes further (witness, task 3): `asciifolding` also maps letters that aren't a base
   letter and an accent, such as ß to ss, æ to ae, ø to o, ł to l and the ligature ﬁ to fi, so
   "strasse" finds "Straße" and "lodz" finds "Łódź", which the built-in engine (NFD, accents taken
@@ -88,8 +89,9 @@ engine's (142, 144).
 
 ## Edge cases
 
-- **Elasticsearch 8+'s compatibility headers:** the adapter sends plain JSON and reads both
-  engines' answers; a cluster that requires `compatible-with` headers is answered by sending them.
+- **Elasticsearch 8+'s compatibility headers:** the adapter sends plain `application/json`, which
+  Elasticsearch 8 and 9 and OpenSearch take, and reads both engines' answers; it never sends
+  `compatible-with` headers, which none of the supported versions needs.
 - **A security plugin off (a local cluster over `http://` the operator allowed):** works without
   credentials; the tab says none are set.
 - **Very large `contents`:** 144's cap applies before sending; the mapping doesn't store the
