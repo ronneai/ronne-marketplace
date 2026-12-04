@@ -10,7 +10,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 ## Tasks
 
-- [ ] **1. Versions and decision.** Check the vendors' current OpenSearch and Elasticsearch
+- [x] **1. Versions and decision.** Check the vendors' current OpenSearch and Elasticsearch
   releases and record the supported majors in SPEC.md (Elasticsearch in CI is decided: E-17).
   *Done when:* SPEC.md lists the versions.
 

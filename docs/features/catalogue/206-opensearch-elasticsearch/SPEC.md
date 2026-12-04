@@ -14,9 +14,19 @@ engine's (142, 144).
 - **One adapter, two flavours** behind 142's port, talking to the engines' REST API with `fetch`
   (no client library, so no new dependency): the flavour is the engine chosen in 205, checked
   against what the cluster reports (`GET /`).
-- **Versions:** the current major and the one before it of each (OpenSearch 2 and 3, Elasticsearch
-  8 and 9 when this was written); task 1 checks the vendors' current releases and the spec records
-  the list before the adapter lands.
+- **Versions** (task 1, checked 2026-12-04): the current major and the one before it of each.
+  | Engine | Supported | Latest seen | Why the older one |
+  |---|---|---|---|
+  | OpenSearch | 3.x, and 2.19 | 3.10.1 (2026-11-24) | 2.x is maintained until 4.0 ships; 2.19 is its last minor, the one hosted services keep (AWS to 2027-11 standard) |
+  | Elasticsearch | 9.x, and 8.19 | 9.5.7 (2026-11) | 8.19 is 8's last minor, maintained until 2027-01-15, supported to 2027-07-15; the upgrade path to 9 goes through it |
+
+  Test connection reads the version from `GET /` (`version.number`, and `version.distribution`
+  `opensearch` for OpenSearch), and so does every build before it writes: any 3.x or 2.19+ for
+  OpenSearch, any 9.x or 8.19+ for Elasticsearch, is supported; anything else (an older minor, an
+  unknown major, the other flavour than the one chosen) stops the build as `unsupported_version`,
+  Built-in answering, and Test connection says so. CI runs the oldest and newest of each (OpenSearch
+  2.19 and 3.10, Elasticsearch 8.19 and 9.5), pinned in task 4. A new major gets a row here, and the
+  oldest one leaves when its vendor stops maintaining it.
 - **The index, created by Ronne** when 205 saves: one index named as 205 says, its settings marking
   it Ronne's (`_meta`: the instance id and the mapping's version), and a mapping that matches the
   built-in engine:
