@@ -79,19 +79,23 @@ export type SearchEngineSetup = {
 const trimmed = (value: string | undefined): string => value?.trim() ?? "";
 
 /**
- * An address as the tab may show it (witness, task 4): only an `http://` or `https://` one with no
- * query or fragment, and without a username or password. Only the environment's could hold any of
+ * An address as the tab may show it (witness, task 4): only a plain `http://` or `https://` one,
+ * with no query, fragment, username or password. Only the environment's could hold any of
  * these (root's are refused on save), and each is refused before connecting anyway; anything else
- * is shown as nothing, since its text could hold a secret (`admin:pw@host` parses as a scheme).
+ * is shown as nothing, since its text could hold a secret (`admin:pw@host` parses as a scheme, and
+ * `https://user:/pw@host` keeps the password in its path).
  */
 export const shownAddress = (url: string | null): string | null => {
-  if (!url || /[?#]/.test(url)) return null;
+  // On the text, before parsing: a password holding `/` or `\` isn't parsed as one but as the path
+  // (`https://elastic:/pw@host`), so any `@` or `\` shows nothing (witness, task 4).
+  if (!url || /[?#@\\]/.test(url)) return null;
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-    parsed.username = "";
-    parsed.password = "";
-    return parsed.href;
+    if (parsed.username !== "" || parsed.password !== "") return null;
+    // Plain characters only (letters, digits, `.`, `_`, `~`, `-`, `:`, `/`, IPv6's brackets): what
+    // an engine's address needs. Anything else (`;key=`, `%3F…`, an encoded control) shows nothing.
+    return /^[A-Za-z0-9._~:/[\]-]+$/.test(parsed.href) ? parsed.href : null;
   } catch {
     return null;
   }
@@ -123,7 +127,9 @@ export const searchEngineSetup = (input: {
   const url = envUrl || stored.url || null;
   const urlFrom: SearchSource = envUrl ? "environment" : stored.url ? "settings" : "default";
 
-  const envIndex = trimmed(config?.index);
+  // An invalid name is ignored as an invalid engine is: connectors put it in request paths.
+  const envIndexText = trimmed(config?.index);
+  const envIndex = INDEX_NAME.test(envIndexText) ? envIndexText : "";
   const indexName = envIndex || stored.index || defaultIndexName(input.instanceId);
   const indexFrom: SearchSource = envIndex ? "environment" : stored.index ? "settings" : "default";
 
@@ -163,6 +169,7 @@ export const searchEngineSetup = (input: {
       urlFrom,
       indexName,
       indexFrom,
+      invalidEnvironmentIndex: envIndexText !== "" && envIndex === "",
       credentials: shownCredentials,
       credentialsFrom: credentialsFromEnv
         ? "environment"

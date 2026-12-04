@@ -415,7 +415,8 @@ describe("the environment's search settings (205)", () => {
       engine: "opensearch",
       url: "https://admin:ENVPW@search.example.com:9200",
     });
-    expect(setup.shown.url).toBe("https://search.example.com:9200/");
+    // Nothing of it is shown: an address with a username or password isn't one to show.
+    expect(setup.shown.url).toBeNull();
     expect(JSON.stringify(searchEngineSettings({ user: root, ip: null }, setup))).not.toMatch(
       /ENVPW|admin/,
     );
@@ -433,7 +434,21 @@ describe("the environment's search settings (205)", () => {
       "https://search.example.com/#ENVPW",
       "https://search.example.com/?",
       "ftp://search.example.com/",
+      // A password with `/` or `\` is parsed as the path, not as a password.
+      "https://elastic:/ENVPW@search.example.com",
+      "https://elastic:12345/ENVPW@search.example.com",
+      "https://adm/ENVPW:x@search.example.com",
+      "https://elastic:65535\\ENVPW@search.example.com",
+      // Not credentials, but text no address needs: nothing shown either.
+      "https://search.example.com/%3Fapi_key=ENVPW",
+      "https://search.example.com/x;api_key=ENVPW",
+      "https://search.example.com;api_key=ENVPW/",
     ])
+      expect((await setupNow({ engine: "opensearch", url })).shown.url, url).toBeNull();
+    // A plain address, a path and a port included, is shown as stored.
+    for (const url of ["https://search.example.com:9200/solr/", "http://[::1]:8983/solr"])
+      expect((await setupNow({ engine: "solr", url })).shown.url, url).toBe(new URL(url).href);
+    for (const url of [] as string[])
       expect((await setupNow({ engine: "opensearch", url })).shown.url, url).toBeNull();
   });
 
@@ -472,6 +487,28 @@ describe("the environment's search settings (205)", () => {
     expect(setup.shown).toMatchObject({
       engineFrom: "environment",
       invalidEnvironmentEngine: true,
+    });
+  });
+
+  it("ignores an index name from the environment no engine accepts, and says so", async () => {
+    for (const index of ["idx:ENVPW", "../_all", "a?b", "Ronne", "-x"]) {
+      const setup = await setupNow({
+        engine: "opensearch",
+        url: "https://search.example.com",
+        index,
+      });
+      expect(setup.indexName, index).toMatch(/^ronne-/);
+      expect(setup.shown, index).toMatchObject({
+        indexFrom: "default",
+        invalidEnvironmentIndex: true,
+      });
+      expect(JSON.stringify(setup.shown), index).not.toContain(index);
+    }
+    const valid = await setupNow({ engine: "opensearch", index: "team-search" });
+    expect(valid.shown).toMatchObject({
+      indexName: "team-search",
+      indexFrom: "environment",
+      invalidEnvironmentIndex: false,
     });
   });
 });

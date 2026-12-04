@@ -91,6 +91,29 @@ Witnessed: 2026-12-03 22:27 EST, by a fresh agent (adversarial). Commit: 84005ae
 
 The fixes, in the commit after 84005ae9: the tab shows only an `http://` or `https://` address with no `?` or `#` and no username or password, nothing otherwise; `checkSearchAddress` holds the normalised address to 2,048 characters too, so it is refused on save; a path-only change is audited with `pathChanged` and reads "the address's path". A security finding again: another fresh adversarial pass.
 
+### Third pass after the fixes
+
+Witnessed: 2026-12-03 22:35 EST, by a fresh agent (adversarial). Commit: 25cee6c3. Machine: macOS 27.2.1, Node 26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Stored credentials never reach the page, the answer, the audit or the rows; refusals don't echo them | no | confirmed | P2: 10 hostile saves (a NUL in a key, a key for Solr, a password in the URL, a key in a query, `a:SECRET` as username, U+2028, a bad index with a key, an unknown engine with a key) → no leak in answers, errors, audit, rows or what's shown |
+| 2 | Nothing the tab gets from the environment leaks a secret (the address in every spelling, the index, the engine) | no | not met | P1: `https://elastic:/ENVPW@search.example.com` → shown `https://elastic/ENVPW@search.example.com`; `https://elastic:12345/ENVPW@…`, `https://adm/ENVPW:x@…`, `https://elastic:65535\ENVPW@…` too: the URL parser ends the authority at an unencoded `/` or `\`, so the password becomes the path. Scheme-less, upper case, `%40`, `?`, `#` handled |
+| 3 | Credentials absent from the logs, tested | no | confirmed | The logs test spies on stdout, stderr and `console` |
+| 4 | Every refused address kind refused on save | no | confirmed | 20 refusals pass; P2 also refused `https://ⓛocalhost`, `0177.0.0.1`, `search.example.com:443@10.0.0.1`, `[::ffff:a00:1]`, `①⓪.0.0.1`, `https:\\10.0.0.1`, full-width `＃` and `？`, `\u0085` and CRLF before `?` |
+| 5 | Refused again before connecting, only the checked addresses returned | no | confirmed | The tests pass; P2: the same verdict on save and on check for 17 inputs |
+| 6 | Query, fragment and the 2,048 limit hold on the normalised address | no | confirmed | Mutations dropping either → a test fails |
+| 7 | The operator's hosts pass, others don't, a dropped host is refused before connecting | no | confirmed | The tests pass |
+| 8 | The environment wins part by part, shown read-only | no | confirmed | P1: every `*From` `environment`, credentials `basic`, no username |
+| 9 | Root's only | no | confirmed | P2: a moderator and no user → `ForbiddenError` |
+| 10 | `rotate-secret` re-encrypts | no | confirmed | Mutation skipping the key → the test fails |
+| 11 | The audit keeps engine, host:port, index, `credentialsChange`, `pathChanged`, never credentials or the path, in three languages | no | confirmed | P2's rows; mutation dropping `pathChanged` → the test fails |
+| 12 | SQLite, PostgreSQL, MySQL, MariaDB | no | confirmed | 22 passed on each server; 783 on SQLite |
+
+**Overall:** not met: a `RONNE_SEARCH_URL` whose password holds an unencoded `/` or `\` still shows part of it (2, security). Remarks, not findings: a path or `;` text (`/%3Fapi_key=…`, `/x;api_key=…`) is shown; `:0` can be saved.
+
+The fixes, in the commit after 25cee6c3: the tab shows an address only when its text has no `?`, `#`, `@` or `\`, it parses as `http://` or `https://` with no username or password, and its normalised form has plain characters only (letters, digits, `._~-:/` and IPv6's brackets), so the remarks' addresses show nothing too; and, found while re-running P1, an invalid `RONNE_SEARCH_INDEX` (`idx:ENVPW`, `../_all`) was shown and would have been used: it is ignored, as an invalid engine is, with `invalidEnvironmentIndex` for the tab. P1 re-run on the fix: 21 lines, no `LEAK`.
+
 ## Task 5 — The search engine on the System page
 
 Witnessed: 2026-12-03 22:25 EST, by a fresh agent (adversarial). Commit: f7dba346. Machine: macOS 27.2.1, Node 26.13.1.

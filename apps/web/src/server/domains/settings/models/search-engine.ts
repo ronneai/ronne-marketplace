@@ -107,4 +107,6 @@ export type SearchEngineShown = {
   credentialsFrom: SearchSource;
   /** RONNE_SEARCH_ENGINE names no engine: the built-in one answers, and the tab says why. */
   invalidEnvironmentEngine: boolean;
+  /** RONNE_SEARCH_INDEX isn't a valid index name: ignored, and the tab says why. */
+  invalidEnvironmentIndex: boolean;
 };
