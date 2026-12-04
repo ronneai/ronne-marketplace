@@ -10,11 +10,11 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 ## Tasks
 
-- [ ] **1. Decision.** MVP.md §15's "Global search" row and §9.4's "Search" row say an external
+- [x] **1. Decision.** MVP.md §15's "Global search" row and §9.4's "Search" row say an external
   engine is optional (Decision 1); `docs/features/README.md` and M22 list 205.
   *Done when:* the docs say this, and `pnpm docs:check` and `pnpm witness:check` pass.
 
-- [ ] **2. The conformance suite.** `searchIndexContract(adapter)` in `server/domains/search/`,
+- [x] **2. The conformance suite.** `searchIndexContract(adapter)` in `server/domains/search/`,
   run against 142's MiniSearch adapter and the fake.
   *Done when:* it covers ranking, prefix, typo, accents, no word forms, filters, update, remove,
   matches and snippets, and passes on both.
@@ -50,3 +50,19 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* the docs render tests pass, and the helper's link lands on a real section.
 
 ## Notes
+
+**Task 1 (2026-12-04).** Already true when 205 was specified (owner, 2026-12-02): MVP.md §9.4's
+"Search" row and §15's "Global search" row say root may use OpenSearch, Elasticsearch or Solr
+instead of the built-in engine, the default; 142's Decision 1 reads "a search server only if root
+chooses one"; the index and M22's file list 205–207. Nothing to change.
+
+**Task 2 (2026-12-04).** `searchIndexContract(engine, { create, skip })` in
+`repositories/search-index-contract.ts`: 18 tests (ranking by best field, then weight, then name;
+the last word by its start; one typo from five letters; accents and case; no word forms; every
+word; workspace and type filters; no words and the limit; put again, remove and fingerprints; the
+file words matched, only for a file match; tabs; a snippet marking them). 142's and 144's adapter
+tests moved into it from `minisearch-index.test.ts`. The fake, unused until now, was rewritten to
+meet it (it ranked in insertion order and had no typos), so it can stand in for an external engine
+in task 5. `skip` names a test an engine can't pass; its connector's spec says why. Checked by
+breaking the fake four ways (typo from four letters, no tiers, every word by its start, file words
+from other fields): the first version missed three, so tests were added until each broke one.
