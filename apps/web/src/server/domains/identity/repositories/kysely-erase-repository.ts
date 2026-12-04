@@ -1,12 +1,14 @@
-import type { Kysely } from "kysely";
+import { type Kysely, type SqlBool, sql } from "kysely";
 import { fromDbDate, toDbBoolean, toDbDate } from "../../../db/dates";
 import { exactEquals } from "../../../db/exact";
 import { decodeJson, encodeJson } from "../../../db/json";
 import { forUpdate, readCommittedTransaction } from "../../../db/locks";
 import type { Database } from "../../../db/schema";
+import { escapeLike, LIKE_ESCAPE } from "../../../db/search";
 import type { DatabaseDialect } from "../../../db/url";
 import { recordAudit } from "../../audit/actions/audit";
 import {
+  type AddressStay,
   clearAuditIpsOf,
   rewriteErasedEmail,
   rewritesAfterCommit,
@@ -266,28 +268,72 @@ export const kyselyEraseRepository = (
 
     clearAuditIps: (userId) => clearAuditIpsOf(db, userId),
 
-    async earlierEmails(userId, current) {
-      const rows = await db
-        .selectFrom("audit_log")
-        .select(["metadata", "created_at"])
-        .where("action", "=", "user.email_changed")
-        .where("target_type", "=", "user")
-        .where("target_id", "=", userId)
-        .orderBy("created_at")
-        .orderBy("id")
-        .execute();
-      const left = new Map<string, Date | string>();
-      const skip = new Set([current.toLowerCase(), erasedEmail(userId)]);
-      for (const row of rows) {
-        const from = decodeJson<Record<string, unknown>>(row.metadata)?.from;
-        if (typeof from !== "string") continue;
-        const email = from.toLowerCase();
-        if (skip.has(email)) continue;
-        // Delete first: the map keeps the order of each address's last departure.
-        left.delete(email);
-        left.set(email, row.created_at);
+    async addressStays(userId, current) {
+      const pseudonym = erasedEmail(userId);
+      const text = (value: unknown) =>
+        typeof value === "string" && value.toLowerCase() !== pseudonym ? value.toLowerCase() : null;
+      // The account's own changes, oldest first: each says when one address left and the next came.
+      const changes = (
+        await db
+          .selectFrom("audit_log")
+          .select(["metadata", "created_at"])
+          .where("action", "=", "user.email_changed")
+          .where("target_type", "=", "user")
+          .where("target_id", "=", userId)
+          .orderBy("created_at")
+          .orderBy("id")
+          .execute()
+      ).map((row) => {
+        const metadata = decodeJson<Record<string, unknown>>(row.metadata) ?? {};
+        return {
+          at: fromDbDate(row.created_at) as Date,
+          from: text(metadata.from),
+          to: text(metadata.to),
+        };
+      });
+      /**
+       * When another account last let the address go before `before`: its events up to then are
+       * that account's. A first address has no change that brought it, so this is its only bound.
+       */
+      const releasedBefore = async (email: string, before: Date | undefined) => {
+        const rows = await db
+          .selectFrom("audit_log")
+          .select(["metadata", "created_at", "target_id"])
+          .where("action", "=", "user.email_changed")
+          .where(
+            sql<SqlBool>`${sql.ref("metadata")} like ${`%${escapeLike(encodeJson(email))}%`} escape ${sql.lit(LIKE_ESCAPE)}`,
+          )
+          .execute();
+        let latest: Date | undefined;
+        for (const row of rows) {
+          if (row.target_id === userId) continue;
+          if (text(decodeJson<Record<string, unknown>>(row.metadata)?.from) !== email) continue;
+          const at = fromDbDate(row.created_at) as Date;
+          if (before && at.getTime() >= before.getTime()) continue;
+          if (!latest || at.getTime() > latest.getTime()) latest = at;
+        }
+        return latest;
+      };
+      const stays: AddressStay[] = [];
+      const add = (email: string | null, after?: Date, until?: Date) => {
+        if (email)
+          stays.push({
+            email,
+            ...(after ? { after } : {}),
+            ...(until ? { until } : {}),
+          });
+      };
+      const first = changes.length === 0 ? text(current) : (changes[0]?.from ?? null);
+      const firstUntil = changes[0]?.at;
+      if (first) add(first, await releasedBefore(first, firstUntil), firstUntil);
+      for (const [i, change] of changes.entries()) {
+        const next = changes[i + 1];
+        // The address the change brought: its `to`, or once the last rewrite reached this event,
+        // the next change's `from`; the last one is the current address, kept on the erasure.
+        const email = next ? (change.to ?? next.from) : text(current);
+        add(email, change.at, next?.at);
       }
-      return [...left].map(([email, leftAt]) => ({ email, leftAt }));
+      return stays;
     },
 
     rewriteEmail: (job, options) =>

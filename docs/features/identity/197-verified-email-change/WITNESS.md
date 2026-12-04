@@ -197,3 +197,48 @@ Witnessed: 2026-12-04 23:30 UTC, by a fresh agent (adversarial). Commit: 232463c
 
 Probes: `/private/tmp/claude-501/s/179614107834/scratchpad/197-t4-adv/witness-t4-re.db.test.ts` (18, passing on all four databases).
 
+## Task 7 — Erasure rewrites every earlier address
+
+Witnessed: 2026-12-04 18:47 EST, by a fresh agent (adversarial). Commit: 961b3c91. Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Erasing an account that changed its email twice leaves no earlier address in its `user.created`, `user.email_changed` and `auth.sign_in_failed` events, on SQLite, PostgreSQL, MySQL and MariaDB | no | confirmed | `vitest run --project db erase-user.db.test.ts -t 197` with SQLite, PG :54315, MySQL :53384, MariaDB :53311 → `2 passed` on each. Mutation: earlier-address loop replaced with `[]` → `expected … not to contain 'ana@mid.com'`, 2 failed |
+| 2 | The earlier addresses come from the account's `user.email_changed` events (`from`), for root's change and the person's own | no | confirmed | `kysely-erase-repository.ts` `earlierEmails` reads `metadata.from` of every `user.email_changed` targeting the user, whatever `by` is. `user-admin.ts:552` records `{ by: "root", from: previous, to }`, `email-change.ts:359-362` records `{ by: "self", from: old, to }`. I checked the self path by reading the code only and didn't run it |
+| 3 | An earlier address now owned by another account stays in that account's later events | no | confirmed | Shipped test: Bob's `user.created` and `auth.sign_in_failed` keep `ana@old.com` on all 4 databases. Mutation: `until` filter removed → `expected 'deleted-user-…' to be 'ana@old.com'`, 2 failed |
+| 4 | Only this account's events are rewritten: an earlier address that was **another account's before** this one had it stays in that account's earlier events (spec: "the next owner's events keep their address"; 103: the person's email becomes the pseudonym) | no | not met | Probe P1 (Bob `x@shared.com` → `bob@new.com`, then Ana `ana@a.com` → `x@shared.com` → `ana@z.com`, erase Ana) → Bob's `user.created.email`, his `user.email_changed.from` and his `auth.sign_in_failed.email` all become `deleted-user-<Ana>@ronne.invalid`, on SQLite, PG, MySQL and MariaDB. `until` gives only an upper bound, with no lower bound for when the address joined the account. P1b: the same happens with a current address that was Bob's before (the current address is rewritten with no bound, "as today"; 197 is what makes it reachable) |
+| 5 | Each earlier address is rewritten only up to the change that moved it off the account; an address that left and came back is handled; LIKE wildcards and lookalikes don't over-match | no | confirmed | P2 (`an_a@old.com` → `ana@mid.com` → `an_a@old.com` → `ana@new.com`, with another user `anxa@old.com`) → neither earlier address is left, and `anxa@old.com`'s `user.created` is kept, on SQLite and PG |
+| 6 | A rewrite stopped halfway resumes, by Retry and by the retention job (crash in the current address, in each earlier one, and between them), on the after-commit path | no | partly | P4 (8 cases: crash at current, earlier-first, between (`earlierEmails` throws), earlier-second × Retry/job, `rewriteBatch: 1`, `rewriteAfterCommit: true`) → all pass on all 4 databases, with no address left. **But** P5: another event naming the earlier address in the **same millisecond** as the leaving `user.email_changed`, with a later id. Crash right after the page that rewrote the leaving event → on Retry, `earlierEmails` no longer finds the address (its `from` is the pseudonym now), so the same-ms event keeps `ana@old.com`. Fails on all 4 databases. The code's comment "the event that moved it off the account is the last one read" isn't true when two events share a `created_at` |
+| 7 | The rewrite runs in the transaction on SQLite and PostgreSQL and after the commit on MySQL and MariaDB | no | confirmed | `erase-user.ts`: in-transaction `await rewrite(deps, repo, row)` before `finish`. Otherwise `rewrite(deps, deps.repo, erasure)` after the commit. The shipped test and P1–P4 pass through `adminEraseUser` (the dialect's default) on each server |
+| 8 | 103's progress (`eventsRewritten` on the `user_erasures` row) stays right with several addresses | no | partly | P3 (old → mid → new, one failed sign-in each, erase) → `user.erased.eventsRewritten = 8`, but only 6 distinct rows changed, on all 4 databases. A `user.email_changed` row is counted once per address it holds (current pass for `to`, earlier pass for `from`). 103's `eventsRewritten` is a count of events. No shipped test checks the count with earlier addresses |
+| 9 | The shipped tests cover the claims | no | partly | They cover rows 1, 3 and 6's single crash via Retry. They don't cover the retention job resume, the person's own change, `eventsRewritten`, or an address that was someone else's earlier (row 4) |
+
+**Overall:** not met: every earlier address is rewritten, and a later owner keeps theirs. But an earlier (or current) address that belonged to another account *before* this one had it is rewritten in that other account's events. `eventsRewritten` double-counts events. A crash can lose a same-millisecond event.
+
+### Bugs found
+
+1. **Another account's earlier events get the erased account's pseudonym** (correctness and privacy; rows 4 and 1b).
+   - Input: create Bob with `x@shared.com`, change Bob to `bob@new.com`, create Ana, change Ana to `x@shared.com`, then to `ana@z.com`, and erase Ana.
+   - Result: Bob's `user.created {email}`, `user.email_changed {from}` and `auth.sign_in_failed {email}` all read `deleted-user-<Ana>@ronne.invalid`.
+   - Cause: `kysely-audit-rewrite.ts` has `until` but no lower bound. It needs the moment the address joined the account (the `user.email_changed` whose `to` is it, or `user.created`), and it should probably cover each stay separately, because an address can leave, be someone else's, and come back. The current address has the same problem (P1b: Ana changed to `x@shared.com` and erased with it).
+2. **`eventsRewritten` counts row rewrites, not events** (row 8).
+   - Input: old → mid → new with one failed sign-in at each address, then erase.
+   - Result: `eventsRewritten: 8` for 6 events changed. Each `user.email_changed` row is counted by two passes.
+3. **A same-millisecond event can be lost on resume** (row 6; low likelihood).
+   - Input: an `auth.sign_in_failed {email: earlier}` with the same `created_at` as the leaving `user.email_changed` and a higher id; `rewriteBatch: 1`; crash once the leaving event is rewritten; Retry.
+   - Result: that event keeps the earlier address.
+   - Possible fixes: keep per-address progress on the `user_erasures` row, as the task says ("103's progress kept per address"), instead of re-deriving it from events the rewrite itself changes; or rewrite the leaving event last on purpose.
+
+### Notes
+
+- PostgreSQL's `LIKE` is case-sensitive. On PG, an untargeted event holding `Ana@Mid.com` (mixed case) isn't found (P2's extra assertion: fails on PG, passes on SQLite). This was already true of the current address under 103, and the producers I read lowercase the address (`session.ts:90` `typedEmail`), so it's theoretical. I'm mentioning it, not counting it as a finding of this task.
+- Outside the audit log: the code mail to a pending change's new address is queued with `owner: null`, so `user_id` is null (`notices.ts:125`). `deleteMail(userId)` doesn't remove it, and it stays until its expiry purge. That's the retention task's concern, noted here only.
+- Rows 4 and 8 could become tests: an "address held by someone else before" case and an `eventsRewritten` equality in `erase-user.db.test.ts` (the probes below are already written as tests).
+
+### Probes
+
+- File: `/private/tmp/claude-501/s/179614107834/scratchpad/probes/witness-197.db.test.ts`. It holds P1, P1b, P2 (with the mixed-case assertion), P3, P4 (8 cases) and P5.
+- To run it, copy it to `apps/web/src/server/domains/identity/services/`, then from `apps/web` run `TEST_DATABASE_URL=<url> node <repo>/node_modules/vitest/vitest.mjs run --project db src/server/domains/identity/services/witness-197.db.test.ts`.
+- What I saw at 961b3c91: 4 failed (P1, P1b, P3, P5) and 9 passed on each of the 4 databases, plus P2's mixed-case assertion failing on PG.
+- A fixed run should show P1, P1b, P3 and P5 passing. P2's mixed-case assertion is optional (pre-existing).
+- I removed the scratch worktree and started no processes.

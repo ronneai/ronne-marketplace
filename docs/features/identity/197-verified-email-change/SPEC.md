@@ -129,15 +129,19 @@ audit row has the reason.
   - `auth.sign_in_failed` (the web, and `rmk login`'s token exchange);
   - SSO's refusals.
 
-  After this feature an account can have had several addresses, so erasure also rewrites every
-  earlier one, taken from the account's `user.email_changed` events: both addresses there, and the
-  same address in every other event.
-  - An earlier address may belong to someone else by now. Its rewrite then stops at the moment it
-    left this account (that `user.email_changed` event's time), so the next owner's events keep
-    their address.
+  After this feature an account can have had several addresses, so erasure rewrites each of them
+  in the events of its own time on the account, read from the account's `user.email_changed`
+  events (when each address came and when it left):
+  - An event about the account itself loses every address the account had.
+  - Any other event (a failed sign-in, another account's events) loses an address only if it
+    happened while the address was this account's. Someone who had the address before or after
+    keeps it in their own events.
+  - The first address has no change that brought it: its time starts when another account last
+    let it go, if one did, else it has no start (its sign-up events are rewritten, as 103 does).
+  - The account's own `user.email_changed` events are rewritten last, so a rewrite stopped
+    halfway reads the same times again when Retry or the retention job finishes it. Each event is
+    rewritten and counted once (`eventsRewritten`).
   - The open `email_changes` row's address is deleted with the row.
-  - The rewrite keeps 103's progress on the erasure's row and resumes after a crash, one address
-    after another.
 
 ## Documentation
 

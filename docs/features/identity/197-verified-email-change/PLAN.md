@@ -56,9 +56,9 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
 
 - [ ] **7. Erasure rewrites every earlier address.** [risky]
   - `erase-user.ts` and `kysely-audit-rewrite.ts`: the addresses the account has had, read from its
-    `user.email_changed` events; each rewritten to the pseudonym, the current one everywhere (as
-    today), an earlier one only in events up to the change that moved it off the account; 103's
-    progress kept per address so a crash resumes.
+    `user.email_changed` events; each rewritten to the pseudonym in the events of its own time on
+    the account (an event about the account loses them all), the account's own changes last so a
+    crash resumes with the same times; each event counted once.
   - *Done when:* db tests on SQLite, PostgreSQL and MySQL (`pnpm test:db:postgres -- <files>`,
     `:mysql`) erase an account that changed its email twice and find no earlier address left in its
     `user.created`, `user.email_changed` and `auth.sign_in_failed` events. An earlier address now
