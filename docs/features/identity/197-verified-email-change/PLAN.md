@@ -15,7 +15,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     and notifies both; provider-owned emails are refused. `docs/features/README.md` lists 197 in M32.
   - *Done when:* both say what this spec says, and `pnpm witness:check` passes.
 
-- [ ] **2. The table.** [risky]
+- [x] **2. The table.** [risky]
   - Migration: `email_changes` (spec's Data), on all three dialects.
   - *Done when:* the migration's db test passes on SQLite, PostgreSQL and MySQL.
 
