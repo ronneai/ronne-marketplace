@@ -257,7 +257,7 @@ export const searchBody = (query: SearchQuery) => {
   };
 };
 
-type RawHit = {
+export type RawHit = {
   _id: string;
   _score: number | null;
   _source?: { name?: string };

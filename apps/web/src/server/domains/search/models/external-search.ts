@@ -13,7 +13,7 @@ export type ExternalSearchIndex = SearchIndex & {
    */
   ensure(instanceId: string): Promise<void>;
   /** Deletes the index (the Search tab's Delete the external index, 205). */
-  drop(): Promise<void>;
+  drop(instanceId: string): Promise<void>;
   /** Test connection (205): the engine's version, whether the connector supports it, whose index. */
   inspect(instanceId: string): Promise<SearchEngineInspection>;
 };
@@ -37,6 +37,8 @@ export const SEARCH_FAILURES = [
   "bad_answer",
   "unsupported_version",
   "foreign_index",
+  "no_collection",
+  "schema_not_managed",
   "not_allowed",
   "no_connector",
   "lease_lost",

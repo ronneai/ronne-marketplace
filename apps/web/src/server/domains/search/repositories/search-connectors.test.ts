@@ -56,10 +56,11 @@ const written = () => {
   return lines;
 };
 
-describe("the connectors' credentials (206)", () => {
+describe("the connectors' credentials (206, 207)", () => {
   it.each([
     ["opensearch", { kind: "basic" as const, username: "ronne", password: PASSWORD }],
     ["elasticsearch", { kind: "apiKey" as const, apiKey: API_KEY }],
+    ["solr", { kind: "basic" as const, username: "ronne", password: PASSWORD }],
   ] as const)("%s sends them to the engine and nowhere else", async (engine, credentials) => {
     const connector = SEARCH_CONNECTORS[engine];
     if (!connector) throw new Error("no connector");

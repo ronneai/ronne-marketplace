@@ -6,6 +6,8 @@ const KINDS = [
   "bad_answer",
   "unsupported_version",
   "foreign_index",
+  "no_collection",
+  "schema_not_managed",
   "not_allowed",
   "no_connector",
   "lease_lost",

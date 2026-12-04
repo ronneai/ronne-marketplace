@@ -1581,6 +1581,8 @@
         "bad_answer": "the engine's answer couldn't be read",
         "unsupported_version": "this version of the engine isn't supported",
         "foreign_index": "the index holds something else, or another Ronne's: choose another name",
+        "no_collection": "the collection doesn't exist: create it in Solr first, as the install guide shows",
+        "schema_not_managed": "the collection's schema isn't managed: make it managed, or add Ronne's fields by hand as the install guide lists them",
         "not_allowed": "the address no longer passes the address checks",
         "no_connector": "Ronne has no connector for this engine yet",
         "lease_lost": "another Ronne process took over the update",
@@ -1594,6 +1596,7 @@
         "unsupported": "{engine} {version} answered, but Ronne doesn't support this version.",
         "index": {
           "missing": "The index doesn't exist yet: Ronne creates it when it copies the catalogue.",
+          "missingSolr": "The collection has no Ronne fields yet: Ronne adds them when it copies the catalogue.",
           "ours": "The index is this instance's.",
           "foreign": "This index holds something else, or another Ronne's: choose another name."
         },
