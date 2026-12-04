@@ -24,7 +24,9 @@ three engines are released together, with M22 (owner, 2026-12-02).
   - **Rebuild the index**: builds it again from the database, with its progress;
   - **Status**: the engine answering searches now, the revision indexed, the item count, the last
     update and the last error (its kind and time, never a response body).
-- **Write-only credentials, encrypted at rest**, exactly as 136's key: AES-256-GCM under a key
+- **Write-only credentials, encrypted at rest**, exactly as 136's key, sealed with the engine and
+  the address's origin they were typed for and kept only while they open for the ones chosen
+  (Built-in keeps them, for switching back), the username write-only too: AES-256-GCM under a key
   derived from `AUTH_SECRET` with this feature's own `info` string, re-encrypted by `rotate-secret`
   (098), "No credentials" with a notice when they no longer decrypt; never sent to the browser,
   written to the audit log or logged.
@@ -33,6 +35,9 @@ three engines are released together, with M22 (owner, 2026-12-02).
   (a cluster on the same private network is the usual case, so the install guide says how);
   checked on save and before each connection, stored normalised, no redirects followed, the same
   limit on DNS rebinding written down.
+  An address set in `RONNE_SEARCH_URL` is the operator's, so its host passes as if listed (Claude,
+  2026-12-04: asking the operator to list the host they just wrote would add nothing). An address
+  root types has no query or fragment, and is at most 2,048 characters.
 - **Environment variables, which win** (136's rule): `RONNE_SEARCH_ENGINE` (`builtin`,
   `opensearch`, `elasticsearch`, `solr`), `RONNE_SEARCH_URL`, `RONNE_SEARCH_INDEX`,
   `RONNE_SEARCH_USERNAME`, `RONNE_SEARCH_PASSWORD`, `RONNE_SEARCH_API_KEY`; the tab shows them as

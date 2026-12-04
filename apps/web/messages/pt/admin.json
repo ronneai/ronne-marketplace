@@ -845,6 +845,23 @@
           "none": "nenhum código foi enviado",
           "exists": "uma conta foi criada para o endereço nesse meio-tempo",
           "unknown": "não registrado"
+        },
+        "search": {
+          "engine": "o mecanismo para {to}",
+          "host": "o endereço para {to}",
+          "index": "o índice para {to, select, default {o padrão} other {{to}}}",
+          "nothing": "nada"
+        },
+        "searchEngines": {
+          "builtin": "Integrado",
+          "opensearch": "OpenSearch",
+          "elasticsearch": "Elasticsearch",
+          "solr": "Solr"
+        },
+        "searchSecrets": {
+          "set": "credenciais definidas",
+          "replaced": "as credenciais substituídas",
+          "removed": "as credenciais removidas"
         }
       },
       "actions": {
@@ -1001,7 +1018,8 @@
           "sign_up_changed": "Alterou o cadastro de contas: {changes}",
           "account_rules_changed": "Alterou quem pode criar contas: {changes}",
           "password_reset_changed": "{state, select, on {Ativou a redefinição de senha por e-mail} off {Desativou a redefinição de senha por e-mail} other {Alterou a redefinição de senha por e-mail}}{reason, select, contact_cleared {, porque o contato da instância foi apagado} other {}}",
-          "imports_changed": "Alterou as importações: {changes}"
+          "imports_changed": "Alterou as importações: {changes}",
+          "search": "Alterou o mecanismo de pesquisa: {changes}"
         },
         "mail": {
           "test_sent": "Enviou um e-mail de teste{result, select, sent {, aceito pelo provedor} retry {, que ainda não foi ({reason})} failed {, que falhou ({reason})} other {}}"

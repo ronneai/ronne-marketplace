@@ -845,6 +845,23 @@
           "none": "no code was sent",
           "exists": "an account was made for the address meanwhile",
           "unknown": "not recorded"
+        },
+        "search": {
+          "engine": "the engine to {to}",
+          "host": "the address to {to}",
+          "index": "the index to {to, select, default {the default} other {{to}}}",
+          "nothing": "nothing"
+        },
+        "searchEngines": {
+          "builtin": "Built-in",
+          "opensearch": "OpenSearch",
+          "elasticsearch": "Elasticsearch",
+          "solr": "Solr"
+        },
+        "searchSecrets": {
+          "set": "credentials set",
+          "replaced": "the credentials replaced",
+          "removed": "the credentials removed"
         }
       },
       "actions": {
@@ -1001,7 +1018,8 @@
           "sign_up_changed": "Changed self-registration: {changes}",
           "account_rules_changed": "Changed who may create accounts: {changes}",
           "password_reset_changed": "{state, select, on {Turned on password reset by email} off {Turned off password reset by email} other {Changed password reset by email}}{reason, select, contact_cleared {, as the instance contact was cleared} other {}}",
-          "imports_changed": "Changed imports: {changes}"
+          "imports_changed": "Changed imports: {changes}",
+          "search": "Changed the search engine: {changes}"
         },
         "mail": {
           "test_sent": "Sent a test email{result, select, sent {, which the provider took} retry {, which didn't go yet ({reason})} failed {, which failed ({reason})} other {}}"

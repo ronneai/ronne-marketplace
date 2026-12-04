@@ -845,6 +845,23 @@
           "none": "aucun code n’avait été envoyé",
           "exists": "un compte a été créé pour l’adresse entre-temps",
           "unknown": "non consigné"
+        },
+        "search": {
+          "engine": "le moteur à {to}",
+          "host": "l’adresse à {to}",
+          "index": "l’index à {to, select, default {celui par défaut} other {{to}}}",
+          "nothing": "rien"
+        },
+        "searchEngines": {
+          "builtin": "Intégré",
+          "opensearch": "OpenSearch",
+          "elasticsearch": "Elasticsearch",
+          "solr": "Solr"
+        },
+        "searchSecrets": {
+          "set": "des identifiants définis",
+          "replaced": "les identifiants remplacés",
+          "removed": "les identifiants retirés"
         }
       },
       "actions": {
@@ -1001,7 +1018,8 @@
           "sign_up_changed": "A modifié l’inscription : {changes}",
           "account_rules_changed": "A modifié qui peut créer des comptes : {changes}",
           "password_reset_changed": "{state, select, on {A activé la réinitialisation du mot de passe par courriel} off {A désactivé la réinitialisation du mot de passe par courriel} other {A modifié la réinitialisation du mot de passe par courriel}}{reason, select, contact_cleared {, car le contact de l’instance a été effacé} other {}}",
-          "imports_changed": "A modifié les importations : {changes}"
+          "imports_changed": "A modifié les importations : {changes}",
+          "search": "A modifié le moteur de recherche : {changes}"
         },
         "mail": {
           "test_sent": "A envoyé un courriel d’essai{result, select, sent {, accepté par le fournisseur} retry {, pas encore parti ({reason})} failed {, qui a échoué ({reason})} other {}}"

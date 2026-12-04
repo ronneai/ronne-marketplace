@@ -595,6 +595,26 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     ].filter((part): part is string => part !== null);
     return { changes: changes.join(", ") || h.part("mail.nothing") };
   },
+  "settings.search": (m, _e, h) => {
+    // `{ setup: { from, to }, credentialsChange? }` (205): the engine, the address's host, the
+    // index name, and what happened to the credentials, never them.
+    const setup = record(m.setup);
+    const from = record(setup.from);
+    const to = record(setup.to);
+    const changes = [
+      text(from.engine) !== text(to.engine)
+        ? h.part("search.engine", { to: h.word("searchEngines", text(to.engine) || "builtin") })
+        : null,
+      text(from.host) !== text(to.host) && text(to.host)
+        ? h.part("search.host", { to: text(to.host) })
+        : null,
+      text(from.index) !== text(to.index)
+        ? h.part("search.index", { to: text(to.index) || "default" })
+        : null,
+      h.tryWord("searchSecrets", text(m.credentialsChange)) ?? null,
+    ].filter((part): part is string => part !== null);
+    return { changes: changes.join(", ") || h.part("search.nothing") };
+  },
   "mail.test_sent": (m, _e, h) => ({
     // `{ result: sent | retry | failed, reason? }` (189): never the address or the answer.
     result: ["sent", "retry", "failed"].includes(text(m.result)) ? text(m.result) : "other",
