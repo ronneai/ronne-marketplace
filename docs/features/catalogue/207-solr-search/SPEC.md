@@ -43,7 +43,18 @@ results that behave like the built-in engine's (142, 144).
   100%), a word of five letters or more with `~1`, the last word also by its start (`word*`); the
   query's words escaped, never passed as Solr syntax; `fq` with the `terms` parser on the allowed
   workspaces, and on the workspace and the types; `rows` 1,000; the highlighter on `contents` for
-  144's snippets.
+  144's snippets. (Claude, task 3:) the words are split as the built-in engine splits them and
+  folded before they're sent, so Solr's upper-case operators (`AND`, `OR`, `NOT`) never reach it;
+  every character Solr's syntax reads is escaped; `uf=-*` (no field names) and
+  `lowercaseOperators=false` are sent too, and a query never starts with `{!`. A workspace or type
+  value holding the `terms` list's comma is left out (it matches nothing), so the list can't be
+  widened; with no workspace left nothing is sent. `rows` is 1,000, more when 205 asks (one over
+  its limit), up to 10,000, as 206. The highlighter (unified, marks from Unicode's private use area)
+  runs on every field, so the hits are ranked as the built-in engine ranks them (best field matched,
+  Solr's score, then the name), and reads up to 144's largest stored text.
+  Not Ronne's to pin, as 206's plugin settings: the collection's `solrconfig.xml` (a request
+  handler's `invariants` or `appends`, update processor chains) is the operator's, with rights on
+  the collection itself, which already reach its documents.
 - **Updating:** `/update` with JSON for 205's batches (add, and delete by id), each with
   `softCommit=true` (Claude, task 2: 205's contract needs a write searchable when it returns, which
   `commitWithin` doesn't give; Solr's own hard commits keep it on disk). Delete the external index
