@@ -25,7 +25,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   query (operators, field names, wildcards, `{!...}`) is searched as words and the workspace filter
   is always sent.
 
-- [ ] **4. CI.** Solr in 206's search job, the image pinned by tag and digest in the dependency
+- [x] **4. CI.** Solr in 206's search job, the image pinned by tag and digest in the dependency
   policy's table.
   *Done when:* the job passes on a branch.
 
@@ -34,3 +34,5 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   *Done when:* the docs render tests pass.
 
 ## Notes
+
+- Task 4: the three Solr jobs (9.10, 10.1, 10.1 with basic authentication) passed on #360, run 2026-12-04.

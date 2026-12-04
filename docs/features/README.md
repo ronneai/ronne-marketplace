@@ -333,4 +333,4 @@ was planned:
 | [204](operations/204-system-history/SPEC.md) | System history and charts | operations | M34 | specified |
 | [205](catalogue/205-search-engine-settings/SPEC.md) | Search engine settings and a shared index | catalogue | M22 | done |
 | [206](catalogue/206-opensearch-elasticsearch/SPEC.md) | OpenSearch and Elasticsearch connector | catalogue | M22 | done |
-| [207](catalogue/207-solr-search/SPEC.md) | Solr connector | catalogue | M22 | specified |
+| [207](catalogue/207-solr-search/SPEC.md) | Solr connector | catalogue | M22 | done |
