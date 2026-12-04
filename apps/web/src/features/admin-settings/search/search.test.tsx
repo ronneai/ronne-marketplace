@@ -23,6 +23,7 @@ const search = vi.hoisted(() => ({
 const settings = vi.hoisted(() => ({
   searchEngineSettings: vi.fn(),
   setSearchEngine: vi.fn(),
+  checkTypedSearchAddress: vi.fn(),
 }));
 vi.mock("@/server/domains/search/actions/search", () => search);
 vi.mock("@/server/domains/settings/actions/search-engine", () => settings);
@@ -283,6 +284,23 @@ describe("the Search tab's actions (205)", () => {
       expect.any(Headers),
       expect.objectContaining({ url: "https://other.acme.example", password: "s3cret" }),
     );
+  });
+
+  it("refuses an address it would refuse before asking to copy there (witness, task 4)", async () => {
+    settings.searchEngineSettings.mockResolvedValue({ shown: SHOWN });
+    settings.checkTypedSearchAddress.mockRejectedValueOnce(new SearchUrlInternalError());
+    const refused = await saveSearchEngine(
+      {},
+      form({ engine: "opensearch", url: "https://10.0.0.1" }),
+    );
+    expect(refused.confirm).toBeUndefined();
+    expect(refused.field).toBe("url");
+    expect(refused.error).toBeTruthy();
+    expect(settings.checkTypedSearchAddress).toHaveBeenLastCalledWith(
+      expect.any(Headers),
+      "https://10.0.0.1",
+    );
+    expect(settings.setSearchEngine).not.toHaveBeenCalled();
   });
 
   it("names the field a refusal is about, in words", async () => {

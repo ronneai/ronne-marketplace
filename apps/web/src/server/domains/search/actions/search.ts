@@ -21,6 +21,7 @@ import { kyselySearchStateRepository } from "../repositories/kysely-search-state
 import { kyselySearchViewRepository } from "../repositories/kysely-search-view-repository";
 import { miniSearchIndex } from "../repositories/minisearch-index";
 import { SEARCH_CONNECTORS } from "../repositories/search-connectors";
+import { chosenEngine } from "../services/chosen-engine";
 import * as service from "../services/search";
 import {
   type ChosenEngine,
@@ -70,47 +71,16 @@ const sharedState = (db: AppAuth["db"]): SharedSearchState => {
 /** How long this process keeps the engine it read from the settings before reading them again. */
 const CHOSEN_TTL_MS = 5000;
 
-/**
- * The engine chosen, as searches use it (205). The key holds the index name and a digest of the
- * engine and the address, so another address is another index to build, never one to trust.
- */
-export const chosenOf = (setup: SearchEngineSetup): ChosenEngine => {
-  if (setup.engine === "builtin") return { engine: "builtin" };
-  const engine = setup.engine;
-  const where = createHash("sha256")
-    .update(`${engine} ${setup.url ?? ""}`)
-    .digest("base64url")
-    .slice(0, 12);
-  return {
-    engine,
-    key: `${setup.indexName}@${where}`,
-    connect: async () => {
-      const connector = SEARCH_CONNECTORS[engine];
-      if (!connector) throw new SearchEngineFailure("no_connector");
-      if (!setup.url) throw new SearchEngineFailure("not_allowed");
-      // Checked again before connecting (203's rule): DNS may have changed since root saved it.
-      const checked = await checkSearchAddress(setup.url, {
-        allowedHosts: setup.allowedHosts,
-        resolve: systemResolver(),
-      }).catch(() => {
-        throw new SearchEngineFailure("not_allowed");
-      });
-      return connector({
-        url: checked.url,
-        addresses: checked.addresses,
-        indexName: setup.indexName,
-        credentials: setup.credentials,
-      });
-    },
-  };
-};
+/** The engine chosen, with Ronne's connectors and the system's DNS. */
+export const chosenEngineOf = (setup: SearchEngineSetup): ChosenEngine =>
+  chosenEngine(setup, { connectors: SEARCH_CONNECTORS, resolve: systemResolver() });
 
 const chosenNow = (app: AppAuth): Promise<ChosenEngine> => {
   store.__ronneSearchChosen ??= new WeakMap();
   const kept = store.__ronneSearchChosen.get(app.db);
   const now = Date.now();
   if (kept && now - kept.at >= 0 && now - kept.at < CHOSEN_TTL_MS) return kept.chosen;
-  const chosen = searchEngineNow(app).then(chosenOf);
+  const chosen = searchEngineNow(app).then(chosenEngineOf);
   // A failed read isn't kept: the next search reads again.
   chosen.catch(() => store.__ronneSearchChosen?.delete(app.db));
   store.__ronneSearchChosen.set(app.db, { at: now, chosen });

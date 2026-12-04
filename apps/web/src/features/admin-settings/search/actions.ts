@@ -11,6 +11,7 @@ import {
 } from "@/server/domains/search/actions/search";
 import { SearchEngineFailure } from "@/server/domains/search/models/external-search";
 import {
+  checkTypedSearchAddress,
   searchEngineSettings,
   setSearchEngine,
 } from "@/server/domains/settings/actions/search-engine";
@@ -49,8 +50,11 @@ export const saveSearchEngine = serverAction(
       // A part the environment sets isn't in the form: it stays as it is.
       const engine = shown.engineFrom === "environment" ? shown.engine : get("engine");
       const url = shown.urlFrom === "environment" ? (shown.url ?? "") : get("url");
-      if (copiesElsewhere(shown, { engine, url }) && get("confirm") !== "yes")
+      if (copiesElsewhere(shown, { engine, url }) && get("confirm") !== "yes") {
+        // Root's address is checked first: never asked to confirm a copy the save would refuse.
+        if (shown.urlFrom !== "environment") await checkTypedSearchAddress(headers, url);
         return { confirm: { engine, host: hostOf(url) } };
+      }
       if (engine === "builtin" && shown.engine !== "builtin" && get("deleteIndex") === "on") {
         try {
           await dropSearchIndexFor(headers);
