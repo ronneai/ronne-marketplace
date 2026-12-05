@@ -73,19 +73,19 @@ describe("Account in three languages (129)", () => {
         en: [
           "Current password",
           "New password",
-          "12 to 128 characters, and not a common or breached password.",
+          "12 to 128 characters, not common or breached.",
           "Change password",
         ],
         pt: [
           "Senha atual",
           "Nova senha",
-          "De 12 a 128 caracteres, e não uma senha comum ou vazada.",
+          "De 12 a 128 caracteres, nem comum nem vazada.",
           "Alterar senha",
         ],
         fr: [
           "Mot de passe actuel",
           "Nouveau mot de passe",
-          "De 12 à 128 caractères, et pas un mot de passe courant ou divulgué.",
+          "De 12 à 128 caractères, ni courant ni divulgué.",
           "Changer le mot de passe",
         ],
       },
