@@ -533,8 +533,27 @@ describe("exportUserData (104)", () => {
     expect(JSON.stringify(data)).not.toContain("a".repeat(64));
     const { data: root } = await exportAs(asRoot, rootId);
     expect(root.account.passwordResets).toEqual([]);
+    expect(root.account.emailChange).toBeNull();
     // The way each account was made (191): this root came from setup.
     expect(root.account.createdVia).toBe("setup");
+  });
+
+  it("lists the person's open email change: the new address and its end, never the code (197)", async () => {
+    const id = await createTestUser(app, { email: "sam@example.com", password });
+    const asSam = await signedIn("sam@example.com");
+    const ends = new Date("2026-11-23T12:15:00.000Z");
+    await t.db
+      .insertInto("email_changes")
+      .values({
+        id: "01CHANGESAM000000000000000",
+        user_id: id,
+        new_email: "sam@newco.com",
+        created_at: at(new Date(ends.getTime() - 15 * 60_000)),
+        expires_at: at(ends),
+      })
+      .execute();
+    const { data } = await exportAs(asSam, id);
+    expect(data.account.emailChange).toEqual({ newEmail: "sam@newco.com", expiresAt: ends });
   });
 
   it("gives each event where it came from (166), and the client only of what the person did", async () => {

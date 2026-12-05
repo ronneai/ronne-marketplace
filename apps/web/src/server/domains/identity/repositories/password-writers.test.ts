@@ -45,6 +45,10 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
     kinds: ["selectFrom", "selectFrom", "insertInto"],
     what: "two reads; linkAccount's insert (a provider's account, password always null)",
   },
+  "src/server/domains/identity/repositories/kysely-email-change-repository.ts": {
+    kinds: ["selectFrom", "selectFrom", "selectFrom"],
+    what: "three reads: hasPassword (whether the credential row has one), passwordHash (the request's proof, read again in its transaction), emailOwner's links (197)",
+  },
   "src/server/domains/identity/repositories/kysely-approval-repository.ts": {
     kinds: ["deleteFrom"],
     what: "deletes a refused account's rows (190)",
@@ -92,6 +96,10 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
   "src/server/telemetry/sanitize.ts": { kinds: ["Set"], what: "a word it redacts" },
   "src/server/setup/rotate-secret.ts": { kinds: ["text"], what: "a message's word" },
   "src/server/backup/run-restore.ts": { kinds: ["text"], what: "a message's word" },
+  "src/app/(app)/account/email/page.tsx": {
+    kinds: ["getTranslations"],
+    what: "the Account help topic",
+  },
   "src/app/(app)/account/language/page.tsx": {
     kinds: ["getTranslations"],
     what: "the Account help topic",
@@ -107,7 +115,7 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
   "src/components/app-shell/MenuList.tsx": { kinds: ["t"], what: "the Account menu entry" },
   "src/components/app-shell/Sidebar.tsx": { kinds: ["t"], what: "the Account menu entry" },
   "src/components/help/Help.tsx": {
-    kinds: ["docsHref", "docsHref", "docsHref", "docsHref", "docsHref", "docsHref"],
+    kinds: ["docsHref", "docsHref", "docsHref", "docsHref", "docsHref", "docsHref", "docsHref"],
     what: "the Account help topic",
   },
   "src/components/help/topics.ts": { kinds: ["text", "text"], what: "the Account help topic" },

@@ -111,5 +111,27 @@
       "body": "Quelqu’un a demandé à réinitialiser le mot de passe de votre compte sur {host}, mais votre compte ne se connecte pas avec un mot de passe. Vous vous connectez avec {providers} : utilisez cette option sur la page de connexion.",
       "notYou": "Si vous n’avez rien demandé, ignorez ce courriel : rien n’a changé dans votre compte."
     }
+  },
+  "emailChange": {
+    "email_change_code": {
+      "subject": "Votre code pour changer de courriel sur {host} : {code}",
+      "body": "Votre code pour faire de cette adresse le courriel de votre compte sur {host} est {code}. Il est valide {minutes} minutes. Tapez-le sur la page où vous l’avez demandé.",
+      "notYou": "Si vous ne l’avez pas demandé, ignorez ce courriel : rien ne change tant que le code n’est pas tapé."
+    },
+    "email_change_taken": {
+      "subject": "Votre courriel sur {host}",
+      "body": "Une personne connectée à un autre compte sur {host} a demandé à utiliser cette adresse pour ce compte. Cette adresse a déjà un compte là-bas : rien n’a changé et aucun code n’a été envoyé.",
+      "notYou": "Si c’était vous, connectez-vous plutôt avec cette adresse. Rien d’autre n’est nécessaire."
+    },
+    "email_changed": {
+      "subject": "Le courriel de votre compte sur {host} a été changé",
+      "body": "{by, select, root {Un root a changé le courriel de votre compte sur {host} pour {address}.} other {Le courriel de votre compte sur {host} a été changé pour {address}.}} C’est le dernier courriel que cette adresse reçoit au sujet du compte.",
+      "notYou": "{by, select, root {Si vous ne l’avez pas demandé, prévenez un autre root maintenant.} other {Si ce n’était pas vous, prévenez un root maintenant : il peut annuler le changement et réinitialiser votre mot de passe.}}"
+    },
+    "email_change_confirmed": {
+      "subject": "C’est maintenant le courriel de votre compte sur {host}",
+      "body": "{by, select, root {Un root a fait de cette adresse le courriel de votre compte sur {host}.} other {Cette adresse est maintenant le courriel de votre compte sur {host}.}} Connectez-vous avec elle désormais.",
+      "notYou": "Si ce n’était pas vous, prévenez un root maintenant."
+    }
   }
 }

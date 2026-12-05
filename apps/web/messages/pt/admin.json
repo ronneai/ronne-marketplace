@@ -224,7 +224,8 @@
       "reset": "Redefinir senha",
       "twoFactor": "Redefinir dois fatores",
       "disable": "Desativar",
-      "enable": "Ativar"
+      "enable": "Ativar",
+      "email": "Alterar e-mail"
     },
     "titles": {
       "role": "Alterar papel",
@@ -233,7 +234,8 @@
       "reset": "Redefinir senha",
       "twoFactor": "Redefinir dois fatores",
       "approve": "Aprovar conta",
-      "decline": "Recusar conta"
+      "decline": "Recusar conta",
+      "email": "Alterar e-mail"
     },
     "erasedDownload": "Baixar os dados (conta apagada)",
     "erasedReason": "Esta conta foi apagada: não há nada da pessoa para baixar.",
@@ -262,7 +264,15 @@
     },
     "changeRole": "Alterar o papel de <from></from> para <to></to>.",
     "approveBody": "{email} poderá entrar quando a conta for aprovada, e recebe um e-mail avisando.",
-    "declineBody": "A conta de {email} é excluída, com o que a pessoa digitou, e ela recebe um e-mail dizendo que não foi aprovada. Não é possível desfazer."
+    "declineBody": "A conta de {email} é excluída, com o que a pessoa digitou, e ela recebe um e-mail dizendo que não foi aprovada. Não é possível desfazer.",
+    "email": {
+      "body": "A pessoa pode entrar com o novo endereço na hora e mantém as sessões e os tokens. Os dois endereços recebem um e-mail dizendo que um root fez a alteração; o antigo vê o novo endereço só em parte.",
+      "newEmail": "Novo e-mail",
+      "reason": "Motivo",
+      "reasonHint": "Fica no registro de auditoria, como “Saiu do domínio antigo; chamado 4411”.",
+      "scimTitle": "{provider} gerencia o e-mail desta conta",
+      "scimBody": "A próxima sincronização traria o endereço antigo de volta. Altere-o no {provider}."
+    }
   },
   "erase": {
     "button": "Apagar",
@@ -647,7 +657,8 @@
           "workspace": "um espaço de trabalho",
           "scope": "um escopo",
           "anotherName": "outro nome",
-          "unknownEmail": "um e-mail desconhecido"
+          "unknownEmail": "um e-mail desconhecido",
+          "address": "um endereço"
         },
         "signInReasons": {
           "invalid": "e-mail ou senha incorretos",
@@ -907,7 +918,10 @@
           "signed_up": "<name>{who}</name> criou a própria conta{waiting, select, true {, aguardando a aprovação de um root} other {}}",
           "terms_accepted": "Aceitou os termos, versão <code>{version}</code>",
           "approved": "Aprovou a conta de <name>{email}</name>",
-          "declined": "{job, select, true {Recusou a conta de <name>{email}</name>, que aguardou 30 dias, e a excluiu} other {Recusou a conta de <name>{email}</name> e a excluiu}}"
+          "declined": "{job, select, true {Recusou a conta de <name>{email}</name>, que aguardou 30 dias, e a excluiu} other {Recusou a conta de <name>{email}</name> e a excluiu}}",
+          "email_change_requested": "Pediu para alterar o e-mail na página Conta; um código foi para o novo endereço, a menos que outra conta o tenha",
+          "email_change_failed": "Teve uma alteração de e-mail recusada: {reason, select, wrong_password {senha errada} wrong_code {código de dois fatores errado} used {código de dois fatores já usado} locked {códigos de dois fatores errados demais} domain_blocked {o domínio do novo endereço está bloqueado} domain_not_allowed {o domínio do novo endereço não é permitido para esta conta} code_wrong {código errado do novo endereço} code_expired {o código do novo endereço tinha expirado} code_used {o código do novo endereço já tinha sido usado} code_spent {códigos errados demais do novo endereço} code_none {nenhum código tinha sido enviado} taken {o novo endereço agora está em uso} other {uma recusa}}",
+          "email_changed": "{by, select, root {Alterou o e-mail de <name>{who}</name> de {from} para {to}} other {Alterou o próprio e-mail de {from} para {to}}}{reasonGiven, select, true {: {reason}} other {}}{oldUnsent, select, true { (o endereço antigo não pôde ser avisado)} other {}}{newUnsent, select, true { (o novo endereço não pôde ser avisado)} other {}}{others, plural, =0 {} one { (# outra sessão encerrada)} other { (# outras sessões encerradas)}}"
         },
         "auth": {
           "signed_in": "{sso, select, true {Entrou com <code>{provider}</code>} other {{remember, select, true {Entrou (sessão lembrada por 30 dias)} other {Entrou}}}}",
@@ -2182,7 +2196,9 @@
       "twoFactorOff": "Autenticação de dois fatores desligada. A pessoa foi desconectada de todos os lugares, e os tokens de acesso dela foram revogados.",
       "twoFactorNone": "A pessoa não tinha autenticação de dois fatores: nada mudou.",
       "erased": "Apagado. A conta agora é deleted-user e nada da pessoa pode ser recuperado.",
-      "approved": "Aprovada. A pessoa pode entrar, e um e-mail a avisa."
+      "approved": "Aprovada. A pessoa pode entrar, e um e-mail a avisa.",
+      "emailChanged": "E-mail alterado para {email}. Os dois endereços foram avisados.",
+      "emailChangedUnsent": "E-mail alterado para {email}. Nem os dois endereços puderam ser avisados: o log de auditoria diz qual."
     },
     "scopes": {
       "created": "@{name} criado.",

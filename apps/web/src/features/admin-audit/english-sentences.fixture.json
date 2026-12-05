@@ -526,5 +526,17 @@
   "user.password_found_breached": {
     "empty": "Was asked for a new password at sign-in, as their password is too common",
     "rich": "Was asked for a new password at sign-in, as their password is too common"
+  },
+  "user.email_change_requested": {
+    "empty": "Asked to change their email on their Account page; a code went to the new address unless another account has it",
+    "rich": "Asked to change their email on their Account page; a code went to the new address unless another account has it"
+  },
+  "user.email_change_failed": {
+    "empty": "Was refused an email change: a refusal",
+    "rich": "Was refused an email change: a refusal"
+  },
+  "user.email_changed": {
+    "empty": "Changed their email from an address to an address",
+    "rich": "Changed the email of sam@example.com from user to root: invalid (the old address couldn’t be told) (1 other session ended)"
   }
 }

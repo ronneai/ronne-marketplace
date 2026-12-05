@@ -224,7 +224,8 @@
       "reset": "Reset password",
       "twoFactor": "Reset two-factor",
       "disable": "Disable",
-      "enable": "Enable"
+      "enable": "Enable",
+      "email": "Change email"
     },
     "titles": {
       "role": "Change role",
@@ -233,7 +234,8 @@
       "reset": "Reset password",
       "twoFactor": "Reset two-factor",
       "approve": "Approve account",
-      "decline": "Decline account"
+      "decline": "Decline account",
+      "email": "Change email"
     },
     "erasedDownload": "Download their data (erased)",
     "erasedReason": "This account was erased: there’s nothing of theirs to download.",
@@ -262,7 +264,15 @@
     },
     "changeRole": "Change their role from <from></from> to <to></to>.",
     "approveBody": "{email} can sign in once approved, and gets an email saying so.",
-    "declineBody": "The account of {email} is deleted, with what they typed, and they get an email saying it wasn't approved. This can't be undone."
+    "declineBody": "The account of {email} is deleted, with what they typed, and they get an email saying it wasn't approved. This can't be undone.",
+    "email": {
+      "body": "They can sign in with the new address at once, and keep their sessions and tokens. Both addresses get an email saying a root changed it; the old one sees the new address only in part.",
+      "newEmail": "New email",
+      "reason": "Reason",
+      "reasonHint": "Kept in the audit log, such as “Left the old domain; ticket 4411”.",
+      "scimTitle": "{provider} manages this account’s email",
+      "scimBody": "Its next sync would put the old address back. Change it in {provider}."
+    }
   },
   "erase": {
     "button": "Erase",
@@ -647,7 +657,8 @@
           "workspace": "a workspace",
           "scope": "a scope",
           "anotherName": "another name",
-          "unknownEmail": "an unknown email"
+          "unknownEmail": "an unknown email",
+          "address": "an address"
         },
         "signInReasons": {
           "invalid": "wrong email or password",
@@ -907,7 +918,10 @@
           "signed_up": "<name>{who}</name> created their own account{waiting, select, true {, waiting for a root's approval} other {}}",
           "terms_accepted": "Accepted the terms, version <code>{version}</code>",
           "approved": "Approved the account of <name>{email}</name>",
-          "declined": "{job, select, true {Declined the account of <name>{email}</name>, which waited 30 days, and deleted it} other {Declined the account of <name>{email}</name>, and deleted it}}"
+          "declined": "{job, select, true {Declined the account of <name>{email}</name>, which waited 30 days, and deleted it} other {Declined the account of <name>{email}</name>, and deleted it}}",
+          "email_change_requested": "Asked to change their email on their Account page; a code went to the new address unless another account has it",
+          "email_change_failed": "Was refused an email change: {reason, select, wrong_password {a wrong password} wrong_code {a wrong two-factor code} used {a two-factor code used already} locked {too many wrong two-factor codes} domain_blocked {the new address’s domain is blocked} domain_not_allowed {the new address’s domain isn’t allowed for this account} code_wrong {a wrong code from the new address} code_expired {the code from the new address had expired} code_used {the code from the new address was used already} code_spent {too many wrong codes from the new address} code_none {no code had been sent} taken {the new address is now in use} other {a refusal}}",
+          "email_changed": "{by, select, root {Changed the email of <name>{who}</name> from {from} to {to}} other {Changed their email from {from} to {to}}}{reasonGiven, select, true {: {reason}} other {}}{oldUnsent, select, true { (the old address couldn’t be told)} other {}}{newUnsent, select, true { (the new address couldn’t be told)} other {}}{others, plural, =0 {} one { (# other session ended)} other { (# other sessions ended)}}"
         },
         "auth": {
           "signed_in": "{sso, select, true {Signed in with <code>{provider}</code>} other {{remember, select, true {Signed in (remembered for 30 days)} other {Signed in}}}}",
@@ -2182,7 +2196,9 @@
       "twoFactorOff": "Two-factor sign-in turned off. They’re signed out everywhere, and their access tokens are revoked.",
       "twoFactorNone": "They had no two-factor sign-in: nothing changed.",
       "erased": "Erased. The account is now deleted-user and nothing of theirs can be read back.",
-      "approved": "Approved. They can sign in, and an email tells them."
+      "approved": "Approved. They can sign in, and an email tells them.",
+      "emailChanged": "Email changed to {email}. Both addresses were told.",
+      "emailChangedUnsent": "Email changed to {email}. Not both addresses could be told: the audit log says which."
     },
     "scopes": {
       "created": "Created @{name}.",

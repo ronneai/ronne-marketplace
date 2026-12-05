@@ -318,6 +318,9 @@ export const HELP = {
   "sign-in-methods": {
     href: docsHref("account", "sign-in-methods"),
   },
+  "change-email": {
+    href: docsHref("account", "email"),
+  },
   "download-user-data": {
     href: docsHref("privacy", "your-data"),
   },

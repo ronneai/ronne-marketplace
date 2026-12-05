@@ -1,18 +1,21 @@
-import type { Kysely } from "kysely";
+import { type Kysely, type SqlBool, sql } from "kysely";
 import { fromDbDate, toDbBoolean, toDbDate } from "../../../db/dates";
 import { exactEquals } from "../../../db/exact";
 import { decodeJson, encodeJson } from "../../../db/json";
 import { forUpdate, readCommittedTransaction } from "../../../db/locks";
 import type { Database } from "../../../db/schema";
+import { escapeLike, LIKE_ESCAPE } from "../../../db/search";
 import type { DatabaseDialect } from "../../../db/url";
 import { recordAudit } from "../../audit/actions/audit";
 import {
+  type AddressStay,
   clearAuditIpsOf,
   rewriteErasedEmail,
   rewritesAfterCommit,
 } from "../../audit/repositories/kysely-audit-rewrite";
 import { kyselyWorkspaceRepository } from "../../workspaces/repositories/kysely-workspace-repository";
 import { emailHmac } from "../models/email-code";
+import { erasedEmail } from "../models/user";
 import type { EraseRepository } from "./erase-repository";
 import { kyselyIdentityRepository } from "./kysely-identity-repository";
 
@@ -151,7 +154,11 @@ export const kyselyEraseRepository = (
           .where("user_id", "=", userId)
           .execute()
       ).map((row) => row.id);
-      const subjects = [userId, ...pending, ...flows];
+      // An open email change (197): its code's subject is the change.
+      const changes = (
+        await db.selectFrom("email_changes").select("id").where("user_id", "=", userId).execute()
+      ).map((row) => row.id);
+      const subjects = [userId, ...pending, ...flows, ...changes];
       const counts = [
         await db.deleteFrom("terms_acceptances").where("user_id", "=", userId).executeTakeFirst(),
         await db.deleteFrom("email_codes").where("subject_id", "in", subjects).executeTakeFirst(),
@@ -170,6 +177,7 @@ export const kyselyEraseRepository = (
           .deleteFrom("password_reset_flows")
           .where("user_id", "=", userId)
           .executeTakeFirst(),
+        await db.deleteFrom("email_changes").where("user_id", "=", userId).executeTakeFirst(),
         ...(pending.length
           ? [await db.deleteFrom("pending_sign_ups").where("id", "in", pending).executeTakeFirst()]
           : []),
@@ -259,6 +267,75 @@ export const kyselyEraseRepository = (
     },
 
     clearAuditIps: (userId) => clearAuditIpsOf(db, userId),
+
+    async addressStays(userId, current) {
+      // Lowercased like every address read here: the pseudonym holds the id's capitals.
+      const pseudonym = erasedEmail(userId).toLowerCase();
+      const text = (value: unknown) =>
+        typeof value === "string" && value.toLowerCase() !== pseudonym ? value.toLowerCase() : null;
+      // The account's own changes, oldest first: each says when one address left and the next came.
+      const changes = (
+        await db
+          .selectFrom("audit_log")
+          .select(["metadata", "created_at"])
+          .where("action", "=", "user.email_changed")
+          .where("target_type", "=", "user")
+          .where("target_id", "=", userId)
+          .orderBy("created_at")
+          .orderBy("id")
+          .execute()
+      ).map((row) => {
+        const metadata = decodeJson<Record<string, unknown>>(row.metadata) ?? {};
+        return {
+          at: fromDbDate(row.created_at) as Date,
+          from: text(metadata.from),
+          to: text(metadata.to),
+        };
+      });
+      /**
+       * When another account last let the address go before `before`: its events up to then are
+       * that account's. A first address has no change that brought it, so this is its only bound.
+       */
+      const releasedBefore = async (email: string, before: Date | undefined) => {
+        const rows = await db
+          .selectFrom("audit_log")
+          .select(["metadata", "created_at", "target_id"])
+          .where("action", "=", "user.email_changed")
+          .where(
+            sql<SqlBool>`${sql.ref("metadata")} like ${`%${escapeLike(encodeJson(email))}%`} escape ${sql.lit(LIKE_ESCAPE)}`,
+          )
+          .execute();
+        let latest: Date | undefined;
+        for (const row of rows) {
+          if (row.target_id === userId) continue;
+          if (text(decodeJson<Record<string, unknown>>(row.metadata)?.from) !== email) continue;
+          const at = fromDbDate(row.created_at) as Date;
+          if (before && at.getTime() >= before.getTime()) continue;
+          if (!latest || at.getTime() > latest.getTime()) latest = at;
+        }
+        return latest;
+      };
+      const stays: AddressStay[] = [];
+      const add = (email: string | null, after?: Date, until?: Date) => {
+        if (email)
+          stays.push({
+            email,
+            ...(after ? { after } : {}),
+            ...(until ? { until } : {}),
+          });
+      };
+      const first = changes.length === 0 ? text(current) : (changes[0]?.from ?? null);
+      const firstUntil = changes[0]?.at;
+      if (first) add(first, await releasedBefore(first, firstUntil), firstUntil);
+      for (const [i, change] of changes.entries()) {
+        const next = changes[i + 1];
+        // The address the change brought: its `to`, or once the last rewrite reached this event,
+        // the next change's `from`; the last one is the current address, kept on the erasure.
+        const email = next ? (change.to ?? next.from) : text(current);
+        add(email, change.at, next?.at);
+      }
+      return stays;
+    },
 
     rewriteEmail: (job, options) =>
       rewriteErasedEmail(job, {

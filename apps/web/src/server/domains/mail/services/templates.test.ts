@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { LOCALES } from "@/i18n/locale";
 import { DEFAULT_LANGUAGE_POLICY } from "../../settings/models/language-policy";
 import {
+  EMAIL_CHANGE_MAILS,
   MAIL_NOTICES,
   type MailTemplate,
   mailLocale,
@@ -142,5 +143,51 @@ describe("mailLocale (189)", () => {
 describe("mailTime (189)", () => {
   it("is one numeric form, in UTC", () => {
     expect(mailTime(AT)).toBe("2026-11-21 16:32 UTC");
+  });
+});
+
+describe("the email change's emails (197)", () => {
+  const change = { ...values, address: "g***@newco.com" };
+  for (const locale of LOCALES)
+    for (const template of EMAIL_CHANGE_MAILS)
+      for (const by of ["self", "root"] as const)
+        it(`writes ${template} in ${locale}, by ${by}`, async () => {
+          const mail = await renderMail(template, locale, { ...change, by });
+          expect(mail.subject).not.toMatch(/[\r\n]/);
+          expect(mail.text).toMatchSnapshot("text");
+          expect(mail.text).toContain("marketplace.acme.example");
+          expect(mail.text).toContain("2026-11-21 16:32 UTC");
+          for (const part of [mail.subject, mail.text, mail.html])
+            expect(part).not.toMatch(/https?:|<a[\s>]|href=|src=/i);
+        });
+
+  it("puts the code in the code's email, and the masked address in the old one's", async () => {
+    const code = await renderMail("email_change_code", "en", change);
+    expect(code.subject).toContain("482913");
+    expect(code.text).toContain("15 minutes");
+    const notice = await renderMail("email_changed", "en", change);
+    expect(notice.text).toContain("g***@newco.com");
+    // A notice of a change says notices can't be turned off; a code's email doesn't.
+    expect(notice.text).toContain("can't be turned off");
+    expect(code.text).not.toContain("can't be turned off");
+    // The taken address's email names no account and holds no code.
+    const taken = await renderMail("email_change_taken", "en", change);
+    expect(taken.text).not.toMatch(/\d{6}/);
+  });
+
+  it("says a root made the change when one did", async () => {
+    const byRoot = await renderMail("email_changed", "en", { ...change, by: "root" });
+    expect(byRoot.text).toContain("A root changed the email");
+    expect(byRoot.text).toContain("tell another root");
+  });
+
+  it("refuses the code's email without a code, and the notice without the address", async () => {
+    await expect(renderMail("email_change_code", "en", { ...change, code: "" })).rejects.toThrow();
+    await expect(renderMail("email_changed", "en", { ...change, address: " " })).rejects.toThrow();
+  });
+
+  it("escapes the address in the HTML", async () => {
+    const { html } = await renderMail("email_changed", "en", { ...change, address: "<b>@x.com" });
+    expect(html).toContain("&lt;b&gt;@x.com");
   });
 });

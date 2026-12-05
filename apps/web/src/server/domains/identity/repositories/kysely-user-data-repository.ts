@@ -111,6 +111,12 @@ export const kyselyUserDataRepository = (
         .orderBy("created_at")
         .orderBy("id")
         .execute();
+      // An open email change (197), or one not yet purged.
+      const change = await db
+        .selectFrom("email_changes")
+        .select(["new_email", "expires_at"])
+        .where("user_id", "=", userId)
+        .executeTakeFirst();
       const names = await providerNames();
       // `password` is never selected: whether there is one is what the file says.
       const accounts = await db
@@ -157,6 +163,9 @@ export const kyselyUserDataRepository = (
           step: row.step,
           expiresAt: fromDbDate(row.expires_at),
         })),
+        emailChange: change
+          ? { newEmail: change.new_email, expiresAt: fromDbDate(change.expires_at) }
+          : null,
         signInMethods,
         scim: scim
           ? {

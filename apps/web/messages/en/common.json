@@ -22,7 +22,8 @@
     "tokenRevoked": "Revoked. It stops working on its next request.",
     "languageSaved": "Language saved. The screens now use the language you chose.",
     "languageAutomatic": "Language saved. The screens now follow your browser's language.",
-    "accountDeclined": "Declined. The account is deleted, and an email tells them."
+    "accountDeclined": "Declined. The account is deleted, and an email tells them.",
+    "emailChanged": "Email changed. It signs you in from now on, and your other sessions were signed out."
   },
   "done": {
     "draftSaved": "Draft saved",

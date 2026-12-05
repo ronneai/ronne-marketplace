@@ -4,12 +4,14 @@ import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useState } from "react";
 import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/components/ui/cn";
 import { DialogActions } from "@/components/ui/Dialog";
-import { FieldError, Label, selectClasses } from "@/components/ui/Field";
+import { FieldError, Input, inputClasses, Label, selectClasses } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { useToastWhen } from "@/components/ui/toast";
 import {
   approveUserFromForm,
+  changeEmailFromForm,
   changeRoleFromForm,
   declineUserFromForm,
   disableImpactFor,
@@ -46,6 +48,7 @@ export type RowUser = {
 const ROLES: readonly Role[] = ["user", "root"];
 export type Kind =
   | "role"
+  | "email"
   | "disable"
   | "enable"
   | "reset"
@@ -62,6 +65,7 @@ export const useTitles = (): Record<Kind, string> => {
   const titles = useTranslations("admin.actions.titles");
   return {
     role: titles("role"),
+    email: titles("email"),
     disable: titles("disable"),
     enable: titles("enable"),
     reset: titles("reset"),
@@ -75,6 +79,7 @@ export const useTitles = (): Record<Kind, string> => {
 
 const ACTIONS: Record<Kind, FormAction> = {
   role: changeRoleFromForm,
+  email: changeEmailFromForm,
   disable: disableUserFromForm,
   enable: enableUserFromForm,
   reset: resetPasswordFromForm,
@@ -175,6 +180,52 @@ const RoleChoice = ({ user }: { user: RowUser }) => {
   );
 };
 
+/**
+ * Root's Change email (197): the new address and a reason, never for an account SCIM manages
+ * (its provider would put the old address back): the dialog then says where to change it.
+ */
+const EmailChoice = ({ user }: { user: RowUser }) => {
+  const t = useTranslations("admin.actions.email");
+  if (user.managedBy)
+    return (
+      <Notice kind="warn" title={t("scimTitle", { provider: user.managedBy })}>
+        {t("scimBody", { provider: user.managedBy })}
+      </Notice>
+    );
+  const id = `email-${user.id}`;
+  return (
+    <>
+      <p className="text-sm text-muted">{t("body")}</p>
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-new`}>{t("newEmail")}</Label>
+        <Input
+          id={`${id}-new`}
+          name="email"
+          type="email"
+          autoComplete="off"
+          required
+          maxLength={254}
+        />
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-reason`}>{t("reason")}</Label>
+        <textarea
+          id={`${id}-reason`}
+          name="reason"
+          required
+          maxLength={500}
+          rows={3}
+          aria-describedby={`${id}-reason-hint`}
+          className={cn(inputClasses, "h-auto py-2")}
+        />
+        <p id={`${id}-reason-hint`} className="text-xs text-muted">
+          {t("reasonHint")}
+        </p>
+      </div>
+    </>
+  );
+};
+
 /** One dialog's form. It's remounted each time the dialog opens, so no result lingers. */
 export const ActionForm = ({
   kind,
@@ -208,6 +259,7 @@ export const ActionForm = ({
       <input type="hidden" name="userId" value={user.id} />
       <p className="text-[13px] text-fg">{user.email}</p>
       {kind === "role" ? <RoleChoice user={user} /> : null}
+      {kind === "email" ? <EmailChoice user={user} /> : null}
       {kind === "disable" && user.role === "root" ? (
         <Notice kind="warn" title={a("isRoot", { email: user.email })} />
       ) : null}
@@ -263,9 +315,11 @@ export const ActionForm = ({
         <Button variant="ghost" onClick={onDone}>
           {a("cancel")}
         </Button>
-        <Button type="submit" loading={pending}>
-          {titles[kind]}
-        </Button>
+        {kind === "email" && user.managedBy ? null : (
+          <Button type="submit" loading={pending}>
+            {titles[kind]}
+          </Button>
+        )}
       </DialogActions>
     </form>
   );

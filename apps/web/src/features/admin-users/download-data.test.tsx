@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("./actions", () => ({
   changeRoleFromForm: vi.fn(),
+  changeEmailFromForm: vi.fn(),
   disableImpactFor: vi.fn(),
   disableUserFromForm: vi.fn(),
   enableUserFromForm: vi.fn(),

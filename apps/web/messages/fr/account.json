@@ -7,6 +7,7 @@
   "tabs": {
     "label": "Compte",
     "password": "Mot de passe",
+    "email": "Courriel",
     "security": "Double authentification",
     "methods": "Méthodes de connexion",
     "tokens": "Jetons d’accès",
@@ -43,6 +44,59 @@
       "rate_limited": "Trop de tentatives, attendez une minute"
     },
     "changedToast": "Mot de passe changé. Votre session reste ouverte ici; les autres sessions ont été fermées."
+  },
+  "email": {
+    "title": "Adresse courriel",
+    "intro": "Votre adresse courriel sert à vous connecter et reçoit les courriels de Ronne. Une nouvelle adresse est utilisée dès que vous tapez le code que nous y envoyons.",
+    "current": "Adresse actuelle",
+    "owner": {
+      "title": "{provider} gère votre adresse courriel",
+      "body": "L’adresse courriel de votre compte vient de {provider}. Changez-la là-bas, et Ronne suivra."
+    },
+    "noEmail": {
+      "title": "Demandez à un administrateur",
+      "body": "Ronne ne peut pas envoyer de courriels en ce moment, donc il ne peut pas vérifier une nouvelle adresse. Un administrateur peut changer votre adresse pour vous."
+    },
+    "noPassword": {
+      "title": "Définissez d’abord un mot de passe",
+      "body": "Changer d’adresse courriel demande votre mot de passe, et votre compte n’en a pas : il a été créé quand vous vous êtes connecté la première fois avec un fournisseur.",
+      "link": "Définir un mot de passe dans Méthodes de connexion"
+    },
+    "newEmail": "Nouvelle adresse courriel",
+    "password": "Votre mot de passe",
+    "twoFactorCode": "Un code de votre application d’authentification, ou un code de secours",
+    "submit": "Envoyer un code",
+    "errors": {
+      "no_password": "Votre compte n’a pas de mot de passe. Définissez-en un d’abord dans Méthodes de connexion.",
+      "invalid_email": "Entrez une adresse courriel, en lettres simples (sans accents)",
+      "same_email": "C’est déjà votre adresse",
+      "domain_not_allowed": "Votre compte ne peut pas utiliser une adresse de ce domaine",
+      "wrong_password": "Le mot de passe est incorrect",
+      "code_required": "Entrez un code de votre application d’authentification, ou un code de secours",
+      "wrong_code": "Ce code est incorrect. Vérifiez l’heure du téléphone si cela continue.",
+      "used": "Ce code a déjà été utilisé. Attendez le suivant dans l’application.",
+      "locked": "Trop de codes incorrects. Attendez quelques minutes, puis réessayez.",
+      "unreadable": "La double authentification de ce compte ne peut pas être lue. Demandez à un administrateur de la réinitialiser.",
+      "hourly": "Trop de codes envoyés à cette adresse cette heure-ci. Réessayez plus tard.",
+      "wait": "Un code vient d’être envoyé. Attendez {seconds, plural, one {# seconde} other {# secondes}} avant d’en demander un autre.",
+      "rate_limited": "Trop de tentatives. Attendez {seconds, plural, one {# seconde} other {# secondes}}."
+    },
+    "code": {
+      "title": "Vérifiez {email}",
+      "body": "Tapez le code à 6 chiffres que nous y avons envoyé. Il fonctionne jusqu’à <when></when>. Si rien n’arrive, vérifiez l’adresse : une adresse qui a déjà un compte Ronne ne reçoit pas de code.",
+      "label": "Code",
+      "submit": "Changer d’adresse",
+      "another": "Utiliser une autre adresse",
+      "errors": {
+        "wrong_code": "{attemptsLeft, plural, =0 {Ce code est incorrect et ne fonctionne plus. Utilisez une autre adresse pour recommencer.} one {Ce code est incorrect. Il reste # essai.} other {Ce code est incorrect. Il reste # essais.}}",
+        "no_change": "Ce changement est terminé. Recommencez.",
+        "expired": "Ce code a expiré. Utilisez une autre adresse pour recommencer.",
+        "spent": "Ce code ne fonctionne plus après trop d’essais. Utilisez une autre adresse pour recommencer.",
+        "used": "Ce code a déjà été utilisé. Recommencez.",
+        "taken": "Cette adresse ne peut pas être utilisée. Utilisez une autre adresse.",
+        "domain_not_allowed": "Votre compte ne peut plus utiliser une adresse de ce domaine. Utilisez une autre adresse."
+      }
+    }
   },
   "data": {
     "title": "Vos données",

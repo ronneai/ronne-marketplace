@@ -566,6 +566,18 @@ export interface PasswordCheckTable {
 }
 
 /**
+ * An account's one open email change (migration 0056_email_changes, feature 197). Its code is in
+ * `email_codes` (purpose `email_change`, subject the change's id).
+ */
+export interface EmailChangeTable {
+  id: string;
+  user_id: string;
+  new_email: string;
+  created_at: Timestamp;
+  expires_at: Timestamp;
+}
+
+/**
  * A forgotten-password reset in progress (migration 0048, 194): one per request, even for an
  * address that gets no code. Only a keyed HMAC of the browser's cookie is kept; no address, no IP.
  */
@@ -943,6 +955,7 @@ export interface Database {
   email_codes: EmailCodeTable;
   password_reset_flows: PasswordResetFlowTable;
   password_checks: PasswordCheckTable;
+  email_changes: EmailChangeTable;
   git_repositories: GitRepositoryTable;
   item_imports: ItemImportTable;
   import_source_listings: ImportSourceListingTable;

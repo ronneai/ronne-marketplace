@@ -103,7 +103,12 @@ const finish = async (
   return done.eventsRewritten;
 };
 
-/** One attempt at the rewrite, its progress kept on the erasure's row page by page. */
+/**
+ * One attempt at the rewrite, its progress kept on the erasure's row page by page: every address
+ * the account had (197), each in the events of its own time on the account, the current one from
+ * when it came. The times are read again on each attempt from the account's `user.email_changed`
+ * events, which the rewrite changes last, so an attempt that stopped halfway finds them again.
+ */
 const rewrite = async (
   deps: EraseDeps,
   repo: EraseRepository,
@@ -111,7 +116,11 @@ const rewrite = async (
 ): Promise<void> => {
   let kept = 0;
   await repo.rewriteEmail(
-    { userId: erasure.userId, email: erasure.email, replacement: erasedEmail(erasure.userId) },
+    {
+      userId: erasure.userId,
+      stays: await repo.addressStays(erasure.userId, erasure.email),
+      replacement: erasedEmail(erasure.userId),
+    },
     {
       batch: deps.rewriteBatch,
       onBatch: async (done) => {

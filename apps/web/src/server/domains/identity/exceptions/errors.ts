@@ -410,3 +410,35 @@ export class PasswordChangedError extends IdentityError {
     super("The password changed before the token was made.");
   }
 }
+
+/** Root's Change email to the address the account has already (197). */
+export class SameEmailError extends IdentityError {
+  override readonly name: string = "SameEmailError";
+  constructor() {
+    super("That's already this account's email.");
+  }
+}
+
+/** Root's Change email to an address in a domain on the block list (191, 197). */
+export class EmailDomainBlockedError extends IdentityError {
+  override readonly name: string = "EmailDomainBlockedError";
+  constructor(readonly domain: string) {
+    super(`${domain} is on the block list.`);
+  }
+}
+
+/** Root's Change email on an account whose email an identity provider owns through SCIM (197). */
+export class EmailManagedByProviderError extends IdentityError {
+  override readonly name: string = "EmailManagedByProviderError";
+  constructor(readonly provider: string) {
+    super(`This account's email comes from ${provider}. Change it there.`);
+  }
+}
+
+/** Root's Change email without a reason, or with one over 500 characters (197). */
+export class EmailChangeReasonError extends IdentityError {
+  override readonly name: string = "EmailChangeReasonError";
+  constructor() {
+    super("Say why the email changes, in at most 500 characters.");
+  }
+}

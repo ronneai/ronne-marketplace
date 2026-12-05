@@ -20,6 +20,8 @@ export const FLASH_KEYS = [
   "accountDeclined",
   "languageSaved",
   "languageAutomatic",
+  // Account › Email (197): the change is done, other sessions ended.
+  "emailChanged",
 ] as const;
 export type FlashKey = (typeof FLASH_KEYS)[number];
 

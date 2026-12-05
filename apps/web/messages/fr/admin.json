@@ -224,7 +224,8 @@
       "reset": "Réinitialiser le mot de passe",
       "twoFactor": "Réinitialiser la double authentification",
       "disable": "Désactiver",
-      "enable": "Activer"
+      "enable": "Activer",
+      "email": "Changer le courriel"
     },
     "titles": {
       "role": "Changer le rôle",
@@ -233,7 +234,8 @@
       "reset": "Réinitialiser le mot de passe",
       "twoFactor": "Réinitialiser la double authentification",
       "approve": "Approuver le compte",
-      "decline": "Refuser le compte"
+      "decline": "Refuser le compte",
+      "email": "Changer le courriel"
     },
     "erasedDownload": "Télécharger ses données (compte effacé)",
     "erasedReason": "Ce compte a été effacé : il n’y a rien à télécharger.",
@@ -262,7 +264,15 @@
     },
     "changeRole": "Faire passer son rôle de <from></from> à <to></to>.",
     "approveBody": "{email} pourra se connecter une fois le compte approuvé, et reçoit un courriel le lui disant.",
-    "declineBody": "Le compte de {email} est supprimé, avec ce que la personne a tapé, et elle reçoit un courriel disant qu’il n’a pas été approuvé. Impossible d’annuler."
+    "declineBody": "Le compte de {email} est supprimé, avec ce que la personne a tapé, et elle reçoit un courriel disant qu’il n’a pas été approuvé. Impossible d’annuler.",
+    "email": {
+      "body": "La personne peut se connecter avec la nouvelle adresse tout de suite et garde ses sessions et ses jetons. Les deux adresses reçoivent un courriel disant qu’un root l’a changé; l’ancienne ne voit la nouvelle adresse qu’en partie.",
+      "newEmail": "Nouveau courriel",
+      "reason": "Raison",
+      "reasonHint": "Gardée dans le journal d’audit, comme « A quitté l’ancien domaine; billet 4411 ».",
+      "scimTitle": "{provider} gère le courriel de ce compte",
+      "scimBody": "Sa prochaine synchronisation remettrait l’ancienne adresse. Changez-le dans {provider}."
+    }
   },
   "erase": {
     "button": "Effacer",
@@ -647,7 +657,8 @@
           "workspace": "un espace de travail",
           "scope": "une portée",
           "anotherName": "un autre nom",
-          "unknownEmail": "un courriel inconnu"
+          "unknownEmail": "un courriel inconnu",
+          "address": "une adresse"
         },
         "signInReasons": {
           "invalid": "courriel ou mot de passe incorrect",
@@ -907,7 +918,10 @@
           "signed_up": "<name>{who}</name> a créé son propre compte{waiting, select, true {, en attente de l’approbation d’un root} other {}}",
           "terms_accepted": "A accepté les conditions, version <code>{version}</code>",
           "approved": "A approuvé le compte de <name>{email}</name>",
-          "declined": "{job, select, true {A refusé le compte de <name>{email}</name>, qui attendait depuis 30 jours, et l’a supprimé} other {A refusé le compte de <name>{email}</name> et l’a supprimé}}"
+          "declined": "{job, select, true {A refusé le compte de <name>{email}</name>, qui attendait depuis 30 jours, et l’a supprimé} other {A refusé le compte de <name>{email}</name> et l’a supprimé}}",
+          "email_change_requested": "A demandé à changer de courriel sur sa page Compte ; un code est allé à la nouvelle adresse, sauf si un autre compte l’a",
+          "email_change_failed": "S’est vu refuser un changement de courriel : {reason, select, wrong_password {un mauvais mot de passe} wrong_code {un mauvais code à deux facteurs} used {un code à deux facteurs déjà utilisé} locked {trop de mauvais codes à deux facteurs} domain_blocked {le domaine de la nouvelle adresse est bloqué} domain_not_allowed {le domaine de la nouvelle adresse n’est pas permis pour ce compte} code_wrong {un mauvais code de la nouvelle adresse} code_expired {le code de la nouvelle adresse avait expiré} code_used {le code de la nouvelle adresse était déjà utilisé} code_spent {trop de mauvais codes de la nouvelle adresse} code_none {aucun code n’avait été envoyé} taken {la nouvelle adresse est maintenant utilisée} other {un refus}}",
+          "email_changed": "{by, select, root {A changé le courriel de <name>{who}</name> de {from} à {to}} other {A changé son courriel de {from} à {to}}}{reasonGiven, select, true { : {reason}} other {}}{oldUnsent, select, true { (l’ancienne adresse n’a pas pu être prévenue)} other {}}{newUnsent, select, true { (la nouvelle adresse n’a pas pu être prévenue)} other {}}{others, plural, =0 {} one { (# autre session terminée)} other { (# autres sessions terminées)}}"
         },
         "auth": {
           "signed_in": "{sso, select, true {Connexion avec <code>{provider}</code>} other {{remember, select, true {Connexion (mémorisée pendant 30 jours)} other {Connexion}}}}",
@@ -2182,7 +2196,9 @@
       "twoFactorOff": "Double authentification désactivée. La personne est déconnectée partout, et ses jetons d’accès sont révoqués.",
       "twoFactorNone": "La personne n’avait pas de double authentification : rien n’a changé.",
       "erased": "Effacé. Le compte est maintenant deleted-user et rien de ce qui le concernait ne peut être relu.",
-      "approved": "Approuvé. La personne peut se connecter, et un courriel le lui dit."
+      "approved": "Approuvé. La personne peut se connecter, et un courriel le lui dit.",
+      "emailChanged": "Courriel changé pour {email}. Les deux adresses ont été prévenues.",
+      "emailChangedUnsent": "Adresse changée pour {email}. Les deux adresses n’ont pas toutes pu être prévenues : le journal d’audit dit laquelle."
     },
     "scopes": {
       "created": "@{name} créée.",

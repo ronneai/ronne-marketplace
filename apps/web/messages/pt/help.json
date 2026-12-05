@@ -331,6 +331,10 @@
     "question": "Como funcionam os métodos de login?",
     "answer": "Um provedor vinculado faz você entrar nesta conta, seja qual for o e-mail que ele usa. Vincular pede antes a sua senha e o código de dois fatores (sem senha, um login por um provedor vinculado nos últimos 10 minutos), e um e-mail avisa de cada vinculação e desvinculação. A sua última forma de entrar não pode ser desvinculada. Com dois fatores ativo, o Google e o LinkedIn também pedem o seu código."
   },
+  "change-email": {
+    "question": "Como funciona a alteração do meu e-mail?",
+    "answer": "Digite o novo endereço e a sua senha (e o código de dois fatores, quando ativo). Um código de 6 dígitos vai para o novo endereço; digite-o aqui e a alteração é feita. As suas outras sessões são encerradas, e o endereço antigo recebe um e-mail avisando que o e-mail mudou. Uma conta gerenciada por um provedor altera o e-mail lá."
+  },
   "download-user-data": {
     "question": "Quando baixo os dados de alguém?",
     "answer": "Quando a pessoa pediu o que a instância guarda sobre ela e não consegue entrar para pegar sozinha (conta desativada ou sem acesso à autenticação de dois fatores), e antes de apagá-la: uma conta apagada não tem mais nada a dar. É o mesmo arquivo que ela receberia, conta como o único download dela a cada 10 minutos e fica registrado no registro de auditoria com você como autor."

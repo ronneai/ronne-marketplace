@@ -1550,3 +1550,327 @@ Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
 O Ronne envia um sempre que muda a forma de entrar na sua conta. Esses e-mails não podem ser desativados.
 "
 `;
+
+exports[`the email change's emails (197) > writes email_change_code in en, by root > text 1`] = `
+"Your code to make this the email of your account on marketplace.acme.example is 482913. It works for 15 minutes. Type it on the page where you asked for it.
+
+When: 2026-11-21 16:32 UTC
+
+If you didn't ask for this, ignore this email: nothing changes until the code is typed.
+To reach your administrator, reply to this email.
+
+-- 
+This email was sent by Ronne at marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_code in en, by self > text 1`] = `
+"Your code to make this the email of your account on marketplace.acme.example is 482913. It works for 15 minutes. Type it on the page where you asked for it.
+
+When: 2026-11-21 16:32 UTC
+
+If you didn't ask for this, ignore this email: nothing changes until the code is typed.
+To reach your administrator, reply to this email.
+
+-- 
+This email was sent by Ronne at marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_code in fr, by root > text 1`] = `
+"Votre code pour faire de cette adresse le courriel de votre compte sur marketplace.acme.example est 482913. Il est valide 15 minutes. Tapez-le sur la page où vous l’avez demandé.
+
+Quand : 2026-11-21 16:32 UTC
+
+Si vous ne l’avez pas demandé, ignorez ce courriel : rien ne change tant que le code n’est pas tapé.
+Pour joindre votre administrateur, répondez à ce courriel.
+
+-- 
+Ce courriel a été envoyé par Ronne sur marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_code in fr, by self > text 1`] = `
+"Votre code pour faire de cette adresse le courriel de votre compte sur marketplace.acme.example est 482913. Il est valide 15 minutes. Tapez-le sur la page où vous l’avez demandé.
+
+Quand : 2026-11-21 16:32 UTC
+
+Si vous ne l’avez pas demandé, ignorez ce courriel : rien ne change tant que le code n’est pas tapé.
+Pour joindre votre administrateur, répondez à ce courriel.
+
+-- 
+Ce courriel a été envoyé par Ronne sur marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_code in pt, by root > text 1`] = `
+"Seu código para tornar este o e-mail da sua conta em marketplace.acme.example é 482913. Ele vale por 15 minutos. Digite-o na página onde você o pediu.
+
+Quando: 2026-11-21 16:32 UTC
+
+Se você não pediu isso, ignore este e-mail: nada muda até que o código seja digitado.
+Para falar com o seu administrador, responda a este e-mail.
+
+-- 
+Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_code in pt, by self > text 1`] = `
+"Seu código para tornar este o e-mail da sua conta em marketplace.acme.example é 482913. Ele vale por 15 minutos. Digite-o na página onde você o pediu.
+
+Quando: 2026-11-21 16:32 UTC
+
+Se você não pediu isso, ignore este e-mail: nada muda até que o código seja digitado.
+Para falar com o seu administrador, responda a este e-mail.
+
+-- 
+Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_confirmed in en, by root > text 1`] = `
+"A root made this address the email of your account on marketplace.acme.example. Sign in with it from now on.
+
+When: 2026-11-21 16:32 UTC
+
+If this wasn't you, tell a root now.
+To reach your administrator, reply to this email.
+
+-- 
+This email was sent by Ronne at marketplace.acme.example.
+Ronne sends one whenever the way you sign in to your account changes. These emails can't be turned off.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_confirmed in en, by self > text 1`] = `
+"This address is now the email of your account on marketplace.acme.example. Sign in with it from now on.
+
+When: 2026-11-21 16:32 UTC
+
+If this wasn't you, tell a root now.
+To reach your administrator, reply to this email.
+
+-- 
+This email was sent by Ronne at marketplace.acme.example.
+Ronne sends one whenever the way you sign in to your account changes. These emails can't be turned off.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_confirmed in fr, by root > text 1`] = `
+"Un root a fait de cette adresse le courriel de votre compte sur marketplace.acme.example. Connectez-vous avec elle désormais.
+
+Quand : 2026-11-21 16:32 UTC
+
+Si ce n’était pas vous, prévenez un root maintenant.
+Pour joindre votre administrateur, répondez à ce courriel.
+
+-- 
+Ce courriel a été envoyé par Ronne sur marketplace.acme.example.
+Ronne en envoie un chaque fois que la façon de vous connecter à votre compte change. Ces courriels ne peuvent pas être désactivés.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_confirmed in fr, by self > text 1`] = `
+"Cette adresse est maintenant le courriel de votre compte sur marketplace.acme.example. Connectez-vous avec elle désormais.
+
+Quand : 2026-11-21 16:32 UTC
+
+Si ce n’était pas vous, prévenez un root maintenant.
+Pour joindre votre administrateur, répondez à ce courriel.
+
+-- 
+Ce courriel a été envoyé par Ronne sur marketplace.acme.example.
+Ronne en envoie un chaque fois que la façon de vous connecter à votre compte change. Ces courriels ne peuvent pas être désactivés.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_confirmed in pt, by root > text 1`] = `
+"Um root tornou este endereço o e-mail da sua conta em marketplace.acme.example. Entre com ele a partir de agora.
+
+Quando: 2026-11-21 16:32 UTC
+
+Se não foi você, avise um root agora.
+Para falar com o seu administrador, responda a este e-mail.
+
+-- 
+Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
+O Ronne envia um sempre que muda a forma de entrar na sua conta. Esses e-mails não podem ser desativados.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_confirmed in pt, by self > text 1`] = `
+"Este endereço agora é o e-mail da sua conta em marketplace.acme.example. Entre com ele a partir de agora.
+
+Quando: 2026-11-21 16:32 UTC
+
+Se não foi você, avise um root agora.
+Para falar com o seu administrador, responda a este e-mail.
+
+-- 
+Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
+O Ronne envia um sempre que muda a forma de entrar na sua conta. Esses e-mails não podem ser desativados.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_taken in en, by root > text 1`] = `
+"Someone signed in to another account on marketplace.acme.example asked to use this address for it. This address already has an account there, so nothing changed and no code was sent.
+
+When: 2026-11-21 16:32 UTC
+
+If it was you, sign in with this address instead. Nothing else is needed.
+To reach your administrator, reply to this email.
+
+-- 
+This email was sent by Ronne at marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_taken in en, by self > text 1`] = `
+"Someone signed in to another account on marketplace.acme.example asked to use this address for it. This address already has an account there, so nothing changed and no code was sent.
+
+When: 2026-11-21 16:32 UTC
+
+If it was you, sign in with this address instead. Nothing else is needed.
+To reach your administrator, reply to this email.
+
+-- 
+This email was sent by Ronne at marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_taken in fr, by root > text 1`] = `
+"Une personne connectée à un autre compte sur marketplace.acme.example a demandé à utiliser cette adresse pour ce compte. Cette adresse a déjà un compte là-bas : rien n’a changé et aucun code n’a été envoyé.
+
+Quand : 2026-11-21 16:32 UTC
+
+Si c’était vous, connectez-vous plutôt avec cette adresse. Rien d’autre n’est nécessaire.
+Pour joindre votre administrateur, répondez à ce courriel.
+
+-- 
+Ce courriel a été envoyé par Ronne sur marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_taken in fr, by self > text 1`] = `
+"Une personne connectée à un autre compte sur marketplace.acme.example a demandé à utiliser cette adresse pour ce compte. Cette adresse a déjà un compte là-bas : rien n’a changé et aucun code n’a été envoyé.
+
+Quand : 2026-11-21 16:32 UTC
+
+Si c’était vous, connectez-vous plutôt avec cette adresse. Rien d’autre n’est nécessaire.
+Pour joindre votre administrateur, répondez à ce courriel.
+
+-- 
+Ce courriel a été envoyé par Ronne sur marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_taken in pt, by root > text 1`] = `
+"Alguém conectado a outra conta em marketplace.acme.example pediu para usar este endereço nela. Este endereço já tem uma conta lá, então nada mudou e nenhum código foi enviado.
+
+Quando: 2026-11-21 16:32 UTC
+
+Se foi você, entre com este endereço. Não é preciso fazer mais nada.
+Para falar com o seu administrador, responda a este e-mail.
+
+-- 
+Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_change_taken in pt, by self > text 1`] = `
+"Alguém conectado a outra conta em marketplace.acme.example pediu para usar este endereço nela. Este endereço já tem uma conta lá, então nada mudou e nenhum código foi enviado.
+
+Quando: 2026-11-21 16:32 UTC
+
+Se foi você, entre com este endereço. Não é preciso fazer mais nada.
+Para falar com o seu administrador, responda a este e-mail.
+
+-- 
+Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_changed in en, by root > text 1`] = `
+"A root changed the email of your account on marketplace.acme.example to g***@newco.com. This is the last email this address gets about the account.
+
+When: 2026-11-21 16:32 UTC
+
+If you didn't ask for this, tell another root now.
+To reach your administrator, reply to this email.
+
+-- 
+This email was sent by Ronne at marketplace.acme.example.
+Ronne sends one whenever the way you sign in to your account changes. These emails can't be turned off.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_changed in en, by self > text 1`] = `
+"The email of your account on marketplace.acme.example was changed to g***@newco.com. This is the last email this address gets about the account.
+
+When: 2026-11-21 16:32 UTC
+
+If this wasn't you, tell a root now: they can change it back and reset your password.
+To reach your administrator, reply to this email.
+
+-- 
+This email was sent by Ronne at marketplace.acme.example.
+Ronne sends one whenever the way you sign in to your account changes. These emails can't be turned off.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_changed in fr, by root > text 1`] = `
+"Un root a changé le courriel de votre compte sur marketplace.acme.example pour g***@newco.com. C’est le dernier courriel que cette adresse reçoit au sujet du compte.
+
+Quand : 2026-11-21 16:32 UTC
+
+Si vous ne l’avez pas demandé, prévenez un autre root maintenant.
+Pour joindre votre administrateur, répondez à ce courriel.
+
+-- 
+Ce courriel a été envoyé par Ronne sur marketplace.acme.example.
+Ronne en envoie un chaque fois que la façon de vous connecter à votre compte change. Ces courriels ne peuvent pas être désactivés.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_changed in fr, by self > text 1`] = `
+"Le courriel de votre compte sur marketplace.acme.example a été changé pour g***@newco.com. C’est le dernier courriel que cette adresse reçoit au sujet du compte.
+
+Quand : 2026-11-21 16:32 UTC
+
+Si ce n’était pas vous, prévenez un root maintenant : il peut annuler le changement et réinitialiser votre mot de passe.
+Pour joindre votre administrateur, répondez à ce courriel.
+
+-- 
+Ce courriel a été envoyé par Ronne sur marketplace.acme.example.
+Ronne en envoie un chaque fois que la façon de vous connecter à votre compte change. Ces courriels ne peuvent pas être désactivés.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_changed in pt, by root > text 1`] = `
+"Um root alterou o e-mail da sua conta em marketplace.acme.example para g***@newco.com. Este é o último e-mail que este endereço recebe sobre a conta.
+
+Quando: 2026-11-21 16:32 UTC
+
+Se você não pediu isso, avise outro root agora.
+Para falar com o seu administrador, responda a este e-mail.
+
+-- 
+Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
+O Ronne envia um sempre que muda a forma de entrar na sua conta. Esses e-mails não podem ser desativados.
+"
+`;
+
+exports[`the email change's emails (197) > writes email_changed in pt, by self > text 1`] = `
+"O e-mail da sua conta em marketplace.acme.example foi alterado para g***@newco.com. Este é o último e-mail que este endereço recebe sobre a conta.
+
+Quando: 2026-11-21 16:32 UTC
+
+Se não foi você, avise um root agora: ele pode desfazer a mudança e redefinir a sua senha.
+Para falar com o seu administrador, responda a este e-mail.
+
+-- 
+Este e-mail foi enviado pelo Ronne em marketplace.acme.example.
+O Ronne envia um sempre que muda a forma de entrar na sua conta. Esses e-mails não podem ser desativados.
+"
+`;

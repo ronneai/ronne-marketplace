@@ -132,6 +132,8 @@ export const changePasswordPlugin = (
             if (Number(updated.numUpdatedRows) !== 1) return "changed" as const;
             // The new password hasn't been checked against Have I Been Pwned yet (196).
             await trx.deleteFrom("password_checks").where("user_id", "=", user.id).execute();
+            // An open email change was proven with the old password (197): it starts again.
+            await trx.deleteFrom("email_changes").where("user_id", "=", user.id).execute();
             // Every other session ends now; the request's own only once the new one is kept, so
             // the session check can tell if something ended it after this commit (a reset, root
             // ending the account's sessions) and refuse the new one.

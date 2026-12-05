@@ -1,3 +1,4 @@
+import { isUniqueViolation } from "../../../db/locks";
 import {
   type AccountRules,
   emailDomain,
@@ -6,15 +7,21 @@ import {
 import {
   BlockedDomainNotConfirmedError,
   CannotModifySelfError,
+  EmailChangeReasonError,
+  EmailDomainBlockedError,
+  EmailManagedByProviderError,
   EmailTakenError,
   ForbiddenError,
+  InvalidEmailError,
   InvalidRoleError,
   LastRootError,
   NoPasswordError,
+  SameEmailError,
   ScimResetNeedsConfirmError,
   UserErasedError,
   UserNotFoundError,
 } from "../exceptions/errors";
+import { maskEmail } from "../models/email-change";
 import { generatePassword } from "../models/generated-password";
 import type { PasswordHasher } from "../models/password-hasher";
 import { requirePermission } from "../models/permissions";
@@ -26,8 +33,10 @@ import {
   type Role,
   type UserSummary,
 } from "../models/user";
+import type { EmailChangeRepository } from "../repositories/email-change-repository";
 import type { IdentityRepository, UserPageQuery } from "../repositories/identity-repository";
 import { offlinePasswordChecker, type PasswordChecker } from "./password-check";
+import { signUpEmail } from "./sign-up";
 
 /**
  * Root's user admin (feature 008). Every operation checks the permission first, refuses the
@@ -41,6 +50,10 @@ export type UserAdminDeps = {
   accountRules?: () => Promise<Pick<AccountRules, "blockedDomains" | "damaged">>;
   /** The rule for a password root types (196): the offline blocklist when left out. */
   checkPassword?: PasswordChecker;
+  /** Change email's storage (197): its transaction holds the identity repository too. */
+  emailChanges?: EmailChangeRepository;
+  /** Whether email works (189: set up, and its last test or send worked); not when left out. */
+  mailWorking?: () => Promise<boolean>;
   now?: () => Date;
 };
 
@@ -461,6 +474,93 @@ export const resetTwoFactor = async (
     );
     return { email: target.email, reset: true };
   });
+};
+
+/** The longest reason root may give for changing someone's email (197). */
+export const EMAIL_CHANGE_REASON_MAX = 500;
+
+/**
+ * Root changes someone's email (197), for a person who lost the old inbox: no code, but a reason.
+ * The address is checked as the person's own change checks it (106's ASCII rules, the block list,
+ * not taken: root hears "taken" plainly, and a loose match on MySQL and MariaDB counts), never
+ * root's own row (059), never an account SCIM manages (its provider would put the old one back).
+ * In one transaction: the notice to the old address and the confirmation to the new one (both
+ * saying a root did it), the new address, the account's open change and 194's reset flows ended,
+ * and the audit row with the reason and whether the emails could go. Sessions and tokens stay.
+ */
+export const changeUserEmail = async (
+  deps: UserAdminDeps,
+  actor: Actor,
+  userId: string,
+  input: { email: unknown; reason: unknown },
+): Promise<{ email: string; previous: string; notified: boolean }> => {
+  requirePermission(actor.user, "users.manage");
+  const store = deps.emailChanges;
+  if (!store) throw new Error("Change email needs its repository");
+  const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+  // Invisible characters alone (a zero-width space) say nothing: no reason.
+  if (reason.replace(/[\p{Cf}\s]/gu, "") === "" || [...reason].length > EMAIL_CHANGE_REASON_MAX)
+    throw new EmailChangeReasonError();
+  const typed = typeof input.email === "string" ? input.email : "";
+  const email = signUpEmail(typed.slice(0, 1024));
+  if (!email) throw new InvalidEmailError(typed.slice(0, 254));
+  // The block list, read before the transaction (docs/knowledge/reads-inside-transactions.md).
+  const rules = deps.accountRules ? await deps.accountRules() : null;
+  if (rules && isDomainBlocked(rules, email)) throw new EmailDomainBlockedError(emailDomain(email));
+  // Email that isn't working (189): the change still happens, and the audit says nobody was told.
+  const mailWorking = deps.mailWorking ? await deps.mailWorking() : false;
+  const at = now(deps);
+  try {
+    return await store.transaction(async (repo) => {
+      await lockAndRecheckActor(repo.identity, actor);
+      await loadTarget(repo.identity, actor, userId);
+      await repo.lockUser(userId);
+      // The address as it is now the row is held: a change committed meanwhile (the person's own,
+      // SCIM's) is the one the notice must reach.
+      const previous = await repo.currentEmail(userId);
+      if (previous === null) throw new UserErasedError();
+      const owner = await repo.emailOwner(userId);
+      if (owner?.kind === "scim") throw new EmailManagedByProviderError(owner.provider);
+      if (previous.toLowerCase() === email) throw new SameEmailError();
+      const existing = await repo.findAccount(email);
+      if (existing && existing.id !== userId) throw new EmailTakenError(email);
+      const told = await repo.queueMail(
+        {
+          userId,
+          to: previous,
+          template: "email_changed",
+          values: { address: maskEmail(email), by: "root" },
+        },
+        at,
+      );
+      await repo.setEmail(userId, email, false, at);
+      const confirmed = await repo.queueMail(
+        { userId, to: email, template: "email_change_confirmed", values: { by: "root" } },
+        at,
+      );
+      await repo.endChange(userId, at);
+      await repo.endResetFlows(userId, previous, at);
+      // Each address on its own: the old one's notice is the one a takeover is found by.
+      const oldNotice = mailWorking && told ? "sent" : "not_sent";
+      const newNotice = mailWorking && confirmed ? "sent" : "not_sent";
+      const notified = oldNotice === "sent" && newNotice === "sent";
+      await repo.identity.recordAudit(
+        {
+          actorId: actor.user?.id ?? null,
+          action: "user.email_changed",
+          target: { type: "user", id: userId },
+          metadata: { by: "root", from: previous, to: email, reason, oldNotice, newNotice },
+          ipAddress: actor.ip,
+        },
+        at,
+      );
+      return { email, previous, notified };
+    });
+  } catch (error) {
+    // Another account took the address between the check and the write: the index refused it.
+    if (isUniqueViolation(error)) throw new EmailTakenError(email);
+    throw error;
+  }
 };
 
 /** What the disable dialog tells root before it happens. */

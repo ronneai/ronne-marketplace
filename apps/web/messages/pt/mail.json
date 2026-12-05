@@ -111,5 +111,27 @@
       "body": "Alguém pediu para redefinir a senha da sua conta em {host}, mas a sua conta não entra com senha. Você entra com {providers}: use essa opção na página de entrada.",
       "notYou": "Se você não pediu isso, ignore este e-mail: nada mudou na sua conta."
     }
+  },
+  "emailChange": {
+    "email_change_code": {
+      "subject": "Seu código para alterar o e-mail em {host}: {code}",
+      "body": "Seu código para tornar este o e-mail da sua conta em {host} é {code}. Ele vale por {minutes} minutos. Digite-o na página onde você o pediu.",
+      "notYou": "Se você não pediu isso, ignore este e-mail: nada muda até que o código seja digitado."
+    },
+    "email_change_taken": {
+      "subject": "Seu e-mail em {host}",
+      "body": "Alguém conectado a outra conta em {host} pediu para usar este endereço nela. Este endereço já tem uma conta lá, então nada mudou e nenhum código foi enviado.",
+      "notYou": "Se foi você, entre com este endereço. Não é preciso fazer mais nada."
+    },
+    "email_changed": {
+      "subject": "O e-mail da sua conta em {host} foi alterado",
+      "body": "{by, select, root {Um root alterou o e-mail da sua conta em {host} para {address}.} other {O e-mail da sua conta em {host} foi alterado para {address}.}} Este é o último e-mail que este endereço recebe sobre a conta.",
+      "notYou": "{by, select, root {Se você não pediu isso, avise outro root agora.} other {Se não foi você, avise um root agora: ele pode desfazer a mudança e redefinir a sua senha.}}"
+    },
+    "email_change_confirmed": {
+      "subject": "Este agora é o e-mail da sua conta em {host}",
+      "body": "{by, select, root {Um root tornou este endereço o e-mail da sua conta em {host}.} other {Este endereço agora é o e-mail da sua conta em {host}.}} Entre com ele a partir de agora.",
+      "notYou": "Se não foi você, avise um root agora."
+    }
   }
 }

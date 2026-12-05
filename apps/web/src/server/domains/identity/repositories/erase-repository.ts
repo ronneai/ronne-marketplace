@@ -1,4 +1,5 @@
 import type { NewAuditEvent } from "../../audit/models/audit-event";
+import type { AddressStay } from "../../audit/repositories/kysely-audit-rewrite";
 import type { WorkspaceRepository } from "../../workspaces/repositories/workspace-repository";
 import type { UserSummary } from "../models/user";
 import type { IdentityRepository } from "./identity-repository";
@@ -82,9 +83,15 @@ export interface EraseRepository {
   deleteEmptyWorkspace(workspaceId: string): Promise<void>;
   /** Clears the IP address of every event the person acted in or was the target of. */
   clearAuditIps(userId: string): Promise<number>;
-  /** The email in every event's metadata becomes the pseudonym's; see kysely-audit-rewrite.ts. */
+  /**
+   * Every address the account had, each with its time on the account (197): from its
+   * `user.email_changed` events, the current address last. The first address's time starts when
+   * another account last let it go, if one did; the pseudonym's never counts.
+   */
+  addressStays(userId: string, current: string): Promise<AddressStay[]>;
+  /** The addresses in the events' metadata become the pseudonym's; see kysely-audit-rewrite.ts. */
   rewriteEmail(
-    job: { userId: string; email: string; replacement: string },
+    job: { userId: string; stays: AddressStay[]; replacement: string },
     options: { batch?: number; onBatch?: RewriteProgress },
   ): Promise<number>;
   insertErasure(row: PendingErasure): Promise<void>;

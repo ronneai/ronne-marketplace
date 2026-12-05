@@ -641,6 +641,8 @@ export const kyselyIdentityRepository = (
         .executeTakeFirst();
       // A new password hasn't been checked against Have I Been Pwned yet (196).
       await db.deleteFrom("password_checks").where("user_id", "=", userId).execute();
+      // An open email change was proven with the old password (197): it starts again.
+      await db.deleteFrom("email_changes").where("user_id", "=", userId).execute();
       if (Number(updated.numUpdatedRows) > 0) return;
       // No password yet: the row Better Auth writes for email and password accounts.
       await db
@@ -759,6 +761,8 @@ export const kyselyIdentityRepository = (
         .deleteFrom("verification")
         .where("identifier", "=", `two-factor-setup:${userId}`)
         .execute();
+      // An open email change was proven with the old two-factor (197): it starts again.
+      await db.deleteFrom("email_changes").where("user_id", "=", userId).execute();
       return Number(record.numDeletedRows) > 0 || Number(flag.numUpdatedRows) > 0;
     },
 

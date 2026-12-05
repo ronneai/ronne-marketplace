@@ -47,8 +47,22 @@ export type ResetMail = (typeof RESET_MAILS)[number];
 const isResetMail = (template: string): template is ResetMail =>
   (RESET_MAILS as readonly string[]).includes(template);
 
-/** Every email Ronne writes: root's test email, the notices, sign-up's and the reset's. */
-export type MailTemplate = "test" | MailNotice | SignUpMail | ResetMail;
+/**
+ * The emails an email change sends (197): the code to the new address, "this address already has
+ * an account" to a taken one, the notice to the old address, and the confirmation to the new one.
+ */
+export const EMAIL_CHANGE_MAILS = [
+  "email_change_code",
+  "email_change_taken",
+  "email_changed",
+  "email_change_confirmed",
+] as const;
+export type EmailChangeMail = (typeof EMAIL_CHANGE_MAILS)[number];
+const isEmailChangeMail = (template: string): template is EmailChangeMail =>
+  (EMAIL_CHANGE_MAILS as readonly string[]).includes(template);
+
+/** Every email Ronne writes: root's test email, the notices, sign-up's, the reset's and 197's. */
+export type MailTemplate = "test" | MailNotice | SignUpMail | ResetMail | EmailChangeMail;
 
 /** What a template is filled with. None of it comes from the person the email is about. */
 export type MailValues = {
@@ -70,6 +84,10 @@ export type MailValues = {
   command?: string;
   /** How the account signs in instead, for `reset_providers`: the names root gave them. */
   providers?: string;
+  /** The new address, masked (`g***@newco.com`), for `email_changed` (197). */
+  address?: string;
+  /** Who changed the email (197): the person, or a root. */
+  by?: "self" | "root";
 };
 
 export type RenderedMail = { subject: string; text: string; html: string };
@@ -141,13 +159,22 @@ export const renderMail = async (
     throw new Error("The reset_root email needs the reset command");
   if (template === "reset_providers" && !values.providers?.trim())
     throw new Error("The reset_providers email needs how the account signs in");
+  if (template === "email_change_code" && !/^\d{6}$/.test(values.code ?? ""))
+    throw new Error("The email_change_code email needs its 6-digit code");
+  if (template === "email_changed" && !values.address?.trim())
+    throw new Error("The email_changed email needs the new address, masked");
   const t = createTranslator({
     locale,
     messages: messages ?? { mail: (await requestMessages(locale)).mail },
     namespace: "mail",
   });
   const { host, contact } = values;
-  const signUp = isSignUpMail(template) || isResetMail(template);
+  // A code or an answer to a request isn't a notice of a change: no "Ronne sends one whenever…".
+  const signUp =
+    isSignUpMail(template) ||
+    isResetMail(template) ||
+    template === "email_change_code" ||
+    template === "email_change_taken";
   const words =
     template === "test"
       ? {
@@ -155,36 +182,48 @@ export const renderMail = async (
           body: t("test.body"),
           notYou: t("test.notYou"),
         }
-      : isResetMail(template)
+      : isEmailChangeMail(template)
         ? {
-            subject: t(`reset.${template}.subject`, { host, code: values.code ?? "" }),
-            body: t(`reset.${template}.body`, {
+            subject: t(`emailChange.${template}.subject`, { host, code: values.code ?? "" }),
+            body: t(`emailChange.${template}.body`, {
               host,
               code: values.code ?? "",
               minutes: values.minutes ?? 15,
-              command: values.command ?? "",
-              providers: values.providers ?? "",
+              address: values.address ?? "",
+              by: values.by ?? "self",
             }),
-            notYou: t(`reset.${template}.notYou`),
+            notYou: t(`emailChange.${template}.notYou`, { by: values.by ?? "self" }),
           }
-        : isSignUpMail(template)
+        : isResetMail(template)
           ? {
-              subject: t(`signUp.${template}.subject`, { host, code: values.code ?? "" }),
-              body: t(`signUp.${template}.body`, {
+              subject: t(`reset.${template}.subject`, { host, code: values.code ?? "" }),
+              body: t(`reset.${template}.body`, {
                 host,
                 code: values.code ?? "",
                 minutes: values.minutes ?? 15,
-                // An answer to an account a provider made (191) names it; else it's a sign-up's.
-                how: values.provider ? "provider" : "password",
-                provider: values.provider ?? "",
+                command: values.command ?? "",
+                providers: values.providers ?? "",
               }),
-              notYou: t(`signUp.${template}.notYou`),
+              notYou: t(`reset.${template}.notYou`),
             }
-          : {
-              subject: t(`notices.${template}.subject`),
-              body: t(`notices.${template}.body`, { host, provider: values.provider ?? "" }),
-              notYou: t(`notices.${template}.notYou`),
-            };
+          : isSignUpMail(template)
+            ? {
+                subject: t(`signUp.${template}.subject`, { host, code: values.code ?? "" }),
+                body: t(`signUp.${template}.body`, {
+                  host,
+                  code: values.code ?? "",
+                  minutes: values.minutes ?? 15,
+                  // An answer to an account a provider made (191) names it; else it's a sign-up's.
+                  how: values.provider ? "provider" : "password",
+                  provider: values.provider ?? "",
+                }),
+                notYou: t(`signUp.${template}.notYou`),
+              }
+            : {
+                subject: t(`notices.${template}.subject`),
+                body: t(`notices.${template}.body`, { host, provider: values.provider ?? "" }),
+                notYou: t(`notices.${template}.notYou`),
+              };
   const when = t("footer.when", { at: mailTime(values.at) });
   const reach = contact ? t("footer.contact", { contact }) : t("footer.contactReply");
   const footer = [

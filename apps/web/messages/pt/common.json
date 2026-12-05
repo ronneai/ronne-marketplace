@@ -22,7 +22,8 @@
     "tokenRevoked": "Revogado. Ele deixa de funcionar na próxima requisição.",
     "languageSaved": "Idioma salvo. As telas agora usam o idioma que você escolheu.",
     "languageAutomatic": "Idioma salvo. As telas agora seguem o idioma do seu navegador.",
-    "accountDeclined": "Recusada. A conta foi excluída, e um e-mail avisa a pessoa."
+    "accountDeclined": "Recusada. A conta foi excluída, e um e-mail avisa a pessoa.",
+    "emailChanged": "E-mail alterado. Ele passa a servir para entrar, e suas outras sessões foram encerradas."
   },
   "done": {
     "draftSaved": "Rascunho salvo",

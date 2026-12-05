@@ -7,6 +7,7 @@
   "tabs": {
     "label": "Conta",
     "password": "Senha",
+    "email": "E-mail",
     "security": "Autenticação de dois fatores",
     "methods": "Métodos de login",
     "tokens": "Tokens de acesso",
@@ -43,6 +44,59 @@
       "rate_limited": "Muitas tentativas, aguarde um minuto"
     },
     "changedToast": "Senha alterada. Sua sessão continua ativa aqui; as outras foram encerradas."
+  },
+  "email": {
+    "title": "Endereço de e-mail",
+    "intro": "Seu e-mail serve para entrar e recebe os e-mails do Ronne. Um novo passa a valer quando você digita o código que enviamos para ele.",
+    "current": "E-mail atual",
+    "owner": {
+      "title": "{provider} gerencia seu e-mail",
+      "body": "O e-mail da sua conta vem de {provider}. Altere lá, e o Ronne acompanha."
+    },
+    "noEmail": {
+      "title": "Peça a um administrador",
+      "body": "O Ronne não consegue enviar e-mails agora, então não consegue verificar um novo endereço. Um administrador pode alterar seu e-mail para você."
+    },
+    "noPassword": {
+      "title": "Defina uma senha antes",
+      "body": "Alterar o e-mail pede sua senha, e sua conta não tem uma: ela foi criada quando você entrou pela primeira vez com um provedor.",
+      "link": "Defina uma senha em Métodos de login"
+    },
+    "newEmail": "Novo e-mail",
+    "password": "Sua senha",
+    "twoFactorCode": "Um código do seu aplicativo autenticador, ou um código de backup",
+    "submit": "Enviar um código",
+    "errors": {
+      "no_password": "Sua conta não tem senha. Defina uma em Métodos de login antes.",
+      "invalid_email": "Digite um endereço de e-mail, com letras simples (sem acentos)",
+      "same_email": "Esse já é o seu e-mail",
+      "domain_not_allowed": "Sua conta não pode usar um endereço deste domínio",
+      "wrong_password": "A senha está errada",
+      "code_required": "Digite um código do seu aplicativo autenticador, ou um código de backup",
+      "wrong_code": "Esse código está errado. Confira o relógio do celular se continuar falhando.",
+      "used": "Esse código já foi usado. Aguarde o próximo no aplicativo.",
+      "locked": "Códigos errados demais. Aguarde alguns minutos e tente de novo.",
+      "unreadable": "A autenticação de dois fatores desta conta não pode ser lida. Peça a um administrador para redefini-la.",
+      "hourly": "Códigos demais enviados para este endereço nesta hora. Tente mais tarde.",
+      "wait": "Um código acabou de ser enviado. Aguarde {seconds, plural, one {# segundo} other {# segundos}} antes de pedir outro.",
+      "rate_limited": "Muitas tentativas. Aguarde {seconds, plural, one {# segundo} other {# segundos}}."
+    },
+    "code": {
+      "title": "Confira {email}",
+      "body": "Digite o código de 6 dígitos que enviamos para lá. Ele vale até <when></when>. Se nada chegar, confira o endereço: um endereço que já tem uma conta no Ronne não recebe código.",
+      "label": "Código",
+      "submit": "Alterar e-mail",
+      "another": "Usar outro endereço",
+      "errors": {
+        "wrong_code": "{attemptsLeft, plural, =0 {Esse código está errado e não vale mais. Use outro endereço para recomeçar.} one {Esse código está errado. Resta # tentativa.} other {Esse código está errado. Restam # tentativas.}}",
+        "no_change": "Esta alteração terminou. Recomece.",
+        "expired": "Este código expirou. Use outro endereço para recomeçar.",
+        "spent": "Este código não vale mais depois de tentativas demais. Use outro endereço para recomeçar.",
+        "used": "Este código já foi usado. Recomece.",
+        "taken": "Este endereço não pode ser usado. Use outro endereço.",
+        "domain_not_allowed": "Sua conta não pode mais usar um endereço deste domínio. Use outro endereço."
+      }
+    }
   },
   "data": {
     "title": "Seus dados",
