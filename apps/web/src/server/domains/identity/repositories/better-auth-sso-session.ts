@@ -35,8 +35,8 @@ const body = {
  * Opens a session for the user an identity provider's sign-in decided on (feature 106): the same
  * cookie and session as a password sign-in without "Remember me", so 24 hours at most, never
  * extended, and ended when the browser closes (decision 12: someone disabled at the provider
- * loses Ronne within a day, without SCIM). Better Auth skips the refresh because of its signed
- * `dont_remember` cookie; signing in again is usually one click. `SERVER_ONLY`: it is a
+ * loses Ronne within a day, without SCIM). The session's row keeps it from being extended
+ * (`mayExtendSession`, #337), whatever the cookies say; signing in again is usually one click. `SERVER_ONLY`: it is a
  * 404 over HTTP whatever the allowlist says, so only identity's callback (through `auth.api`)
  * can call it. The disabled-user check on session creation (`databaseHooks`) still runs.
  *

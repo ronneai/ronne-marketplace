@@ -3,6 +3,7 @@ import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import type { Db } from "../../../db/create-db";
+import { fromDbDate } from "../../../db/dates";
 import { newId } from "../../../db/ids";
 import type { DatabaseDialect } from "../../../db/url";
 import { authSchema, twoFactorSchema } from "../models/auth-schema";
@@ -31,6 +32,17 @@ const DAY = 60 * 60 * 24;
 export const SESSION_EXPIRES_IN = 30 * DAY;
 /** A session in use is extended at most once a day. */
 export const SESSION_UPDATE_AGE = DAY;
+
+/**
+ * Whether a session may ever be extended (#337), from its own row: Better Auth makes one without
+ * "Remember me" (a provider's always, 106 and 192) for a day, and one with it for 30 days. A day
+ * (and a minute for the time between its two dates) or less is never extended, whatever the
+ * request's cookies say: Better Auth goes by its `dont_remember` cookie, which the browser can drop.
+ * A session made to replace another keeps that one's expiry, so it's never extended either when
+ * that one wasn't, and one replacing a session in use (refreshed every day) is.
+ */
+export const mayExtendSession = (session: { createdAt: Date; expiresAt: Date }): boolean =>
+  session.expiresAt.getTime() - session.createdAt.getTime() > (DAY + 60) * 1000;
 
 /** Requests that always check a password before they create a session (200). */
 const PASSWORD_PATHS: ReadonlySet<string> = new Set([
@@ -253,6 +265,35 @@ export const createAuth = ({
               const binding = { userId: session.userId, sessionId: session.id, knows, replaces };
               const outcome = await keepSession(db, dialect, secret, binding);
               if (outcome !== "kept") throw refusedSession(path, current !== null, outcome);
+            },
+          },
+          update: {
+            // Better Auth's refresh (`getSession`, once a day) moves the expiry 30 days on: only
+            // for a session that may be extended (#337), the one the request's session cookie names,
+            // as `getSession` found it. Otherwise it keeps its expiry; one that can't be found isn't
+            // changed at all.
+            before: async (data, context) => {
+              if (!data.expiresAt) return;
+              const token = context
+                ? await context.getSignedCookie(
+                    context.context.authCookies.sessionToken.name,
+                    context.context.secret,
+                  )
+                : null;
+              const row = token
+                ? await db
+                    .selectFrom("session")
+                    .select(["created_at", "expires_at"])
+                    .where("token", "=", token)
+                    .executeTakeFirst()
+                : undefined;
+              if (!row) return false;
+              const session = {
+                createdAt: fromDbDate(row.created_at),
+                expiresAt: fromDbDate(row.expires_at),
+              };
+              if (!mayExtendSession(session))
+                return { data: { ...data, expiresAt: session.expiresAt } };
             },
           },
         },
