@@ -2198,7 +2198,7 @@
       "erased": "Apagado. A conta agora é deleted-user e nada da pessoa pode ser recuperado.",
       "approved": "Aprovada. A pessoa pode entrar, e um e-mail a avisa.",
       "emailChanged": "E-mail alterado para {email}. Os dois endereços foram avisados.",
-      "emailChangedUnsent": "E-mail alterado para {email}. O e-mail não está funcionando, então nenhum endereço foi avisado."
+      "emailChangedUnsent": "E-mail alterado para {email}. Nem os dois endereços puderam ser avisados: o log de auditoria diz qual."
     },
     "scopes": {
       "created": "@{name} criado.",

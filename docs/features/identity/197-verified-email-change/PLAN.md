@@ -65,7 +65,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     owned by another account stays in that account's later events. A rewrite stopped halfway
     resumes.
 
-- [ ] **8. Documentation.**
+- [x] **8. Documentation.**
   - ronne-web: the new `account#email` (`topics.ts` here and there), `admin#users`,
     `privacy#your-data` and `privacy#erase` (earlier addresses erased too), in all three languages.
   - Helpers: the one on Account › Email.

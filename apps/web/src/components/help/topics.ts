@@ -181,6 +181,7 @@ export const TOPICS = [
       { id: "forgot", title: "Forgot your password" },
       { id: "two-factor", title: "Two-factor sign-in" },
       { id: "sign-in-methods", title: "Sign-in methods" },
+      { id: "email", title: "Your email" },
       { id: "language", title: "Language" },
     ],
   },

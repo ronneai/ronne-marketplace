@@ -115,7 +115,7 @@ const MENTIONS: Record<string, { kinds: string[]; what: string }> = {
   "src/components/app-shell/MenuList.tsx": { kinds: ["t"], what: "the Account menu entry" },
   "src/components/app-shell/Sidebar.tsx": { kinds: ["t"], what: "the Account menu entry" },
   "src/components/help/Help.tsx": {
-    kinds: ["docsHref", "docsHref", "docsHref", "docsHref", "docsHref", "docsHref"],
+    kinds: ["docsHref", "docsHref", "docsHref", "docsHref", "docsHref", "docsHref", "docsHref"],
     what: "the Account help topic",
   },
   "src/components/help/topics.ts": { kinds: ["text", "text"], what: "the Account help topic" },

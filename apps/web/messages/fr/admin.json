@@ -2198,7 +2198,7 @@
       "erased": "Effacé. Le compte est maintenant deleted-user et rien de ce qui le concernait ne peut être relu.",
       "approved": "Approuvé. La personne peut se connecter, et un courriel le lui dit.",
       "emailChanged": "Courriel changé pour {email}. Les deux adresses ont été prévenues.",
-      "emailChangedUnsent": "Courriel changé pour {email}. Le courriel ne fonctionne pas, donc aucune adresse n’a été prévenue."
+      "emailChangedUnsent": "Adresse changée pour {email}. Les deux adresses n’ont pas toutes pu être prévenues : le journal d’audit dit laquelle."
     },
     "scopes": {
       "created": "@{name} créée.",

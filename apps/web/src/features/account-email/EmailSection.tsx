@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Help } from "@/components/help/Help";
 import { Notice } from "@/components/ui/Notice";
 import { SIGN_IN_METHODS_PATH } from "@/server/domains/identity/actions/sso-link";
 import type { EmailChangeStatus } from "@/server/domains/identity/services/email-change";
@@ -15,9 +16,12 @@ export const EmailSection = ({ status }: { status: EmailChangeStatus }) => {
   return (
     <section aria-labelledby="email-title" className="grid gap-4">
       <div className="grid gap-1">
-        <h2 id="email-title" className="text-base font-semibold text-fg">
-          {t("title")}
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 id="email-title" className="text-base font-semibold text-fg">
+            {t("title")}
+          </h2>
+          <Help id="change-email" />
+        </div>
         <p className="text-sm text-muted">{t("intro")}</p>
       </div>
       <dl className="grid gap-1">

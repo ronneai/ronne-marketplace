@@ -331,6 +331,10 @@
     "question": "How do sign-in methods work?",
     "answer": "A linked provider signs you in to this account, whatever email it uses there. Linking asks for your password and two-factor code first (with no password, a sign-in through a provider you’ve linked in the last 10 minutes), and an email tells you of every link and unlink. Your last way to sign in can’t be unlinked. With two-factor on, Google and LinkedIn ask for your code too."
   },
+  "change-email": {
+    "question": "How does changing my email work?",
+    "answer": "Type the new address and your password (and your two-factor code when it’s on). A 6-digit code goes to the new address; type it here and the change is made. Your other sessions are signed out, and the old address gets an email saying the email changed. An account a provider manages changes its email there."
+  },
   "download-user-data": {
     "question": "When do I download someone’s data?",
     "answer": "When they asked what the instance holds about them and can’t sign in to get it themselves (disabled, or two-factor lost), and before erasing them: an erased account has nothing left to give. It’s the same file they would get, it counts against their one download every 10 minutes, and it’s recorded in the audit log with you as who."

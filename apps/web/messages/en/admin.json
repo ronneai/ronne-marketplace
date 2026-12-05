@@ -2198,7 +2198,7 @@
       "erased": "Erased. The account is now deleted-user and nothing of theirs can be read back.",
       "approved": "Approved. They can sign in, and an email tells them.",
       "emailChanged": "Email changed to {email}. Both addresses were told.",
-      "emailChangedUnsent": "Email changed to {email}. Email isn’t working, so neither address was told."
+      "emailChangedUnsent": "Email changed to {email}. Not both addresses could be told: the audit log says which."
     },
     "scopes": {
       "created": "Created @{name}.",
