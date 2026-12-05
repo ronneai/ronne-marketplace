@@ -533,6 +533,9 @@ describe("what a preset changes (192)", () => {
   it("still refuses a document there that names another issuer", async () => {
     fake.switches = { discoveryPath: ALT, wrongIssuer: true };
     const type = typeWith({ discoveryUrl: `${fake.issuer}${ALT}` });
+    // Refused by the document's own check, before any ID token: at start and in Test connection.
+    await refusedWith("invalid_response", type.start(social(), { redirectUri: REDIRECT }));
+    expect((await type.test(social())).ok).toBe(false);
     await refusedWith("invalid_response", signIn(social(), type));
   });
 

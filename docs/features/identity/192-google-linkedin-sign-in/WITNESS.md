@@ -901,3 +901,38 @@ Witnessed: 2026-11-30 11:57 EST, by a fresh agent (blind). Commit: fe937d4d (mar
 **Overall:** met.
 
 No bugs found. Remark: with *Root only* and both kinds on, the headings still show above the hidden form; the docs don't contradict it.
+
+## Task 2 — The presets and the OIDC type's options (adversarial)
+
+Witnessed: 2026-12-05 14:31 EST, by a fresh agent (adversarial). Commit: 8fceb9aa. Machine: macOS (Darwin 27.2.0), Node v26.13.1. Scope: task 2 without its real-LinkedIn bullet (moved to task 15, SPEC decision 7).
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | Every preset has `kind` and `authority`: the seven older ones `company` with none; `google-account` `social` with `gmail.com`, `googlemail.com` and `hd`; `linkedin` `social` with none | no | confirmed | oidc-presets.ts:61-309. Probe B3: the whole `[id, kind, authority]` list matches; `linkedin` issuer `https://www.linkedin.com/oauth`, `google-account` `https://accounts.google.com` |
+| 2 | `google-account` and `linkedin` carry their steps; *Google Workspace* keeps its label and Internal consent step | no | confirmed | oidc-presets.ts:241-286. `oidc-provider-type.test.ts` "has the nine presets, each with steps" and "gives the social presets their kind and authority…" → pass |
+| 3 | The test covers discovery at a separate address, and the type fetches it there | no | confirmed | "fetches discovery at the preset's address" → pass. Mutation M6 (`at` forced to null) → it and probes A1, A2, A4, A5 fail |
+| 4 | With a `discoveryUrl`, the document's issuer is still checked exactly against the provider's, at start, at the callback and in Test connection | no | partly | The code holds (oidc-provider-type.ts:149). Probes A1 (another issuer in the document: refused at start, `test().ok=false`), A2, A3 (a redirect refused), A5 (cached at start, wrong at the callback: refused). But mutation M1 (`processDiscoveryResponse(at ? oauth._nodiscoverycheck : url, …)`) leaves all 60 tests passing: "still refuses a document there that names another issuer" fails only later, on the token's `iss` |
+| 5 | An ID token whose `iss` differs is refused under a `discoveryUrl`, on every path | no | confirmed | Test sign-in and link mode go through the callback's `run()` → `type.complete` (sso.ts:288-297). Probe A4 (`iss` + "/", upper-case scheme, + "/oauth") each refused. Mutation M7 → the repo test and A4 fail |
+| 6 | A `discoveryUrl` must be https (or loopback http) and isn't asked otherwise | no | confirmed | oidc-provider-type.ts:133-136; "refuses a discovery address that isn't https, without asking it" → pass, `fake.requests` empty |
+| 7 | The method a preset names is the one sent: body for `client_secret_post`, Basic otherwise | no | confirmed | oidc-provider-type.ts:265-267; the test → pass. Mutation M2 → it, B1 and C1 fail |
+| 8 | Each real preset sends what it should | no | confirmed | Probe B1 against a fake taking only Basic, then only the body → `google`, `google-account`, `linkedin` with the body; entra, okta, keycloak, authentik, auth0, other with Basic |
+| 9 | Stored settings can't change the token method, PKCE or the discovery address | no | confirmed | `configOf` and `parse` keep issuer, clientId, scopes only (lines 64-70, 218); `checkPreset` limits the id. Probe C1: `pkce:false`, `tokenAuth`, `discoveryUrl` stored → S256 and Basic still sent, the other fake never asked. C2: `parse` keys `[clientId, issuer, scopes]` |
+| 10 | PKCE is on unless a preset says `pkce: false`; no shipped preset turns it off | no | confirmed | Lines 232, 271, 322; four PKCE tests pass. Probe B2: all 9 presets send S256. Mutations M4, M5, M5b fail repo tests. M3 (no PKCE when the verifier is missing) survives, low risk: the verifier is kept on the server |
+| 11 | Every other preset's tests are unchanged and pass | no | confirmed | `git diff 4ca3e4a5 98796889` on the two test files: only the import and "seven" → "nine". 138 unit and 111 db (SQLite) tests pass |
+| 12 | Every other preset's behaviour is unchanged | no | partly | `google` (*Google Workspace*, 106) now sends its secret in the body (`tokenAuth: "client_secret_post"`, oidc-presets.ts:68): a deliberate fix after the owner's real Google sign-in (PLAN Notes), but SPEC.md says *Google Workspace* is unchanged. The other six are unchanged (B1, B2) |
+
+**Overall:** not met: the code holds against every attempt, but no test fails when the document's issuer check is removed on the `discoveryUrl` path (row 4), and SPEC.md doesn't record *Google Workspace*'s change (row 12). Not counted: the fixed-address fetch's `redirect: "manual"` (M8) and the missing-verifier guard (M3) have no test.
+
+Probes: `/private/tmp/claude-501/s/179614107834/scratchpad/192-t2-adv/probe-192-t2.test.ts` (A1–A5, B1–B3, C1–C4).
+
+### Re-check of rows 4 and 12
+
+Witnessed: 2026-12-05 14:32 EST, by a probe re-run. Commit: 8fceb9aa plus the fix (the commit that ticks task 2). Machine: macOS (Darwin 27.2.0), Node v26.13.1.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 4 | With a `discoveryUrl`, the document's issuer is checked exactly | no | confirmed | "still refuses a document there that names another issuer" now also expects `start` refused and `test().ok` false, before any token → 60/60 pass; with M1 applied → that test fails (1 failed, 59 passed); restored |
+| 12 | SPEC.md says what changed for *Google Workspace* | no | confirmed | SPEC.md Scope: Google's presets send the secret in the body, *Google Workspace* included, and why; the acceptance criterion says so |
+
+**Overall:** met.
+
