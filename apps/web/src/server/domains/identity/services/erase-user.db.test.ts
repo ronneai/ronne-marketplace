@@ -1223,6 +1223,46 @@ describe("an account that changed its email (197)", () => {
     await checked(ana, bob);
   });
 
+  // A stop after any page that changed rows (six here, the account's own two email changes
+  // last), then Retry.
+  it.each([1, 2, 3, 4, 5, 6])(
+    "resumes a rewrite stopped after page %i, counting each event once",
+    async (page) => {
+      const { ana, bob } = await moved();
+      const metadata = async () =>
+        new Map(
+          (await t.db.selectFrom("audit_log").select(["id", "metadata"]).execute()).map((row) => [
+            row.id,
+            JSON.stringify(row.metadata),
+          ]),
+        );
+      const before = await metadata();
+      const real = kyselyEraseRepository(t.db, t.dialect);
+      let pages = 0;
+      const failing: EraseRepository = {
+        ...real,
+        rewriteEmail: (job, options) =>
+          real.rewriteEmail(job, {
+            ...options,
+            onBatch: async (done) => {
+              await options.onBatch?.(done);
+              if (++pages === page) throw new Error("the connection dropped");
+            },
+          }),
+      };
+      const actor = { user: await getCurrentUser(asRoot, app), ip: IP };
+      await expect(
+        eraseUser({ repo: failing, rewriteBatch: 1, rewriteAfterCommit: true }, actor, ana),
+      ).rejects.toThrow("the connection dropped");
+      expect(await adminRetryErasures(asRoot, app)).toBe(1);
+      await checked(ana, bob);
+      const after = await metadata();
+      const changed = [...before].filter(([id, text]) => after.get(id) !== text).length;
+      const erased = (await events()).find((e) => e.action === "user.erased");
+      expect(erased?.metadata.eventsRewritten).toBe(changed);
+    },
+  );
+
   it("counts each event it rewrote once", async () => {
     const { ana } = await moved();
     const metadata = async () =>

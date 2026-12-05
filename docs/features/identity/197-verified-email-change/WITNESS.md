@@ -242,3 +242,33 @@ Witnessed: 2026-12-04 18:47 EST, by a fresh agent (adversarial). Commit: 961b3c9
 - What I saw at 961b3c91: 4 failed (P1, P1b, P3, P5) and 9 passed on each of the 4 databases, plus P2's mixed-case assertion failing on PG.
 - A fixed run should show P1, P1b, P3 and P5 passing. P2's mixed-case assertion is optional (pre-existing).
 - I removed the scratch worktree and started no processes.
+
+### Re-check of rows 1, 3–6, 8 and 9
+
+Witnessed: 2026-12-04 19:30 EST, by a fresh agent (adversarial). Commit: e8b79c08. Machine: macOS (Darwin 27.2.0), Node as in `.nvmrc`.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 1 | The rewrite changes every address the account had, in the events of its own time on the account; an event about the account loses all of them | no | confirmed | P8: `old`→`mid`→`old` stays → her sign-in events in each stay rewritten; `user.created` and her own `user.email_changed` lose all addresses. P3: three addresses → `eventsRewritten` 6 = 6 distinct rows changed (SQLite, no crash) |
+| 3 | The first address, with no change at all, starts when another account last released it, else open | no | confirmed | P7: Ana created with `x@shared.com` after Bob moved off it → Bob's earlier failed sign-in and `user.created` keep it; Ana's later failure rewritten. P1, P1b agree |
+| 4 | An address another account had before or after this one stays in that account's events, the current address too | no | confirmed | P6: Bob's events before Ana (a failed sign-in, a `user.updated` about Bob) keep `x@shared.com`; Carl's failure after Ana left keeps it; Ana's event in her stay rewritten. P8: an event naming `old` while she held `mid` keeps `old` |
+| 5 | An address that left and came back is rewritten only in its own stays | no | confirmed | P8, as row 4 |
+| 6 | Events at a stay's exact boundary and in the same millisecond aren't lost on resume | no | confirmed | P6: an event at exactly Ana's arrival keeps the address (`after` is exclusive). P9: stops at every page of the main walk (1–9) resume cleanly. A stop in the own-events walk: row 8 |
+| 8 | Each event is rewritten and counted once, after a stop and resume too | no | not met | P9 (SQLite, after-commit, batch 1), stops at pages 10–12 (the account's own `user.email_changed` walk), resumed by Retry or the retention job → `eventsRewritten` 18, 21, 22 for 12 rows changed, and `x@shared.com` or `ana@old.com` left in her own events. Cause: `addressStays` compared lowercased values with `erasedEmail(userId)`, which holds the id's capitals, so a rewritten pseudonym counted as an address. Mutation: `.toLowerCase()` there → all 24 after-commit P9 cases pass on SQLite, PostgreSQL, MySQL and MariaDB |
+| 9 | Tests cover the claims; 103's erasure tests still pass | no | partly | `erase-user.db.test.ts`, 20 of 20 on each database; none stops in the own-events walk, so they pass with the bug present |
+
+**Overall:** not met: rows 1 and 3–6 hold, the earlier failures included; a stop in the account's own email changes inflates the count and can leave an address (row 8).
+
+Probes: `/private/tmp/claude-501/s/179614107834/scratchpad/probes/witness-197-recheck.db.test.ts`.
+
+### Re-check of rows 8 and 9
+
+Witnessed: 2026-12-04 19:08 EST, by a probe re-run. Commit: e8b79c08 plus the fix (the commit that ticks task 7). Machine: macOS (Darwin 27.2.0), Node v24.0.0.
+
+| # | Claim | In the notes? | Verdict | Evidence (command → what was seen) |
+|---|---|---|---|---|
+| 8 | Each event is rewritten and counted once, after a stop and resume too | no | confirmed | `addressStays` lowercases the pseudonym (the witness's mutation). The new test "resumes a rewrite stopped after page %i, counting each event once" stops after each of the six pages that change rows (5 and 6 are the account's own email changes), resumes by Retry, and checks no address is left and `eventsRewritten` equals the rows changed → 26 of 26 in `erase-user.db.test.ts` on SQLite, PostgreSQL, MySQL and MariaDB. Without the fix, pages 5 and 6 fail |
+| 9 | Tests cover the claims | no | confirmed | As row 8; the retention job's resume is "finishes a stopped rewrite from the retention job too" |
+
+**Overall:** met.
+

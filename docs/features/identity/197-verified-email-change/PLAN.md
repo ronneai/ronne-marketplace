@@ -54,7 +54,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - Retention (102), erasure (103) and Your data (104) cover `email_changes`.
   - *Done when:* their db tests cover the new table.
 
-- [ ] **7. Erasure rewrites every earlier address.** [risky]
+- [x] **7. Erasure rewrites every earlier address.** [risky]
   - `erase-user.ts` and `kysely-audit-rewrite.ts`: the addresses the account has had, read from its
     `user.email_changed` events; each rewritten to the pseudonym in the events of its own time on
     the account (an event about the account loses them all), the account's own changes last so a

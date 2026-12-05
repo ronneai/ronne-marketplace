@@ -269,7 +269,8 @@ export const kyselyEraseRepository = (
     clearAuditIps: (userId) => clearAuditIpsOf(db, userId),
 
     async addressStays(userId, current) {
-      const pseudonym = erasedEmail(userId);
+      // Lowercased like every address read here: the pseudonym holds the id's capitals.
+      const pseudonym = erasedEmail(userId).toLowerCase();
       const text = (value: unknown) =>
         typeof value === "string" && value.toLowerCase() !== pseudonym ? value.toLowerCase() : null;
       // The account's own changes, oldest first: each says when one address left and the next came.

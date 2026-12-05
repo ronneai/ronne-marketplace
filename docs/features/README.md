@@ -323,7 +323,7 @@ was planned:
 | [194](identity/194-forgot-password-email/SPEC.md) | Forgot password by email | identity | M32 | done |
 | [195](platform/195-fork-friendly-ci/SPEC.md) | Fork-friendly CI and contributing from a private copy | platform | Repository | specified |
 | [196](identity/196-breached-passwords/SPEC.md) | Breached-password check | identity | M32 | done |
-| [197](identity/197-verified-email-change/SPEC.md) | Verified email change | identity | M32 | in progress |
+| [197](identity/197-verified-email-change/SPEC.md) | Verified email change | identity | M32 | done |
 | [198](items/198-model-effort/SPEC.md) | Model and effort per AI tool | items | M33 | specified |
 | [199](platform/199-features-by-domain/SPEC.md) | Features by domain, one file per milestone | platform | Repository | done |
 | [200](identity/200-session-password-binding/SPEC.md) | Sessions tied to the password they were made with | identity | M32 | done |
