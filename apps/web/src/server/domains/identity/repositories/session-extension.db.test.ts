@@ -140,6 +140,19 @@ describe("extending a session (#337)", () => {
     expect(days).toBeLessThanOrEqual(30);
   });
 
+  it("writes no new expiry when it can't tell which session it is", async () => {
+    const { token } = await signIn(true);
+    await age(token, 2 * DAY);
+    const before = await row(token);
+    // Outside a request: no session cookie names it.
+    const ctx = await auth.$context;
+    const updated = await ctx.internalAdapter.updateSession(token, {
+      expiresAt: new Date(Date.now() + 90 * DAY),
+    });
+    expect(updated).toBeNull();
+    expect((await row(token)).expiresAt.getTime()).toBe(before.expiresAt.getTime());
+  });
+
   it("tells the two kinds apart by the lifetime a session was made with", () => {
     const createdAt = new Date("2026-12-04T12:00:00Z");
     const at = (ms: number) => ({ createdAt, expiresAt: new Date(createdAt.getTime() + ms) });

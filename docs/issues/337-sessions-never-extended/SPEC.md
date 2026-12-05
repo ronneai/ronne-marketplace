@@ -47,6 +47,10 @@ session, and one opened without *Remember me*, ends at the expiry it was made wi
   is extended at every request a day after the last, so it has 29 days or more left when it's
   replaced: extended as before. One with a day or less left (not used for 29 days) would end at that
   expiry; signing in again fixes it.
+- **The mark dropped between two-factor's two steps** of a password sign-in without *Remember me*:
+  Better Auth's second step reads the mark when it makes the session, so it makes a 30-day one,
+  extended as a remembered one (found by the witness). Nothing is gained: the person could have
+  ticked *Remember me*. A provider's second step is capped at a day whatever the mark (192).
 - **The browser drops the mark:** Better Auth then sends a 30-day session cookie, but the session
   on the server still ends at its expiry; the next request after it is signed out.
 
