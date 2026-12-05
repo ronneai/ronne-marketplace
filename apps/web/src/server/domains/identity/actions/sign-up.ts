@@ -10,6 +10,7 @@ import { argon2PasswordHasher } from "../repositories/argon2-password-hasher";
 import { type AppAuth, getAppAuth } from "../repositories/auth-instance";
 import { kyselySignUpRepository } from "../repositories/kysely-sign-up-repository";
 import * as service from "../services/sign-up";
+import { passwordChecker } from "./password-check";
 
 /** What self-registration needs from the server (190): AUTH_SECRET, the public address, a clock. */
 export type SignUpContext = { authSecret: string; publicUrl?: string; now?: () => Date };
@@ -29,6 +30,7 @@ export const signUpDeps = (
   return {
     repo: kyselySignUpRepository(app.db, app.dialect, context.authSecret),
     hasher: argon2PasswordHasher,
+    checkPassword: passwordChecker(app, instanceHost(context.publicUrl)),
     limits: app.rateLimits,
     authSecret: context.authSecret,
     openness: async () => {

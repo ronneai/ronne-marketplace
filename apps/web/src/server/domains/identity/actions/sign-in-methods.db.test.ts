@@ -573,6 +573,10 @@ describe("a first password for an account a provider made (192)", () => {
         error: "too_short",
       },
     );
+    // The blocklist (196).
+    expect(
+      await setPasswordFromAccount(dan, { password: "iloveyou1234", confirm: "iloveyou1234" }, app),
+    ).toEqual({ ok: false, error: "common" });
     expect(await setPasswordFromAccount(dan, { password: NEW, confirm: "other" }, app)).toEqual({
       ok: false,
       error: "mismatch",

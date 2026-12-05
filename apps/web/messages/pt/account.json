@@ -18,7 +18,7 @@
     "intro": "Ao alterar a senha, os outros navegadores e dispositivos são desconectados.",
     "current": "Senha atual",
     "next": "Nova senha",
-    "nextHint": "De 12 a 128 caracteres.",
+    "nextHint": "De 12 a 128 caracteres, nem comum nem vazada.",
     "confirm": "Confirmar a nova senha",
     "revokeTokens": "Revogar também meus tokens de acesso",
     "revokeTokensHint": "O rmk e o servidor MCP param até você criar um novo token. Desmarque só se tiver certeza de que nenhum token foi levado.",
@@ -29,10 +29,15 @@
       "title": "Escolha sua própria senha para continuar",
       "body": "Um administrador definiu a senha com que você entrou. Troque-a por uma que só você conheça; o restante do Ronne fica disponível depois disso. Use a senha com que você entrou como senha atual."
     },
+    "requiredBreached": {
+      "title": "Escolha uma nova senha para continuar",
+      "body": "A sua senha aparece numa lista de senhas vazadas ou comuns. Escolha uma nova para continuar; o restante do Ronne fica disponível depois disso. Use a senha com que você entrou como senha atual, e troque-a em todos os lugares onde a usa."
+    },
     "errors": {
       "wrong_password": "A senha atual está errada",
       "too_short": "A nova senha precisa ter pelo menos 12 caracteres",
       "too_long": "A nova senha pode ter no máximo 128 caracteres",
+      "common": "Esta senha é comum demais ou aparece em vazamentos de dados conhecidos. Escolha outra.",
       "mismatch": "As novas senhas não são iguais",
       "same_password": "A nova senha precisa ser diferente da que você usou para entrar",
       "rate_limited": "Muitas tentativas, aguarde um minuto"
@@ -176,6 +181,7 @@
       "has_password": "A sua conta já tem uma senha.",
       "too_short": "A senha é curta demais.",
       "too_long": "A senha é longa demais.",
+      "common": "Esta senha é comum demais ou aparece em vazamentos de dados conhecidos. Escolha outra.",
       "mismatch": "As duas senhas não são iguais.",
       "company": "Esta conta entra pela sua organização, então não define senha aqui."
     },
@@ -196,6 +202,7 @@
       "has_password": "A sua conta já tem uma senha.",
       "too_short": "A senha é curta demais.",
       "too_long": "A senha é longa demais.",
+      "common": "Esta senha é comum demais ou aparece em vazamentos de dados conhecidos. Escolha outra.",
       "mismatch": "As duas senhas não são iguais.",
       "company": "Esta conta entra pela sua organização, então não define senha aqui."
     },

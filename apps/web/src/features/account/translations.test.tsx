@@ -70,12 +70,22 @@ describe("Account in three languages (129)", () => {
   it("the password form: labels, hint and button", () => {
     each(
       {
-        en: ["Current password", "New password", "12 to 128 characters.", "Change password"],
-        pt: ["Senha atual", "Nova senha", "De 12 a 128 caracteres.", "Alterar senha"],
+        en: [
+          "Current password",
+          "New password",
+          "12 to 128 characters, not common or breached.",
+          "Change password",
+        ],
+        pt: [
+          "Senha atual",
+          "Nova senha",
+          "De 12 a 128 caracteres, nem comum nem vazada.",
+          "Alterar senha",
+        ],
         fr: [
           "Mot de passe actuel",
           "Nouveau mot de passe",
-          "De 12 à 128 caractères.",
+          "De 12 à 128 caractères, ni courant ni divulgué.",
           "Changer le mot de passe",
         ],
       },

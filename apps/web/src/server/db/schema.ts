@@ -34,6 +34,8 @@ export interface UserTable {
   locale: string | null;
   /** When the person must replace the password root chose (migration 0036_password_change_required, feature 128); null asks nothing. */
   password_change_required_at: Timestamp | null;
+  /** Why the hold asks (migration 0055_password_checks, feature 196): `root` or `breached`; null on holds made before. */
+  password_change_reason: string | null;
   /** Since when a self-registered account waits for a root's approval (migration 0046, feature 190); null when it doesn't. */
   approval_pending_at: Timestamp | null;
   /** When the person created the account themselves (migration 0046, feature 190); null for every other account. */
@@ -557,6 +559,12 @@ export interface EmailCodeTable {
   consumed_at: Timestamp | null;
 }
 
+/** When Have I Been Pwned last cleared an account's password (migration 0055_password_checks, feature 196). */
+export interface PasswordCheckTable {
+  user_id: string;
+  checked_at: Timestamp;
+}
+
 /**
  * A forgotten-password reset in progress (migration 0048, 194): one per request, even for an
  * address that gets no code. Only a keyed HMAC of the browser's cookie is kept; no address, no IP.
@@ -934,6 +942,7 @@ export interface Database {
   pending_sign_ups: PendingSignUpTable;
   email_codes: EmailCodeTable;
   password_reset_flows: PasswordResetFlowTable;
+  password_checks: PasswordCheckTable;
   git_repositories: GitRepositoryTable;
   item_imports: ItemImportTable;
   import_source_listings: ImportSourceListingTable;

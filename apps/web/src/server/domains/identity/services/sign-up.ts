@@ -6,7 +6,6 @@ import { type AccountRules, isDomainBlocked } from "../../settings/models/accoun
 import { InvalidEmailError, InvalidNameError, InvalidPasswordError } from "../exceptions/errors";
 import { reserveEmailCodeSend } from "../models/email-code";
 import { isLocale, type Locale } from "../models/locale";
-import { validatePassword } from "../models/password";
 import type { PasswordHasher } from "../models/password-hasher";
 import {
   checkChallengeAnswer,
@@ -21,6 +20,7 @@ import {
 } from "../models/sign-up-guard";
 import { normalizeEmail, normalizeName } from "../models/user";
 import type { ExistingAccount, SignUpRepository } from "../repositories/sign-up-repository";
+import { offlinePasswordChecker, type PasswordChecker, passwordRefusal } from "./password-check";
 
 /**
  * Self-registration (190): a person asks for an account, proves the address with a 6-digit code,
@@ -68,6 +68,8 @@ export type SignUpDeps = {
   openness: () => Promise<SignUpOpenness>;
   /** What the emails say: the instance's host and contact. */
   mail: () => Promise<{ host: string; contact: string }>;
+  /** The rule for the new password (196): the offline blocklist when left out. */
+  checkPassword?: PasswordChecker;
   now?: () => Date;
 };
 
@@ -85,6 +87,7 @@ export type SignUpRefusal =
   | "name"
   | "password_short"
   | "password_long"
+  | "password_common"
   | "terms"
   /** Root changed the terms while the form was open: the new ones come back, to read. */
   | "terms_changed";
@@ -253,14 +256,10 @@ export const requestSignUp = async (
   if (!email) return { ok: false, refusal: "invalid_email", field: "email" };
   const password = typeof input.password === "string" ? input.password : "";
   try {
-    validatePassword(password);
+    await (deps.checkPassword ?? offlinePasswordChecker)(password, { email, name });
   } catch (error) {
     if (error instanceof InvalidPasswordError)
-      return {
-        ok: false,
-        refusal: error.reason === "too_short" ? "password_short" : "password_long",
-        field: "password",
-      };
+      return { ok: false, refusal: passwordRefusal(error), field: "password" };
     throw error;
   }
   // A version other than the one the form showed (or terms the form didn't show at all): the

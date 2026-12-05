@@ -407,6 +407,10 @@
     "question": "What does reset by email need first?",
     "answer": "Email set up, a test email of the setup as it is now that worked, and the instance contact. A code never signs anyone in, and root accounts always reset on the server."
   },
+  "breached-passwords": {
+    "question": "What does this check send?",
+    "answer": "Only the first 5 characters of the password's SHA-1 hash, with padding, to api.pwnedpasswords.com. The match is found on this server, and no account, address or name is sent. If the service doesn't answer within 3 seconds, the list that comes with Ronne decides alone."
+  },
   "git-repositories": {
     "question": "What are these for?",
     "answer": "Git repositories on your git host, for Ronne to push the plugin marketplaces to, or to import from: tools such as Codex and Cursor take a marketplace only from a git repository. Ronne keeps each one's token encrypted and asks the host whether the repository is private."

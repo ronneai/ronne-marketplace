@@ -11,6 +11,8 @@ export const MAIL_NOTICES = [
   "password_reset",
   // The person reset it themselves, with a code sent to this address (194).
   "password_reset_by_email",
+  // The blocklist found the password at sign-in, and it must be replaced (196).
+  "password_found_breached",
   "two_factor_enabled",
   "two_factor_disabled",
   "backup_codes_regenerated",

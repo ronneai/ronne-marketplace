@@ -16,10 +16,12 @@ import { twoFactorCoverage } from "@/server/domains/identity/actions/two-factor"
 import type { TwoFactorCoverage } from "@/server/domains/identity/models/two-factor-coverage";
 import { getAppAuth } from "@/server/domains/identity/repositories/auth-instance";
 import { adminAccountRules } from "@/server/domains/settings/actions/account-rules";
+import { adminBreachCheckSettings } from "@/server/domains/settings/actions/breach-check";
 import { adminPasswordResetSettings } from "@/server/domains/settings/actions/password-reset";
 import { instanceSettings } from "@/server/domains/settings/actions/settings";
 import { adminSignUpSettings } from "@/server/domains/settings/actions/sign-up";
 import type { AccountRules } from "@/server/domains/settings/models/account-rules";
+import type { BreachCheckPolicy } from "@/server/domains/settings/models/breach-check-policy";
 import type {
   PasswordResetPolicy,
   PasswordResetReadiness,
@@ -32,6 +34,7 @@ import type { SignUpReadiness } from "@/server/domains/settings/services/sign-up
 import { requestHeaders } from "@/server/http/request-headers";
 import { AccountRulesPanel } from "./account-rules/AccountRulesPanel";
 import { waysIn } from "./account-rules/overview";
+import { BreachCheckForm } from "./BreachCheckForm";
 import { PasswordPolicyForm } from "./PasswordPolicyForm";
 import { PasswordResetForm } from "./PasswordResetForm";
 import { IdentityProvidersPanel } from "./providers/IdentityProvidersPanel";
@@ -59,6 +62,8 @@ type AuthenticationData = {
   signUp: { policy: SignUpPolicy; readiness: SignUpReadiness };
   /** Forgot password by email (194) and what it needs first. */
   passwordReset: { policy: PasswordResetPolicy; readiness: PasswordResetReadiness };
+  /** Have I Been Pwned's range check for new passwords (196), and when it last failed. */
+  breachCheck: BreachCheckPolicy;
   /** Who may create accounts (191): the block list, and whether email is set up. */
   accountRules: AccountRules;
   mailReady: boolean;
@@ -156,6 +161,17 @@ const PANELS: readonly {
     ),
   },
   {
+    id: "breached-passwords",
+    render: ({ breachCheck }) => (
+      <BreachCheckForm
+        policy={{
+          enabled: breachCheck.enabled,
+          lastFailedAt: breachCheck.lastFailedAt?.toISOString() ?? null,
+        }}
+      />
+    ),
+  },
+  {
     id: "two-factor",
     render: ({ twoFactorPolicy, coverage }) => (
       <TwoFactorPolicyForm policy={twoFactorPolicy} coverage={coverage} />
@@ -205,6 +221,7 @@ export const AuthenticationTab = async ({ section: asked }: { section?: string }
     accountRules,
     mailReady,
     passwordReset,
+    breachCheck,
   ] = await Promise.all([
     instanceSettings(request),
     twoFactorCoverage(request),
@@ -216,6 +233,7 @@ export const AuthenticationTab = async ({ section: asked }: { section?: string }
     adminAccountRules(request),
     providerMailReady(app),
     adminPasswordResetSettings(request),
+    adminBreachCheckSettings(request),
   ]);
   const data = {
     twoFactorPolicy: settings.twoFactorPolicy,
@@ -230,6 +248,7 @@ export const AuthenticationTab = async ({ section: asked }: { section?: string }
     accountRules,
     mailReady,
     passwordReset,
+    breachCheck,
   };
   const section = authSection(asked);
   const shown = AUTH_SECTIONS.find((s) => s.id === section)?.panels ?? [];

@@ -407,6 +407,10 @@
     "question": "Do que a redefinição por e-mail precisa antes?",
     "answer": "O e-mail configurado, um e-mail de teste da configuração atual que funcionou, e o contato da instância. Um código nunca faz ninguém entrar, e contas root sempre redefinem no servidor."
   },
+  "breached-passwords": {
+    "question": "O que esta verificação envia?",
+    "answer": "Só os 5 primeiros caracteres do hash SHA-1 da senha, com preenchimento, para api.pwnedpasswords.com. A comparação é feita neste servidor, e nenhuma conta, endereço ou nome é enviado. Se o serviço não responder em 3 segundos, a lista que vem com o Ronne decide sozinha."
+  },
   "git-repositories": {
     "question": "Para que servem?",
     "answer": "Repositórios git no seu host git, para o Ronne enviar a eles os marketplaces de plugins, ou importar deles: ferramentas como o Codex e o Cursor só aceitam um marketplace de um repositório git. O Ronne guarda o token de cada um criptografado e pergunta ao host se o repositório é privado."

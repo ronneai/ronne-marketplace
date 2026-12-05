@@ -38,6 +38,7 @@ const ERRORS = [
   "has_password",
   "too_short",
   "too_long",
+  "common",
   "mismatch",
 ] as const;
 type MethodsError = (typeof ERRORS)[number];

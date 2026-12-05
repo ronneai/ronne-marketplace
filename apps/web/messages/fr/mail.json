@@ -27,6 +27,11 @@
       "body": "Le mot de passe de votre compte sur {host} a été réinitialisé avec un code envoyé à cette adresse. Toutes les sessions ont été fermées : reconnectez-vous avec le nouveau mot de passe.",
       "notYou": "Si ce n’était pas vous, réinitialisez votre mot de passe sans tarder et communiquez avec votre administrateur."
     },
+    "password_found_breached": {
+      "subject": "Votre mot de passe figure dans une liste de mots de passe divulgués",
+      "body": "Lors de votre connexion à {host}, votre mot de passe a été trouvé dans une liste de mots de passe courants ou divulgués. Choisissez-en un nouveau pour continuer, et changez-le partout où vous l’avez utilisé.",
+      "notYou": "Si ce n’était pas vous, quelqu’un d’autre connaît votre mot de passe : changez-le sans tarder et communiquez avec votre administrateur."
+    },
     "two_factor_enabled": {
       "subject": "La double authentification a été activée",
       "body": "La double authentification a été activée pour votre compte sur {host}. La connexion demande maintenant aussi un code d’une application d’authentification.",

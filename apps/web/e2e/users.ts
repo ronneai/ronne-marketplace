@@ -8,6 +8,8 @@ export const E2E_PASSWORD = "e2e correct horse battery";
 export const E2E_SETUP_PASSWORD = "correct horse battery";
 export const E2E_WRONG_PASSWORD = "not the password at all";
 export const E2E_NEW_PASSWORD = "a brand new e2e passphrase";
+/** On the bundled list of common passwords (196): the seed gives it to `breachedPassword`. */
+export const E2E_LISTED_PASSWORD = "Password1234";
 
 export const E2E_USERS = {
   root: "root@e2e.test",
@@ -163,6 +165,8 @@ export const E2E_USERS = {
   // Root's own, who asks for and stops asking for a new password of mustChangeAsk (128).
   mustChangeRoot: "must-change-root@e2e.test",
   mustChangeAsk: "must-change-ask@e2e.test",
+  // Seeded with a password on the blocklist (196), as an account from before it: held at sign-in.
+  breachedPassword: "breached-password@e2e.test",
   phoneMustChange: "phone-must-change@e2e.test",
   phoneWebkitMustChange: "phone-webkit-must-change@e2e.test",
   tabletMustChange: "tablet-must-change@e2e.test",
@@ -441,6 +445,7 @@ export const E2E_NAMES: Record<keyof typeof E2E_USERS, string> = {
   mustChangeTwoFactor: "Must Change Two Factor",
   mustChangeRoot: "Must Change Root",
   mustChangeAsk: "Must Change Ask",
+  breachedPassword: "Breached Password",
   phoneMustChange: "Phone Must Change",
   phoneWebkitMustChange: "Phone Webkit Must Change",
   tabletMustChange: "Tablet Must Change",

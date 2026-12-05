@@ -116,6 +116,23 @@ afterEach(async () => {
 });
 
 describe("security notices (189)", () => {
+  it("a listed password at sign-in queues one, in the account's language (196)", async () => {
+    await emailOn();
+    const zeId = await createTestUser(app, { email: "ze@example.com", password: "Password1234" });
+    await t.db.updateTable("user").set({ locale: "fr" }).where("id", "=", zeId).execute();
+    await headersFor("ze@example.com", "Password1234");
+    await headersFor("ze@example.com", "Password1234"); // still held: no second one
+    const [notice, ...rest] = await notices();
+    expect(rest).toEqual([]);
+    expect(notice).toMatchObject({
+      template: "password_found_breached",
+      userId: zeId,
+      locale: "fr",
+    });
+    expect(notice?.body).toMatchObject({ to: "ze@example.com" });
+    expect(JSON.stringify(notice?.body)).not.toContain("Password1234");
+  });
+
   it("a password change queues one, to the account's own address, in its language, with the contact", async () => {
     await emailOn();
     const ana = await headersFor("ana@example.com");

@@ -115,7 +115,7 @@ export const withScanned = (entries, scanned) => {
 
 /**
  * Data Ronne ships that isn't an npm package, each with its source and licence (190's throwaway
- * email domains, CC0-1.0). It's in every notices file: the web app carries it.
+ * email domains, CC0-1.0; 196's common passwords, MIT). It's in every notices file: the web app carries it.
  */
 export const BUNDLED_DATA = [
   {
@@ -130,6 +130,21 @@ deed has dedicated the work to the public domain by waiving all of his or her ri
 worldwide under copyright law, including all related and neighboring rights, to the extent allowed
 by law. You can copy, modify, distribute and perform the work, even for commercial purposes, all
 without asking permission. Details: https://creativecommons.org/publicdomain/zero/1.0/legalcode`,
+  },
+  {
+    name: "SecLists common passwords",
+    version:
+      "(the commit in apps/web/src/server/domains/identity/lists/common-passwords.source.json)",
+    license: "MIT",
+    text: `https://github.com/danielmiessler/SecLists, file
+Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt, only the entries of 12 to
+128 characters (196: the passwords Ronne refuses).
+
+MIT License
+
+Copyright (c) 2018 Daniel Miessler
+
+${MIT_TEXT}`,
   },
   {
     name: "Google Sans (font)",

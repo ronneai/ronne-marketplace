@@ -7,8 +7,9 @@ import {
   RootNotFoundError,
   UserErasedError,
 } from "../domains/identity/exceptions/errors";
-import { validatePassword } from "../domains/identity/models/password";
 import { isErasedEmail, normalizeEmail, type RootAccount } from "../domains/identity/models/user";
+import { checkNewPasswordOffline } from "../domains/identity/services/password-check";
+import { instanceHost } from "../domains/mail/services/mail-admin";
 import { scriptCommand } from "../runtime";
 import { withNoticesSent } from "./cli-mail";
 import { readEnvFile } from "./env-file";
@@ -77,9 +78,13 @@ export const runResetRootPassword = async (options: {
       `DATABASE_URL (run \`${scriptCommand("setup")}\` first, or set it)`,
     );
 
-  const validate = (value: string) => {
+  // The length rule and the offline blocklist (196), with the root's address, its name and the
+  // instance's host (PUBLIC_URL in the env file) as context words.
+  const publicUrl = process.env.PUBLIC_URL || readEnvFile(envPath).PUBLIC_URL;
+  const host = publicUrl ? instanceHost(publicUrl) : null;
+  const validate = (root: { email: string; name: string }) => (value: string) => {
     try {
-      validatePassword(value);
+      checkNewPasswordOffline(value, { email: root.email, name: root.name, host });
       return undefined;
     } catch (error) {
       return (error as Error).message;
@@ -97,7 +102,7 @@ export const runResetRootPassword = async (options: {
       password = await prompts.password({
         id: "root.password",
         message: `New password for ${root.email} (12 to 128 characters)`,
-        validate,
+        validate: validate(root),
       });
       const again = await prompts.password({ id: "root.password_again", message: "Type it again" });
       if (again === password) break;
@@ -106,7 +111,7 @@ export const runResetRootPassword = async (options: {
     }
 
     const { email, twoFactorReset } = await withNoticesSent(db, dialect, appDir, () =>
-      resetRootPassword(db, dialect, password, root.email),
+      resetRootPassword(db, dialect, password, root.email, host),
     );
     prompts.log.success(
       `Reset the password for ${email}. Its sessions were ended and its access tokens revoked.`,

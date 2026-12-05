@@ -114,7 +114,7 @@
       "generate": "Generate one (20 characters)",
       "type": "Type one",
       "new": "New password",
-      "length": "12 to 128 characters."
+      "length": "12 to 128 characters, and not a common or breached password."
     },
     "oneTime": {
       "title": "Shown once",
@@ -896,6 +896,7 @@
           "two_factor_reset": "Turned off the two-factor sign-in of <name>{who}</name>{ended}{via}",
           "password_changed": "{required, select, true {Chose their own password, as root asked} other {Changed their password}}{ended}",
           "password_set": "Set a password for their account, which had none, on their Account page",
+          "password_found_breached": "Was asked for a new password at sign-in, as their password {source, select, list {is on the list of common and breached passwords} context {is made of words about them or this instance} pattern {is a repeat, a run or a walk along the keyboard} hibp {appears in Have I Been Pwned’s breaches} other {is too common}}",
           "created": "Created <name>{email}</name> as {role}{change, select, true {, asking for a new password at their first sign-in} other {}}{sso, select, true { at their first sign-in with <code>{provider}</code>} other {}}",
           "sso_linked": "Linked <name>{email}</name> to the identity provider <code>{provider}</code> (matched by verified email)",
           "role_changed": "Changed <name>{who}</name> from {from} to {to}",
@@ -1019,6 +1020,7 @@
           "sign_up_changed": "Changed self-registration: {changes}",
           "account_rules_changed": "Changed who may create accounts: {changes}",
           "password_reset_changed": "{state, select, on {Turned on password reset by email} off {Turned off password reset by email} other {Changed password reset by email}}{reason, select, contact_cleared {, as the instance contact was cleared} other {}}",
+          "breach_check_changed": "{state, select, on {Turned on checking new passwords against Have I Been Pwned} off {Turned off checking new passwords against Have I Been Pwned} other {Changed checking new passwords against Have I Been Pwned}}",
           "imports_changed": "Changed imports: {changes}",
           "search": "Changed the search engine: {changes}"
         },
@@ -1864,6 +1866,21 @@
         "unchanged": "Nothing changed."
       }
     },
+    "breachCheck": {
+      "title": "Breached passwords",
+      "intro": "Every new password is checked against a list of common and breached passwords that comes with Ronne, words about the person and this instance, and patterns such as repeats and keyboard rows. A password found at sign-in must be replaced before anything else. Nothing leaves the server for this.",
+      "enabled": "Also check new passwords against Have I Been Pwned",
+      "enabledHint": "Catches passwords from breaches newer than the bundled list. Checked when a password is chosen, and at sign-in at most once a day per account.",
+      "privacyTitle": "What leaves the server",
+      "privacy": "Only the first 5 characters of the password's SHA-1 hash go to api.pwnedpasswords.com, padded with other answers, so the service can't tell which password it was. No account, email address or name is sent.",
+      "failOpen": "If the service doesn't answer within 3 seconds, the bundled list decides alone.",
+      "lastFailed": "Last check that failed: <when></when>",
+      "save": "Save",
+      "done": {
+        "saved": "Breached passwords saved.",
+        "unchanged": "Nothing changed."
+      }
+    },
     "authSections": {
       "label": "Authentication",
       "overview": "Overview",
@@ -2122,7 +2139,7 @@
       "email": "Email",
       "name": "Display name",
       "password": "Password",
-      "passwordHint": "12 to 128 characters. Nothing else is required: length is what matters.",
+      "passwordHint": "12 to 128 characters, and not a common or breached password, nor built from the instance's address, your name or your email.",
       "again": "Password again"
     },
     "errors": {
@@ -2136,6 +2153,7 @@
       "database_required": "Enter the database name.",
       "user_required": "Enter the user.",
       "passwords_mismatch": "The two passwords don’t match.",
+      "password_common": "This password is too common or appears in known data breaches. Choose another.",
       "settings_unwritable": "The settings file {path} can’t be written: {reason}.{docker, select, true { In Docker, the data volume is owned by root: run `docker compose run --rm --user root web chown -R 1000:1000 /app/data` once.} other {}}",
       "migration_failed": "A migration failed on {database}: {reason}",
       "weak_secret": "The AUTH_SECRET already in the settings is shorter than 32 characters. It’s kept, but consider replacing it.",

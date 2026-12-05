@@ -13,7 +13,8 @@
       "!docs/UI-Mocks-Materials",
       "!**/__golden__",
       "!pnpm-lock.yaml",
-      "!apps/web/src/server/domains/imports/licences/licence-texts.ts"
+      "!apps/web/src/server/domains/imports/licences/licence-texts.ts",
+      "!apps/web/src/server/domains/identity/lists/common-passwords.ts"
     ]
   },
   "overrides": [

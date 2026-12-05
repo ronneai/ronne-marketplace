@@ -83,6 +83,11 @@ vi.mock("@/server/domains/settings/actions/password-reset", () => ({
   })),
   adminSetPasswordResetPolicy: vi.fn(),
 }));
+// Breached passwords' panel (196): off, never failed.
+vi.mock("@/server/domains/settings/actions/breach-check", () => ({
+  adminBreachCheckSettings: vi.fn(async () => ({ enabled: false, lastFailedAt: null })),
+  adminSetBreachCheckPolicy: vi.fn(),
+}));
 vi.mock("@/server/domains/settings/actions/sign-up", async () => {
   const { DEFAULT_SIGN_UP_POLICY } = await import(
     "@/server/domains/settings/models/sign-up-policy"

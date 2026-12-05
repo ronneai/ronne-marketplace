@@ -172,6 +172,55 @@ describe("createUser", () => {
     expect(await canSignIn("a@example.com", "a typed passphrase")).toBe(true);
   });
 
+  it("refuses a typed password the blocklist finds, in Create user and Reset password (196)", async () => {
+    const typed = (password: string, email = "b@example.com") =>
+      adminCreateUser(asRoot, { email, name: "Bea Lima", role: "user", password }, app);
+    for (const password of ["Password1234", "qwertyuiopasdf", "BeaLima2026!", "exampleexample"])
+      await expect(typed(password), password).rejects.toMatchObject({
+        name: "InvalidPasswordError",
+        reason: "common",
+      });
+    expect(
+      await t.db.selectFrom("user").select("id").where("email", "=", "b@example.com").execute(),
+    ).toEqual([]);
+    const { id } = await adminCreateUser(
+      asRoot,
+      { email: "c@example.com", name: "Carla", role: "user" },
+      app,
+    );
+    await expect(adminResetPassword(asRoot, id, "carlacarla2026", app)).rejects.toMatchObject({
+      reason: "common",
+    });
+    await expect(adminResetPassword(asRoot, id, "iloveyou1234", app)).rejects.toMatchObject({
+      reason: "common",
+    });
+  });
+
+  it("never checks a generated password (196): it's random", async () => {
+    const check = vi.fn(async () => {
+      throw new InvalidPasswordError("common");
+    });
+    const deps: service.UserAdminDeps = {
+      repo: kyselyIdentityRepository(t.db, t.dialect),
+      hasher: argon2PasswordHasher,
+      checkPassword: check,
+    };
+    const actor = { user: await getCurrentUser(asRoot, app), ip: null };
+    const created = await service.createUser(deps, actor, {
+      email: "g@example.com",
+      name: "G",
+      role: "user",
+    });
+    expect(created.password).toHaveLength(GENERATED_PASSWORD_LENGTH);
+    await service.resetPassword(deps, actor, created.id);
+    expect(check).not.toHaveBeenCalled();
+    // A typed one goes through the same check.
+    await expect(
+      service.resetPassword(deps, actor, created.id, "a typed passphrase"),
+    ).rejects.toThrow(InvalidPasswordError);
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
   it("records that a root made the account, a user or another root (191)", async () => {
     await adminCreateUser(asRoot, { email: "u@example.com", name: "U", role: "user" }, app);
     await adminCreateUser(asRoot, { email: "r@example.com", name: "R", role: "root" }, app);

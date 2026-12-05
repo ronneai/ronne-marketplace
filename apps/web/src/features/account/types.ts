@@ -2,6 +2,7 @@ export type ChangePasswordError =
   | "wrong_password"
   | "too_short"
   | "too_long"
+  | "common"
   | "mismatch"
   | "same_password"
   | "rate_limited";
@@ -13,6 +14,7 @@ export const ERROR_FIELD: Record<ChangePasswordError, "current" | "next" | "conf
   wrong_password: "current",
   too_short: "next",
   too_long: "next",
+  common: "next",
   mismatch: "confirm",
   same_password: "next",
   rate_limited: null,

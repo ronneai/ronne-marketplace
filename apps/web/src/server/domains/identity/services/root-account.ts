@@ -6,10 +6,10 @@ import {
   UserNotFoundError,
   WhichRootError,
 } from "../exceptions/errors";
-import { validatePassword } from "../models/password";
 import type { PasswordHasher } from "../models/password-hasher";
 import { isErasedEmail, normalizeEmail, normalizeName } from "../models/user";
 import type { IdentityRepository } from "../repositories/identity-repository";
+import { checkNewPasswordOffline } from "./password-check";
 
 export type IdentityDeps = { repo: IdentityRepository; hasher: PasswordHasher; now?: () => Date };
 
@@ -28,7 +28,12 @@ export type NewRoot = { email: string; name: string; password: string };
  * Where root is being created from, for the audit log: the command line (`pnpm run setup`) or the
  * web setup (feature 036), with the client's address when a trusted proxy gives one.
  */
-export type RootOrigin = { via: "cli" | "web"; ipAddress?: string | null };
+export type RootOrigin = {
+  via: "cli" | "web";
+  ipAddress?: string | null;
+  /** The instance's host, a context word for the password (196), when setup knows it. */
+  host?: string | null;
+};
 
 /**
  * Creates the one root account (MVP §5). Validates everything before writing, hashes the password,
@@ -41,7 +46,8 @@ export const createRootUser = async (
 ): Promise<{ id: string; email: string }> => {
   const email = normalizeEmail(input.email);
   const name = normalizeName(input.name);
-  validatePassword(input.password);
+  // Offline only (196): settings aren't there to read before the first root exists.
+  checkNewPasswordOffline(input.password, { email, name, host: origin.host ?? null });
   const passwordHash = await deps.hasher.hash(input.password);
   const now = (deps.now ?? (() => new Date()))();
 
@@ -76,9 +82,23 @@ export const resetRootPassword = async (
   deps: IdentityDeps,
   password: string,
   email?: string,
+  host?: string | null,
 ): Promise<{ email: string; twoFactorReset: boolean }> => {
-  validatePassword(password);
   const wanted = email === undefined ? undefined : typedEmail(email);
+  // Offline only (196): the terminal has no setting of its own, and the database may be all it has.
+  // The root it's for, read before the transaction: its address and name are context words.
+  const roots = await deps.repo.listRoots();
+  const meant =
+    wanted === undefined
+      ? roots.length === 1
+        ? roots[0]
+        : undefined
+      : roots.find((r) => r.email === wanted);
+  checkNewPasswordOffline(password, {
+    email: meant?.email ?? wanted ?? null,
+    name: meant?.name ?? null,
+    host: host ?? null,
+  });
   const passwordHash = await deps.hasher.hash(password);
   const now = (deps.now ?? (() => new Date()))();
 

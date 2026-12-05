@@ -24,16 +24,21 @@ export class InvalidNameError extends IdentityError {
   }
 }
 
+/** Why a new password was refused: its length (003), or the blocklist (196). */
+export type InvalidPasswordReason = "too_short" | "too_long" | "common";
+
 export class InvalidPasswordError extends IdentityError {
   override readonly name: string = "InvalidPasswordError";
   constructor(
-    readonly reason: "too_short" | "too_long",
-    readonly limit: number,
+    readonly reason: InvalidPasswordReason,
+    readonly limit: number = 0,
   ) {
     super(
       reason === "too_short"
         ? `The password needs at least ${limit} characters.`
-        : `The password can have at most ${limit} characters.`,
+        : reason === "too_long"
+          ? `The password can have at most ${limit} characters.`
+          : "This password is too common or appears in known data breaches. Choose another.",
     );
   }
 }

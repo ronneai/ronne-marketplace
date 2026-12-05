@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkPack } from "./packs.js";
+import { bundledDataProblems, checkPack } from "./packs.js";
 
 const files = (...paths) => paths.map((path) => ({ path }));
 const base = ["package.json", "README.md", "LICENSE", "dist/index.js", "dist/index.d.ts"];
@@ -92,5 +92,45 @@ describe("checkPack", () => {
       "has no dist/: build it first",
     ]);
     expect(checkPack("web", { name: "x", files: [] })).toEqual(["web isn't a published package."]);
+  });
+});
+
+describe("bundledDataProblems (196)", () => {
+  const notices =
+    "Third-party software\n\nzod 4.6.5 (MIT)\n\nSecLists common passwords (the commit) (MIT)\n";
+  const names = ["SecLists common passwords"];
+
+  it("passes when the notices credit the data and the server code carries the list", () => {
+    const chunks = ["var a=1;", "const l=`0000000000000\nqwerty123456\nzzzzzzzzzzzz`;"];
+    expect(
+      bundledDataProblems({ notices, names, chunks, sentinels: ["0000000000000", "zzzzzzzzzzzz"] }),
+    ).toEqual([]);
+  });
+
+  it("fails when the list isn't compiled in, naming what's missing", () => {
+    expect(
+      bundledDataProblems({
+        notices,
+        names,
+        chunks: ["const l=`0000000000000`;"],
+        sentinels: ["0000000000000", "zzzzzzzzzzzz"],
+      }),
+    ).toEqual([
+      "the web app's server code doesn't carry the common-passwords list (no zzzzzzzzzzzz)",
+    ]);
+    expect(
+      bundledDataProblems({ notices, names, chunks: [], sentinels: ["0000000000000"] }),
+    ).toHaveLength(1);
+  });
+
+  it("fails when the notices don't credit an entry", () => {
+    expect(
+      bundledDataProblems({
+        notices: "zod 4.6.5 (MIT)\n",
+        names,
+        chunks: ["0000000000000"],
+        sentinels: ["0000000000000"],
+      }),
+    ).toEqual(["THIRD_PARTY_NOTICES doesn't credit SecLists common passwords"]);
   });
 });

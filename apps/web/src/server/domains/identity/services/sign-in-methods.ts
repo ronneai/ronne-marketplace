@@ -1,12 +1,12 @@
 import { InvalidPasswordError } from "../exceptions/errors";
 import { oidcPreset } from "../models/oidc-presets";
-import { validatePassword } from "../models/password";
 import type { CurrentUser } from "../models/user";
 import type {
   LinkableProvider,
   LinkedProvider,
   SignInMethodsRepository,
 } from "../repositories/sign-in-methods-repository";
+import { offlinePasswordChecker, type PasswordChecker } from "./password-check";
 
 /**
  * How long a session without a password may link another provider (192): someone with no password
@@ -173,6 +173,7 @@ export type SetPasswordResult =
         | "not_fresh"
         | "too_short"
         | "too_long"
+        | "common"
         | "mismatch";
     };
 
@@ -187,10 +188,19 @@ export const setFirstPassword = async (
   user: CurrentUser,
   sessionId: string,
   input: { password: string; confirm: string },
-  deps: { hash: (password: string) => Promise<string>; ip: string | null; now: Date },
+  deps: {
+    hash: (password: string) => Promise<string>;
+    ip: string | null;
+    now: Date;
+    /** The rule for a new password (196): the offline blocklist when left out. */
+    checkPassword?: PasswordChecker;
+  },
 ): Promise<SetPasswordResult> => {
   try {
-    validatePassword(input.password);
+    await (deps.checkPassword ?? offlinePasswordChecker)(input.password, {
+      email: user.email,
+      name: user.name,
+    });
   } catch (error) {
     if (error instanceof InvalidPasswordError) return { ok: false, error: error.reason };
     throw error;

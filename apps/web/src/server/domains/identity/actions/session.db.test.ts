@@ -333,6 +333,9 @@ describe("changePassword", () => {
     });
     expect(await change(password, "too short")).toEqual({ ok: false, error: "too_short" });
     expect(await change(password, "x".repeat(129))).toEqual({ ok: false, error: "too_long" });
+    // The blocklist (196): the list, a pattern.
+    expect(await change(password, "Password1234")).toEqual({ ok: false, error: "common" });
+    expect(await change(password, "123456789012")).toEqual({ ok: false, error: "common" });
     expect(
       await changePassword(
         new Headers(),

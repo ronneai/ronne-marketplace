@@ -9,6 +9,7 @@ import { normalizeEmail } from "../models/user";
 import type { IdentityRepository } from "../repositories/identity-repository";
 import type { TokenVia } from "../repositories/token-repository";
 import { createToken, type NewToken, type TokenDeps } from "./access-tokens";
+import type { SignInPasswordCheck } from "./breached-sign-in";
 
 /**
  * `rmk login` (feature 009): an email and password in exchange for a 90-day token (or root's
@@ -24,6 +25,11 @@ export type ExchangeDeps = {
   limiter: RateLimiter;
   /** Who may sign in with a password now (106); everyone when left out. */
   passwordPolicy?: () => Promise<"everyone" | "root_only">;
+  /**
+   * The blocklist at sign-in (196), after a right password: a listed one holds the account, so the
+   * token it gets is refused (403 `password_change_required`, 128) until it's replaced on the web.
+   */
+  signInCheck?: SignInPasswordCheck;
   now?: () => Date;
 };
 
@@ -157,6 +163,8 @@ export const exchangePasswordForToken = async (
     await failed("password_sign_in_disabled");
     return { ok: false, error: "password_sign_in_disabled" };
   }
+  // The same check as web sign-in (196), before two-factor's answer, as there.
+  if (deps.signInCheck) await deps.signInCheck(found.user, password, context.ip);
   // Only after the right password, so it tells nothing to someone without it (105). A web sign-in
   // asks this account for a code; a password alone mustn't make a token.
   if (found.twoFactor) {

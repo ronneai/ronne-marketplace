@@ -71,6 +71,11 @@ export const EVENTS = {
   "auth.signed_in": { level: "info", msg: "Signed in", fields: ["userId"] },
   "auth.sign_in_failed": { level: "warn", msg: "Sign-in failed", fields: ["reason", "via"] },
   "auth.rate_limited": { level: "warn", msg: "Rate limit reached", fields: ["limit"] },
+  "auth.breach_check_failed": {
+    level: "warn",
+    msg: "Have I Been Pwned's range check didn't answer: the offline password list decided alone",
+    fields: ["reason"],
+  },
   "auth.sso_signed_in": {
     level: "info",
     msg: "Signed in with an identity provider",

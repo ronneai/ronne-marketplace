@@ -77,9 +77,21 @@ describe("THIRD_PARTY_NOTICES (084)", () => {
     expect(entries.map((e) => e.name)).toEqual([
       "zod",
       "disposable-email-domains",
+      "SecLists common passwords",
       "Google Sans (font)",
       "Google and LinkedIn sign-in marks",
     ]);
+  });
+
+  it("credits the bundled common passwords, with their source, commit file and MIT text (196)", () => {
+    const list = BUNDLED_DATA.find((entry) => entry.name === "SecLists common passwords");
+    expect(list).toMatchObject({ license: "MIT" });
+    expect(list.version).toContain("common-passwords.source.json");
+    const notices = renderNotices("Third-party software", [list]);
+    expect(notices).toContain("github.com/danielmiessler/SecLists");
+    expect(notices).toContain("xato-net-10-million-passwords-1000000.txt");
+    expect(notices).toContain("Copyright (c) 2018 Daniel Miessler");
+    expect(notices).toContain("Permission is hereby granted, free of charge");
   });
 
   it("names the sign-in buttons' font and the brands' marks, with their guidelines (192)", () => {

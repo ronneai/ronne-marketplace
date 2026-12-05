@@ -451,6 +451,10 @@
     "empty": "Changed password reset by email",
     "rich": "Changed password reset by email"
   },
+  "settings.breach_check_changed": {
+    "empty": "Changed checking new passwords against Have I Been Pwned",
+    "rich": "Changed checking new passwords against Have I Been Pwned"
+  },
   "settings.imports_changed": {
     "empty": "Changed imports: nothing",
     "rich": "Changed imports: nothing"
@@ -518,5 +522,9 @@
   "user.password_set": {
     "empty": "Set a password for their account, which had none, on their Account page",
     "rich": "Set a password for their account, which had none, on their Account page"
+  },
+  "user.password_found_breached": {
+    "empty": "Was asked for a new password at sign-in, as their password is too common",
+    "rich": "Was asked for a new password at sign-in, as their password is too common"
   }
 }

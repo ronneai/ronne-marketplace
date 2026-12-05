@@ -16,7 +16,6 @@ import {
   UserNotFoundError,
 } from "../exceptions/errors";
 import { generatePassword } from "../models/generated-password";
-import { validatePassword } from "../models/password";
 import type { PasswordHasher } from "../models/password-hasher";
 import { requirePermission } from "../models/permissions";
 import {
@@ -28,6 +27,7 @@ import {
   type UserSummary,
 } from "../models/user";
 import type { IdentityRepository, UserPageQuery } from "../repositories/identity-repository";
+import { offlinePasswordChecker, type PasswordChecker } from "./password-check";
 
 /**
  * Root's user admin (feature 008). Every operation checks the permission first, refuses the
@@ -39,6 +39,8 @@ export type UserAdminDeps = {
   hasher: PasswordHasher;
   /** The block list (191): Create user warns for a blocked domain. Left out, nothing is blocked. */
   accountRules?: () => Promise<Pick<AccountRules, "blockedDomains" | "damaged">>;
+  /** The rule for a password root types (196): the offline blocklist when left out. */
+  checkPassword?: PasswordChecker;
   now?: () => Date;
 };
 
@@ -116,10 +118,17 @@ export const getUser = async (
   };
 };
 
-/** The password root chose, or a generated one. Either way it's shown once, then only its hash exists. */
-const choosePassword = (typed: string | undefined): string => {
+/**
+ * The password root chose, checked like any new password (196), or a generated one, which isn't:
+ * it's random. Either way it's shown once, then only its hash exists.
+ */
+const choosePassword = async (
+  deps: UserAdminDeps,
+  typed: string | undefined,
+  who: { email?: string | null; name?: string | null },
+): Promise<string> => {
   if (typed === undefined) return generatePassword();
-  validatePassword(typed);
+  await (deps.checkPassword ?? offlinePasswordChecker)(typed, who);
   return typed;
 };
 
@@ -208,7 +217,7 @@ export const createUser = async (
   const email = normalizeEmail(input.email);
   const name = normalizeName(input.name);
   const role = checkRole(input.role);
-  const password = choosePassword(input.password);
+  const password = await choosePassword(deps, input.password, { email, name });
   const passwordHash = await deps.hasher.hash(password);
   const requireChange = input.requireChange !== false;
   // Root's own way to make accounts isn't governed by the rules (191, Decision 5): it warns once.
@@ -342,7 +351,12 @@ export const resetPassword = async (
   scimConfirmed = false,
 ): Promise<{ email: string; password: string }> => {
   requirePermission(actor.user, "users.manage");
-  const password = choosePassword(typed);
+  // The person the password is for, read before the transaction (only for the context words).
+  const target = typed === undefined ? null : await deps.repo.findUserDetail(userId);
+  const password = await choosePassword(deps, typed, {
+    email: target?.email ?? null,
+    name: target?.name ?? null,
+  });
   const passwordHash = await deps.hasher.hash(password);
   const at = now(deps);
   const email = await deps.repo.transaction(async (repo) => {

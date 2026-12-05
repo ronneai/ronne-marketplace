@@ -6,6 +6,7 @@ import { type AppAuth, getAppAuth } from "../repositories/auth-instance";
 import { kyselyIdentityRepository } from "../repositories/kysely-identity-repository";
 import * as service from "../services/access-tokens";
 import { exchangePasswordForToken } from "../services/token-exchange";
+import { signInPasswordCheck } from "./password-check";
 import { effectivePasswordPolicy } from "./password-policy";
 import { getCurrentUser } from "./session";
 import { tokenDeps } from "./token-deps";
@@ -89,6 +90,7 @@ export const exchangePassword = (
       hasher: argon2PasswordHasher,
       limiter: app.limiter,
       passwordPolicy: () => effectivePasswordPolicy(app),
+      signInCheck: signInPasswordCheck(app),
     },
     input,
     { ip: clientIp(headers, app.trustProxy), userAgent: headers.get("user-agent") },

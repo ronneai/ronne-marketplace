@@ -11,6 +11,7 @@ import { type AppAuth, getAppAuth } from "../repositories/auth-instance";
 import { betterAuthTwoFactorStore } from "../repositories/better-auth-two-factor-store";
 import { kyselyPasswordResetRepository } from "../repositories/kysely-password-reset-repository";
 import * as service from "../services/password-reset";
+import { passwordChecker } from "./password-check";
 
 /** What the reset needs from the server (194): AUTH_SECRET, the public address, a clock. */
 export type PasswordResetContext = { authSecret: string; publicUrl?: string; now?: () => Date };
@@ -31,6 +32,7 @@ export const passwordResetDeps = (
     repo: kyselyPasswordResetRepository(app.db, app.dialect, context.authSecret),
     twoFactor: betterAuthTwoFactorStore(app.auth, app.db, app.dialect),
     hasher: argon2PasswordHasher,
+    checkPassword: passwordChecker(app, instanceHost(context.publicUrl)),
     limits: app.rateLimits,
     authSecret: context.authSecret,
     // Open while root's setting is on, email is set up and the contact is set: when email stops

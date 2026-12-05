@@ -20,6 +20,7 @@
     "test": "turbo run test",
     "hooks:install": "git config core.hooksPath .githooks",
     "witness:check": "node packages/repo-tools/src/check-witness.js",
+    "data:common-passwords": "node packages/repo-tools/src/common-passwords.js",
     "data:disposable-domains": "node packages/repo-tools/src/disposable-domains.js",
     "data:licence-texts": "node packages/repo-tools/src/licence-texts.js",
     "docs:check": "node packages/repo-tools/src/check-docs-index.js",

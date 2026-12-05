@@ -65,6 +65,8 @@ export type ResetAccount = {
   id: string;
   /** As stored: on MySQL an address the database calls equal may differ (accents). */
   email: string;
+  /** The person's name: a context word for the new password (196). */
+  name?: string;
   role: "root" | "user";
   disabled: boolean;
   erased: boolean;

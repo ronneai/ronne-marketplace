@@ -35,7 +35,7 @@ export const kyselyPasswordResetRepository = (
   const account = async (by: "email" | "id", value: string): Promise<ResetAccount | null> => {
     const user = await db
       .selectFrom("user")
-      .select(["id", "email", "role", "disabled_at", "erased_at", "approval_pending_at"])
+      .select(["id", "email", "name", "role", "disabled_at", "erased_at", "approval_pending_at"])
       .where(by, "=", value)
       .executeTakeFirst();
     if (!user) return null;
@@ -48,6 +48,7 @@ export const kyselyPasswordResetRepository = (
     return {
       id: user.id,
       email: user.email,
+      name: user.name,
       role: user.role,
       disabled: user.disabled_at !== null,
       erased: user.erased_at !== null,

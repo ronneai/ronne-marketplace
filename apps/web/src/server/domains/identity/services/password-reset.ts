@@ -6,7 +6,6 @@ import { type ResetMail, renderMail } from "../../mail/services/templates";
 import { InvalidPasswordError } from "../exceptions/errors";
 import { emailHmac, reserveEmailCodeSend } from "../models/email-code";
 import { isLocale, type Locale } from "../models/locale";
-import { validatePassword } from "../models/password";
 import type { PasswordHasher } from "../models/password-hasher";
 import {
   newResetToken,
@@ -24,6 +23,7 @@ import {
 import { checkChallengeAnswer, checkForm, parseChallengeAnswer } from "../models/sign-up-guard";
 import type { PasswordResetRepository, ResetFlow } from "../repositories/password-reset-repository";
 import type { TwoFactorStore } from "../repositories/two-factor-store";
+import { offlinePasswordChecker, type PasswordChecker, passwordRefusal } from "./password-check";
 import { signUpEmail } from "./sign-up";
 
 /**
@@ -64,6 +64,8 @@ export type PasswordResetDeps = {
   wait?: (ms: number) => Promise<void>;
   /** A monotonic clock in milliseconds for the floor (`performance.now`); tests pass their own. */
   clock?: () => number;
+  /** The rule for the new password (196): the offline blocklist when left out. */
+  checkPassword?: PasswordChecker;
   /** Hashes the new password as sign-in reads it (argon2id). */
   hasher: PasswordHasher;
   /** The account's two-factor (105), checked with no session at the reset's two-factor step. */
@@ -511,7 +513,8 @@ export type ResetCompleted =
         | "cannot_continue"
         | "mismatch"
         | "password_short"
-        | "password_long";
+        | "password_long"
+        | "password_common";
     };
 
 /**
@@ -563,13 +566,15 @@ export const completeReset = async (
   }
   const password = typeof input.password === "string" ? input.password : "";
   try {
-    validatePassword(password);
+    // The address is a context word (196); read before the transaction, as every check here.
+    const account = await deps.repo.accountById(userId);
+    await (deps.checkPassword ?? offlinePasswordChecker)(password, {
+      email: account?.email ?? null,
+      name: account?.name ?? null,
+    });
   } catch (error) {
     if (error instanceof InvalidPasswordError)
-      return {
-        ok: false,
-        refusal: error.reason === "too_short" ? "password_short" : "password_long",
-      };
+      return { ok: false, refusal: passwordRefusal(error) };
     throw error;
   }
   if (input.confirm !== password) return { ok: false, refusal: "mismatch" };

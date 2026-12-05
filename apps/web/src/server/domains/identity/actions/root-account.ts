@@ -21,7 +21,9 @@ export const resetRootPassword = (
   dialect: DatabaseDialect,
   password: string,
   email?: string,
-) => service.resetRootPassword(deps(db, dialect), password, email);
+  /** The instance's host, a context word for the password (196), when the env file has it. */
+  host?: string | null,
+) => service.resetRootPassword(deps(db, dialect), password, email, host);
 
 export const listRoots = (db: Db, dialect: DatabaseDialect) => service.listRoots(deps(db, dialect));
 

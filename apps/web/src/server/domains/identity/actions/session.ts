@@ -8,6 +8,7 @@ import { betterAuthSessionStore } from "../repositories/better-auth-session-stor
 import { kyselyIdentityRepository } from "../repositories/kysely-identity-repository";
 import * as localeService from "../services/locale";
 import * as service from "../services/session";
+import { passwordChecker, signInPasswordCheck } from "./password-check";
 import { effectivePasswordPolicy } from "./password-policy";
 
 export { PATH_HEADER } from "../models/route-guard";
@@ -25,6 +26,8 @@ const deps = (app: AppAuth): service.SessionDeps => {
     repo: kyselyIdentityRepository(db, dialect),
     limiter,
     passwordPolicy: () => effectivePasswordPolicy(app),
+    checkPassword: passwordChecker(app),
+    signInCheck: signInPasswordCheck(app),
   };
 };
 
@@ -42,6 +45,10 @@ export const getCurrentUser = async (
 /** Whether the signed-in person must replace the password root chose before anything else (128). */
 export const passwordChangeRequired = (headers: Headers, app: AppAuth = getAppAuth()) =>
   service.passwordChangeRequired(deps(app), headers);
+
+/** Why the signed-in person is held (128, 196), or null: the hold page says it. */
+export const passwordChangeReason = (headers: Headers, app: AppAuth = getAppAuth()) =>
+  service.passwordChangeReason(deps(app), headers);
 
 /** The signed-in user, or a redirect to sign-in that comes back to the requested page. */
 export const requireUser = async (headers: Headers, app?: AppAuth): Promise<CurrentUser> => {

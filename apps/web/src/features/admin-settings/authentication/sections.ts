@@ -6,7 +6,7 @@ export const AUTH_SECTIONS = [
   { id: "overview", panels: ["sign-in-methods"] },
   { id: "providers", panels: ["identity-providers"] },
   { id: "accounts", panels: ["who-may-create-accounts", "self-registration"] },
-  { id: "passwords", panels: ["password-sign-in", "forgot-password"] },
+  { id: "passwords", panels: ["password-sign-in", "forgot-password", "breached-passwords"] },
   { id: "two-factor", panels: ["two-factor"] },
   { id: "tokens", panels: ["access-tokens"] },
 ] as const;

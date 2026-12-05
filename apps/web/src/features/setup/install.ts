@@ -10,6 +10,7 @@ import {
   RootAlreadyExistsError,
 } from "@/server/domains/identity/exceptions/errors";
 import type { RootOrigin } from "@/server/domains/identity/services/root-account";
+import { instanceHost } from "@/server/domains/mail/services/mail-admin";
 import { type Logger, logger } from "@/server/log";
 import { hostCommand, setupCommand } from "@/server/runtime";
 import { buildDatabaseUrl } from "@/server/setup/database-url";
@@ -346,7 +347,8 @@ export const installRootWith = async (
       url,
       { appDir: context.appDir },
       { email: input.email, name: input.name, password: input.password },
-      context.origin,
+      // The instance's host is a context word for the password (196).
+      { ...context.origin, host: instanceHost(config(context).publicUrl) },
     );
     markSetupReady(url);
     // Root exists: the code has done its job (161). A file that can't be removed is only logged:
@@ -369,7 +371,12 @@ export const installRootWith = async (
     if (caught instanceof InvalidNameError)
       return error("invalid", "root", caught.message, { field: "root.name" });
     if (caught instanceof InvalidPasswordError)
-      return error("invalid", "root", caught.message, { field: "root.password" });
+      return error("invalid", "root", caught.message, {
+        field: "root.password",
+        // The blocklist's refusal in the reader's language (196); the length rule is checked in
+        // the form first.
+        ...(caught.reason === "common" ? { say: say("password_common") } : {}),
+      });
     if (caught instanceof RootAlreadyExistsError)
       return error("already_set_up", "root", ALREADY_SET_UP, { say: say("already_set_up") });
     throw caught;

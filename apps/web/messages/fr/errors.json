@@ -112,7 +112,7 @@
   "VersionDependsOnPrivateError": "La {version} dépend de {dependency}, qui est maintenant dans un espace de travail privé, donc elle reste retirée.",
   "InvalidEmailError": "« {email} » n’est pas une adresse courriel valide.",
   "InvalidNameError": "Le nom affiché ne peut pas être vide et compte au plus 255 caractères.",
-  "InvalidPasswordError": "{reason, select, too_short {Le mot de passe doit compter au moins {limit} caractères.} other {Le mot de passe peut compter au plus {limit} caractères.}}",
+  "InvalidPasswordError": "{reason, select, too_short {Le mot de passe doit compter au moins {limit} caractères.} common {Ce mot de passe est trop courant ou figure dans des fuites de données connues. Choisissez-en un autre.} other {Le mot de passe peut compter au plus {limit} caractères.}}",
   "UserErasedError": "Ce compte a été effacé. Il ne peut plus être modifié, utilisé pour se connecter ni provisionné de nouveau.",
   "EraseConfirmationError": "Saisissez le courriel du compte exactement comme affiché pour l’effacer.",
   "EmailTakenError": "Un utilisateur avec le courriel {email} existe déjà.",

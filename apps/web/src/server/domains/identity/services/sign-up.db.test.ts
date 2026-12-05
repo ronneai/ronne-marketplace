@@ -459,6 +459,15 @@ describe("signing up (190)", () => {
     expect(await request({ password: "x".repeat(129) })).toMatchObject({
       refusal: "password_long",
     });
+    // The blocklist (196): the list, and the person's own name repeated.
+    expect(await request({ password: "qwerty123456" })).toMatchObject({
+      refusal: "password_common",
+      field: "password",
+    });
+    expect(await request({ name: "Zelda Quinn", password: "ZeldaZelda2026" })).toMatchObject({
+      refusal: "password_common",
+      field: "password",
+    });
     await policy({ termsUrl: "https://acme.com/terms", termsVersion: "2026-11" });
     expect(await request({ termsVersion: "2026-11" })).toMatchObject({
       refusal: "terms",

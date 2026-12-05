@@ -229,6 +229,10 @@ export const HELP = {
   "reset-by-email": {
     href: docsHref("authentication", "overview"),
   },
+  // Breached passwords (196): the panel's switch, what it sends and failing open.
+  "breached-passwords": {
+    href: docsHref("authentication", "overview"),
+  },
   "backup-codes-once": {
     href: docsHref("account", "two-factor"),
   },
