@@ -169,7 +169,8 @@ then `complete` returns the identity and Ronne decides:
 6. **Else** `not_allowed`.
 Then the groups are applied (below) and the session is created like a password one without
 *Remember me* (decision 12): the same cookie, but a browser-session one, and 24 hours at most,
-never extended (Better Auth skips the refresh because of its signed `dont_remember` cookie).
+never extended: the session's row decides, since it was made for a day (#337; Better Auth's own
+check, its signed `dont_remember` cookie, is one the browser can drop).
 A session made to replace the one a request is signed in with (changing the password, turning
 two-factor on or off, which Better Auth would make for 30 days) never outlives it: the session
 hook caps it at the current session's expiry, for every session, a password one without *Remember
