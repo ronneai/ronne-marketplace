@@ -32,9 +32,14 @@ safety first, and the standards followed.
       OIDC type still gets an optional `discoveryUrl` that only a preset sets (root never types it),
       for a provider whose document isn't under its issuer. The issuer check against the discovery
       document and against the ID token's `iss` stays exact. Whether LinkedIn's ID tokens carry that
-      `iss` waits for a sign-in through a real LinkedIn app (task 2).
+      `iss` waits for a sign-in through a real LinkedIn app (task 15, after 0.8.0: decision 7).
     - **How the client signs in.** The discovery document doesn't list token endpoint
       authentication methods. The preset names the one LinkedIn accepts, checked at build.
+  - **Google's presets send the client secret in the request body** (`client_secret_post`), *Google
+    Workspace* (106's) included, which sent it in a Basic header before: Google's token endpoint
+    doesn't decode the form-encoded client ID that Basic carries, and answered "The OAuth client was
+    not found" to the owner's first real sign-in (2026-11-30, PLAN Notes). Every other preset keeps
+    Basic.
   - LinkedIn's `email_verified` is optional. Without it the sign-in is refused, as 106's decision 6
     says, and *Test sign-in* shows why. LinkedIn says this product doesn't prove anyone's identity:
     the setup steps say so.
@@ -271,7 +276,7 @@ email, only from the Account page.
 ## Acceptance criteria
 
 - [ ] The *Google* and *LinkedIn* presets fill the form and show their steps. *Google Workspace*
-  is unchanged.
+  is unchanged but for sending its client secret in the body, as Google's other preset does.
 - [ ] Against the fake provider, LinkedIn's discovery at a path that isn't under its issuer works,
   and an ID token whose `iss` differs from the discovery's issuer is refused.
 - [ ] A social provider links by email only for its authority's domains: Google with `gmail.com`,
@@ -308,9 +313,16 @@ email, only from the Account page.
    data goes to the vendor before they click.
 6. **LinkedIn's quirks live in its preset** (Claude): the issuer check stays exact for every other
    provider.
+7. **192 ships in 0.8.0 with LinkedIn unchecked** (owner, 2026-12-05). The LinkedIn preset follows
+   LinkedIn's documentation and its discovery document, but no sign-in through a real LinkedIn app
+   has confirmed the ID token's `iss`, the client authentication it accepts or PKCE, nor has
+   anyone checked its brand resources by hand. The website's LinkedIn guide says so (*Not yet
+   confirmed*) and asks root to run *Test connection* and *Test sign-in* first. Task 15 is that
+   check; a release fixes the preset if LinkedIn differs.
 
 ## Open questions
 
-None. The vendor facts still to check are plan tasks: LinkedIn's PKCE (task 2; if LinkedIn refuses
-it, the preset turns PKCE off for LinkedIn only, and the client secret, `state` and `nonce` carry
-the protection) and LinkedIn's brand resources, checked by hand (task 6).
+None. The vendor facts still to check are task 15's, after 0.8.0 (decision 7): LinkedIn's `iss`,
+its client authentication and PKCE (if LinkedIn refuses PKCE, the preset turns it off for LinkedIn
+only, and the client secret, `state` and `nonce` carry the protection), and its brand resources,
+checked by hand.

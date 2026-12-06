@@ -16,7 +16,7 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
   - *Done when:* the three say what this spec says, and `pnpm witness:check` and `pnpm docs:check`
     pass.
 
-- [ ] **2. The presets and the OIDC type's options.** [risky]
+- [x] **2. The presets and the OIDC type's options.** [risky]
   - `oidc-presets.ts`: `kind` and `authority` on every preset (`company` and no authority for those
     there today), `google-account` and `linkedin` with their steps.
   - `oidc-provider-type.ts`:
@@ -24,8 +24,8 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
       document and the ID token;
     - the token endpoint authentication method a preset names;
     - PKCE turned off only by a preset that says so.
-  - Check LinkedIn's behaviour with a real LinkedIn app (discovery, `iss`, authentication method,
-    PKCE, `email_verified`), and record it with the date in Notes.
+  - The check with a real LinkedIn app moved to task 15 (owner, 2026-12-05: 192 ships in 0.8.0
+    with LinkedIn unchecked, SPEC decision 7).
   - *Done when:*
     - `oidc-provider-type.test.ts` covers discovery at a separate address, an `iss` mismatch
       refused, each authentication method, and PKCE on and off;
@@ -164,6 +164,16 @@ tokens, roles, migrations, deleting data or security checks: it then needs an ad
     `topics.ts` in both repositories.
   - *Done when:* `pnpm docs:links` finds no difference, and the words match how the app behaves.
 
+- [ ] **15. LinkedIn with a real app** (the owner's; after 0.8.0, SPEC decision 7).
+  - Sign in through a real LinkedIn app: discovery, the ID token's `iss`, the client authentication
+    LinkedIn accepts, PKCE, `email_verified`; record them with the date in Notes, and change the
+    preset if LinkedIn differs (PKCE off for LinkedIn only if it refuses it).
+  - The hand check of LinkedIn's brand resources (official button images, translations), owed from
+    task 6; switch the button if they differ.
+  - Then drop the website's *Not yet confirmed* paragraph from the LinkedIn guide.
+  - *Done when:* Notes record what a real sign-in showed, the preset matches it, and the website's
+    LinkedIn guide no longer says it's unconfirmed.
+
 ## Notes
 
 Things learned while building that the next person should know. Anything that changes behaviour
@@ -175,8 +185,8 @@ goes into `SPEC.md` instead.
   is a 404. It lists no `token_endpoint_auth_methods_supported` and no `code_challenge_methods_supported`;
   `claims_supported` has `email_verified`. The preset uses that issuer, no `discoveryUrl`, and
   `client_secret_post` for now. The ID token's `iss`, the authentication method LinkedIn accepts and
-  whether it takes PKCE wait for a sign-in through a real LinkedIn app (the owner's); task 2 is
-  ticked only once they're recorded here.
+  whether it takes PKCE wait for a sign-in through a real LinkedIn app (the owner's); they're task 15's,
+  after 0.8.0 (SPEC decision 7).
 - **Google's token endpoint and Basic** (2026-11-30, the owner's first real Google sign-in): it
   answered `invalid_client: The OAuth client was not found.` `oauth4webapi`'s Basic header
   form-encodes the client ID (RFC 6749 §2.3.1), turning `-` and `.` into `%2D` and `%2E`, and
