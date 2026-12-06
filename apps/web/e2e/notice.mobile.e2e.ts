@@ -9,14 +9,26 @@ import { measureOverflow, overflows, smallTargets } from "./sweep";
  */
 const MESSAGE = `${"unbroken".repeat(30)} and then a sentence with a [status page](https://status.example.com/) that has to wrap on a narrow screen.`;
 
+/**
+ * Root sets the notice. The form is React's own (controlled fields): filled before the page has
+ * hydrated, hydration puts the saved values back, and Save then changes nothing. So it first waits
+ * for the character count to follow what is typed, which only React does. "Nothing changed." is
+ * fine too: a retry after a failure finds the notice as it was left, and what follows checks it.
+ */
 const setNotice = async (page: Page, shown: boolean) => {
   await page.goto("/admin/settings?tab=notice");
-  await page.getByLabel("Message", { exact: true }).fill(MESSAGE);
+  const message = page.getByLabel("Message", { exact: true });
+  const count = page.locator("#notice-message-hint");
+  await expect(async () => {
+    await message.fill("x");
+    await expect(count).toContainText(" 1 of ", { timeout: 500 });
+  }).toPass();
+  await message.fill(MESSAGE);
   await page.getByLabel("Tone").selectOption("warning");
   if (shown) await page.getByLabel("Show the notice").check();
   else await page.getByLabel("Show the notice").uncheck();
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Notice saved.")).toBeVisible();
+  await expect(page.getByText(/Notice saved\.|Nothing changed\./)).toBeVisible();
 };
 
 test("a long notice wraps, its dismiss icon is a 44px target, and it follows the language", async ({

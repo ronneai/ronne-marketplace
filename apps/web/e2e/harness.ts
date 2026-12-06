@@ -22,7 +22,16 @@ const freePort = (): number => {
  * loads apps/web/.env on its own, and a developer's local instance must never be used by the tests.
  */
 /** A test server: its address, its settings, and the file its output goes to (feature 100). */
-export type Instance = { baseURL: string; env: Record<string, string>; logFile: string };
+export type Instance = {
+  baseURL: string;
+  env: Record<string, string>;
+  logFile: string;
+  /**
+   * When the seed ran, as an ISO time: its usage is dated from it, so a test works out the days
+   * from it, not from its own clock, which may be past midnight UTC by then.
+   */
+  seededAt?: string;
+};
 
 export const prepareInstance = (): Instance => {
   const dir = mkdtempSync(join(tmpdir(), "ronne-e2e-"));
@@ -47,11 +56,13 @@ export const prepareInstance = (): Instance => {
     RONNE_ROOT_NAME: "Root",
     RONNE_ROOT_PASSWORD: E2E_PASSWORD,
   });
-  run(["e2e/seed.ts"]);
+  const seededAt = new Date().toISOString();
+  run(["e2e/seed.ts"], { RONNE_E2E_SEEDED_AT: seededAt });
 
   const written = parseEnv(readFileSync(envFile, "utf8"));
   return {
     baseURL,
+    seededAt,
     logFile: join(dir, "server.log"),
     env: {
       ...base,
