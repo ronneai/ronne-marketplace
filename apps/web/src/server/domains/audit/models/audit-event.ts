@@ -116,6 +116,8 @@ export const AUDIT_ACTIONS = [
   "settings.languages",
   "settings.skill_scan",
   "settings.search",
+  "settings.search_index_rebuilt",
+  "settings.search_index_deleted",
   "settings.mail",
   "settings.sign_up_changed",
   "settings.account_rules_changed",

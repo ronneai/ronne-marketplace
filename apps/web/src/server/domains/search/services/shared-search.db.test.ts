@@ -646,6 +646,36 @@ describe("the Search tab's status and actions (205)", () => {
     expect(engine.ctl.dropped).toBe(1);
   });
 
+  it("audits a rebuild asked for and a delete done, with the engine, and nothing else (210)", async () => {
+    const { deps } = await switched();
+    const events: [string, unknown][] = [];
+    const audit = async (action: string, metadata: unknown) => {
+      events.push([action, metadata]);
+    };
+    expect(await rebuildSearchIndex(deps, deps.external, audit)).toBe(true);
+    await dropChosenIndex(deps, deps.external, audit);
+    expect(events).toEqual([
+      ["settings.search_index_rebuilt", { engine: "opensearch" }],
+      ["settings.search_index_deleted", { engine: "opensearch" }],
+    ]);
+    // A delete the engine refused changed nothing: no event.
+    chosen = {
+      engine: "solr",
+      key: "x@y",
+      connect: async () => {
+        throw new SearchEngineFailure("unreachable");
+      },
+    };
+    await expect(dropChosenIndex(deps, deps.external, audit)).rejects.toThrow(SearchEngineFailure);
+    // Built-in: nothing to rebuild or delete, nothing recorded.
+    chosen = { engine: "builtin" };
+    await dropChosenIndex(deps, deps.external, audit);
+    await search(deps);
+    await settle(deps);
+    expect(await rebuildSearchIndex(deps, deps.external, audit)).toBe(false);
+    expect(events).toHaveLength(2);
+  });
+
   it("shows no last update for a state kept from before its time was recorded (a dev reload)", async () => {
     await seed();
     const deps = depsWith();

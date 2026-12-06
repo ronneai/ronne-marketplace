@@ -58,6 +58,7 @@
       }
     },
     "capped": "Affichage des {limit, number} meilleures correspondances. Cherchez plus de mots ou ajoutez un filtre pour les réduire.",
+    "rateLimited": "Trop de recherches. Réessayez dans une minute.",
     "empty": {
       "noMatch": "Aucun élément ne correspond. <see>Voir tous les éléments</see>.",
       "title": "Rien n’est encore publié.",

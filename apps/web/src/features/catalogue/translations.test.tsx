@@ -43,6 +43,7 @@ const pageOf = (overrides: Partial<CataloguePage> = {}): CataloguePage => ({
   workspaces: ["acme", "global"],
   personal: "acme",
   capped: false,
+  rateLimited: false,
   query: {
     q: "",
     types: [],

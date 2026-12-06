@@ -456,15 +456,33 @@ export const testSearchConnection = async (
   }
 };
 
-/** Rebuild (205): false when Built-in answers, which every process builds at its start. */
+/**
+ * Records what root did to the external index (210): `settings.search_index_rebuilt` or
+ * `settings.search_index_deleted`, with the engine's name. Given by the action, which knows who.
+ */
+export type SearchIndexAudit = (
+  action: "settings.search_index_rebuilt" | "settings.search_index_deleted",
+  metadata: { engine: ExternalEngine },
+) => Promise<void>;
+
+/**
+ * Rebuild (205): false when Built-in answers, which every process builds at its start. A rebuild
+ * asked for is audited (210); one that asks nothing isn't.
+ */
 export const rebuildSearchIndex = async (
   deps: SearchDeps,
   ext: SharedSearchDeps,
+  audit?: SearchIndexAudit,
 ): Promise<boolean> => {
   const done = await ext.stateRepo.requestRebuild(new Date(deps.now()));
   // This process's next turn needn't wait out a failure or a busy lease seen a moment ago.
   ext.shared.failedAt = null;
   ext.shared.busyUntil = null;
+  if (done && audit) {
+    const chosen = await ext.chosen();
+    if (chosen.engine !== "builtin")
+      await audit("settings.search_index_rebuilt", { engine: chosen.engine });
+  }
   return done;
 };
 
@@ -472,7 +490,11 @@ export const rebuildSearchIndex = async (
  * Delete the external index (205), as root switches back to Built-in: the chosen engine's index,
  * connected as it is now. Throws `SearchEngineFailure` by kind.
  */
-export const dropChosenIndex = async (deps: SearchDeps, ext: SharedSearchDeps): Promise<void> => {
+export const dropChosenIndex = async (
+  deps: SearchDeps,
+  ext: SharedSearchDeps,
+  audit?: SearchIndexAudit,
+): Promise<void> => {
   const chosen = await ext.chosen();
   if (chosen.engine === "builtin") return;
   await within(
@@ -482,4 +504,6 @@ export const dropChosenIndex = async (deps: SearchDeps, ext: SharedSearchDeps): 
       .then(({ instance }) => chosen.connect().then((index) => index.drop(instance))),
     SEARCH_ADMIN_TIMEOUT_MS,
   );
+  // Only once the engine said it's gone (210): a failed delete throws before.
+  if (audit) await audit("settings.search_index_deleted", { engine: chosen.engine });
 };

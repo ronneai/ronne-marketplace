@@ -123,3 +123,11 @@ export class VersionDependsOnPrivateError extends ItemsError {
     );
   }
 }
+
+/** Too many searches with words in a minute (210): the API answers 429 with `retry-after`. */
+export class SearchRateLimitedError extends ItemsError {
+  override readonly name: string = "SearchRateLimitedError";
+  constructor(readonly retryAfterSeconds: number) {
+    super("Too many searches. Try again in a minute.");
+  }
+}

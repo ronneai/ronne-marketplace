@@ -1,8 +1,10 @@
 import { formatItemName, ITEM_TYPES, type ItemType, parseItemName } from "@ronneai/core";
 import { rendererById } from "@ronneai/core/render";
+import type { RateLimitStore } from "../../../rate-limit/rate-limiter";
 import { requirePermission } from "../../identity/models/permissions";
 import type { ContentSnippet, MatchField, SearchHit } from "../../search/models/search";
 import { type ItemSearch, pageOfHits, type SearchAnswer } from "../../search/services/search";
+import { SearchRateLimitedError } from "../exceptions/errors";
 import {
   type CatalogueCursor,
   type CatalogueEntry,
@@ -10,6 +12,7 @@ import {
   type DependencyFacts,
   factsOf,
 } from "../models/catalogue";
+import { SEARCH_PERSON_LIMIT } from "../models/search-limit";
 import type { CatalogueRepository } from "../repositories/catalogue-repository";
 import type { ScopeActor } from "./scopes";
 
@@ -31,6 +34,12 @@ export type CatalogueDeps = {
     query: Omit<ItemSearch, "types">,
     types: readonly ItemType[],
   ) => Promise<{ status: "ready"; ids: string[] } | { status: "building" }>;
+  /**
+   * Where searches with words are counted (210): the catalogue page and the API give it; the
+   * pickers, which only look in the database for an item to depend on, don't.
+   */
+  limits?: RateLimitStore;
+  now?: () => number;
 };
 
 /** The catalogue's orders: Best match (`relevance`, 142) is only for a query. */
@@ -73,6 +82,8 @@ export type CataloguePage = {
   personal: string | null;
   /** More than the best 1,000 matched the query: only those are listed (142). */
   capped: boolean;
+  /** Too many searches in a minute (210): nothing is listed, and the page says to wait. */
+  rateLimited: boolean;
   /** Where each listed item matched in its files (144), by id; empty without the index. */
   snippets: Readonly<Record<string, ContentSnippet>>;
   /** The query as it was understood: unknown types and sorts are dropped. */
@@ -201,6 +212,20 @@ const engineTypes = (query: CatalogueSearchQuery): readonly ItemType[] | undefin
   return type ? [type] : types;
 };
 
+/**
+ * Counts a search with words against its person's minute (210), or throws
+ * `SearchRateLimitedError` when they've used it: then nothing is asked of the index or the
+ * database. Without words, or without `limits` (the pickers), nothing is counted.
+ */
+const countSearch = async (deps: CatalogueDeps, actor: ScopeActor, q: string): Promise<void> => {
+  if (!q || !deps.limits || !actor.user) return;
+  const decision = await deps.limits.consume(
+    [{ limit: SEARCH_PERSON_LIMIT, key: actor.user.id }],
+    (deps.now ?? Date.now)(),
+  );
+  if (!decision.allowed) throw new SearchRateLimitedError(decision.retryAfterSeconds);
+};
+
 export const searchCatalogue = async (
   deps: CatalogueDeps,
   actor: ScopeActor,
@@ -208,6 +233,7 @@ export const searchCatalogue = async (
 ): Promise<CatalogueSearch> => {
   requirePermission(actor.user, "account.manage_own");
   const q = (query.q ?? "").trim();
+  await countSearch(deps, actor, q);
   const order = orderOf(query.sort, q);
   const limit = Math.min(Math.max(query.limit ?? CATALOGUE_PAGE_SIZE, 1), API_PAGE_MAX);
   const answer =
@@ -307,7 +333,7 @@ export const browseCatalogue = async (
   // The reader's own favorites (125); a favorite of an item with no installable version is hidden.
   const favorites = (query.favorites === true || query.favorites === "1") && Boolean(actor.user);
   const favoriteOf = favorites ? (actor.user?.id ?? null) : null;
-  const found = await searchCatalogue(deps, actor, {
+  const search = {
     q,
     types: types.length > 0 ? types : undefined,
     scope,
@@ -317,7 +343,33 @@ export const browseCatalogue = async (
     installable: favorites ? true : undefined,
     sort,
     cursor: query.cursor,
-  });
+  };
+  const lists = async () => {
+    const workspaces = await deps.catalogue.workspaces();
+    return {
+      scopes: await deps.catalogue.scopes(workspace ?? undefined),
+      workspaces: workspaces.map((w) => w.name),
+      personal: workspaces.find((w) => w.personal)?.name ?? null,
+    };
+  };
+  const understood = { q, types, scope, workspace, tool, favorites };
+  let found: CatalogueSearch;
+  try {
+    found = await searchCatalogue(deps, actor, search);
+  } catch (error) {
+    if (!(error instanceof SearchRateLimitedError)) throw error;
+    // Too many searches (210): nothing listed or counted, the filters still there to change.
+    return {
+      entries: [],
+      nextCursor: null,
+      typeCounts: ITEM_TYPES.map((t) => ({ type: t, count: 0 })),
+      ...(await lists()),
+      capped: false,
+      rateLimited: true,
+      snippets: {},
+      query: { ...understood, sort: orderOf(sort, q) },
+    };
+  }
   const { entries, nextCursor } = found;
   // With the index, each type counts its own best matches (142): what choosing it would list, as
   // the list asks the engine for the chosen types' best 1,000, not the best 1,000 of all.
@@ -341,17 +393,11 @@ export const browseCatalogue = async (
     entries,
     nextCursor,
     typeCounts: ITEM_TYPES.map((t) => ({ type: t, count: counts.get(t) ?? 0 })),
-    scopes: await deps.catalogue.scopes(workspace ?? undefined),
-    ...(await (async () => {
-      const workspaces = await deps.catalogue.workspaces();
-      return {
-        workspaces: workspaces.map((w) => w.name),
-        personal: workspaces.find((w) => w.personal)?.name ?? null,
-      };
-    })()),
+    ...(await lists()),
     capped: found.capped,
+    rateLimited: false,
     snippets: found.snippets ?? {},
-    query: { q, types, scope, workspace, tool, favorites, sort: found.sort },
+    query: { ...understood, sort: found.sort },
   };
 };
 

@@ -18,6 +18,7 @@ export const RICH: AuditEvent["metadata"] = {
   why: "link_off",
   via: "cli",
   clientId: "rmk",
+  engine: "opensearch",
   requesterIp: "203.0.113.9",
   expiresAt: "2026-12-31T00:00:00Z",
   changed: ["name", "email"],

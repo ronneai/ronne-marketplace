@@ -419,6 +419,14 @@
     "empty": "Changed the search engine: nothing",
     "rich": "Changed the search engine: nothing"
   },
+  "settings.search_index_rebuilt": {
+    "empty": "Rebuilt the search index",
+    "rich": "Rebuilt the search index on OpenSearch"
+  },
+  "settings.search_index_deleted": {
+    "empty": "Deleted the search index",
+    "rich": "Deleted the search index on OpenSearch"
+  },
   "settings.mail": {
     "empty": "Changed outgoing email: nothing",
     "rich": "Changed outgoing email: nothing"

@@ -25,6 +25,8 @@ const deps = (app: AppAuth, viewer: Viewer): service.CatalogueDeps => ({
   search: (query) => searchItemsAs(app, viewer, query),
   snippets: (hits) => snippetsAs(app, viewer, hits),
   matchedIdsByType: (query, types) => matchedIdsByTypeAs(app, viewer, query, types),
+  // Searches with words count against their person's minute (210), shared by every replica.
+  limits: app.rateLimits,
 });
 
 /** The actor, and what they see (093), built once for the request. */

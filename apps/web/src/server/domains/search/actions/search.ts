@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import type { ItemType } from "@ronneai/core";
 import { loadConfig } from "../../../config";
 import { logger } from "../../../log";
+import { recordAudit } from "../../audit/actions/audit";
 import { getCurrentUser } from "../../identity/actions/session";
+import { clientIp } from "../../identity/models/client-ip";
 import { requirePermission } from "../../identity/models/permissions";
 import {
   type AppAuth,
@@ -26,6 +28,7 @@ import {
   dropChosenIndex,
   newSharedSearchState,
   rebuildSearchIndex as rebuild,
+  type SearchIndexAudit,
   type SharedSearchDeps,
   type SharedSearchState,
   searchEngineStatus as statusOf,
@@ -168,16 +171,30 @@ export const testSearchConnectionFor = async (headers: Headers, app: AppAuth = g
   return testConnection(d, d.external);
 };
 
-/** Rebuild the external index (205); false when Built-in answers. */
-export const rebuildSearchIndexFor = async (headers: Headers, app: AppAuth = getAppAuth()) => {
-  const d = await rootDeps(headers, app);
-  return rebuild(d, d.external);
+/** Who changed the external index, for its audit event (210). */
+const indexAudit = async (headers: Headers, app: AppAuth): Promise<SearchIndexAudit> => {
+  const user = await getCurrentUser(headers, app);
+  return async (action, metadata) => {
+    await recordAudit(app.db, app.dialect, {
+      actorId: user?.id ?? null,
+      action,
+      target: { type: "instance" },
+      metadata,
+      ipAddress: clientIp(headers, app.trustProxy),
+    });
+  };
 };
 
-/** Delete the external index saved, as root switches back to Built-in (205). */
+/** Rebuild the external index (205), audited (210); false when Built-in answers. */
+export const rebuildSearchIndexFor = async (headers: Headers, app: AppAuth = getAppAuth()) => {
+  const d = await rootDeps(headers, app);
+  return rebuild(d, d.external, await indexAudit(headers, app));
+};
+
+/** Delete the external index saved, as root switches back to Built-in (205), audited (210). */
 export const dropSearchIndexFor = async (headers: Headers, app: AppAuth = getAppAuth()) => {
   const d = await rootDeps(headers, app);
-  await dropChosenIndex(d, d.external);
+  await dropChosenIndex(d, d.external, await indexAudit(headers, app));
 };
 
 /** After root saves: the next search reads the engine chosen at once, not 5 s later. */
