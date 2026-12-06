@@ -10,7 +10,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 ## Tasks
 
-- [ ] **1. The limit.** [risky]
+- [x] **1. The limit.** [risky]
   `SEARCH_PERSON_LIMIT` (`domains/items/models/search-limit.ts`), counted in `searchCatalogue`
   before anything is asked when `q` has words and `deps.limits` is given (the catalogue's and the
   API's deps give `app.rateLimits`; the pickers don't);
@@ -18,7 +18,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   `rateLimited` and its warning, `catalogue.view.rateLimited` in en, pt and fr.
   *Done when:* `search-rate-limit.db.test.ts` passes on SQLite, PostgreSQL, MySQL and MariaDB, and
   fails without the count; `catalogue.test.tsx` and the API's tests still pass.
-- [ ] **2. The audit events.** [risky]
+- [x] **2. The audit events.** [risky]
   `settings.search_index_rebuilt` and `settings.search_index_deleted` with `{ engine }`, recorded
   by `rebuildSearchIndex` and `dropChosenIndex` through the action's `SearchIndexAudit` (who, and the IP address); the audit
   log's sentences in en, pt and fr. *Done when:* `shared-search.db.test.ts`'s 210 test and
