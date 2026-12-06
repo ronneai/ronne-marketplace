@@ -2,7 +2,7 @@ import { newId } from "../../../db/ids";
 import { isUniqueViolation } from "../../../db/locks";
 import type { GitTarget } from "../../../git/git-http";
 import { type GitRemote, GitRemoteError } from "../../../git/git-remote";
-import { checkGitUrl } from "../../../net/endpoint";
+import { checkGitUrl, gitHttpAllowed } from "../../../net/endpoint";
 import type { JsonGet } from "../../../net/json-get";
 import { requirePermission } from "../../identity/models/permissions";
 import type { CurrentUser } from "../../identity/models/user";
@@ -47,6 +47,11 @@ export type GitDeps = {
   remote?: (target: GitTarget) => GitRemote;
   /** One GET to a host's API (`server/net/json-get`), for the visibility (4b); left out, it isn't read. */
   jsonGet?: JsonGet;
+  /**
+   * The hosts the operator lets use plain `http://` (`RONNE_GIT_HTTP_HOSTS`, 211); left out, none:
+   * every repository is `https://`.
+   */
+  httpHosts?: ReadonlySet<string>;
   now?: () => Date;
 };
 
@@ -84,11 +89,21 @@ export type GitRepositoryInput = {
   removeToken?: boolean;
 };
 
-/** A repository as a page sees it: never the token, only whether one is kept and opens. */
+/**
+ * A repository as a page sees it: never the token, only whether one is kept and opens.
+ * `needsHttps`: saved over `http://` on a host the operator doesn't list (before 211, or dropped
+ * from `RONNE_GIT_HTTP_HOSTS` since), so it isn't connected to until root gives an `https://` one.
+ */
 export type GitRepositoryView = Omit<GitRepositoryRow, "tokenEnc" | "createdBy"> & {
   host: string;
   token: TokenState;
+  needsHttps: boolean;
 };
+
+const NO_HOSTS: ReadonlySet<string> = new Set();
+
+/** The URL checks with the operator's plain-HTTP hosts (211). */
+const urlOptions = (deps: GitDeps) => ({ httpHosts: deps.httpHosts ?? NO_HOSTS });
 
 const origin = (url: string) => new URL(url).origin;
 
@@ -102,7 +117,13 @@ const tokenState = (deps: GitDeps, row: GitRepositoryRow): TokenState => {
 
 const view = (deps: GitDeps, row: GitRepositoryRow): GitRepositoryView => {
   const { tokenEnc: _token, createdBy: _by, ...shown } = row;
-  return { ...shown, host: new URL(row.url).host, token: tokenState(deps, row) };
+  const url = new URL(row.url);
+  return {
+    ...shown,
+    host: url.host,
+    token: tokenState(deps, row),
+    needsHttps: url.protocol !== "https:" && !gitHttpAllowed(url, urlOptions(deps).httpHosts),
+  };
 };
 
 /** The form, checked: the URL as checked (never as typed), the rest trimmed and in range. */
@@ -110,7 +131,7 @@ const checkInput = (deps: GitDeps, input: GitRepositoryInput) => {
   const name = input.name.trim();
   if (!NAME.test(name)) throw new InvalidGitRepositoryError("name");
   if (input.url.trim() === "") throw new InvalidGitRepositoryError("url");
-  const checked = checkGitUrl(input.url);
+  const checked = checkGitUrl(input.url, urlOptions(deps));
   if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
   const kindTyped = input.hostKind?.trim() ?? "";
   if (kindTyped !== "" && !(HOST_KINDS as readonly string[]).includes(kindTyped))
@@ -199,7 +220,7 @@ const askVisibility = async (
 export const readGitVisibility = async (deps: GitDeps, id: string): Promise<VisibilityRead> => {
   const row = await deps.repo.byId(id);
   if (!row) throw new GitRepositoryNotFoundError();
-  const checked = checkGitUrl(row.url);
+  const checked = checkGitUrl(row.url, urlOptions(deps));
   if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
   const token =
     row.tokenEnc && deps.authSecret
@@ -243,7 +264,7 @@ const connect = async (
   row: GitRepositoryRow | null,
   removeToken: boolean,
 ) => {
-  const checked = checkGitUrl(fields.url);
+  const checked = checkGitUrl(fields.url, urlOptions(deps));
   if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
   let token: string | null = fields.token || null;
   if (!token && row?.tokenEnc && !removeToken) {
@@ -510,7 +531,7 @@ export const gitRemoteFor = async (
 ): Promise<{ repository: GitRepositoryView; remote: GitRemote }> => {
   const row = await deps.repo.byId(id);
   if (!row) throw new GitRepositoryNotFoundError();
-  const checked = checkGitUrl(row.url);
+  const checked = checkGitUrl(row.url, urlOptions(deps));
   if (!checked.ok) throw new GitUrlRefusedError(checked.problem);
   let credential: GitTarget["credential"] = null;
   if (row.tokenEnc) {

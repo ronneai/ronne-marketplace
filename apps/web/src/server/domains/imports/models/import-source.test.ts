@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { parseAllowedHosts } from "../../../net/endpoint";
 import { hostListed, importPath, isLfsPointer, parseImportSource } from "./import-source";
 
-const url = (text: string) => {
-  const parsed = parseImportSource(text);
+const NONE = { httpHosts: parseAllowedHosts(undefined) };
+/** A private lab's hosts, as the operator lists them in RONNE_GIT_HTTP_HOSTS (211). */
+const LAB = { httpHosts: parseAllowedHosts("git.acme.internal 10.0.0.7") };
+
+const url = (text: string, options = LAB) => {
+  const parsed = parseImportSource(text, options);
   if (!parsed.ok) throw new Error(parsed.problem);
   return parsed.url;
 };
@@ -21,7 +26,21 @@ describe("where an import reads from (154)", () => {
       ["a/b/c", "not a url"],
       ["../x", "not a url"],
     ] as const)
-      expect(parseImportSource(text), text).toEqual({ ok: false, problem });
+      expect(parseImportSource(text, NONE), text).toEqual({ ok: false, problem });
+  });
+
+  it("reads http:// only on a host the operator lists (211)", () => {
+    expect(parseImportSource("http://github.com/a/b.git", NONE)).toEqual({
+      ok: false,
+      problem: "not https",
+    });
+    expect(parseImportSource("http://git.acme.internal/a/b.git", NONE)).toEqual({
+      ok: false,
+      problem: "not https",
+    });
+    expect(url("http://git.acme.internal/a/b.git").href).toBe("http://git.acme.internal/a/b.git");
+    // The shorthand is always GitHub over https, whatever the list.
+    expect(url("acme/tools", NONE).protocol).toBe("https:");
   });
 
   it("lets root's host list decide, with ports as they're listed", () => {

@@ -37,6 +37,12 @@ export type AppConfig = {
    */
   mailHosts?: string;
   /**
+   * RONNE_GIT_HTTP_HOSTS as given (211): the git hosts, comma- or space-separated, that
+   * repositories (152) and imports (154) may reach over plain `http://`; every other one is
+   * `https://` only. domains/git and domains/imports read it.
+   */
+  gitHttpHosts?: string;
+  /**
    * RONNE_SEARCH_CONTENTS and RONNE_SEARCH_CONTENTS_MAX_KIB as given (144): whether the search index
    * holds items' file contents, and how much text a version keeps for it. domains/search reads them.
    */
@@ -115,6 +121,7 @@ export const loadConfig = (options: { appDir?: string; env?: Env } = {}): AppCon
     jobs: value("RONNE_JOBS"),
     updateCheck: value("RONNE_UPDATE_CHECK"),
     mailHosts: value("RONNE_MAIL_HOSTS"),
+    gitHttpHosts: value("RONNE_GIT_HTTP_HOSTS"),
     searchContents: value("RONNE_SEARCH_CONTENTS"),
     searchContentsMaxKib: value("RONNE_SEARCH_CONTENTS_MAX_KIB"),
     search: {

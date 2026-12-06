@@ -69,6 +69,9 @@ const Row = ({ repository }: { repository: GitRepositoryView }) => {
       <Td>
         <span className="font-mono">{repository.host}</span>
         <span className="block text-xs text-muted">{t(`hostKinds.${repository.hostKind}`)}</span>
+        {repository.needsHttps ? (
+          <span className="block text-xs text-warning-text">{t("needsHttps")}</span>
+        ) : null}
       </Td>
       <Td className="font-mono">{repository.branch}</Td>
       <Td>{t(`uses.${repository.use}`)}</Td>

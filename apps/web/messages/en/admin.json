@@ -1907,7 +1907,7 @@
     },
     "git": {
       "title": "Git repositories",
-      "intro": "Link repositories on GitHub, GitLab, Bitbucket, Azure DevOps or any git host over HTTPS or HTTP, for Ronne to push the plugin marketplaces to, or to import from. Each keeps its token encrypted; nobody sees it again.",
+      "intro": "Link repositories on GitHub, GitLab, Bitbucket, Azure DevOps or any git host over HTTPS, for Ronne to push the plugin marketplaces to, or to import from. Each keeps its token encrypted; nobody sees it again.",
       "empty": "No repository is linked yet.",
       "add": "Add repository",
       "addTitle": "Add a git repository",
@@ -1943,6 +1943,7 @@
         "azure-devops": "Azure DevOps",
         "other": "Another host"
       },
+      "needsHttps": "Needs an https:// address: not connected to until you edit it.",
       "tokenStates": {
         "set": "Token set",
         "none": "No token",
@@ -1959,7 +1960,7 @@
         "name": "Name",
         "nameHint": "Lowercase letters, digits and hyphens, 40 at most: shown in this list and the audit log.",
         "url": "Address",
-        "urlHint": "The repository's https:// or http:// address, such as https://github.com/acme/plugins.git or your company's own git server.",
+        "urlHint": "The repository's https:// address, such as https://github.com/acme/plugins.git or your company's own git server.",
         "hostKind": "Host",
         "hostKindGuess": "From the address ({kind})",
         "branch": "Branch",

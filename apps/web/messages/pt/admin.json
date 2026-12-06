@@ -1907,7 +1907,7 @@
     },
     "git": {
       "title": "Repositórios git",
-      "intro": "Vincule repositórios no GitHub, GitLab, Bitbucket, Azure DevOps ou em qualquer host git por HTTPS ou HTTP, para o Ronne enviar a eles os marketplaces de plugins, ou importar deles. Cada um guarda seu token criptografado; ninguém o vê de novo.",
+      "intro": "Vincule repositórios no GitHub, GitLab, Bitbucket, Azure DevOps ou em qualquer host git por HTTPS, para o Ronne enviar a eles os marketplaces de plugins, ou importar deles. Cada um guarda seu token criptografado; ninguém o vê de novo.",
       "empty": "Nenhum repositório vinculado ainda.",
       "add": "Adicionar repositório",
       "addTitle": "Adicionar um repositório git",
@@ -1943,6 +1943,7 @@
         "azure-devops": "Azure DevOps",
         "other": "Outro host"
       },
+      "needsHttps": "Precisa de um endereço https://: não é conectado até você editá-lo.",
       "tokenStates": {
         "set": "Token definido",
         "none": "Sem token",
@@ -1959,7 +1960,7 @@
         "name": "Nome",
         "nameHint": "Letras minúsculas, dígitos e hífens, no máximo 40: aparece nesta lista e no log de auditoria.",
         "url": "Endereço",
-        "urlHint": "O endereço https:// ou http:// do repositório, como https://github.com/acme/plugins.git ou o servidor git da sua empresa.",
+        "urlHint": "O endereço https:// do repositório, como https://github.com/acme/plugins.git ou o servidor git da sua empresa.",
         "hostKind": "Host",
         "hostKindGuess": "Pelo endereço ({kind})",
         "branch": "Branch",

@@ -1,5 +1,6 @@
 import { loadConfig } from "../../../config";
 import { isomorphicGitRemote } from "../../../git/isomorphic-git-remote";
+import { parseAllowedHosts } from "../../../net/endpoint";
 import { createRateLimiter } from "../../../rate-limit/rate-limiter";
 import { defaultDataPath } from "../../../runtime";
 import { instanceStorage } from "../../../storage";
@@ -41,6 +42,7 @@ export const importDeps = async (
       repo: kyselyGitRepositoryRepository(app.db, app.dialect),
       authSecret: config.authSecret ?? null,
       remote: (target) => isomorphicGitRemote(target),
+      httpHosts: parseAllowedHosts(config.gitHttpHosts),
     },
     // The folder the start script cleans (`prepareStart`'s data directory).
     dataDir: defaultDataPath(""),

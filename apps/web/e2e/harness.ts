@@ -93,6 +93,9 @@ export const prepareInstance = (): Instance => {
       // 190: the tests' fake SMTP server (189's, smtp-fake.ts) listens on this port, a relay the
       // operator allows, so email can be sent without leaving the machine.
       RONNE_MAIL_HOSTS: "127.0.0.1",
+      // 211: the tests' git server (Gitea, docker/test-git-server.compose.yml) answers over plain
+      // http on 127.0.0.1, a host the operator lists for git.
+      RONNE_GIT_HTTP_HOSTS: "127.0.0.1",
       RONNE_E2E_SMTP_PORT: String(freePort()),
       NEXT_TELEMETRY_DISABLED: "1",
     },

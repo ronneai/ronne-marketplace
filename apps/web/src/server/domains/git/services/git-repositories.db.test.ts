@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import type { GitTarget } from "../../../git/git-http";
 import { type GitRemote, GitRemoteError } from "../../../git/git-remote";
+import { parseAllowedHosts } from "../../../net/endpoint";
 import { listAuditEvents } from "../../audit/actions/audit";
 import { endSessionsForNewSecret } from "../../identity/actions/instance-access";
 import { createRoot } from "../../identity/actions/root-account";
@@ -23,7 +24,9 @@ import {
   type GitRepositoryInput,
   gitRemoteFor,
   listGitRepositories,
+  readGitVisibility,
   removeGitRepository,
+  testGitConnection,
   updateGitRepository,
 } from "./git-repositories";
 
@@ -340,17 +343,20 @@ describe("git repositories (152)", () => {
     expect(await audits()).toEqual([]);
   });
 
-  it("takes any git URL, the company's network and http:// included (owner, 2026-11-30)", async () => {
+  it("takes any host over https://, the company's network included (owner, 2026-11-30)", async () => {
     const added = await addGitRepository(
       deps,
       actor(),
-      input({ url: "http://gitlab.corp:3000/acme/plugins.git" }),
+      input({ url: "https://gitlab.corp:3000/acme/plugins.git" }),
     );
-    expect(added.url).toBe("http://gitlab.corp:3000/acme/plugins.git");
+    expect(added).toMatchObject({
+      url: "https://gitlab.corp:3000/acme/plugins.git",
+      needsHttps: false,
+    });
     targets = [];
     await gitRemoteFor(deps, added.id);
     expect(targets[0]).toMatchObject({
-      url: new URL("http://gitlab.corp:3000/acme/plugins.git"),
+      url: new URL("https://gitlab.corp:3000/acme/plugins.git"),
       addresses: null,
       credential: { token: TOKEN },
     });
@@ -597,5 +603,91 @@ describe("git repositories (152)", () => {
     );
     await gitRemoteFor(deps, gitlab.id);
     expect(targets.at(-1)?.credential?.username).toBe("bot");
+  });
+});
+
+describe("plain http:// (211)", () => {
+  const HTTP_URL = "http://gitlab.corp:3000/acme/plugins.git";
+  /** The operator listed the host in RONNE_GIT_HTTP_HOSTS. */
+  const listed = (): GitDeps => ({ ...deps, httpHosts: parseAllowedHosts("gitlab.corp") });
+
+  it("refuses to add or test one on a host the operator doesn't list: nothing sent or written", async () => {
+    for (const run of [
+      () => addGitRepository(deps, actor(), input({ url: HTTP_URL })),
+      () => testGitConnection(deps, actor(), input({ url: HTTP_URL }), null),
+      () =>
+        addGitRepository(
+          { ...deps, httpHosts: parseAllowedHosts("other.corp") },
+          actor(),
+          input({ url: HTTP_URL }),
+        ),
+    ]) {
+      const error = await failure(run());
+      expect(error).toBeInstanceOf(GitUrlRefusedError);
+      expect(error).toMatchObject({ problem: "not https", reason: "notHttps" });
+    }
+    expect(targets).toEqual([]);
+    expect(await stored()).toEqual([]);
+    expect(await audits()).toEqual([]);
+  });
+
+  it("takes one on a listed host, and connects to it with its token", async () => {
+    const added = await addGitRepository(listed(), actor(), input({ url: HTTP_URL }));
+    expect(added).toMatchObject({ url: HTTP_URL, needsHttps: false });
+    targets = [];
+    await gitRemoteFor(listed(), added.id);
+    expect(targets[0]).toMatchObject({ url: new URL(HTTP_URL), credential: { token: TOKEN } });
+  });
+
+  it("stops connecting to one saved before, once its host isn't listed, and says it needs https", async () => {
+    const added = await addGitRepository(listed(), actor(), input({ url: HTTP_URL }));
+    targets = [];
+    const asked: unknown[] = [];
+    expect(await listGitRepositories(deps, actor())).toMatchObject([
+      { id: added.id, url: HTTP_URL, needsHttps: true },
+    ]);
+    for (const run of [
+      () => gitRemoteFor(deps, added.id),
+      () =>
+        readGitVisibility(
+          {
+            ...deps,
+            jsonGet: async (target) => {
+              asked.push(target);
+              return { status: 200, body: {} };
+            },
+          },
+          added.id,
+        ),
+      () => testGitConnection(deps, actor(), input({ url: HTTP_URL, token: "" }), added.id),
+      // Even a new name alone: the address shown must change before anything is saved.
+      () => updateGitRepository(deps, actor(), added.id, input({ name: "renamed", url: HTTP_URL })),
+    ])
+      expect(await failure(run())).toMatchObject({ problem: "not https" });
+    // The token never went anywhere: no git client made, no host API asked.
+    expect(targets).toEqual([]);
+    expect(asked).toEqual([]);
+    expect((await stored())[0]).toMatchObject({ name: "plugins", url: HTTP_URL });
+  });
+
+  it("is fixed by editing the address to https://: the old token isn't kept for the new origin", async () => {
+    const added = await addGitRepository(listed(), actor(), input({ url: HTTP_URL }));
+    const https = "https://gitlab.corp:3000/acme/plugins.git";
+    const fixed = await updateGitRepository(
+      deps,
+      actor(),
+      added.id,
+      input({ url: https, token: "" }),
+    );
+    expect(fixed).toMatchObject({ url: https, needsHttps: false, token: "none" });
+    targets = [];
+    await gitRemoteFor(deps, added.id);
+    expect(targets[0]).toMatchObject({ url: new URL(https), credential: null });
+  });
+
+  it("can be removed while it needs https", async () => {
+    const added = await addGitRepository(listed(), actor(), input({ url: HTTP_URL }));
+    await removeGitRepository(deps, actor(), added.id);
+    expect(await stored()).toEqual([]);
   });
 });

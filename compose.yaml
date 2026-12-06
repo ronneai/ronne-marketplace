@@ -132,6 +132,9 @@ services:
       RONNE_SEARCH_API_KEY: ${RONNE_SEARCH_API_KEY:-}
       RONNE_SEARCH_HTTP_HOSTS: ${RONNE_SEARCH_HTTP_HOSTS:-}
       RONNE_SEARCH_BUILTIN_FALLBACK: ${RONNE_SEARCH_BUILTIN_FALLBACK:-}
+      # Git repositories and imports (feature 211) are https:// only; the hosts listed here, separated
+      # by commas or spaces, may use plain http:// (a lab's own git server). Empty lists none.
+      RONNE_GIT_HTTP_HOSTS: ${RONNE_GIT_HTTP_HOSTS:-}
       LOG_FORMAT: ${LOG_FORMAT:-}
       # Metrics and traces (feature 101), off unless an OTLP endpoint is set; empty keeps them off.
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

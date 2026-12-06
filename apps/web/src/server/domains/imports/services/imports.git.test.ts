@@ -9,8 +9,10 @@ import { newId } from "../../../db/ids";
 import { GLOBAL_WORKSPACE_ID } from "../../../db/migrations/0019_workspaces";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import { isomorphicGitRemote } from "../../../git/isomorphic-git-remote";
+import { parseAllowedHosts } from "../../../net/endpoint";
 import { memoryRateLimiter } from "../../../rate-limit/memory-store";
 import { listAuditEvents } from "../../audit/actions/audit";
+import { GitUrlRefusedError } from "../../git/exceptions/errors";
 import { kyselyGitRepositoryRepository } from "../../git/repositories/kysely-git-repository-repository";
 import { addGitRepository } from "../../git/services/git-repositories";
 import { createRoot } from "../../identity/actions/root-account";
@@ -47,6 +49,8 @@ import {
  */
 const SERVER = process.env.TEST_GIT_SERVER_URL ?? "http://127.0.0.1:53000";
 const HOST = new URL(SERVER).host;
+/** The test server is plain http: listed, as an operator would in RONNE_GIT_HTTP_HOSTS (211). */
+const HTTP_HOSTS = parseAllowedHosts(new URL(SERVER).hostname);
 const ADMIN = { username: "ronne", password: "ronne-test-git" };
 const AUTH_SECRET = "a-test-secret-of-at-least-thirty-two-characters!!";
 const MIT = `MIT License
@@ -124,6 +128,7 @@ const deps = (overrides: Partial<ImportDeps> = {}): ImportDeps => ({
     repo: kyselyGitRepositoryRepository(t.db, t.dialect),
     authSecret: AUTH_SECRET,
     remote: (target) => isomorphicGitRemote(target),
+    httpHosts: HTTP_HOSTS,
   },
   dataDir,
   limiter: { consume: async () => ({ allowed }) },
@@ -257,6 +262,7 @@ describe("importing from a git repository (154)", () => {
         repo: kyselyGitRepositoryRepository(t.db, t.dialect),
         authSecret: AUTH_SECRET,
         remote: (target) => isomorphicGitRemote(target),
+        httpHosts: HTTP_HOSTS,
       },
       actor(),
       {
@@ -342,6 +348,7 @@ describe("importing from a git repository (154)", () => {
         repo: kyselyGitRepositoryRepository(t.db, t.dialect),
         authSecret: AUTH_SECRET,
         remote: (target) => isomorphicGitRemote(target),
+        httpHosts: HTTP_HOSTS,
       },
       actor(),
       {
@@ -373,6 +380,17 @@ describe("importing from a git repository (154)", () => {
     expect(await runFolders()).toEqual([]);
     await policy(`github.com ${HOST}`);
     expect((await previewImport(deps(), actor(), { source: url })).items).toHaveLength(1);
+  });
+
+  it("never fetches over http:// from a host the operator doesn't list (211)", async () => {
+    const url = await seed({ "skills/pdf/SKILL.md": SKILL, LICENSE: MIT }, false);
+    await policy(`github.com ${HOST}`);
+    const strict = deps();
+    strict.git = { ...strict.git, httpHosts: new Set<string>() };
+    const error = await previewImport(strict, actor(), { source: url }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(GitUrlRefusedError);
+    expect(error).toMatchObject({ problem: "not https" });
+    expect(await runFolders()).toEqual([]);
   });
 
   it("stops at each limit, and leaves no folder behind", async () => {
@@ -518,6 +536,7 @@ describe("importing from a git repository (154)", () => {
       repo: kyselyGitRepositoryRepository(t.db, t.dialect),
       authSecret: AUTH_SECRET,
       remote: (target: Parameters<typeof isomorphicGitRemote>[0]) => isomorphicGitRemote(target),
+      httpHosts: HTTP_HOSTS,
     };
     const link = (name: string, use: "push" | "read") =>
       addGitRepository(git, actor(), {

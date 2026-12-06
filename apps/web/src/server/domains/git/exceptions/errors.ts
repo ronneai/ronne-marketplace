@@ -24,7 +24,9 @@ const FIELD_MESSAGES: Record<GitRepositoryField, string> = {
 };
 
 const URL_MESSAGES: Record<GitUrlProblem, string> = {
-  "not a url": "That isn't a repository address. It starts with https:// or http://.",
+  "not a url": "That isn't a repository address. It starts with https://.",
+  "not https":
+    "The address must start with https://. The server's operator can allow http:// for a host in RONNE_GIT_HTTP_HOSTS.",
   "credentials in url":
     "Take the user name and password out of the address, and type the token in its own field.",
   "query or fragment": "Take the ? or # part out of the address: a repository's address has none.",
@@ -48,6 +50,7 @@ export class InvalidGitRepositoryError extends GitError {
 
 const URL_REASONS: Record<GitUrlProblem, string> = {
   "not a url": "notUrl",
+  "not https": "notHttps",
   "credentials in url": "credentials",
   "query or fragment": "queryOrFragment",
   "no repository path": "noPath",
