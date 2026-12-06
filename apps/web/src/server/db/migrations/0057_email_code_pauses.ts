@@ -12,7 +12,7 @@ const mysqlHasIndex = async (db: Kysely<unknown>, table: string, name: string) =
 
 /**
  * The wrong codes typed for one address at sign-up and email change (feature 209): one row per
- * address, its `id` the address's HMAC as `email_codes` keeps it (190), never the address. `wrong_at`
+ * address, its `id` the address's HMAC as `email_codes` keeps it (190), never the address. `wrong_times`
  * holds the times of its wrong codes in the past two days, as JSON; 20 within 24 hours pause codes
  * to the address for 24 hours. The row is what every guess for the address locks, so guesses at
  * once are counted one after another. `expires_at` is two days after the latest: the purge (102)
@@ -25,7 +25,7 @@ export const emailCodePauses: AppMigration = (dialect: DatabaseDialect) => ({
       .createTable("email_code_pauses")
       .ifNotExists()
       .addColumn("id", t.string(64), (c) => c.primaryKey())
-      .addColumn("wrong_at", t.json(), (c) => c.notNull())
+      .addColumn("wrong_times", t.json(), (c) => c.notNull())
       .addColumn("expires_at", t.timestamp(), (c) => c.notNull())
       .$call(tableDefaults(dialect))
       .execute();

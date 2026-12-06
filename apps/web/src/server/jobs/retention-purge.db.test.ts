@@ -907,7 +907,7 @@ describe("self-registration's data in the purge (190)", () => {
     const pause = (id: string, expiresAt: Date) =>
       t.db
         .insertInto("email_code_pauses")
-        .values({ id, wrong_at: "[]", expires_at: toDbDate(expiresAt, t.dialect) })
+        .values({ id, wrong_times: "[]", expires_at: toDbDate(expiresAt, t.dialect) })
         .execute();
     await pause("a".repeat(64), new Date(NOW.getTime() - DAY - 1000));
     await pause("b".repeat(64), new Date(NOW.getTime() - DAY + 1000));

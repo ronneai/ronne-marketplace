@@ -790,8 +790,8 @@ describe("the block list in sign-up (191)", () => {
 describe("the pause after wrong codes for an address (209)", () => {
   /** The address's wrong codes, as kept. */
   const kept = async () => {
-    const row = await t.db.selectFrom("email_code_pauses").select("wrong_at").executeTakeFirst();
-    return row ? (JSON.parse(row.wrong_at) as string[]) : [];
+    const row = await t.db.selectFrom("email_code_pauses").select("wrong_times").executeTakeFirst();
+    return row ? (JSON.parse(row.wrong_times) as string[]) : [];
   };
   const wrongOf = (code: string) => (code === "000000" ? "111111" : "000000");
 

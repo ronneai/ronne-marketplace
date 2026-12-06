@@ -561,11 +561,11 @@ export interface EmailCodeTable {
 
 /**
  * The wrong codes typed for one address at sign-up and email change (migration 0057, feature 209):
- * `id` is the address's HMAC (`emailHmac`), `wrong_at` a JSON array of ISO times.
+ * `id` is the address's HMAC (`emailHmac`), `wrong_times` a JSON array of ISO times.
  */
 export interface EmailCodePauseTable {
   id: string;
-  wrong_at: string;
+  wrong_times: string;
   expires_at: Timestamp;
 }
 

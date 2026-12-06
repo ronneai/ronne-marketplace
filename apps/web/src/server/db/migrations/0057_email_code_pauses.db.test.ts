@@ -16,7 +16,7 @@ const INDEX = "email_code_pauses_expires_idx";
 const pause = (id: string) =>
   t.db
     .insertInto("email_code_pauses")
-    .values({ id, wrong_at: "[]", expires_at: toDbDate(new Date(), t.dialect) })
+    .values({ id, wrong_times: "[]", expires_at: toDbDate(new Date(), t.dialect) })
     .execute();
 
 /** The table's index names, as each database lists them. */

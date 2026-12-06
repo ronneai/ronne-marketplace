@@ -783,7 +783,7 @@ describe("eraseUser (103)", () => {
     for (const email of ["bob@example.com", "cy@example.com"])
       await t.db
         .insertInto("email_code_pauses")
-        .values({ id: emailHmac(TEST_SECRET, email), wrong_at: "[]", expires_at: now })
+        .values({ id: emailHmac(TEST_SECRET, email), wrong_times: "[]", expires_at: now })
         .execute();
     await adminEraseUser(asRoot, bob.id, "bob@example.com", app);
     vi.unstubAllEnvs();

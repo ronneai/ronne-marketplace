@@ -58,7 +58,7 @@ describe("kyselyEmailCodePauses (209)", () => {
     const rows = await t.db.selectFrom("email_code_pauses").selectAll().execute();
     expect(rows.map((r) => r.id)).toEqual([emailHmac(SECRET, ANA)]);
     expect(JSON.stringify(rows)).not.toContain("ana");
-    expect(JSON.parse(rows[0]?.wrong_at ?? "")).toEqual([]);
+    expect(JSON.parse(rows[0]?.wrong_times ?? "")).toEqual([]);
   });
 
   it("forgets wrong codes older than two days, and moves the purge's date on", async () => {
@@ -67,7 +67,7 @@ describe("kyselyEmailCodePauses (209)", () => {
     await wrongGuesses(10);
     expect(await pauses().pausedUntil(ANA, clock)).toBeNull();
     const row = await t.db.selectFrom("email_code_pauses").selectAll().executeTakeFirstOrThrow();
-    expect(JSON.parse(row.wrong_at)).toHaveLength(10);
+    expect(JSON.parse(row.wrong_times)).toHaveLength(10);
     expect(fromDbDate(row.expires_at).getTime()).toBeGreaterThan(clock.getTime() + 47 * HOUR);
   });
 

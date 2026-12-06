@@ -733,8 +733,8 @@ describe("what the witness tried (197)", () => {
 
 describe("the pause after wrong codes for an address (209)", () => {
   const kept = async () => {
-    const row = await t.db.selectFrom("email_code_pauses").select("wrong_at").executeTakeFirst();
-    return row ? (JSON.parse(row.wrong_at) as string[]) : [];
+    const row = await t.db.selectFrom("email_code_pauses").select("wrong_times").executeTakeFirst();
+    return row ? (JSON.parse(row.wrong_times) as string[]) : [];
   };
 
   it("counts only wrong codes against the new address: not a spent one, nor a right one", async () => {

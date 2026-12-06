@@ -57,7 +57,7 @@ threat model's check).
 `email_code_pauses` (migration 0057): one row per address.
 - `id`: the address's HMAC, as `email_codes` keeps it (`emailHmac`, a key HKDF-derived from
   `AUTH_SECRET`); never the address.
-- `wrong_at`: the times of its wrong codes in the past two days, as a JSON array; older ones are
+- `wrong_times`: the times of its wrong codes in the past two days, as a JSON array; older ones are
   dropped on every write.
 - `expires_at`: two days after the latest. The purge (102) deletes the row a day after that,
   counted in *Ended sign-ups, codes and challenges deleted*.

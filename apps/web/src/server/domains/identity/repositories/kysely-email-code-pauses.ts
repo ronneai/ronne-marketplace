@@ -71,11 +71,14 @@ export const kyselyEmailCodePauses = (
       const result = await retryOnDeadlock(() =>
         writeTransaction(db, dialect, async (trx) => {
           const row = await forUpdate(
-            trx.selectFrom("email_code_pauses").select(["wrong_at"]).where("id", "=", addressHmac),
+            trx
+              .selectFrom("email_code_pauses")
+              .select(["wrong_times"])
+              .where("id", "=", addressHmac),
             dialect,
           ).executeTakeFirst();
           if (!row) return MISSING;
-          return work(trx, recent(row.wrong_at, now));
+          return work(trx, recent(row.wrong_times, now));
         }),
       );
       if (result !== MISSING) return result as T;
@@ -88,7 +91,7 @@ export const kyselyEmailCodePauses = (
       // In its own statement, before the transaction: a row that doesn't exist can't be locked.
       const insert = db.insertInto("email_code_pauses").values({
         id: addressHmac,
-        wrong_at: "[]",
+        wrong_times: "[]",
         expires_at: at(new Date(now.getTime() + EMAIL_CODE_PAUSE_KEEP_MS)),
       });
       await (dialect === "mysql"
@@ -101,7 +104,7 @@ export const kyselyEmailCodePauses = (
   const write = (trx: Db, addressHmac: string, times: string[], now: Date) =>
     trx
       .updateTable("email_code_pauses")
-      .set({ wrong_at: JSON.stringify(times), expires_at: at(expiry(times, now)) })
+      .set({ wrong_times: JSON.stringify(times), expires_at: at(expiry(times, now)) })
       .where("id", "=", addressHmac)
       .execute();
 
@@ -109,10 +112,10 @@ export const kyselyEmailCodePauses = (
     async pausedUntil(email, now) {
       const row = await db
         .selectFrom("email_code_pauses")
-        .select(["wrong_at"])
+        .select(["wrong_times"])
         .where("id", "=", emailHmac(authSecret, email))
         .executeTakeFirst();
-      return row ? pausedAt(recent(row.wrong_at, now), now) : null;
+      return row ? pausedAt(recent(row.wrong_times, now), now) : null;
     },
 
     async claim(email, now) {
