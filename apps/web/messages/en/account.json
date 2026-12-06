@@ -79,7 +79,8 @@
       "unreadable": "Two-factor sign-in can't be read on this account. Ask an administrator to reset it.",
       "hourly": "Too many codes sent to this address this hour. Try again later.",
       "wait": "A code was just sent. Wait {seconds, plural, one {# second} other {# seconds}} before asking for another.",
-      "rate_limited": "Too many attempts. Wait {seconds, plural, one {# second} other {# seconds}}."
+      "rate_limited": "Too many attempts. Wait {seconds, plural, one {# second} other {# seconds}}.",
+      "paused": "Too many wrong codes were typed for this address, so no code goes to it for a day. Try again tomorrow, or use another address."
     },
     "code": {
       "title": "Check {email}",
@@ -94,7 +95,8 @@
         "spent": "This code no longer works after too many tries. Use another address to start again.",
         "used": "This code was already used. Start again.",
         "taken": "This address can't be used. Use another address.",
-        "domain_not_allowed": "Your account can't use an address on this domain any more. Use another address."
+        "domain_not_allowed": "Your account can't use an address on this domain any more. Use another address.",
+        "paused": "Too many wrong codes were typed for this address. Codes for it are paused for a day: try again tomorrow, or use another address."
       }
     }
   },

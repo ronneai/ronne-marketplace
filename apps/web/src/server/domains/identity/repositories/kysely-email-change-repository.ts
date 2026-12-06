@@ -7,6 +7,7 @@ import { EMAIL_CHANGE_PURPOSE } from "../models/email-change";
 import { oidcPreset } from "../models/oidc-presets";
 import { createdVia } from "../models/user";
 import type { EmailChangeRepository } from "./email-change-repository";
+import { kyselyEmailCodePauses } from "./kysely-email-code-pauses";
 import { kyselyEmailCodeRepository } from "./kysely-email-code-repository";
 import { kyselyIdentityRepository } from "./kysely-identity-repository";
 import { kyselyPasswordResetRepository } from "./kysely-password-reset-repository";
@@ -170,6 +171,7 @@ export const kyselyEmailChangeRepository = (
 
     issueCode: codes.issue,
     verifyCode: codes.verify,
+    pauses: kyselyEmailCodePauses(db, dialect, authSecret),
 
     async queueMail(mail, now) {
       const result = await queueAccountMail(db, dialect, mail, now);

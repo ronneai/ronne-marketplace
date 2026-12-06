@@ -1,6 +1,7 @@
 import type { queueAccountMail } from "../../mail/services/notices";
 import type { CreatedVia } from "../models/user";
 import type { IdentityRepository } from "./identity-repository";
+import type { EmailCodePauses } from "./kysely-email-code-pauses";
 import type { EmailCodeRepository } from "./kysely-email-code-repository";
 
 /** An account's open email change (197): one row of `email_changes`. */
@@ -40,6 +41,8 @@ export interface EmailChangeRepository {
   endChange(userId: string, now: Date): Promise<boolean>;
   issueCode: EmailCodeRepository["issue"];
   verifyCode: EmailCodeRepository["verify"];
+  /** Wrong codes per address (209): used outside any transaction. */
+  pauses: EmailCodePauses;
   /** Queues one email in the transaction; it goes once it commits. Whether it was queued. */
   queueMail(mail: EmailChangeMailInput, now: Date): Promise<boolean>;
   /** Writes the new address; `verified` when a code proved it. Throws on a taken address. */

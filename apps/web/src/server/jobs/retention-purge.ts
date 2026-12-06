@@ -498,6 +498,8 @@ const deleteEndedSignUps = async (db: Db, dialect: DatabaseDialect, now: Date, o
     "email_codes",
     "password_reset_flows",
     "email_changes",
+    // 209's wrong codes per address: kept two days after the latest, then a day as the rest.
+    "email_code_pauses",
   ] as const) {
     const matching = (q: Db) => q.selectFrom(table).where("expires_at", "<", before);
     if (o.dryRun) {

@@ -4,7 +4,10 @@ import {
   checkEmailCode,
   codeHmac,
   EMAIL_CODE_MAX_ATTEMPTS,
+  EMAIL_CODE_PAUSE_AFTER,
+  EMAIL_CODE_PAUSE_MS,
   emailCodeMinutes,
+  emailCodePausedUntil,
   emailCodeSendable,
   emailHmac,
   newEmailCode,
@@ -146,5 +149,32 @@ describe("email codes (190)", () => {
     expect(emailCodeMinutes(1)).toBe(5);
     expect(emailCodeMinutes(999)).toBe(60);
     expect(emailCodeMinutes("7.5")).toBe(15);
+  });
+});
+
+describe("the pause after wrong codes for an address (209)", () => {
+  const h = (hours: number) => later(hours * 60 * 60_000);
+  /** `n` wrong codes, spread evenly over `hours` from NOW. */
+  const spread = (n: number, hours: number) =>
+    Array.from({ length: n }, (_, i) => h(n === 1 ? 0 : (i * hours) / (n - 1)));
+
+  it("pauses for 24 hours from the 20th of 20 within a day", () => {
+    const times = spread(EMAIL_CODE_PAUSE_AFTER, 3);
+    expect(emailCodePausedUntil(times, h(3))).toEqual(h(27));
+    expect(emailCodePausedUntil(times, h(26.9))).toEqual(h(27));
+    expect(emailCodePausedUntil(times, h(27))).toBeNull();
+  });
+
+  it("needs 20, all within 24 hours", () => {
+    expect(emailCodePausedUntil(spread(19, 1), h(1))).toBeNull();
+    // 20 over exactly 24 hours count; over a little more, they don't.
+    expect(emailCodePausedUntil(spread(20, 24), h(24))).toEqual(h(48));
+    expect(emailCodePausedUntil(spread(20, 24.1), h(24.1))).toBeNull();
+  });
+
+  it("finds 20 within a day among more spread out, and the latest pause", () => {
+    const times = [h(-40), ...spread(20, 2), h(5)];
+    expect(emailCodePausedUntil(times, h(5))).toEqual(h(29));
+    expect(EMAIL_CODE_PAUSE_MS).toBe(24 * 60 * 60_000);
   });
 });

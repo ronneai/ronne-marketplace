@@ -903,6 +903,23 @@ describe("self-registration's data in the purge (190)", () => {
     ]);
   });
 
+  it("deletes an address's wrong codes a day after they end (209)", async () => {
+    const pause = (id: string, expiresAt: Date) =>
+      t.db
+        .insertInto("email_code_pauses")
+        .values({ id, wrong_at: "[]", expires_at: toDbDate(expiresAt, t.dialect) })
+        .execute();
+    await pause("a".repeat(64), new Date(NOW.getTime() - DAY - 1000));
+    await pause("b".repeat(64), new Date(NOW.getTime() - DAY + 1000));
+    expect(
+      (await runRetentionPurge(t.db, t.dialect, POLICY, NOW, { dryRun: true })).signUpsDeleted,
+    ).toBe(1);
+    expect((await runRetentionPurge(t.db, t.dialect, POLICY, NOW)).signUpsDeleted).toBe(1);
+    expect(await t.db.selectFrom("email_code_pauses").select("id").execute()).toEqual([
+      { id: "b".repeat(64) },
+    ]);
+  });
+
   it("clears the emails typed at sign-up with the IP retention, as failed sign-ins' are", async () => {
     const actions = [
       "auth.sign_up_requested",

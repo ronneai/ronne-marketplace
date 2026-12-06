@@ -779,9 +779,21 @@ describe("eraseUser (103)", () => {
         .execute();
       await code(`${changeId.slice(0, 20)}CODE00`, changeId);
     }
+    // The addresses' wrong codes (209): Bob's go, Cy's stay.
+    for (const email of ["bob@example.com", "cy@example.com"])
+      await t.db
+        .insertInto("email_code_pauses")
+        .values({ id: emailHmac(TEST_SECRET, email), wrong_at: "[]", expires_at: now })
+        .execute();
     await adminEraseUser(asRoot, bob.id, "bob@example.com", app);
     vi.unstubAllEnvs();
     expect(await rows("email_changes", "user_id", bob.id)).toEqual([]);
+    expect(
+      await rows("email_code_pauses", "id", emailHmac(TEST_SECRET, "bob@example.com")),
+    ).toEqual([]);
+    expect(
+      await rows("email_code_pauses", "id", emailHmac(TEST_SECRET, "cy@example.com")),
+    ).toHaveLength(1);
     expect(await rows("email_codes", "subject_id", "01CHANGEBOB000000000000000")).toEqual([]);
     expect(await rows("email_changes", "user_id", other)).toHaveLength(1);
     expect(await rows("email_codes", "subject_id", "01CHANGECY0000000000000000")).toHaveLength(1);

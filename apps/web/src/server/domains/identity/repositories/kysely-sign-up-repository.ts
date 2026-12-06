@@ -14,6 +14,7 @@ import { activeRoots } from "../../notifications/services/recipients";
 import { kyselySettingsRepository } from "../../settings/repositories/kysely-settings-repository";
 import { readAccountRules } from "../../settings/services/account-rules";
 import { kyselyChallengeRepository } from "./kysely-challenge-repository";
+import { kyselyEmailCodePauses } from "./kysely-email-code-pauses";
 import { kyselyEmailCodeRepository } from "./kysely-email-code-repository";
 import { kyselyIdentityRepository } from "./kysely-identity-repository";
 import type {
@@ -128,6 +129,7 @@ export const kyselySignUpRepository = (
 
     issueCode: codes.issue,
     verifyCode: codes.verify,
+    pauses: kyselyEmailCodePauses(db, dialect, authSecret),
 
     takeChallenge: (challengeHmac: string, expiresAt: Date) =>
       kyselyChallengeRepository(db, dialect).take(challengeHmac, expiresAt),
