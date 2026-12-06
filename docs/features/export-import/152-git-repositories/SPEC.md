@@ -20,8 +20,9 @@ the bridge. This feature is the connection only: what is pushed, and when, is 15
   - **Add**, **Edit**, **Remove** (asks first), **Test connection**.
 - **A repository:**
   - a **name** (lowercase letters, digits and `-`, unique), shown in the list and the audit log;
-  - the **URL**, `https://` or `http://`, on any host, the company's own network included (no
-    `user:password@`, no query or fragment), normalised and stored as checked, never as typed;
+  - the **URL**, `https://` on any host, the company's own network included (`http://` only on a
+    host the operator lists in `RONNE_GIT_HTTP_HOSTS`, since [211](../211-git-https-only/SPEC.md);
+    no `user:password@`, no query or fragment), normalised and stored as checked, never as typed;
   - the **host kind**, guessed from the URL and changeable: `github`, `gitlab`, `bitbucket`,
     `azure-devops` or `other`. It only chooses the help text and the user name sent with the token;
   - the **branch** (`main` by default);
@@ -161,7 +162,8 @@ the run with `url refused`.
 - [ ] The token is stored only sealed and bound to the repository and its origin, and is never
   returned to the browser, written to the audit log or logged; tests show a token set through the
   tab is absent from the page props, the action's response, the audit metadata and the log lines.
-- [ ] Any `https://` or `http://` git URL is taken, internal hosts included; one that carries
+- [ ] Any `https://` git URL is taken, internal hosts included (`http://` only on a host in
+  `RONNE_GIT_HTTP_HOSTS`, 211); one that carries
   credentials, a query or a fragment is refused; a save that adds a repository or changes its URL,
   host kind, user name or token is refused unless the connection check reaches the host and the
   credentials are taken.

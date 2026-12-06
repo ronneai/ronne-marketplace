@@ -335,3 +335,4 @@ was planned:
 | [206](catalogue/206-opensearch-elasticsearch/SPEC.md) | OpenSearch and Elasticsearch connector | catalogue | M22 | done |
 | [207](catalogue/207-solr-search/SPEC.md) | Solr connector | catalogue | M22 | done |
 | [208](workspaces/208-scope-items/SPEC.md) | A scope's items from its workspace's page | workspaces | M13 | done |
+| [211](export-import/211-git-https-only/SPEC.md) | Git repositories and imports over https:// only | export-import | M25 | in progress |

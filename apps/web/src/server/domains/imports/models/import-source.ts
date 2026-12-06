@@ -4,8 +4,9 @@ export { IMPORTS_FOLDER } from "./import-folders";
 
 /**
  * Where an import reads from (154): a repository's URL, or GitHub's `owner/repo` shorthand, with
- * 152's shape checks (https or http, no credentials, query or fragment). Root's host list decides
- * whether it may be fetched (decision 5); this only reads what was typed.
+ * 152's checks (`https://`, or `http://` on a host in `RONNE_GIT_HTTP_HOSTS` since 211; no
+ * credentials, query or fragment). Root's host list decides whether it may be fetched (decision
+ * 5); this only reads what was typed.
  */
 export type ImportSource = { ok: true; url: URL } | { ok: false; problem: GitUrlProblem | "empty" };
 
@@ -23,13 +24,16 @@ const isShorthandPart = (part: string): boolean =>
       "-_.".includes(c),
   );
 
-export const parseImportSource = (typed: string): ImportSource => {
+export const parseImportSource = (
+  typed: string,
+  options: { httpHosts: ReadonlySet<string> },
+): ImportSource => {
   const text = typed.trim();
   if (text === "") return { ok: false, problem: "empty" };
   const parts = text.split("/");
   const shorthand =
     !text.includes(":") && parts.length === 2 && parts.every((part) => isShorthandPart(part));
-  const checked = checkGitUrl(shorthand ? `https://github.com/${text}.git` : text);
+  const checked = checkGitUrl(shorthand ? `https://github.com/${text}.git` : text, options);
   return checked.ok ? { ok: true, url: checked.url } : { ok: false, problem: checked.problem };
 };
 

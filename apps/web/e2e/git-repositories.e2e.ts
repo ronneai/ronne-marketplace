@@ -73,6 +73,12 @@ test("root adds a git repository, tests it against a git server, and saves it", 
   await dialog.getByLabel("Address", { exact: true }).fill("http://127.0.0.1:1/ronne/x.git");
   await dialog.getByRole("button", { name: "Test connection" }).click();
   await expect(dialog.getByText("Couldn't reach 127.0.0.1:1.")).toBeVisible();
+  // Plain http:// only on a host the operator lists (211; the harness lists 127.0.0.1).
+  await dialog.getByLabel("Address", { exact: true }).fill("http://git.example.com/ronne/x.git");
+  await dialog.getByRole("button", { name: "Test connection" }).click();
+  await expect(
+    dialog.getByText("The address must start with https://.", { exact: false }),
+  ).toBeVisible();
   await dialog.getByLabel("Address", { exact: true }).fill(url);
 
   // A branch that isn't there yet.

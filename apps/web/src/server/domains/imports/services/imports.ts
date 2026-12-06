@@ -182,7 +182,9 @@ const remoteFor = async (
     // Root's repository reads its own branch unless a ref is asked for.
     return { url, remote, branch: repository.branch, repository };
   }
-  const parsed = parseImportSource(input.source ?? "");
+  const parsed = parseImportSource(input.source ?? "", {
+    httpHosts: deps.git.httpHosts ?? new Set<string>(),
+  });
   if (!parsed.ok)
     throw new GitUrlRefusedError(parsed.problem === "empty" ? "not a url" : parsed.problem);
   if (!hostListed(hosts, parsed.url)) throw new ImportHostNotListedError(hostOf(parsed.url));

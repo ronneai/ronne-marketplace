@@ -1,5 +1,6 @@
 import { loadConfig } from "../../../config";
 import { isomorphicGitRemote } from "../../../git/isomorphic-git-remote";
+import { parseAllowedHosts } from "../../../net/endpoint";
 import { jsonGet } from "../../../net/json-get";
 import { getCurrentUser } from "../../identity/actions/session";
 import { clientIp } from "../../identity/models/client-ip";
@@ -18,6 +19,7 @@ const deps = ({ db, dialect }: AppAuth): service.GitDeps => {
     authSecret: config.authSecret ?? null,
     remote: (target) => isomorphicGitRemote(target),
     jsonGet: jsonGet(),
+    httpHosts: parseAllowedHosts(config.gitHttpHosts),
   };
 };
 

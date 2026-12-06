@@ -42,6 +42,7 @@ const REPO: GitRepositoryView = {
   use: "push",
   username: null,
   token: "set",
+  needsHttps: false,
   visibility: "private",
   visibilityReadAt: new Date("2026-11-30T12:00:00.000Z"),
   createdAt: new Date("2026-11-30T11:00:00.000Z"),
@@ -136,6 +137,7 @@ describe("the Git repositories list (152)", () => {
     expect(page).toContain('dateTime="2026-11-30T12:00:00.000Z"');
     expect(page).toContain('aria-label="Edit plugins"');
     expect(page).toContain('aria-label="Remove feed"');
+    expect(words).not.toContain("Needs an https:// address");
     // Never a token.
     expect(page).not.toContain("github_pat");
   });
@@ -172,6 +174,31 @@ describe("the repository form (152)", () => {
     await act(async () => root?.unmount());
     await mount(<GitRepositoryForm repository={{ ...REPO, token: "none" }} onDone={() => {}} />);
     expect(host.querySelector("#git-remove-token")).toBeNull();
+  });
+});
+
+describe("a repository saved over http:// (211)", () => {
+  it("is marked as needing an https:// address", () => {
+    const words = text(
+      html(
+        <GitRepositories
+          repositories={[
+            REPO,
+            {
+              ...REPO,
+              id: "r4",
+              name: "old",
+              url: "http://git.acme.internal/acme/plugins.git",
+              host: "git.acme.internal",
+              hostKind: "other",
+              needsHttps: true,
+            },
+          ]}
+        />,
+      ),
+    );
+    expect(words.match(/Needs an https:\/\/ address/g)).toHaveLength(1);
+    expect(words).toContain("Needs an https:// address: not connected to until you edit it.");
   });
 });
 
