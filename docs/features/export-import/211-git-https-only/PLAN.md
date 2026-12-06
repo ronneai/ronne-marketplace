@@ -10,7 +10,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
 
 ## Tasks
 
-- [ ] **1. https:// only, with the operator's list.** `[risky]` `checkGitUrl` takes the
+- [x] **1. https:// only, with the operator's list.** `[risky]` `checkGitUrl` takes the
   operator's hosts and refuses `http://` elsewhere (`not https`); `RONNE_GIT_HTTP_HOSTS` read in
   `config.ts` and passed as `GitDeps.httpHosts` by the git and import actions; every check in
   `git-repositories.ts` and `parseImportSource` uses it; `GitRepositoryView.needsHttps`; the
