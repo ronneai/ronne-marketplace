@@ -1,6 +1,13 @@
 import { type Browser, type BrowserContext, expect, test } from "@playwright/test";
 import { noEnglish } from "./no-english";
-import { E2E_PASSWORD, E2E_SCOPE, E2E_SKILL, E2E_USAGE_PEAK, E2E_USERS } from "./users";
+import {
+  E2E_PASSWORD,
+  E2E_SCOPE,
+  E2E_SKILL,
+  E2E_USAGE_PEAK,
+  E2E_USERS,
+  usagePeakDay,
+} from "./users";
 
 /**
  * Feature 130: the screens people use to find and read items speak their language: the Catalogue,
@@ -145,11 +152,7 @@ for (const words of LANGUAGES) {
       await menu.getByRole("button", { name: words.pinDone }).click();
       // The usage card names the peak's day in the language, with the count.
       const usage = page.getByRole("region", { name: words.usage });
-      const peakDay = new Date(Date.now() - 3 * 86_400_000).toLocaleDateString(words.lang, {
-        day: "numeric",
-        month: "short",
-        timeZone: "UTC",
-      });
+      const peakDay = usagePeakDay(words.lang);
       await expect(usage.getByText(`${E2E_USAGE_PEAK}`).filter({ hasText: peakDay })).toBeVisible();
       // The helper beside Install is in the language, and its link opens the language's pages.
       await page.getByText(words.howInstall).first().click();

@@ -6,6 +6,7 @@ import {
   E2E_SKILL,
   E2E_USAGE_PEAK,
   E2E_USERS,
+  usagePeakDay,
 } from "./users";
 
 test("a user searches from the home page, filters by type, reads a skill's contents and README, and copies the install command", async ({
@@ -69,11 +70,7 @@ test("a user searches from the home page, filters by type, reads a skill's conte
   await expect(page.getByText("license MIT · #security · #owasp")).toBeVisible();
 
   // Usage (047): the seeded runs pass the minimum, so the Overview shows them, with the peak.
-  const peakDay = new Date(Date.now() - 3 * 86_400_000).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
+  const peakDay = usagePeakDay("en-GB");
   const usage = page.getByRole("region", { name: "Usage, last 14 days" });
   await expect(usage.getByText(`Peak: ${E2E_USAGE_PEAK} on ${peakDay}`)).toBeVisible();
   await expect(usage.getByText("Claude Code", { exact: true })).toBeVisible();

@@ -833,6 +833,20 @@ export const E2E_SKILL = "secret-scanner";
 /** The skill's busiest day of runs, 3 days ago (047): its Usage card names it as the peak. */
 export const E2E_USAGE_PEAK = 42;
 
+/**
+ * The peak's day as the Usage card writes it in `lang`: 3 days before the day the seed ran, not
+ * before today, so a run that crosses midnight UTC still finds it.
+ */
+export const usagePeakDay = (lang: string) => {
+  const seeded = JSON.parse(process.env.RONNE_E2E_INSTANCE ?? "{}").main?.seededAt;
+  const day = new Date(seeded ?? Date.now()).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${day}T12:00:00.000Z`) - 3 * 86_400_000).toLocaleDateString(lang, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+};
+
 /** A skill the seed releases as 1.0.0 with a real artifact, for change proposals (017). */
 export const E2E_PROPOSAL_ITEM = "prompt-kit";
 

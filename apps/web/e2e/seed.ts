@@ -54,6 +54,9 @@ import {
   E2E_WORKSPACE,
 } from "./users";
 
+// The moment the usage below is dated from: the harness's, which the tests read too (users.ts).
+const seededAt = new Date(process.env.RONNE_E2E_SEEDED_AT ?? Date.now());
+
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
 const { db, dialect } = createDb(url);
@@ -179,7 +182,7 @@ await items.setTag(itemId, "latest", latest);
 await kyselyUsageRepository(db, dialect, UNFILTERED).add([
   {
     itemId,
-    day: daysBefore(dayOf(new Date()), 1),
+    day: daysBefore(dayOf(seededAt), 1),
     version: "1.0.0",
     tool: "claude-code",
     event: "install",
@@ -245,7 +248,7 @@ await items.setTag(skillId, "latest", skillVersion);
 
 // Usage for the skill (047): runs over the last two weeks, the most 3 days ago, and installs, so its
 // Overview shows the usage cards and the Usage card's peak.
-const today = dayOf(new Date());
+const today = dayOf(seededAt);
 await kyselyUsageRepository(db, dialect, UNFILTERED).add([
   ...Array.from({ length: 14 }, (_, i) => ({
     itemId: skillId,
@@ -387,7 +390,7 @@ const agentId = await release(
 await kyselyUsageRepository(db, dialect, UNFILTERED).add([
   {
     itemId: agentId,
-    day: daysBefore(dayOf(new Date()), 1),
+    day: daysBefore(dayOf(seededAt), 1),
     version: "1.0.0",
     tool: "claude-code",
     event: "run",
