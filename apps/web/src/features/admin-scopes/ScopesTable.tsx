@@ -1,4 +1,5 @@
 import Form from "next/form";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { buttonClasses } from "@/components/ui/Button";
@@ -43,6 +44,7 @@ const columns = (
   t: ScopesT,
   actions?: (scope: Scope) => ReactNode,
   note?: (scope: Scope) => ReactNode,
+  itemsHref?: (scope: Scope) => string,
 ): Column<Scope, "name" | "created">[] => [
   {
     id: "name",
@@ -51,7 +53,19 @@ const columns = (
     className: "w-48",
     mono: true,
     truncate: true,
-    render: (scope) => <span title={`@${scope.name}`}>@{scope.name}</span>,
+    // The name opens the scope's items (208), when the page says where they are.
+    render: (scope) =>
+      itemsHref ? (
+        <Link
+          href={itemsHref(scope)}
+          title={t("items", { scope: scope.name })}
+          className="text-link hover:underline outline-offset-2 focus-visible:outline-2 focus-visible:outline-focus"
+        >
+          @{scope.name}
+        </Link>
+      ) : (
+        <span title={`@${scope.name}`}>@{scope.name}</span>
+      ),
   },
   {
     id: "description",
@@ -103,7 +117,8 @@ const columns = (
 
 /**
  * A workspace's scopes on its page (feature 010, on the server data table since 061; the only
- * scope list since Admin › Scopes went, 115), with what the reader may do to each.
+ * scope list since Admin › Scopes went, 115), with what the reader may do to each; each name opens
+ * the scope's items in the catalogue (208).
  */
 export const ScopesTable = ({
   list,
@@ -113,6 +128,7 @@ export const ScopesTable = ({
   total,
   actions,
   note,
+  itemsHref,
 }: {
   list: ScopesList;
   state: ScopesListState;
@@ -122,13 +138,15 @@ export const ScopesTable = ({
   actions?: (scope: Scope) => ReactNode;
   /** A line under a scope's description, such as its move's state (115). */
   note?: (scope: Scope) => ReactNode;
+  /** Where a scope's items are listed (208): its name links there. */
+  itemsHref?: (scope: Scope) => string;
 }) => {
   const t = useTranslations("admin.scopes");
   return (
     <DataTable
       list={list}
       state={state}
-      columns={columns(t, actions, note)}
+      columns={columns(t, actions, note, itemsHref)}
       rows={scopes}
       rowKey={(scope) => scope.id}
       page={page}

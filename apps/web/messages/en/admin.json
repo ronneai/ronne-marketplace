@@ -332,6 +332,7 @@
     "add": "Add workspace"
   },
   "scopes": {
+    "items": "Items in @{scope}",
     "search": {
       "label": "Search",
       "placeholder": "Name or description",

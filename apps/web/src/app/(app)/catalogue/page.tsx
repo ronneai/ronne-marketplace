@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/Panel";
 import { CatalogueView } from "@/features/catalogue/CatalogueView";
 import { parseCatalogueQuery, parseLayout, type SearchParams } from "@/features/catalogue/query";
+import { ScopeCrumbs } from "@/features/catalogue/ScopeCrumbs";
 import { hereOf } from "@/features/current-workspace/current-workspace";
 import { Showing } from "@/features/current-workspace/Showing";
 import { pageTitle } from "@/i18n/page-title";
@@ -37,6 +38,10 @@ const Catalogue = async ({ searchParams }: { searchParams: Promise<SearchParams>
   const t = await getTranslations("catalogue.page");
   return (
     <>
+      {/* One scope of a workspace the reader sees: the way back to it (208). */}
+      {view.workspace && query.scope && page.workspaces.includes(view.workspace) ? (
+        <ScopeCrumbs workspace={view.workspace} scope={query.scope} />
+      ) : null}
       <PageHeader title={t("title")} description={t("description")} />
       {view.workspace ? (
         <Showing

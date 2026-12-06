@@ -125,6 +125,17 @@ describe("ScopesTable (061)", () => {
     expect(html).not.toContain('<span class="sr-only">Actions</span>');
   });
 
+  it("links each name to the scope's items when the page says where they are (208)", () => {
+    const itemsHref = (row: Scope) => `/catalogue?scope=${row.name}&workspace=acme`;
+    const html = table({}, [scope(), scope({ id: "s2", name: "team" })], { itemsHref });
+    const link = html.match(/<a[^>]*>@platform<\/a>/)?.[0] ?? "";
+    expect(link).toContain('href="/catalogue?scope=platform&amp;workspace=acme"');
+    expect(link).toContain('title="Items in @platform"');
+    expect(html).toContain('href="/catalogue?scope=team&amp;workspace=acme"');
+    // Without it, the name is plain text, as before.
+    expect(table({}, [scope()])).not.toContain('href="/catalogue');
+  });
+
   it("explains an empty list, with and without a search", () => {
     expect(table({}, [])).toContain("No scopes yet.");
     expect(table({ q: "x" }, [])).toContain("No scopes match this search.");
