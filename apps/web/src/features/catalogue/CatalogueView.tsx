@@ -18,6 +18,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/components/ui/cn";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Input, inputClasses, Label } from "@/components/ui/Field";
+import { Notice } from "@/components/ui/Notice";
 import { TYPE_CLASSES, TYPE_DOT } from "@/components/ui/TypeBadge";
 import type { CataloguePage } from "@/server/domains/items/actions/catalogue";
 import { SEARCH_LIMIT } from "@/server/domains/search/models/search";
@@ -401,7 +402,10 @@ export const CatalogueView = ({
         </p>
       ) : null}
 
-      {page.entries.length === 0 ? (
+      {page.rateLimited ? (
+        // Too many searches in a minute (210): the filters stay, nothing is listed.
+        <Notice kind="warn" title={t("rateLimited")} />
+      ) : page.entries.length === 0 ? (
         filtered || paged ? (
           <p className="rounded-panel border border-hairline bg-surface p-4 text-sm text-muted">
             {t.rich("empty.noMatch", {

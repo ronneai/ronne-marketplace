@@ -659,6 +659,13 @@ export const SUMMARIES: Record<AuditAction, Build> = {
     ].filter((part): part is string => part !== null);
     return { changes: changes.join(", ") || h.part("search.nothing") };
   },
+  // `{ engine }` (210): the external engine whose index root rebuilt or deleted.
+  "settings.search_index_rebuilt": (m, _e, h) => ({
+    engine: text(m.engine) ? h.word("searchEngines", text(m.engine)) : "none",
+  }),
+  "settings.search_index_deleted": (m, _e, h) => ({
+    engine: text(m.engine) ? h.word("searchEngines", text(m.engine)) : "none",
+  }),
   "mail.test_sent": (m, _e, h) => ({
     // `{ result: sent | retry | failed, reason? }` (189): never the address or the answer.
     result: ["sent", "retry", "failed"].includes(text(m.result)) ? text(m.result) : "other",

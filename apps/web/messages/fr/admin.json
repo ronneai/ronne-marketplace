@@ -1037,7 +1037,9 @@
           "password_reset_changed": "{state, select, on {A activé la réinitialisation du mot de passe par courriel} off {A désactivé la réinitialisation du mot de passe par courriel} other {A modifié la réinitialisation du mot de passe par courriel}}{reason, select, contact_cleared {, car le contact de l’instance a été effacé} other {}}",
           "breach_check_changed": "{state, select, on {A activé la vérification des nouveaux mots de passe auprès de Have I Been Pwned} off {A désactivé la vérification des nouveaux mots de passe auprès de Have I Been Pwned} other {A modifié la vérification des nouveaux mots de passe auprès de Have I Been Pwned}}",
           "imports_changed": "A modifié les importations : {changes}",
-          "search": "A modifié le moteur de recherche : {changes}"
+          "search": "A modifié le moteur de recherche : {changes}",
+          "search_index_rebuilt": "A reconstruit l’index de recherche{engine, select, none {} other { sur {engine}}}",
+          "search_index_deleted": "A supprimé l’index de recherche{engine, select, none {} other { sur {engine}}}"
         },
         "mail": {
           "test_sent": "A envoyé un courriel d’essai{result, select, sent {, accepté par le fournisseur} retry {, pas encore parti ({reason})} failed {, qui a échoué ({reason})} other {}}"

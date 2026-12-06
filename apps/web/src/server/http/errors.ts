@@ -2,6 +2,7 @@ import { ForbiddenError } from "../domains/identity/exceptions/errors";
 import {
   ArtifactUnavailableError,
   ItemNotFoundError,
+  SearchRateLimitedError,
   VersionNotFoundError,
 } from "../domains/items/exceptions/errors";
 import {
@@ -51,6 +52,8 @@ export const domainErrorResponse = (error: unknown): Response | null => {
   if (error instanceof ArtifactUnavailableError)
     return errorResponse(500, "artifact_unavailable", error.message);
   if (error instanceof ForbiddenError) return errorResponse(403, "forbidden", error.message);
+  if (error instanceof SearchRateLimitedError)
+    return rateLimitedResponse(error.message, error.retryAfterSeconds);
   return submissionErrorResponse(error);
 };
 

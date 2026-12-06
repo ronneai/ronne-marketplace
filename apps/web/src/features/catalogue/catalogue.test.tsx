@@ -49,6 +49,7 @@ const pageOf = (overrides: Partial<CataloguePage> = {}): CataloguePage => ({
   workspaces: ["global"],
   personal: null,
   capped: false,
+  rateLimited: false,
   query: {
     q: "",
     types: [],
@@ -203,6 +204,31 @@ describe("the catalogue page", () => {
       }),
     );
     expect(await render({ q: "zzz" })).toContain("No items match.");
+  });
+
+  it("says when searches are paused, keeping the search and its filters (210)", async () => {
+    catalogue.browseCatalogue.mockResolvedValue(
+      pageOf({
+        entries: [],
+        rateLimited: true,
+        typeCounts: ITEM_TYPES.map((type) => ({ type, count: 0 })),
+        query: {
+          q: "deploy",
+          types: [],
+          scope: "tools",
+          workspace: null,
+          tool: null,
+          favorites: false,
+          sort: "relevance",
+        },
+      }),
+    );
+    const html = await render({ q: "deploy", scope: "tools" });
+    expect(html).toContain("Too many searches. Try again in a minute.");
+    expect(html).toContain('value="deploy"');
+    expect(html).toContain("@tools");
+    expect(html).not.toContain("No items match.");
+    expect(html).not.toContain("Nothing is published yet.");
   });
 
   it("links to the next page, and back to the first", async () => {

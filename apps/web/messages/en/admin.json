@@ -1037,7 +1037,9 @@
           "password_reset_changed": "{state, select, on {Turned on password reset by email} off {Turned off password reset by email} other {Changed password reset by email}}{reason, select, contact_cleared {, as the instance contact was cleared} other {}}",
           "breach_check_changed": "{state, select, on {Turned on checking new passwords against Have I Been Pwned} off {Turned off checking new passwords against Have I Been Pwned} other {Changed checking new passwords against Have I Been Pwned}}",
           "imports_changed": "Changed imports: {changes}",
-          "search": "Changed the search engine: {changes}"
+          "search": "Changed the search engine: {changes}",
+          "search_index_rebuilt": "Rebuilt the search index{engine, select, none {} other { on {engine}}}",
+          "search_index_deleted": "Deleted the search index{engine, select, none {} other { on {engine}}}"
         },
         "mail": {
           "test_sent": "Sent a test email{result, select, sent {, which the provider took} retry {, which didn't go yet ({reason})} failed {, which failed ({reason})} other {}}"

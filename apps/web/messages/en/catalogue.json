@@ -58,6 +58,7 @@
       }
     },
     "capped": "Showing the best {limit, number} matches. Search for more words, or add a filter, to narrow them.",
+    "rateLimited": "Too many searches. Try again in a minute.",
     "empty": {
       "noMatch": "No items match. <see>See every item</see>.",
       "title": "Nothing is published yet.",
