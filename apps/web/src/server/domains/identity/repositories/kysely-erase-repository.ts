@@ -171,6 +171,11 @@ export const kyselyEraseRepository = (
                 .where("purpose", "=", "password_reset")
                 .where("email_hmac", "=", emailHmac(options.authSecret, email))
                 .executeTakeFirst(),
+              // The address's wrong codes (209), found by the same HMAC.
+              await db
+                .deleteFrom("email_code_pauses")
+                .where("id", "=", emailHmac(options.authSecret, email))
+                .executeTakeFirst(),
             ]
           : []),
         await db

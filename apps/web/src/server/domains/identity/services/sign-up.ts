@@ -19,6 +19,7 @@ import {
   signUpDomainAllowed,
 } from "../models/sign-up-guard";
 import { normalizeEmail, normalizeName } from "../models/user";
+import type { CodeGuess } from "../repositories/kysely-email-code-pauses";
 import type { ExistingAccount, SignUpRepository } from "../repositories/sign-up-repository";
 import { offlinePasswordChecker, type PasswordChecker, passwordRefusal } from "./password-check";
 
@@ -82,6 +83,8 @@ export type SignUpRefusal =
   | "stale"
   | "challenge"
   | "limited"
+  /** Too many wrong codes for this address in a day (209): codes to it wait a day. */
+  | "paused"
   | "invalid_email"
   | "domain_not_allowed"
   | "name"
@@ -286,6 +289,11 @@ export const requestSignUp = async (
     await audit("limited", email);
     return { ok: false, refusal: "limited" };
   }
+  // 20 wrong codes for the address in a day pause codes to it for a day (209): none is sent.
+  if (await deps.repo.pauses.pausedUntil(email, at)) {
+    await audit("paused", email);
+    return { ok: false, refusal: "paused" };
+  }
 
   // Both paths from here: the hash, the code, the pending row and one email.
   const passwordHash = await deps.hasher.hash(password);
@@ -382,7 +390,9 @@ export type CodeRefusal =
   | "closed"
   /** An account was made for the address meanwhile: they proved the inbox, so it can be said. */
   | "exists"
-  | "limited";
+  | "limited"
+  /** Too many wrong codes for the address in a day (209): no code is checked for a day. */
+  | "paused";
 
 export type CodeChecked =
   | { ok: true; email: string; waiting: boolean }
@@ -419,6 +429,19 @@ export const enterSignUpCode = async (
       },
       at,
     );
+  // Every guess is counted as wrong before its code is checked, under the address's lock, and
+  // taken back unless it was wrong (209): guesses at once can't pass the 20th.
+  const before = await deps.repo.pending(id);
+  let guess: CodeGuess | null = null;
+  if (before && before.expiresAt > at) {
+    const claimed = await deps.repo.pauses.claim(before.email, at);
+    if (!claimed.ok) {
+      await deps.repo.transaction((repo) => failed(repo, before.email, "paused"));
+      return { ok: false, refusal: "paused" };
+    }
+    guess = claimed.guess;
+  }
+  let wrongGuess = false;
   const run = () =>
     deps.repo.transaction(async (repo): Promise<CodeChecked> => {
       const pending = await repo.pending(id);
@@ -462,6 +485,8 @@ export const enterSignUpCode = async (
                     ? "none"
                     : "wrong";
         await failed(repo, pending.email, reason);
+        // A code checked and wrong, for the address the guess was counted for.
+        wrongGuess = reason === "wrong" && pending.email === before?.email;
         return {
           ok: false,
           refusal: reason === "expired" || reason === "spent" ? "spent" : "wrong",
@@ -499,6 +524,7 @@ export const enterSignUpCode = async (
   try {
     return await run();
   } catch (error) {
+    wrongGuess = false;
     // Two right codes for one address at once: the unique index lets one account in, and the
     // other's transaction fails. Once the account is there, that's "exists", said as above.
     const pending = await deps.repo.pending(id);
@@ -510,12 +536,15 @@ export const enterSignUpCode = async (
       return { ok: false, refusal: "exists" };
     }
     throw error;
+  } finally {
+    // Right, refused before its code was checked, or failed: not a wrong code after all.
+    if (guess && !wrongGuess) await deps.repo.pauses.release(guess, at);
   }
 };
 
 export type ResendResult =
   | { ok: true }
-  | { ok: false; refusal: "ended" | "closed" | "limited" }
+  | { ok: false; refusal: "ended" | "closed" | "limited" | "paused" }
   | { ok: false; refusal: "wait"; seconds: number };
 
 /**
@@ -538,6 +567,9 @@ export const resendSignUpCode = async (
     return { ok: false, refusal: "closed" };
   };
   if (!policy.open || domainRefusal(policy, pending.email)) return end();
+  // Paused after too many wrong codes (209): no new code goes to the address for a day.
+  if (await deps.repo.pauses.pausedUntil(pending.email, at))
+    return { ok: false, refusal: "paused" };
   const send = await reserveEmailCodeSend(
     deps.limits,
     deps.authSecret,

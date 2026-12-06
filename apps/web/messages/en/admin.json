@@ -818,7 +818,8 @@
           "domain_blocked": "its domain is on the block list",
           "limited": "too many tries",
           "bot": "it looked like a bot, so nothing was sent",
-          "unknown": "not recorded"
+          "unknown": "not recorded",
+          "paused": "codes to it are paused after too many wrong ones, so nothing was sent"
         },
         "resetCodeReasons": {
           "wrong": "wrong code",
@@ -856,7 +857,8 @@
           "domain_blocked": "its domain was put on the block list meanwhile",
           "none": "no code was sent",
           "exists": "an account was made for the address meanwhile",
-          "unknown": "not recorded"
+          "unknown": "not recorded",
+          "paused": "codes to the address are paused after too many wrong ones"
         },
         "search": {
           "engine": "the engine to {to}",
@@ -921,7 +923,7 @@
           "approved": "Approved the account of <name>{email}</name>",
           "declined": "{job, select, true {Declined the account of <name>{email}</name>, which waited 30 days, and deleted it} other {Declined the account of <name>{email}</name>, and deleted it}}",
           "email_change_requested": "Asked to change their email on their Account page; a code went to the new address unless another account has it",
-          "email_change_failed": "Was refused an email change: {reason, select, wrong_password {a wrong password} wrong_code {a wrong two-factor code} used {a two-factor code used already} locked {too many wrong two-factor codes} domain_blocked {the new address’s domain is blocked} domain_not_allowed {the new address’s domain isn’t allowed for this account} code_wrong {a wrong code from the new address} code_expired {the code from the new address had expired} code_used {the code from the new address was used already} code_spent {too many wrong codes from the new address} code_none {no code had been sent} taken {the new address is now in use} other {a refusal}}",
+          "email_change_failed": "Was refused an email change: {reason, select, wrong_password {a wrong password} wrong_code {a wrong two-factor code} used {a two-factor code used already} locked {too many wrong two-factor codes} domain_blocked {the new address’s domain is blocked} domain_not_allowed {the new address’s domain isn’t allowed for this account} code_wrong {a wrong code from the new address} code_expired {the code from the new address had expired} code_used {the code from the new address was used already} code_spent {too many wrong codes from the new address} code_none {no code had been sent} taken {the new address is now in use} paused {codes to the new address are paused after too many wrong ones} code_paused {codes to the new address are paused after too many wrong ones} other {a refusal}}",
           "email_changed": "{by, select, root {Changed the email of <name>{who}</name> from {from} to {to}} other {Changed their email from {from} to {to}}}{reasonGiven, select, true {: {reason}} other {}}{oldUnsent, select, true { (the old address couldn’t be told)} other {}}{newUnsent, select, true { (the new address couldn’t be told)} other {}}{others, plural, =0 {} one { (# other session ended)} other { (# other sessions ended)}}"
         },
         "auth": {

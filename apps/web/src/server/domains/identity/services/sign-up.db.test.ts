@@ -786,3 +786,67 @@ describe("the block list in sign-up (191)", () => {
     expect(await request()).toMatchObject({ ok: false, refusal: "domain_not_allowed" });
   });
 });
+
+describe("the pause after wrong codes for an address (209)", () => {
+  /** The address's wrong codes, as kept. */
+  const kept = async () => {
+    const row = await t.db.selectFrom("email_code_pauses").select("wrong_times").executeTakeFirst();
+    return row ? (JSON.parse(row.wrong_times) as string[]) : [];
+  };
+  const wrongOf = (code: string) => (code === "000000" ? "111111" : "000000");
+
+  it("counts a wrong code against the address, and not a right one", async () => {
+    const asked = await started();
+    const code = codeIn((await mails())[0]?.text);
+    expect(
+      await signUp.enterSignUpCode(deps(), { id: asked.id, code: wrongOf(code), ip: null }),
+    ).toEqual({ ok: false, refusal: "wrong" });
+    expect(await kept()).toHaveLength(1);
+    later(1000);
+    expect(await signUp.enterSignUpCode(deps(), { id: asked.id, code, ip: null })).toMatchObject({
+      ok: true,
+    });
+    expect(await kept()).toHaveLength(1);
+  });
+
+  it("after 20 wrong codes in a day, sends and checks no code for the address for a day", async () => {
+    const asked = await started();
+    const code = codeIn((await mails())[0]?.text);
+    // 19 wrong codes before, from other sign-ups for the address.
+    for (let i = 0; i < 19; i++) await deps().repo.pauses.claim("ana@acme.com", clock);
+    later(1000);
+    expect(
+      await signUp.enterSignUpCode(deps(), { id: asked.id, code: wrongOf(code), ip: null }),
+    ).toEqual({ ok: false, refusal: "wrong" });
+    // The 20th: even the right code isn't checked now, and the try isn't spent.
+    later(1000);
+    expect(await signUp.enterSignUpCode(deps(), { id: asked.id, code, ip: null })).toEqual({
+      ok: false,
+      refusal: "paused",
+    });
+    expect(await kept()).toHaveLength(20);
+    const codes = await t.db.selectFrom("email_codes").select("attempts").execute();
+    expect(codes.map((c) => Number(c.attempts))).toEqual([1]);
+    later(61_000);
+    expect(await signUp.resendSignUpCode(deps(), { id: asked.id, ip: null })).toEqual({
+      ok: false,
+      refusal: "paused",
+    });
+    expect(await request({ previous: asked.id })).toEqual({ ok: false, refusal: "paused" });
+    // No other email went.
+    expect(await mails()).toHaveLength(1);
+    expect((await audits("auth.sign_up_code_failed")).map((e) => e.metadata.reason)).toEqual([
+      "paused",
+      "wrong",
+    ]);
+    expect((await audits("auth.sign_up_requested")).map((e) => e.metadata.outcome)).toEqual([
+      "paused",
+      "sent",
+    ]);
+    // Another address isn't paused.
+    expect((await request({ email: "bia@acme.com" })).ok).toBe(true);
+    // A day after the 20th, the address can sign up again.
+    later(24 * 60 * 60_000);
+    expect((await request()).ok).toBe(true);
+  });
+});

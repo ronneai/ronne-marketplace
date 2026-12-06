@@ -1,6 +1,7 @@
 import type { NewAuditEvent } from "../../audit/models/audit-event";
 import type { QueuedMail, QueueResult } from "../../mail/services/outbox";
 import type { AccountRules } from "../../settings/models/account-rules";
+import type { EmailCodePauses } from "./kysely-email-code-pauses";
 import type { EmailCodeRepository } from "./kysely-email-code-repository";
 
 /** A sign-up waiting for its code (190): nothing is in `user` until the code is right. */
@@ -52,6 +53,8 @@ export interface SignUpRepository {
   lastCodeAt(id: string): Promise<Date | null>;
   issueCode: EmailCodeRepository["issue"];
   verifyCode: EmailCodeRepository["verify"];
+  /** Wrong codes per address (209): used outside any transaction. */
+  pauses: EmailCodePauses;
   /** True when this proof-of-work answer is new and now taken; false for a replay. */
   takeChallenge(challengeHmac: string, expiresAt: Date): Promise<boolean>;
   queueMail(mail: QueuedMail, now: Date): Promise<QueueResult>;

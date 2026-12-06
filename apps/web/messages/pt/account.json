@@ -79,7 +79,8 @@
       "unreadable": "A autenticação de dois fatores desta conta não pode ser lida. Peça a um administrador para redefini-la.",
       "hourly": "Códigos demais enviados para este endereço nesta hora. Tente mais tarde.",
       "wait": "Um código acabou de ser enviado. Aguarde {seconds, plural, one {# segundo} other {# segundos}} antes de pedir outro.",
-      "rate_limited": "Muitas tentativas. Aguarde {seconds, plural, one {# segundo} other {# segundos}}."
+      "rate_limited": "Muitas tentativas. Aguarde {seconds, plural, one {# segundo} other {# segundos}}.",
+      "paused": "Foram digitados códigos errados demais para este endereço, então nenhum código será enviado a ele por um dia. Tente novamente amanhã ou use outro endereço."
     },
     "code": {
       "title": "Confira {email}",
@@ -94,7 +95,8 @@
         "spent": "Este código não vale mais depois de tentativas demais. Use outro endereço para recomeçar.",
         "used": "Este código já foi usado. Recomece.",
         "taken": "Este endereço não pode ser usado. Use outro endereço.",
-        "domain_not_allowed": "Sua conta não pode mais usar um endereço deste domínio. Use outro endereço."
+        "domain_not_allowed": "Sua conta não pode mais usar um endereço deste domínio. Use outro endereço.",
+        "paused": "Foram digitados códigos errados demais para este endereço. Os códigos para ele estão pausados por um dia: tente novamente amanhã ou use outro endereço."
       }
     }
   },

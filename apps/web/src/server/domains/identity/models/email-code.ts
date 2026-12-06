@@ -174,3 +174,26 @@ export const reserveEmailCodeSend = async (
     ? { ok: false, reason: "wait", seconds: decision.retryAfterSeconds }
     : { ok: false, reason: "hourly" };
 };
+
+/** Wrong codes for one address in `EMAIL_CODE_PAUSE_MS` that pause its sign-up and email change (209). */
+export const EMAIL_CODE_PAUSE_AFTER = 20;
+export const EMAIL_CODE_PAUSE_MS = 24 * HOUR_MS;
+/** How far back an address's wrong codes are kept: a pause can only start within the last two days. */
+export const EMAIL_CODE_PAUSE_KEEP_MS = 2 * EMAIL_CODE_PAUSE_MS;
+
+/**
+ * When codes to an address are paused until, at `now` (209), or null when they aren't: 20 wrong
+ * codes fell within 24 hours, and the 20th of them less than 24 hours ago, so the pause lasts a full
+ * 24 hours from the 20th, as 194's `resetPaused` does for an account. `times` oldest first.
+ */
+export const emailCodePausedUntil = (times: readonly Date[], now: Date): Date | null => {
+  let until: number | null = null;
+  for (let last = EMAIL_CODE_PAUSE_AFTER - 1; last < times.length; last++) {
+    const first = times[last - (EMAIL_CODE_PAUSE_AFTER - 1)] as Date;
+    const twentieth = times[last] as Date;
+    const ends = twentieth.getTime() + EMAIL_CODE_PAUSE_MS;
+    if (twentieth.getTime() - first.getTime() <= EMAIL_CODE_PAUSE_MS && now.getTime() < ends)
+      until = Math.max(until ?? 0, ends);
+  }
+  return until === null ? null : new Date(until);
+};

@@ -818,7 +818,8 @@
           "domain_blocked": "o domínio está na lista de bloqueio",
           "limited": "tentativas demais",
           "bot": "parecia um robô, então nada foi enviado",
-          "unknown": "não registrado"
+          "unknown": "não registrado",
+          "paused": "os códigos para ele estão pausados após códigos errados demais, então nada foi enviado"
         },
         "resetCodeReasons": {
           "wrong": "código errado",
@@ -856,7 +857,8 @@
           "domain_blocked": "o domínio foi colocado na lista de bloqueio nesse meio-tempo",
           "none": "nenhum código foi enviado",
           "exists": "uma conta foi criada para o endereço nesse meio-tempo",
-          "unknown": "não registrado"
+          "unknown": "não registrado",
+          "paused": "os códigos para o endereço estão pausados após códigos errados demais"
         },
         "search": {
           "engine": "o mecanismo para {to}",
@@ -921,7 +923,7 @@
           "approved": "Aprovou a conta de <name>{email}</name>",
           "declined": "{job, select, true {Recusou a conta de <name>{email}</name>, que aguardou 30 dias, e a excluiu} other {Recusou a conta de <name>{email}</name> e a excluiu}}",
           "email_change_requested": "Pediu para alterar o e-mail na página Conta; um código foi para o novo endereço, a menos que outra conta o tenha",
-          "email_change_failed": "Teve uma alteração de e-mail recusada: {reason, select, wrong_password {senha errada} wrong_code {código de dois fatores errado} used {código de dois fatores já usado} locked {códigos de dois fatores errados demais} domain_blocked {o domínio do novo endereço está bloqueado} domain_not_allowed {o domínio do novo endereço não é permitido para esta conta} code_wrong {código errado do novo endereço} code_expired {o código do novo endereço tinha expirado} code_used {o código do novo endereço já tinha sido usado} code_spent {códigos errados demais do novo endereço} code_none {nenhum código tinha sido enviado} taken {o novo endereço agora está em uso} other {uma recusa}}",
+          "email_change_failed": "Teve uma alteração de e-mail recusada: {reason, select, wrong_password {senha errada} wrong_code {código de dois fatores errado} used {código de dois fatores já usado} locked {códigos de dois fatores errados demais} domain_blocked {o domínio do novo endereço está bloqueado} domain_not_allowed {o domínio do novo endereço não é permitido para esta conta} code_wrong {código errado do novo endereço} code_expired {o código do novo endereço tinha expirado} code_used {o código do novo endereço já tinha sido usado} code_spent {códigos errados demais do novo endereço} code_none {nenhum código tinha sido enviado} taken {o novo endereço agora está em uso} paused {os códigos para o novo endereço estão pausados após códigos errados demais} code_paused {os códigos para o novo endereço estão pausados após códigos errados demais} other {uma recusa}}",
           "email_changed": "{by, select, root {Alterou o e-mail de <name>{who}</name> de {from} para {to}} other {Alterou o próprio e-mail de {from} para {to}}}{reasonGiven, select, true {: {reason}} other {}}{oldUnsent, select, true { (o endereço antigo não pôde ser avisado)} other {}}{newUnsent, select, true { (o novo endereço não pôde ser avisado)} other {}}{others, plural, =0 {} one { (# outra sessão encerrada)} other { (# outras sessões encerradas)}}"
         },
         "auth": {

@@ -75,7 +75,9 @@ export type RequestEmailChangeResult =
         | "used"
         | "locked"
         | "unreadable"
-        | "hourly";
+        | "hourly"
+        /** Too many wrong codes for the new address in a day (209): codes to it wait a day. */
+        | "paused";
     }
   | { ok: false; error: "rate_limited" | "wait"; retryAfterSeconds: number };
 
@@ -84,7 +86,15 @@ export type ConfirmEmailChangeResult =
   | Common
   | {
       ok: false;
-      error: "no_change" | "expired" | "spent" | "used" | "taken" | "domain_not_allowed";
+      error:
+        | "no_change"
+        | "expired"
+        | "spent"
+        | "used"
+        | "taken"
+        | "domain_not_allowed"
+        /** Too many wrong codes for the new address in a day (209). */
+        | "paused";
     }
   | { ok: false; error: "wrong_code"; attemptsLeft: number };
 
@@ -196,6 +206,11 @@ export const requestEmailChange = async (
   }
 
   const at = clock(deps);
+  // 20 wrong codes for the address in a day pause codes to it for a day (209): none is sent.
+  if (await deps.repo.pauses.pausedUntil(email, at)) {
+    await failed(deps, context, user, "paused");
+    return { ok: false, error: "paused" };
+  }
   // One send a minute per account, 3 an hour per address (190), counted before the transaction.
   const send = await reserveEmailCodeSend(
     deps.limits,
@@ -291,12 +306,26 @@ export const confirmEmailChange = async (
   const at = clock(deps);
 
   const typed = typeof input.code === "string" ? input.code.slice(0, 64) : "";
-  const check = await deps.repo.verifyCode({
-    purpose: EMAIL_CHANGE_PURPOSE,
-    subjectId: change.id,
-    typed,
-    now: at,
-  });
+  // Counted as wrong before the code is checked, under the address's lock, and taken back unless
+  // it was wrong (209): guesses at once can't pass the 20th.
+  const claimed = await deps.repo.pauses.claim(change.newEmail, at);
+  if (!claimed.ok) {
+    await failed(deps, context, user, "code_paused");
+    return { ok: false, error: "paused" };
+  }
+  let check: Awaited<ReturnType<EmailChangeDeps["repo"]["verifyCode"]>>;
+  try {
+    check = await deps.repo.verifyCode({
+      purpose: EMAIL_CHANGE_PURPOSE,
+      subjectId: change.id,
+      typed,
+      now: at,
+    });
+  } catch (error) {
+    await deps.repo.pauses.release(claimed.guess, at);
+    throw error;
+  }
+  if (check.result !== "wrong") await deps.repo.pauses.release(claimed.guess, at);
   if (check.result !== "ok") {
     await failed(deps, context, user, `code_${check.result}`);
     if (check.result === "wrong")

@@ -79,7 +79,8 @@
       "unreadable": "La double authentification de ce compte ne peut pas être lue. Demandez à un administrateur de la réinitialiser.",
       "hourly": "Trop de codes envoyés à cette adresse cette heure-ci. Réessayez plus tard.",
       "wait": "Un code vient d’être envoyé. Attendez {seconds, plural, one {# seconde} other {# secondes}} avant d’en demander un autre.",
-      "rate_limited": "Trop de tentatives. Attendez {seconds, plural, one {# seconde} other {# secondes}}."
+      "rate_limited": "Trop de tentatives. Attendez {seconds, plural, one {# seconde} other {# secondes}}.",
+      "paused": "Trop de mauvais codes ont été saisis pour cette adresse : aucun code ne lui sera envoyé pendant une journée. Réessayez demain ou utilisez une autre adresse."
     },
     "code": {
       "title": "Vérifiez {email}",
@@ -94,7 +95,8 @@
         "spent": "Ce code ne fonctionne plus après trop d’essais. Utilisez une autre adresse pour recommencer.",
         "used": "Ce code a déjà été utilisé. Recommencez.",
         "taken": "Cette adresse ne peut pas être utilisée. Utilisez une autre adresse.",
-        "domain_not_allowed": "Votre compte ne peut plus utiliser une adresse de ce domaine. Utilisez une autre adresse."
+        "domain_not_allowed": "Votre compte ne peut plus utiliser une adresse de ce domaine. Utilisez une autre adresse.",
+        "paused": "Trop de mauvais codes ont été saisis pour cette adresse. Les codes pour celle-ci sont suspendus pendant une journée : réessayez demain ou utilisez une autre adresse."
       }
     }
   },

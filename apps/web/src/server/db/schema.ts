@@ -559,6 +559,16 @@ export interface EmailCodeTable {
   consumed_at: Timestamp | null;
 }
 
+/**
+ * The wrong codes typed for one address at sign-up and email change (migration 0057, feature 209):
+ * `id` is the address's HMAC (`emailHmac`), `wrong_times` a JSON array of ISO times.
+ */
+export interface EmailCodePauseTable {
+  id: string;
+  wrong_times: string;
+  expires_at: Timestamp;
+}
+
 /** When Have I Been Pwned last cleared an account's password (migration 0055_password_checks, feature 196). */
 export interface PasswordCheckTable {
   user_id: string;
@@ -953,6 +963,7 @@ export interface Database {
   mail_outbox: MailOutboxTable;
   pending_sign_ups: PendingSignUpTable;
   email_codes: EmailCodeTable;
+  email_code_pauses: EmailCodePauseTable;
   password_reset_flows: PasswordResetFlowTable;
   password_checks: PasswordCheckTable;
   email_changes: EmailChangeTable;

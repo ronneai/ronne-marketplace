@@ -730,3 +730,49 @@ describe("what the witness tried (197)", () => {
     else expect(confirmed.ok).toBe(true);
   });
 });
+
+describe("the pause after wrong codes for an address (209)", () => {
+  const kept = async () => {
+    const row = await t.db.selectFrom("email_code_pauses").select("wrong_times").executeTakeFirst();
+    return row ? (JSON.parse(row.wrong_times) as string[]) : [];
+  };
+
+  it("counts only wrong codes against the new address: not a spent one, nor a right one", async () => {
+    const laptop = await signedIn();
+    await request(laptop, { email: "gina@newco.com" });
+    const right = await lastCode();
+    for (let i = 0; i < EMAIL_CODE_MAX_ATTEMPTS; i++) await confirm(laptop, other(right));
+    expect(await kept()).toHaveLength(EMAIL_CODE_MAX_ATTEMPTS);
+    expect(await confirm(laptop, right)).toEqual({ ok: false, error: "spent" });
+    expect(await kept()).toHaveLength(EMAIL_CODE_MAX_ATTEMPTS);
+    clock = new Date(Date.now() + 61_000);
+    await request(laptop, { email: "gina@newco.com" });
+    expect(await confirm(laptop, await lastCode())).toEqual({ ok: true, email: "gina@newco.com" });
+    expect(await kept()).toHaveLength(EMAIL_CODE_MAX_ATTEMPTS);
+  });
+
+  it("after 20 wrong codes in a day, sends and checks no code for the address for a day", async () => {
+    clock = new Date();
+    const laptop = await signedIn();
+    await request(laptop, { email: "gina@newco.com" });
+    const right = await lastCode();
+    const pauses = deps().repo.pauses;
+    for (let i = 0; i < 19; i++) await pauses.claim("gina@newco.com", clock);
+    expect(await confirm(laptop, other(right))).toMatchObject({ error: "wrong_code" });
+    // Even the right code isn't checked now.
+    expect(await confirm(laptop, right)).toEqual({ ok: false, error: "paused" });
+    expect(await emailOf(gina)).toBe("gina@oldco.com");
+    clock = new Date(clock.getTime() + 61_000);
+    expect(await request(laptop, { email: "gina@newco.com" })).toEqual({
+      ok: false,
+      error: "paused",
+    });
+    expect((await mails()).filter((m) => m.template === "email_change_code")).toHaveLength(1);
+    const reasons = (await events("user.email_change_failed")).map((e) => e.metadata.reason);
+    expect(reasons.slice(0, 2)).toEqual(["paused", "code_paused"]);
+    // Another address is fine, and this one again a day after the 20th.
+    expect((await request(laptop, { email: "gina@otherco.com" })).ok).toBe(true);
+    clock = new Date(clock.getTime() + 24 * 60 * 60_000);
+    expect((await request(laptop, { email: "gina@newco.com" })).ok).toBe(true);
+  });
+});
