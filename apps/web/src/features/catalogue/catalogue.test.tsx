@@ -349,6 +349,27 @@ describe("workspaces in the catalogue (090)", () => {
   });
 });
 
+describe("the way back from a scope's items (208)", () => {
+  it("shows Workspaces / workspace / @scope for one scope of a workspace the reader sees", async () => {
+    catalogue.browseCatalogue.mockResolvedValue(pageOf({ workspaces: ["global", "acme"] }));
+    const html = await render({ scope: "infra", workspace: "acme" });
+    const crumbs = html.match(/<nav aria-label="Breadcrumb"[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(crumbs).toContain('href="/workspaces"');
+    expect(crumbs).toContain(">Workspaces<");
+    expect(crumbs).toMatch(/href="\/workspaces\/acme"[^>]*>acme</);
+    expect(crumbs).toMatch(/>@(<!-- -->)?infra<\/span>/);
+  });
+
+  it("isn't there without a scope, or for a workspace the reader doesn't see", async () => {
+    catalogue.browseCatalogue.mockResolvedValue(pageOf({ workspaces: ["global", "acme"] }));
+    expect(await render({ workspace: "acme" })).not.toContain('aria-label="Breadcrumb"');
+    expect(await render({ scope: "infra" })).not.toContain('aria-label="Breadcrumb"');
+    expect(await render({ scope: "infra", workspace: "hidden" })).not.toContain(
+      'aria-label="Breadcrumb"',
+    );
+  });
+});
+
 describe("the current workspace on the catalogue (120)", () => {
   it("redirects to it when the URL doesn't name one", async () => {
     shell.current = "acme";

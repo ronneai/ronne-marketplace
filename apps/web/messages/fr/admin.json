@@ -332,6 +332,7 @@
     "add": "Ajouter un espace de travail"
   },
   "scopes": {
+    "items": "Éléments de @{scope}",
     "search": {
       "label": "Rechercher",
       "placeholder": "Nom ou description",

@@ -19,6 +19,24 @@ test("a user searches from the home page, filters by type, reads a skill's conte
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).not.toHaveURL(/\/sign-in/);
 
+  // A workspace's scope opens its items (208): the catalogue, filtered to that workspace and scope.
+  await page.goto("/workspaces/global");
+  await page.getByRole("link", { name: `@${E2E_SCOPE}`, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/catalogue\\?scope=${E2E_SCOPE}&workspace=global$`));
+  const filters = page.getByRole("list", { name: "Active filters" });
+  await expect(filters).toContainText(`@${E2E_SCOPE}`);
+  await expect(
+    page.getByRole("link", { name: `@${E2E_SCOPE}/${E2E_SKILL}`, exact: true }),
+  ).toBeVisible();
+  // The breadcrumb leads back to the workspace's scopes, and on to every workspace.
+  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(crumbs).toContainText(`@${E2E_SCOPE}`);
+  await crumbs.getByRole("link", { name: "global", exact: true }).click();
+  await expect(page).toHaveURL(/\/workspaces\/global$/);
+  await page.goBack();
+  await crumbs.getByRole("link", { name: "Workspaces", exact: true }).click();
+  await expect(page).toHaveURL(/\/workspaces$/);
+
   // The home page lists what's new, and its search box leads into the catalogue.
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Recently published" })).toBeVisible();

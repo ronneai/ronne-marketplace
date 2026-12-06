@@ -18,6 +18,7 @@ import {
   RenameWorkspaceButton,
   VisibilityButton,
 } from "@/features/admin-workspaces/WorkspaceDialogs";
+import { catalogueHref } from "@/features/catalogue/query";
 import { loadPinnedShelf } from "@/features/pins/load-shelves";
 import { PinnedShelf } from "@/features/pins/ShelfSections";
 import {
@@ -52,6 +53,17 @@ export const generateMetadata = async () => {
   const t = await getTranslations("workspaces.page");
   return { title: pageTitle(t("workspace")) };
 };
+
+/** The catalogue with nothing chosen: a scope's link adds its workspace and scope (208). */
+const SCOPE_ITEMS = {
+  q: "",
+  types: [],
+  scope: null,
+  workspace: null,
+  tool: null,
+  favorites: false,
+  sort: "recent",
+} as const;
 
 /** The name from the address; a malformed escape is left as typed, and then isn't found. */
 const decoded = (value: string) => {
@@ -189,6 +201,10 @@ const WorkspacePage = async ({
           scopes={scopes.scopes}
           page={{ next: scopes.next, previous: scopes.previous }}
           total={scopes.total}
+          // Its items in the catalogue (208): this workspace, this scope.
+          itemsHref={(scope) =>
+            catalogueHref(SCOPE_ITEMS, { workspace: workspace.name, scope: scope.name })
+          }
           note={(scope) =>
             moves[scope.id] ? (
               <MoveState move={moves[scope.id] as ScopeMove} workspace={workspace.name} />
