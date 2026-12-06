@@ -15,7 +15,7 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   `domains.json` list 209.
   *Done when:* `pnpm docs:check` and `pnpm witness:check` pass.
 
-- [ ] **2. The pause, and every place it applies.** [risky]
+- [x] **2. The pause, and every place it applies.** [risky]
   - Migration 0057: `email_code_pauses` (the address's HMAC, its wrong codes' times, `expires_at`)
     with the purge's index.
   - `emailCodePausedUntil` (models), and `kyselyEmailCodePauses`: `claim` counts a guess as wrong
