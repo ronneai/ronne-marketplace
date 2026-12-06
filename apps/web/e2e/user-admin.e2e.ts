@@ -352,7 +352,8 @@ test("root creates a user, who signs in with the shown password; disabling them 
   await scope.getByRole("button", { name: "Create scope" }).click();
   await expect(toastWith(scope, /Created/)).toBeVisible();
   await expect(scope).toBeHidden();
-  await expect(admin.getByTitle("@acme-admin-tools", { exact: true })).toBeVisible();
+  // Its name opens its items (208).
+  await expect(admin.getByRole("link", { name: "@acme-admin-tools", exact: true })).toBeVisible();
 
   // And nothing else. Another workspace's page opens, as for everyone who sees it (115), with
   // nothing to manage there; Admin and its pages are a 404.
