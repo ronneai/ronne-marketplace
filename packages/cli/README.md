@@ -17,7 +17,7 @@ rmk update
 
 Commands: `login`, `logout`, `whoami`, `auth headers`, `search`, `info`, `list`, `platforms`,
 `install`, `update`, `outdated`, `remove`, `mcp-setup`, `plugin-setup`, `export`, `submit`,
-`telemetry` and `feed build`. `rmk --help` lists them, and `--json` makes any of
+`telemetry`, `newsletter` and `feed build`. `rmk --help` lists them, and `--json` makes any of
 them answer with one JSON object.
 
 To manage items from inside your AI tool instead, install the registry MCP server,
