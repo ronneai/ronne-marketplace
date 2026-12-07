@@ -77,6 +77,8 @@ from this list.
 - [e2e-open-contexts.md](e2e-open-contexts.md): end-to-end tests must close the contexts they open.
 - [e2e-sign-in-limit.md](e2e-sign-in-limit.md): end-to-end tests and the sign-in rate limit.
 - [e2e-timing.md](e2e-timing.md): end-to-end tests and timing: forms filled before hydration, dates from the seed.
+- [timing-tests.md](timing-tests.md): unit and database tests on a busy machine: small inputs, timings
+  measured more than once.
 
 ## The web app
 

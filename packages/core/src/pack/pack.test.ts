@@ -177,9 +177,11 @@ describe("unpackItem", () => {
         ]),
       ),
     ).toBe("package_too_large");
-    // 50 MB of zeros compresses to about 50 KB: it's stopped while decompressing.
-    const bomb = gzipSync(new Uint8Array(50 * 1024 * 1024));
-    expect(bomb.length).toBeLessThan(100_000);
-    expect(() => unpackItem(bomb)).toThrow(expect.objectContaining({ code: "package_too_large" }));
+    // 1 MB of zeros compresses to about 1 KB, and these limits stop it after about 4 KB of output:
+    // the same capped decompression the default limits use, without compressing 50 MB, which ran
+    // past the test's 5 seconds on a busy machine (docs/knowledge/timing-tests.md).
+    const bomb = gzipSync(new Uint8Array(1024 * 1024));
+    expect(bomb.length).toBeLessThan(2_000);
+    expect(code(bomb)).toBe("package_too_large");
   });
 });
