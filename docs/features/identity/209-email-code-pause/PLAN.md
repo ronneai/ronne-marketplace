@@ -47,3 +47,4 @@ pass ([WITNESS.md](./WITNESS.md)). When in doubt, mark it risky.
   from the 20th wrong code.
 - A guess is claimed before the code is checked, not recorded after: recording after would let
   guesses racing at the 20th all be checked first.
+- 2026-12-07: the row's insert before the lock wasn't retried on a deadlock; MariaDB failed the race test once in CI (#374). It now runs under `retryOnDeadlock`, as does the rate-limit store's (109), with a test that forces the deadlock ([race-tests-on-mysql.md](../../../knowledge/race-tests-on-mysql.md)).

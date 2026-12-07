@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDb, type Db } from "../db/create-db";
 import { migrateToLatest } from "../db/migrate";
 import { rateLimits } from "../db/migrations/0044_rate_limits";
+import { deadlockOnInsert } from "../db/testing/deadlock-once";
 import { createTestDb, type TestDb } from "../db/testing/test-db";
 import { createDatabaseRateLimitStore } from "./database-store";
 import { rateLimitKeyHash } from "./key-hash";
@@ -145,6 +146,14 @@ describe("the database store (109)", () => {
     await t.db.deleteFrom("rate_limits").execute();
     now.t += 1_000;
     expect((await limiter.consume(["k"])).allowed).toBe(true);
+    expect((await limiter.consume(["k"])).allowed).toBe(false);
+  });
+
+  it("makes the rows again when the database ends their insert as a deadlock", async () => {
+    const flaky = deadlockOnInsert(t.db, "rate_limits");
+    const limiter = createRateLimiter({ store: storeOn(flaky.db), name: "s", max: 1 });
+    expect((await limiter.consume(["k"])).allowed).toBe(true);
+    expect(flaky.thrown()).toBe(1);
     expect((await limiter.consume(["k"])).allowed).toBe(false);
   });
 
