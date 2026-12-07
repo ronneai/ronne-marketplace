@@ -43,10 +43,10 @@ An empty answer to any question, or anything but `y`/`yes` to the last, stops wi
 - No connection: "rmk couldn't reach www.ronne.ai. Check the connection, or subscribe on https://www.ronne.ai." (`unreachable`).
 
 **The endpoints' contract** (for ronne-web; 006's service, limits and tokens unchanged):
-- Both take `POST` with `{"email": string, "locale": "en" | "pt" | "fr"}` (an unknown locale is `en`), `application/json` only, and answer JSON.
+- Both take `POST` with `{"email": string, "locale": "en" | "pt" | "fr"}` (an unknown locale is `en`), `application/json` only (anything else is `415 {"error": "unsupported_media_type"}`), and answer JSON.
 - `POST /api/newsletter/subscribe` runs 006's subscribe steps 3–6 (no honeypot or fill time, which have no meaning here): the same check of the address, the same three rate limits (per IP, per address, the site's emails an hour), the same insert and confirmation email. Answers `202 {"status": "check_inbox"}` whether the address was new, pending or confirmed.
-- `POST /api/newsletter/unsubscribe-request` checks the address and the same limits, then, only when the address is in the list (pending or confirmed) and its last email was an hour ago or more, sends an email in its stored language with 006's unsubscribe link (`/{locale}/newsletter/unsubscribe?t=…`, the page with the Unsubscribe button) and the `List-Unsubscribe` headers. Answers `202 {"status": "check_inbox"}` in every case, so it never tells whether an address is subscribed.
-- Errors: `400 {"error": "invalid_email"}`, `429 {"error": "rate_limited"}` with `Retry-After`, `503 {"error": "unavailable"}` (no store, the database or Resend down). The address is never logged.
+- `POST /api/newsletter/unsubscribe-request` checks the address and the same limits, then, only when the address is in the list (pending or confirmed) and its last email was a day ago or more, sends an email in its stored language with 006's unsubscribe link (`/{locale}/newsletter/unsubscribe?t=…`, the page with the Unsubscribe button) and the `List-Unsubscribe` headers. Answers `202 {"status": "check_inbox"}` in every case, so it never tells whether an address is subscribed.
+- Errors: `400 {"error": "invalid_email"}`, `429 {"error": "rate_limited"}` with `Retry-After: 3600`, `503 {"error": "unavailable"}` (no store, the database or Resend down). The address is never logged.
 - No cookies, no CORS (rmk isn't a browser); the routes aren't cached.
 
 ## Edge cases
@@ -60,19 +60,19 @@ An empty answer to any question, or anything but `y`/`yes` to the last, stops wi
 
 ## Documentation
 
-- The website's `rmk` reference (`www/src/content/docs/<lang>/cli.tsx` or wherever the commands are listed): `rmk newsletter`, what it asks, that it sends one email to confirm, and that it reaches ronne.ai only when it runs. In ronne-web, with the endpoints.
+- The website's `rmk` topic (`www/src/content/docs/<lang>/rmk.tsx`, section `newsletter`, "Ronne AI's newsletter"), in en, pt and fr: `rmk newsletter`, what it asks, that it sends one email to confirm, and that it reaches ronne.ai only when it runs. Written with the endpoints, in ronne-web 006 (#134).
 - `rmk --help`, MVP §6's command table, and `packages/cli/README.md`'s list of commands.
 - The app's screens: none change.
 
 ## Acceptance criteria
 
-- [ ] In a terminal, `rmk newsletter` asks the action, the address and a confirmation, and sends one request with the address trimmed and lower-cased and the terminal's language (`newsletter.test.ts`).
-- [ ] An empty answer, or "no", sends nothing and ends with "Nothing was sent." (`newsletter.test.ts`).
-- [ ] With every argument rmk asks nothing; without a terminal or with `--json` a missing argument is a usage error and nothing is sent (`newsletter.test.ts`).
-- [ ] Each answer from ronne.ai, and no connection, gives its message and code (`newsletter.test.ts`).
-- [ ] `RMK_NEWSLETTER_URL` takes `https://`, or `http://` only on this computer (`newsletter.test.ts`).
-- [ ] The ronne.ai endpoints answer as the contract says (ronne-web's tests), and the whole flow works against a local copy of the website with Mailpit (manual, with `RMK_NEWSLETTER_URL`).
-- [ ] The Documentation listed above says what the command does.
+- [x] In a terminal, `rmk newsletter` asks the action, the address and a confirmation, and sends one request with the address trimmed and lower-cased and the terminal's language (`newsletter.test.ts`).
+- [x] An empty answer, or "no", sends nothing and ends with "Nothing was sent." (`newsletter.test.ts`).
+- [x] With every argument rmk asks nothing; without a terminal or with `--json` a missing argument is a usage error and nothing is sent (`newsletter.test.ts`).
+- [x] Each answer from ronne.ai, and no connection, gives its message and code (`newsletter.test.ts`).
+- [x] `RMK_NEWSLETTER_URL` takes `https://`, or `http://` only on this computer (`newsletter.test.ts`).
+- [x] The ronne.ai endpoints answer as the contract says (ronne-web's tests), and the whole flow works against a local copy of the website with Mailpit (manual, with `RMK_NEWSLETTER_URL`).
+- [x] The Documentation listed above says what the command does.
 
 ## Open questions
 
