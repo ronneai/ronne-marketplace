@@ -51,7 +51,7 @@
   },
   "users": {
     "title": "Utilisateurs",
-    "description": "Qui peut utiliser cette instance. Seul root crée des utilisateurs; personne ne s’inscrit seul.",
+    "description": "Qui peut utiliser cette instance.",
     "filters": {
       "search": "Rechercher",
       "searchPlaceholder": "Courriel ou nom",

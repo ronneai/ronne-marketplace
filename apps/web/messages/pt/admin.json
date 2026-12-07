@@ -51,7 +51,7 @@
   },
   "users": {
     "title": "Usuários",
-    "description": "Quem pode usar esta instância. Só o root cria usuários; ninguém se cadastra sozinho.",
+    "description": "Quem pode usar esta instância.",
     "filters": {
       "search": "Pesquisar",
       "searchPlaceholder": "E-mail ou nome",

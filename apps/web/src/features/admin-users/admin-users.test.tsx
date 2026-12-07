@@ -146,6 +146,9 @@ describe("UsersPage (061)", () => {
       /gap-1\.5"><span>admin<\/span><span class="tabular-nums font-normal">1<\/span>.*<span>moderator<\/span><span[^>]*>2<.*<span>user<\/span><span[^>]*>1</,
     );
     expect(html).toContain('title="global: user, acme: moderator, ops: admin, beta: moderator"');
+    // Three badges are wider than the Role column: they wrap rather than run into Status.
+    const badges = html.slice(html.lastIndexOf("<span", html.indexOf('title="global: user')));
+    expect(badges).toMatch(/^<span class="[^"]*\bflex-wrap\b/);
     // In no workspace (not reachable while everyone is in global): "none".
     expect(page({ users: [user({ workspaces: [] })] })).toContain(">none<");
   });
