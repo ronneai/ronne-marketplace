@@ -338,3 +338,4 @@ was planned:
 | [209](identity/209-email-code-pause/SPEC.md) | Codes paused for an address after 20 wrong ones | identity | M32 | done |
 | [210](catalogue/210-search-rate-limit/SPEC.md) | Search rate limit and audited index changes | catalogue | M22 | done |
 | [211](export-import/211-git-https-only/SPEC.md) | Git repositories and imports over https:// only | export-import | M25 | done |
+| [212](cli-api/212-rmk-newsletter/SPEC.md) | `rmk newsletter`: subscribe to Ronne AI's newsletter | cli-api | M4 | done |

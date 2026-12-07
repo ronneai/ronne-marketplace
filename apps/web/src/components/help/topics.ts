@@ -420,6 +420,7 @@ export const TOPICS = [
       { id: "mcp", title: "From inside your AI tool" },
       { id: "plugins", title: "As plugins" },
       { id: "telemetry", title: "Usage reporting" },
+      { id: "newsletter", title: "Ronne AI's newsletter" },
     ],
   },
   {
