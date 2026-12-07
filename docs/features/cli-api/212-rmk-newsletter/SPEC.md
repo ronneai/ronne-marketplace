@@ -62,6 +62,7 @@ An empty answer to any question, or anything but `y`/`yes` to the last, stops wi
 
 - The website's `rmk` topic (`www/src/content/docs/<lang>/rmk.tsx`, section `newsletter`, "Ronne AI's newsletter"), in en, pt and fr: `rmk newsletter`, what it asks, that it sends one email to confirm, and that it reaches ronne.ai only when it runs. Written with the endpoints, in ronne-web 006 (#134).
 - `rmk --help`, MVP §6's command table, and `packages/cli/README.md`'s list of commands.
+- The app's help topics (`apps/web/src/components/help/topics.ts`): the `rmk` topic lists the website's new `newsletter` section, so `pnpm docs:links` matches (added 2026-12-07, with the 209 deadlock fix).
 - The app's screens: none change.
 
 ## Acceptance criteria

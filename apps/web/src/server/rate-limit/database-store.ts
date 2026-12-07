@@ -57,10 +57,14 @@ export const createDatabaseRateLimitStore = (connect: () => RateLimitDatabase): 
       .values(
         list.map((t) => ({ key_hash: t.hash, window_started_at: at, hits: 0, expires_at: at })),
       );
-    await (dialect === "mysql"
-      ? insert.ignore()
-      : insert.onConflict((oc) => oc.column("key_hash").doNothing())
-    ).execute();
+    // MariaDB can end the insert as a deadlock against an attempt holding the rows; it's one
+    // statement that changed nothing, so it runs again.
+    await retryOnDeadlock(() =>
+      (dialect === "mysql"
+        ? insert.ignore()
+        : insert.onConflict((oc) => oc.column("key_hash").doNothing())
+      ).execute(),
+    );
   };
 
   /**

@@ -89,15 +89,20 @@ export const kyselyEmailCodePauses = (
           "The address's code pause row kept disappearing before it could be locked.",
         );
       // In its own statement, before the transaction: a row that doesn't exist can't be locked.
-      const insert = db.insertInto("email_code_pauses").values({
-        id: addressHmac,
-        wrong_times: "[]",
-        expires_at: at(new Date(now.getTime() + EMAIL_CODE_PAUSE_KEEP_MS)),
+      // MariaDB can end the insert as a deadlock against a claim holding the row; it's one
+      // statement that changed nothing, so it runs again.
+      await retryOnDeadlock(() => {
+        const insert = db.insertInto("email_code_pauses").values({
+          id: addressHmac,
+          wrong_times: "[]",
+          expires_at: at(new Date(now.getTime() + EMAIL_CODE_PAUSE_KEEP_MS)),
+        });
+        return (
+          dialect === "mysql"
+            ? insert.ignore()
+            : insert.onConflict((oc) => oc.column("id").doNothing())
+        ).execute();
       });
-      await (dialect === "mysql"
-        ? insert.ignore()
-        : insert.onConflict((oc) => oc.column("id").doNothing())
-      ).execute();
     }
   };
 

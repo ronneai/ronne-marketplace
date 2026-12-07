@@ -52,6 +52,21 @@ depend on winning a race.
   a refusal that can also mean "the database failed" needs a check (does the row really not exist?)
   or a bounded retry, not a fixed message.
 
+## The insert before the lock (2026-12-07, 209)
+
+A row that doesn't exist can't be locked, so 209's code pauses and the rate-limit store (109) make
+it first with `INSERT IGNORE` (MySQL, MariaDB) or `ON CONFLICT DO NOTHING`, in its own statement,
+then lock it in a transaction under `retryOnDeadlock`. The insert itself wasn't retried. On MariaDB
+an `INSERT IGNORE` that meets the row another transaction holds can be chosen as a deadlock's
+victim, and the error went up: Dependabot's #374 failed 209's race test on MariaDB once, while 20
+local runs failed none. The insert now runs under `retryOnDeadlock` too, and `deadlockOnInsert`
+(`db/testing/deadlock-once.ts`) fails the next insert into a table as 1213 does, so the case is
+tested on every database, every run.
+
+- **Every statement that can meet a locked row goes under `retryOnDeadlock`**, not only the
+  transaction: an `INSERT IGNORE` or `ON CONFLICT DO NOTHING` included. One that changed nothing is
+  safe to run again.
+
 ## How to spot it
 
 A race test that fails on MySQL or MariaDB only, not every run, often after a dependency update,

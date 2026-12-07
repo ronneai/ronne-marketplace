@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDb } from "../../../db/create-db";
 import { fromDbDate } from "../../../db/dates";
+import { deadlockOnInsert } from "../../../db/testing/deadlock-once";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import { EMAIL_CODE_PAUSE_AFTER, emailHmac } from "../models/email-code";
 import { kyselyEmailCodePauses } from "./kysely-email-code-pauses";
@@ -79,7 +80,18 @@ describe("kyselyEmailCodePauses (209)", () => {
     expect(await t.db.selectFrom("email_code_pauses").selectAll().execute()).toEqual([]);
   });
 
-  it("lets no more than 20 racing guesses through, on several warm connections", async () => {
+  it("makes the row again when the database ends its insert as a deadlock", async () => {
+    const flaky = deadlockOnInsert(t.db, "email_code_pauses");
+    expect((await pauses(flaky.db).claim(ANA, clock)).ok).toBe(true);
+    expect(flaky.thrown()).toBe(1);
+    await wrongGuesses(EMAIL_CODE_PAUSE_AFTER - 1);
+    expect((await pauses().claim(ANA, clock)).ok).toBe(false);
+  });
+
+  // A race passes or fails by chance on MySQL and MariaDB: run it five times a run.
+  it("lets no more than 20 racing guesses through, on several warm connections", {
+    repeats: 4,
+  }, async () => {
     const server = t.url !== "file::memory:";
     const pools = server ? Array.from({ length: 6 }, () => createDb(t.url).db) : [t.db];
     try {
