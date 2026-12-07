@@ -10,6 +10,7 @@ import { installCommand } from "./install.js";
 import type { Io } from "./io.js";
 import { outdatedCommand, removeCommand, updateCommand } from "./manage.js";
 import { mcpSetupCommand } from "./mcp-setup.js";
+import { newsletterCommand } from "./newsletter.js";
 import { done, failed, output, type RunResult } from "./output.js";
 import { pluginSetupCommand } from "./plugin-setup.js";
 import { list, platforms, withApi } from "./registry-commands.js";
@@ -46,6 +47,7 @@ export const USAGE = `Usage: rmk <command> [options]
          [--dry-run] [--yes] [--force] [--new] [--new-draft]
   submit [<item|id>...] [--all] [--no-deps] [--dry-run] [--yes]
   telemetry [on | off | status | preview | flush]
+  newsletter [subscribe | unsubscribe] [<email>]
   feed build --out <dir> [--tools claude-code,codex,cursor,copilot,antigravity,gemini] [--workspace <name>]... [--force]
   feed build --print-workflow github|gitlab [--workspace <name>]...
 
@@ -257,6 +259,8 @@ export const COMMANDS: Record<string, Command> = {
   export: (io, args, out) => exportCommand(io, args, out, connect(io, args).api),
   submit: (io, args, out) => submitCommand(io, args, out, connect(io, args).api),
   telemetry: (io, args, out) => telemetryCommand(io, args, out),
+  // Ronne AI's newsletter on ronne.ai, not the registry (212).
+  newsletter: (io, args, out) => newsletterCommand(io, args, out),
   auth: (io, args, out) => authCommand(io, args, out),
   // The mirror is the registry's, wherever it's built: a project's registry doesn't apply (078).
   feed: (io, args, out) =>
