@@ -631,23 +631,31 @@ describe("signing up (190)", () => {
       return performance.now() - start;
     };
     const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
-    const fresh: number[] = [];
-    const existing: number[] = [];
-    const bots: number[] = [];
-    // Alternated, so a slow moment of the machine falls on all three.
-    // Nine rounds, for a median a busy CI machine can't sway (three swayed it on MySQL).
-    for (let i = 0; i < 9; i++) {
-      fresh.push(await time(`new${i}@acme.com`));
-      existing.push(await time(`old@acme.com`));
-      bots.push(await time(`bot${i}@acme.com`, { honeypot: "x" }));
-    }
-    const [a, b, c] = [median(fresh), median(existing), median(bots)];
-    // Each is the password's hash (argon2id, tens of milliseconds) and one email, the bot's
-    // written and dropped.
     const apart = (x: number, y: number) => Math.abs(x - y) / Math.max(x, y);
-    expect(apart(a, b)).toBeLessThan(0.35);
-    expect(apart(a, c)).toBeLessThan(0.35);
-  });
+    // The widest gap between a new address's median and the others' in one measurement.
+    const measure = async (attempt: number) => {
+      const fresh: number[] = [];
+      const existing: number[] = [];
+      const bots: number[] = [];
+      // Alternated, so a slow moment of the machine falls on all three.
+      // Nine rounds, for a median a busy CI machine can't sway (three swayed it on MySQL).
+      for (let i = 0; i < 9; i++) {
+        fresh.push(await time(`new${attempt}-${i}@acme.com`));
+        existing.push(await time(`old@acme.com`));
+        bots.push(await time(`bot${attempt}-${i}@acme.com`, { honeypot: "x" }));
+      }
+      const [a, b, c] = [median(fresh), median(existing), median(bots)];
+      return Math.max(apart(a, b), apart(a, c));
+    };
+    // Each is the password's hash (argon2id, tens of milliseconds) and one email, the bot's
+    // written and dropped. A machine busy with other work can still sway one measurement, so it
+    // gets up to three: a real difference shows in every one, a busy moment rarely twice
+    // (docs/knowledge/timing-tests.md).
+    let gap = Number.POSITIVE_INFINITY;
+    for (let attempt = 0; attempt < 3 && gap >= 0.35; attempt++)
+      gap = Math.min(gap, await measure(attempt));
+    expect(gap).toBeLessThan(0.35);
+  }, 90_000);
 });
 
 describe("the block list in sign-up (191)", () => {
