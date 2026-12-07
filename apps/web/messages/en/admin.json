@@ -51,7 +51,7 @@
   },
   "users": {
     "title": "Users",
-    "description": "Who can use this instance. Only root creates users; nobody signs up.",
+    "description": "Who can use this instance.",
     "filters": {
       "search": "Search",
       "searchPlaceholder": "Email or name",

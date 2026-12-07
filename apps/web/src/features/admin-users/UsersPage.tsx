@@ -101,9 +101,10 @@ const RoleCell = ({ user }: { user: UserSummary }) => {
     const n = all.filter((w) => w.role === role).length;
     return n > 0 ? [{ role, n }] : [];
   });
+  // Up to three badges don't fit the column side by side: they wrap, so none runs into Status.
   return (
     <span
-      className="flex items-center gap-1"
+      className="flex min-w-0 flex-wrap items-center gap-1"
       title={
         all.map((w) => t("roleHover", { workspace: w.name, role: roles(w.role) })).join(", ") ||
         undefined
