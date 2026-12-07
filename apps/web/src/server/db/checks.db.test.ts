@@ -75,10 +75,27 @@ describe.skipIf(!isServer)("checkConnection against a server", () => {
     const result = await checkConnection(
       variant((u) => {
         u.password = "definitely-wrong";
+        // Without TLS, MySQL 8 asks for its RSA key before it says the password is wrong.
+        if (u.protocol === "mysql:") u.searchParams.set("allowPublicKeyRetrieval", "true");
       }),
     );
     expect(result).toMatchObject({ ok: false, kind: "auth_failed" });
   });
+
+  it.skipIf(!url.protocol.startsWith("mysql"))(
+    "on MySQL 8 without TLS, a login that needs the server's RSA key is tls_required, never fetched in the clear",
+    async () => {
+      const server = await checkConnection(url.toString());
+      const mariadb = server.ok && /mariadb/i.test(server.serverVersion);
+      // A wrong password always needs the key on MySQL 8 (caching_sha2_password); MariaDB doesn't use it.
+      const result = await checkConnection(
+        variant((u) => {
+          u.password = "definitely-wrong";
+        }),
+      );
+      expect(result).toMatchObject({ ok: false, kind: mariadb ? "auth_failed" : "tls_required" });
+    },
+  );
 
   it("reports a missing database as database_missing", async () => {
     const result = await checkConnection(

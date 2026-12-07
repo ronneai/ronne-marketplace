@@ -8,6 +8,7 @@ export type ConnectionFailure =
   | "unreachable"
   | "auth_failed"
   | "database_missing"
+  | "tls_required"
   | "unknown";
 
 export type ConnectionCheck =
@@ -32,6 +33,10 @@ const AUTH_FAILED = new Set([
   "ER_DBACCESS_DENIED_ERROR",
 ]);
 const DATABASE_MISSING = new Set(["3D000", "ER_BAD_DB_ERROR"]);
+// MySQL 8's caching_sha2_password needs the server's RSA key when the server has no cached login
+// for the user (after a restart, or a wrong password): from mysql2 3.26, fetching it over a
+// connection without TLS is refused (docs/knowledge/mysql-tls.md).
+const TLS_REQUIRED = new Set(["PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED"]);
 
 /** Sorts a driver error into the categories the installer explains to the user. */
 export const classifyConnectionError = (error: unknown): ConnectionFailure => {
@@ -46,6 +51,7 @@ export const classifyConnectionError = (error: unknown): ConnectionFailure => {
   const codes = [err?.code, ...(err?.errors ?? []).map((e) => e.code)].filter(Boolean) as string[];
   if (codes.some((c) => AUTH_FAILED.has(c))) return "auth_failed";
   if (codes.some((c) => DATABASE_MISSING.has(c))) return "database_missing";
+  if (codes.some((c) => TLS_REQUIRED.has(c))) return "tls_required";
   if (codes.some((c) => UNREACHABLE.has(c))) return "unreachable";
   if (codes.some((c) => c === "EACCES" || c === "EPERM" || c.startsWith("SQLITE_CANTOPEN")))
     return "unreachable";

@@ -291,8 +291,11 @@ describe.skipIf(!serverUrl || serverUrl.startsWith("file:"))("runSetup against a
     const result = await runSetup({ appDir, envPath, prompts });
 
     expect(result.rootCreated).toBe(true);
+    // Setup's answers make a URL without TLS: there MySQL 8 asks for its RSA key first (tls_required).
     expect(logs.filter((l) => l.level === "error")[0]?.message).toMatch(
-      /refused the user name or password/,
+      t.dialect === "mysql"
+        ? /refused the user name or password|won't fetch it over a connection without TLS/
+        : /refused the user name or password/,
     );
     expect(await t.db.selectFrom("user").select("role").execute()).toEqual([{ role: "root" }]);
   });

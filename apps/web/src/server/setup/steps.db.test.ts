@@ -96,6 +96,8 @@ describe("checkDatabase", () => {
 
       const wrongPassword = new URL(t.url);
       wrongPassword.password = "not-the-password";
+      // Without TLS, MySQL 8 asks for its RSA key before it says the password is wrong.
+      if (t.dialect === "mysql") wrongPassword.searchParams.set("allowPublicKeyRetrieval", "true");
       expect(await checkDatabase(wrongPassword.toString(), { appDir })).toMatchObject({
         ok: false,
         problem: { kind: "auth_failed", explanation: expect.stringContaining("refused") },
