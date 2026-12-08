@@ -121,14 +121,25 @@ export const SCAN_PROVIDER_NAMES = Object.keys(PROVIDERS);
 /** What root sets for a provider in the web (136): its key and endpoint variables, if any. */
 export const providerFields = (
   name: string,
-): { key: string | null; endpoint: string | null; endpointNeeded: boolean } | null => {
+): {
+  key: string | null;
+  endpoint: string | null;
+  endpointNeeded: boolean;
+  /** The host the files go to when no endpoint is set; null where there is none (#293). */
+  defaultHost: string | null;
+} | null => {
   const spec = Object.hasOwn(PROVIDERS, name) ? PROVIDERS[name] : undefined;
   if (!spec) return null;
   // From the web, an endpoint is needed where the provider has no public one of its own: Ollama's
   // default is this machine, which only the operator may allow.
   const endpointNeeded =
     spec.endpoint !== null && (spec.needs.includes(spec.endpoint) || spec.key === null);
-  return { key: spec.key, endpoint: spec.endpoint, endpointNeeded };
+  return {
+    key: spec.key,
+    endpoint: spec.endpoint,
+    endpointNeeded,
+    defaultHost: spec.defaultHost || null,
+  };
 };
 
 /** Passed with every provider. */

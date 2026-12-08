@@ -1506,11 +1506,13 @@
         },
         "semantic": {
           "label": "Static and semantic",
-          "hint": "Also asks an LLM whether a skill does what it says. Needs a provider, set up below or on the server.",
+          "hint": "Also asks an LLM whether a skill does what it says: each submission's files are sent to the LLM provider, off this server. Needs a provider, set up in this tab or on the server.",
           "sends": "Also asks an LLM whether a skill does what it says. Each submission's files are sent to {provider} at {host} ({model}).",
-          "sendsNoModel": "Also asks an LLM whether a skill does what it says. Each submission's files are sent to {provider} at {host}."
+          "sendsNoModel": "Also asks an LLM whether a skill does what it says. Each submission's files are sent to {provider} at {host}.",
+          "sendsNoHost": "Also asks an LLM whether a skill does what it says. Each submission's files are sent to {provider}, at the endpoint entered above."
         },
         "warning": "From now on, each scanned submission's files are sent to {provider} at {host}. Save to confirm.",
+        "warningNoHost": "From now on, each scanned submission's files are sent to {provider}, at the endpoint entered above. Save to confirm.",
         "runsStatic": "Semantic analysis is chosen, but no provider is set up any more: scans run static."
       },
       "save": "Save",

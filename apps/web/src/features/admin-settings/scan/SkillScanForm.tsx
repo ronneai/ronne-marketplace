@@ -17,7 +17,7 @@ import { saveSkillScanPolicy } from "../actions";
 import type { SettingsActionState } from "../types";
 import { ProviderFields } from "./ProviderFields";
 import { ScannerCommand } from "./ScannerCommand";
-import { SemanticConfirm } from "./SemanticConfirm";
+import { SemanticConfirm, SemanticHint, scanDestination } from "./SemanticConfirm";
 import { TimeoutField } from "./TimeoutField";
 
 /** The fields of the scanner's setup (136): a change to any of them is something to save. */
@@ -73,6 +73,30 @@ export const SkillScanForm = ({ settings }: { settings: SkillScanSettings }) => 
     if (state.done) setSaves((n) => n + 1);
   }, [state]);
   const [chosenProvider, setChosenProvider] = useState(setup?.stored.provider ?? "");
+  // The model and endpoint as typed, so the analysis says where the files go before Save (#293).
+  // The provider's fields start again from what's stored whenever `fieldsKey` changes (a save, or
+  // new props after a refresh); so does this copy, in the same render, or the page would name a
+  // host the fields no longer hold.
+  const fieldsKey = `${setup?.stored.provider}|${setup?.stored.endpoint}|${setup?.stored.key}|${saves}`;
+  const storedTyped = {
+    model: setup?.stored.model ?? "",
+    endpoint: setup?.stored.endpoint ?? "",
+  };
+  const [typed, setTyped] = useState(storedTyped);
+  const [typedFor, setTypedFor] = useState(fieldsKey);
+  if (typedFor !== fieldsKey) {
+    setTypedFor(fieldsKey);
+    setTyped(storedTyped);
+  }
+  const destination = scanDestination(setup, scanner.provider, {
+    provider: chosenProvider,
+    ...typed,
+  });
+  const savedDestination = scanDestination(setup, scanner.provider, {
+    provider: setup?.stored.provider ?? "",
+    model: setup?.stored.model ?? "",
+    endpoint: setup?.stored.endpoint ?? "",
+  });
   const [setupChanged, setSetupChanged] = useState(false);
   const unchanged =
     !setupChanged &&
@@ -141,7 +165,7 @@ export const SkillScanForm = ({ settings }: { settings: SkillScanSettings }) => 
             <p className="text-sm text-muted">{t("provider.hint")}</p>
             <ProviderFields
               // A new instance once a save changes what's stored: the typed key goes.
-              key={`${setup.stored.provider}|${setup.stored.endpoint}|${setup.stored.key}|${saves}`}
+              key={fieldsKey}
               setup={setup}
               provider={scanner.provider}
               chosen={chosenProvider}
@@ -150,6 +174,7 @@ export const SkillScanForm = ({ settings }: { settings: SkillScanSettings }) => 
                 setSetupChanged(true);
               }}
               onEdit={() => setSetupChanged(true)}
+              onDraft={setTyped}
               beside={
                 <TimeoutField key={`${setup.timeoutFrom}${setup.timeoutSeconds}`} setup={setup} />
               }
@@ -219,25 +244,23 @@ export const SkillScanForm = ({ settings }: { settings: SkillScanSettings }) => 
               <span className="grid gap-0.5">
                 <span className="font-semibold">{t(`analysis.${choice}.label`)}</span>
                 <span className="text-muted">
-                  {choice === "semantic" && scanner.provider
-                    ? scanner.provider.model
-                      ? t("analysis.semantic.sends", {
-                          provider: scanner.provider.name,
-                          model: scanner.provider.model,
-                          host: scanner.provider.host,
-                        })
-                      : t("analysis.semantic.sendsNoModel", {
-                          provider: scanner.provider.name,
-                          host: scanner.provider.host,
-                        })
-                    : t(`analysis.${choice}.hint`)}
+                  {choice === "semantic" ? (
+                    <SemanticHint destination={destination} />
+                  ) : (
+                    t("analysis.static.hint")
+                  )}
                 </span>
               </span>
             </label>
           );
         })}
       </fieldset>
-      <SemanticConfirm saved={policy.analysis} chosen={analysis} provider={scanner.provider} />
+      <SemanticConfirm
+        saved={policy.analysis}
+        chosen={analysis}
+        destination={destination}
+        savedDestination={savedDestination}
+      />
 
       <section className="grid gap-2" aria-labelledby="scan-block-title">
         <h3 id="scan-block-title" className="flex items-center gap-2 text-sm font-semibold text-fg">
