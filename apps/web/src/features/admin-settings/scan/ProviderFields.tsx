@@ -24,6 +24,7 @@ export const ProviderFields = ({
   chosen,
   onChoose,
   onEdit,
+  onDraft,
   beside,
 }: {
   setup: ScanSetupShown;
@@ -33,6 +34,8 @@ export const ProviderFields = ({
   onChoose: (name: string) => void;
   /** Remove and Replace change what Save sends without a field's change event. */
   onEdit: () => void;
+  /** The model and endpoint as typed, for the analysis to say where the files go (#293). */
+  onDraft?: (typed: { model: string; endpoint: string }) => void;
   /** Shown beside the provider's choice on wider screens: the timeout (owner, 2026-10-28). */
   beside?: ReactNode;
 }) => {
@@ -111,7 +114,10 @@ export const ProviderFields = ({
               maxLength={128}
               autoComplete="off"
               value={model}
-              onChange={(event) => setModel(event.target.value)}
+              onChange={(event) => {
+                setModel(event.target.value);
+                onDraft?.({ model: event.target.value, endpoint });
+              }}
             />
             {info.hasEndpoint ? (
               <TextField
@@ -124,7 +130,10 @@ export const ProviderFields = ({
                 spellCheck={false}
                 required={info.needsEndpoint}
                 value={endpoint}
-                onChange={(event) => setEndpoint(event.target.value)}
+                onChange={(event) => {
+                  setEndpoint(event.target.value);
+                  onDraft?.({ model, endpoint: event.target.value });
+                }}
               />
             ) : null}
             {info.takesKey ? (

@@ -258,6 +258,7 @@ export const scanSetup = (
                 takesKey: fields.key !== null,
                 hasEndpoint: fields.endpoint !== null,
                 needsEndpoint: fields.endpointNeeded,
+                defaultHost: fields.defaultHost,
               },
             ]
           : [];

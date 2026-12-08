@@ -1506,11 +1506,13 @@
         },
         "semantic": {
           "label": "Estática e semântica",
-          "hint": "Também pergunta a um LLM se uma skill faz o que diz. Precisa de um provedor, configurado abaixo ou no servidor.",
+          "hint": "Também pergunta a um LLM se uma skill faz o que diz: os arquivos de cada submissão são enviados ao provedor do LLM, fora deste servidor. Precisa de um provedor, configurado nesta aba ou no servidor.",
           "sends": "Também pergunta a um LLM se uma skill faz o que diz. Os arquivos de cada submissão são enviados para {provider} em {host} ({model}).",
-          "sendsNoModel": "Também pergunta a um LLM se uma skill faz o que diz. Os arquivos de cada submissão são enviados para {provider} em {host}."
+          "sendsNoModel": "Também pergunta a um LLM se uma skill faz o que diz. Os arquivos de cada submissão são enviados para {provider} em {host}.",
+          "sendsNoHost": "Também pergunta a um LLM se uma skill faz o que diz. Os arquivos de cada submissão são enviados para {provider}, no endpoint informado acima."
         },
         "warning": "A partir de agora, os arquivos de cada submissão verificada são enviados para {provider} em {host}. Salve para confirmar.",
+        "warningNoHost": "A partir de agora, os arquivos de cada submissão verificada são enviados para {provider}, no endpoint informado acima. Salve para confirmar.",
         "runsStatic": "A análise semântica está escolhida, mas nenhum provedor está mais configurado: as verificações rodam estáticas."
       },
       "save": "Salvar",
