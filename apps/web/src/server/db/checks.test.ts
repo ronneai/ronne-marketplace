@@ -27,6 +27,11 @@ describe("classifyConnectionError", () => {
     ],
     ["PostgreSQL missing database", withCode("3D000"), "database_missing"],
     ["MySQL/MariaDB missing database", withCode("ER_BAD_DB_ERROR"), "database_missing"],
+    [
+      "MySQL 8 asking for its RSA key without TLS (mysql2 3.26)",
+      withCode("PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED"),
+      "tls_required",
+    ],
     ["anything else", new Error("something odd"), "unknown"],
   ])("%s → %s", (_label, error, expected) => {
     expect(classifyConnectionError(error)).toBe(expected);

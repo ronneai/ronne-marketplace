@@ -50,6 +50,8 @@ export const FAILURE_EXPLANATIONS: Record<ConnectionFailure, string> = {
   auth_failed: "The server refused the user name or password.",
   database_missing:
     "The server has no database with that name. Create it first; setup doesn't create databases.",
+  tls_required:
+    "The MySQL server asked for its public key to check the password, and Ronne won't fetch it over a connection without TLS: someone on the network could swap the key and read the password. A wrong password asks for it too. Turn on TLS by adding ?ssl={} to DATABASE_URL, or, only on a network you trust, add ?allowPublicKeyRetrieval=true. Then run setup again with that URL.",
   unknown: "The connection failed.",
 };
 

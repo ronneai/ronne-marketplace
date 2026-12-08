@@ -53,6 +53,8 @@ from this list.
   and PostgreSQL don't.
 - [mysql-removed-functions.md](mysql-removed-functions.md): `SHA1()`, `SHA()` and `MD5()` are gone
   from MySQL 9.6.
+- [mysql-tls.md](mysql-tls.md): without TLS, mysql2 won't fetch MySQL 8's RSA key, so a cold login
+  or a wrong password is `tls_required`; `?ssl={}` or `?allowPublicKeyRetrieval=true`.
 - [timestamp-names.md](timestamp-names.md): timestamp columns end in `_at`, and nothing else does.
 - [sort-needs-a-tiebreaker.md](sort-needs-a-tiebreaker.md): a sort by timestamp needs a second key.
 - [race-tests-on-mysql.md](race-tests-on-mysql.md): race tests pass or fail by chance on MySQL;
