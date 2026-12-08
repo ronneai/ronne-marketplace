@@ -67,6 +67,19 @@ tested on every database, every run.
   transaction: an `INSERT IGNORE` or `ON CONFLICT DO NOTHING` included. One that changed nothing is
   safe to run again.
 
+## Three at once deadlock twice (2026-12-08)
+
+#312's retry ran once. The race test with three challenges at once failed about 1 run in 20 on
+MySQL 8.4 (CI on Dependabot's #375 and #378, then locally): a file log in the retry showed the
+retry deadlocking as well. A retry for a race between N attempts needs more than one try. It now
+loops up to `DEADLOCK_ATTEMPTS` times, the count `retryOnDeadlock` uses.
+
+- **Retry a deadlock up to `DEADLOCK_ATTEMPTS` times, not once**, and test a failure that repeats
+  (a spy that fails twice), not only one that happens once.
+- **To see which branch a rare failure takes, log to a file**, not the console: Vitest's output in
+  a loop of runs is easy to lose. `appendFileSync` to a scratch file in the code under test, loop
+  until a run fails, read the lines for that run, then remove the logging.
+
 ## How to spot it
 
 A race test that fails on MySQL or MariaDB only, not every run, often after a dependency update,

@@ -3,7 +3,7 @@ import { isAPIError } from "better-auth/api";
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
 import type { Db } from "../../../db/create-db";
 import { fromDbDate, toDbDate } from "../../../db/dates";
-import { isUniqueViolation, writeTransaction } from "../../../db/locks";
+import { DEADLOCK_ATTEMPTS, isUniqueViolation, writeTransaction } from "../../../db/locks";
 import type { DatabaseDialect } from "../../../db/url";
 import { totpKey, totpMatches } from "../models/totp";
 import type { Auth } from "./better-auth";
@@ -388,19 +388,27 @@ export const betterAuthTwoFactorStore = (
         method === "totp"
           ? auth.api.verifyTOTP({ body: { code }, headers, returnHeaders: true })
           : auth.api.verifyBackupCode({ body: { code }, headers, returnHeaders: true });
+      // Better Auth reads the challenge's attempt counter with every error caught, before it checks
+      // or spends the code. On MySQL, from better-auth 1.7.22, attempts at once can deadlock there
+      // (#307), and the loser comes back as INVALID_TWO_FACTOR_COOKIE ("expired") though its
+      // challenge is still there. The deadlocked transaction rolled back, so the same attempt again
+      // gives the true answer, and is counted like any other. Three or more at once can deadlock
+      // the retry too, so it's tried up to DEADLOCK_ATTEMPTS times in all, as retryOnDeadlock does,
+      // and only while the challenge is still there and hasn't run out.
+      const verifyLive = async () => {
+        for (let tries = 1; ; tries++) {
+          try {
+            return await verify();
+          } catch (error) {
+            if (refusal(error) !== "INVALID_TWO_FACTOR_COOKIE" || tries >= DEADLOCK_ATTEMPTS)
+              throw error;
+            const row = await challengeRow(headers);
+            if (!row || new Date(row.expiresAt).getTime() <= Date.now()) throw error;
+          }
+        }
+      };
       try {
-        const { headers: responseHeaders, response } = await verify().catch(async (error) => {
-          // Better Auth reads the challenge's attempt counter with every error caught, before it
-          // checks or spends the code. On MySQL, from better-auth 1.7.22, two attempts at once can
-          // deadlock there (#307), and the loser comes back as INVALID_TWO_FACTOR_COOKIE ("expired")
-          // though its challenge is still there. The deadlocked transaction rolled back, so the
-          // same attempt once more gives the true answer, and is counted like any other. Only
-          // once, and only for a challenge that's still there and hasn't run out.
-          if (refusal(error) !== "INVALID_TWO_FACTOR_COOKIE") throw error;
-          const row = await challengeRow(headers);
-          if (!row || new Date(row.expiresAt).getTime() <= Date.now()) throw error;
-          return verify();
-        });
+        const { headers: responseHeaders, response } = await verifyLive();
         const ctx = await auth.$context;
         const found = response.token ? await ctx.internalAdapter.findSession(response.token) : null;
         // Kept by the session check, then ended before this read (a reset landing now, 200):

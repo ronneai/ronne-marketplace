@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toDbDate } from "../../../db/dates";
+import { DEADLOCK_ATTEMPTS } from "../../../db/locks";
 import { createTestDb, type TestDb } from "../../../db/testing/test-db";
 import { memoryRateLimiter } from "../../../rate-limit/memory-store";
 import { listAuditEvents } from "../../audit/actions/audit";
@@ -349,7 +350,21 @@ describe("a challenge whose attempt counter fails to read", () => {
     expect(state.failed).toBe(2);
   });
 
-  it("is tried again once only: a counter that keeps failing is expired, with no session", async () => {
+  it("a counter that fails twice in a row (three attempts at once) still gives the true answer", async () => {
+    const { uri } = await enrolled();
+    const pending = await challenge();
+    const { state, tries } = await failingCounter();
+    const before = await sessions();
+    state.left = 2;
+    expect(await complete(pending, "000000")).toEqual({ ok: false, error: "wrong_code" });
+    expect(tries()).toBe(3);
+    state.left = 2;
+    expect((await complete(pending, totpCode(uri, { step: 1 }))).ok).toBe(true);
+    expect(tries()).toBe(6);
+    expect(await sessions()).toBe(before + 1);
+  });
+
+  it("is tried DEADLOCK_ATTEMPTS times at most: a counter that keeps failing is expired, with no session", async () => {
     const { uri } = await enrolled();
     const pending = await challenge();
     const { state, tries } = await failingCounter();
@@ -359,7 +374,7 @@ describe("a challenge whose attempt counter fails to read", () => {
       ok: false,
       error: "expired",
     });
-    expect(tries()).toBe(2);
+    expect(tries()).toBe(DEADLOCK_ATTEMPTS);
     expect(await sessions()).toBe(before);
   });
 
