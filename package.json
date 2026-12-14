@@ -64,7 +64,7 @@
     "@ronneai/config": "workspace:*",
     "@ronneai/rmk": "workspace:*",
     "@types/node": "22.20.7",
-    "turbo": "2.11.13",
+    "turbo": "2.11.14",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
