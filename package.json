@@ -60,12 +60,12 @@
     "test:install": "dash scripts/install/test-install.sh && bash scripts/install/test-install.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@ronneai/config": "workspace:*",
     "@ronneai/rmk": "workspace:*",
     "@types/node": "22.20.7",
-    "turbo": "2.11.13",
-    "typescript": "7.0.2",
+    "turbo": "2.11.17",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }
